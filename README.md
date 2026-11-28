@@ -131,6 +131,7 @@ The Godot project's main scene is the game (above). The research inspector is it
 - [Build process](docs/build-process.md) — merge gates, labels and git conventions. [Milestone review](docs/milestone-review.md) and [artifacts](docs/artifacts.md).
 - [Evidence pipeline](docs/evidence-pipeline.md) — the `/process-evidence` skill that turns new saves/recordings/notes into research-repo findings and then game-design implications.
 - [Investigations](docs/investigations/README.md) — this repository's own evidence write-ups.
+- [Browser game design](docs/design/web-brief.md) — the v0.13.0 interface brief with acceptance criteria and [mockups](docs/design/web/08-annotated-screen-flow.svg); rationale in [web-interface.md](docs/design/web-interface.md). Tracked under [#1905](https://github.com/diegoami/imperial_conquest_2/issues/1905).
 - [Release plan](docs/release-plan.md) — how tasks turn into version tags and releases.
 - Research repository ([diegoami/imperial-conquest-2-research](https://github.com/diegoami/imperial-conquest-2-research)): [roadmap](https://github.com/diegoami/imperial-conquest-2-research/blob/main/docs/roadmap.md), [research notes](https://github.com/diegoami/imperial-conquest-2-research/blob/main/docs/research.md), and the full [reports index](https://github.com/diegoami/imperial-conquest-2-research/tree/main/docs/reports) — the evidence-based findings the design cites throughout.
 
