@@ -1,23 +1,32 @@
 @inject HttpClient Http
 @inject IJSRuntime JS
 
-<main>
-    <header>
-        <p>Open Imperial Conquest</p>
-        <h1>Italy, 500 BC</h1>
-        <p class="subtitle">Browser prototype · Rome · Seed 42</p>
+<div class="frame">
+    <header class="topbar">
+        <strong class="brand">Open Imperial Conquest</strong>
+        <span class="campaign">Italy, 500 BC · Rome</span>
+        @if (_session is not null)
+        {
+            <span class="stat">Turn <strong id="turn">@_session.State.Calendar.TurnIndex</strong> · @_session.State.Calendar.YearBc BC</span>
+            <span class="stat">Cities <strong>@_session.State.Cities.Count(city => city.Owner == HumanNation)</strong></span>
+            <span class="stat">Armies <strong>@Armies.Count()</strong></span>
+            <span class="spacer"></span>
+            <button @onclick="Save" disabled="@_session.IsGameOver">Save</button>
+            <button @onclick="Reload" disabled="@(!_hasSave)">Reload save</button>
+            <button class="primary" @onclick="EndTurn" disabled="@_session.IsGameOver">End turn</button>
+        }
     </header>
     @if (_session is null)
     {
-        <p role="status">@_message</p>
+        <main class="stage"><p role="status">@_message</p></main>
     }
     else
     {
-        <div class="board">
+        <main class="stage">
             <section class="map" aria-label="Strategic map">
                 <div class="map-controls" role="group" aria-label="Map zoom">
-                    <button @onclick="() => ChangeZoom(-1)" disabled="@(_zoomIndex == 0)">Zoom out</button>
                     <button @onclick="() => ChangeZoom(1)" disabled="@(_zoomIndex == ZoomLevels.Length - 1)">Zoom in</button>
+                    <button @onclick="() => ChangeZoom(-1)" disabled="@(_zoomIndex == 0)">Zoom out</button>
                     <button @onclick="FitMap" disabled="@(_zoomIndex == 0)">Fit map</button>
                     <output aria-label="Map zoom">@ZoomLevels[_zoomIndex]×</output>
                 </div>
@@ -28,9 +37,8 @@
                             @ref="_canvas" @onclick="PickTile"></canvas>
                 </div>
             </section>
-            <section class="orders">
+            <aside class="dock" aria-label="Orders">
                 <h2>Orders</h2>
-                <p>Turn <strong id="turn">@_session.State.Calendar.TurnIndex</strong> · @_session.State.Calendar.YearBc BC</p>
                 <label for="army">Army</label>
                 <select id="army" @bind="_armyId">
                     @foreach (var army in Armies)
@@ -44,17 +52,15 @@
                 </div>
                 <div class="actions">
                     <button @onclick="Move" disabled="@(_armyId is null || _session.IsGameOver)">Move army</button>
-                    <button @onclick="EndTurn" disabled="@_session.IsGameOver">End turn</button>
-                </div>
-                <div class="actions">
-                    <button @onclick="Save" disabled="@_session.IsGameOver">Save</button>
-                    <button @onclick="Reload" disabled="@(!_hasSave)">Reload save</button>
                 </div>
                 <pre role="status" id="result">@_message</pre>
-            </section>
-        </div>
+            </aside>
+        </main>
     }
-</main>
+    <footer class="statusbar" aria-label="Keyboard shortcuts">
+        <span><kbd>E</kbd> End turn</span><span><kbd>F</kbd> Fit map</span><span><kbd>Esc</kbd> Close panel</span>
+    </footer>
+</div>
 
 @code {
     private const string ScenarioId = "italy-500bc";
