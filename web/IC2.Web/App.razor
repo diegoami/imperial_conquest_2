@@ -14,9 +14,20 @@
     else
     {
         <div class="board">
-            <canvas width="@_session.World.Width" height="@_session.World.Height"
-                    aria-label="Strategic map of Italy. Choose a tile or use the coordinate fields."
-                    @ref="_canvas" @onclick="PickTile"></canvas>
+            <section class="map" aria-label="Strategic map">
+                <div class="map-controls" role="group" aria-label="Map zoom">
+                    <button @onclick="() => ChangeZoom(-1)" disabled="@(_zoomIndex == 0)">Zoom out</button>
+                    <button @onclick="() => ChangeZoom(1)" disabled="@(_zoomIndex == ZoomLevels.Length - 1)">Zoom in</button>
+                    <button @onclick="FitMap" disabled="@(_zoomIndex == 0)">Fit map</button>
+                    <output aria-label="Map zoom">@ZoomLevels[_zoomIndex]×</output>
+                </div>
+                <div class="map-viewport" tabindex="0" aria-label="Scrollable map. Drag or use the scrollbars to pan." @ref="_viewport">
+                    <canvas width="@(_session.World.Width * MapPixelsPerTile)" height="@(_session.World.Height * MapPixelsPerTile)"
+                            data-map-width="@_session.World.Width" data-map-height="@_session.World.Height"
+                            aria-label="Strategic map of Italy. Choose a tile or use the coordinate fields."
+                            @ref="_canvas" @onclick="PickTile"></canvas>
+                </div>
+            </section>
             <section class="orders">
                 <h2>Orders</h2>
                 <p>Turn <strong id="turn">@_session.State.Calendar.TurnIndex</strong> · @_session.State.Calendar.YearBc BC</p>
@@ -50,10 +61,14 @@
     private const string SavePath = "/ic2-proof-save.json";
     private const ulong Seed = 42;
     private const string HumanNation = "rome";
+    private const int MapPixelsPerTile = 8;
+    private static readonly int[] ZoomLevels = [1, 2, 4, 8, 16];
 
     private ResolvedScenario? _opening;
     private GameSession? _session;
     private ElementReference _canvas;
+    private ElementReference _viewport;
+    private int _zoomIndex;
     private byte[] _terrain = [];
     private string? _armyId;
     private int _x;
@@ -101,7 +116,7 @@
         if (_session is null)
             return;
 
-        await JS.InvokeVoidAsync("ic2.draw", _canvas, _terrain,
+        await JS.InvokeVoidAsync("ic2.draw", _canvas, _viewport, _terrain,
             _session.State.Cities.Select(city => new { city.X, city.Y, Human = city.Owner == HumanNation }).ToArray(),
             _session.State.Armies.Select(army => new { army.X, army.Y, Human = army.Nation == HumanNation }).ToArray(),
             _x, _y);
@@ -111,6 +126,16 @@
     {
         var coordinates = await JS.InvokeAsync<int[]>("ic2.pick", _canvas, mouse.ClientX, mouse.ClientY);
         (_x, _y) = (coordinates[0], coordinates[1]);
+    }
+
+    private Task ChangeZoom(int step) => SetZoom(_zoomIndex + step);
+
+    private Task FitMap() => SetZoom(0);
+
+    private async Task SetZoom(int index)
+    {
+        _zoomIndex = index;
+        await JS.InvokeVoidAsync("ic2.zoom", _canvas, ZoomLevels[index], _x, _y);
     }
 
     private void Move()

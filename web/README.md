@@ -1,6 +1,6 @@
 # Browser runtime proof
 
-This is the first implementation for [v0.13.0](https://github.com/diegoami/imperial_conquest_2/issues/1905). The Blazor WebAssembly app calls the production `GameSession` in the browser. It loads the authored Italy, 500 BC campaign for Rome with seed 42. The map displays terrain, cities and armies. Use the map or coordinate fields to issue a move, then end a turn. Save and Reload use one browser-local slot and the engine's native save format.
+This is the first implementation for [v0.13.0](https://github.com/diegoami/imperial_conquest_2/issues/1905). The Blazor WebAssembly app calls the production `GameSession` in the browser. It loads the authored Italy, 500 BC campaign for Rome with seed 42. Use **Zoom in** to inspect tiles, drag or scroll to pan, and **Fit map** to see the whole campaign again. Use the map or coordinate fields to set a destination, submit the move, then end a turn. Save and Reload use one browser-local slot and the engine's native save format.
 
 ## Run locally
 

@@ -6,7 +6,12 @@ header p { margin: 0 0 .5rem; }
 h1 { font-size: clamp(2rem, 5vw, 3.5rem); font-weight: normal; margin: 0; }
 .subtitle { color: #cdbea0; margin: .5rem 0 1.25rem; }
 .board { display: grid; grid-template-columns: minmax(0, 3fr) minmax(16rem, 2fr); gap: 1rem; align-items: start; }
-canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; cursor: crosshair; outline: 1px solid #636253; }
+.map-controls { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; margin-bottom: .5rem; }
+.map-controls button { flex: 0 0 auto; }
+.map-controls output { min-width: 3ch; }
+.map-viewport { height: clamp(20rem, 66vh, 38rem); overflow: auto; scrollbar-gutter: stable; background: #202e34; border: 1px solid #636253; }
+canvas { display: block; width: 100%; height: auto; margin-inline: auto; image-rendering: pixelated; cursor: crosshair; }
+canvas.panning { cursor: grabbing; }
 .orders { background: #252829; border: 1px solid #636253; padding: 1rem; }
 h2 { margin: 0; font-weight: normal; }
 label, select, input, button { font: inherit; }
