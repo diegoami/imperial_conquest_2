@@ -11,8 +11,12 @@ dotnet publish web/IC2.Web/IC2.Web.csproj -c Release -o rendered/web-proof
 python -m http.server 8765 --bind 127.0.0.1 --directory rendered/web-proof
 ```
 
-Open `http://127.0.0.1:8765/wwwroot/`. The publish output is a static site. Keep the trailing slash when testing under a hosting subpath. A GitHub Pages deployment would need to retain the `_framework` directory (use the Pages artifact workflow or add a `.nojekyll` marker for branch-based hosting).
+Open `http://127.0.0.1:8765/wwwroot/`. The publish output is a static site. Keep the trailing slash when testing under a hosting subpath.
 
-The **Browser proof** workflow publishes the static files, runs the native CLI with the same scenario, seed and orders, then compares the full canonical save text before and after reload in Chromium. It uses an authored campaign and requires no private fixtures. The existing spectator page has its own deployment.
+The **Browser proof** workflow publishes the static files, runs the native CLI with the same scenario, seed and orders, then compares the full canonical save text before and after reload in Chromium. It uses an authored campaign and requires no private fixtures.
 
-This proof covers one strategic turn flow. Scenario selection, tactical battle controls, save import/export and the published hosting path are decisions for the first playable web release.
+## Publish the preview
+
+The manual **Publish GitHub Pages** workflow packages the spectator page at the site root and the browser prototype at [`/play/`](https://diegoami.github.io/imperial_conquest_2/play/) in one Pages artifact. Supply the generation from the live spectator manifest to retain the same recording. Pages deploys those files to the repository's existing site. No recording step is part of this workflow.
+
+This proof covers one strategic turn flow. Scenario selection, tactical battle controls and save import/export are decisions for the first playable web release.
