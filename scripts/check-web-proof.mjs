@@ -23,8 +23,30 @@ try {
     await page.waitForFunction(() =>
         document.querySelector("canvas").getContext("2d").getImageData(0, 0, 1, 1).data[3] === 255);
 
-    await page.locator("#destination-x").fill("101");
-    await page.locator("#destination-x").press("Tab");
+    const viewport = page.locator(".map-viewport");
+    const canvas = page.locator("canvas");
+    await page.getByRole("button", { name: "Zoom in" }).click();
+    await page.waitForFunction(() => document.querySelector(".map-viewport").scrollWidth >
+        document.querySelector(".map-viewport").clientWidth);
+    const beforePan = await viewport.evaluate(element => element.scrollLeft);
+    const box = await viewport.boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 - 24, box.y + box.height / 2, { steps: 4 });
+    await page.mouse.up();
+    assert.ok(await viewport.evaluate(element => element.scrollLeft) > beforePan, "drag pans the zoomed map");
+    assert.equal(await page.locator("#destination-x").inputValue(), "100", "drag leaves the destination alone");
+    const destination = await canvas.evaluate(element => {
+        const bounds = element.getBoundingClientRect();
+        return { x: bounds.left + 101.5 * bounds.width / Number(element.dataset.mapWidth),
+            y: bounds.top + 105.5 * bounds.height / Number(element.dataset.mapHeight) };
+    });
+    await page.mouse.click(destination.x, destination.y);
+    await page.waitForFunction(() => document.querySelector("#destination-x").value === "101" &&
+        document.querySelector("#destination-y").value === "105");
+    await page.getByRole("button", { name: "Fit map" }).click();
+    await page.waitForFunction(() => document.querySelector(".map-viewport").scrollWidth <=
+        document.querySelector(".map-viewport").clientWidth);
     await page.getByRole("button", { name: "Move army" }).click();
     await page.waitForFunction(() => document.querySelector("#result").textContent.includes("moved from (100,105) to (101,105)"));
     const initialTurn = Number(await page.locator("#turn").textContent());
