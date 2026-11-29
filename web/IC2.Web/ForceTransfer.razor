@@ -1,0 +1,132 @@
+@using IC2.Engine.Armies
+@using IC2.Slice.UI
+
+<details class="support-order" @key="_state">
+    <summary><CommandIcon Name="trade" /> @(Army is not null ? "Transfer units" : "Transfer ships")</summary>
+    @if (_refusal is { } refusal)
+    {
+        <p>@refusal</p>
+    }
+    else
+    {
+        <p>Adjacent force <strong>@_partner</strong></p>
+        @if (_armyTransfer is { } army)
+        {
+            @Roster("Selected army", army.SelectedWorkingUnits, toPartner: true)
+            @Roster("Adjacent army", army.PartnerWorkingUnits, toPartner: false)
+            @if (army.LastUnitMessages.Count > 0)
+            {
+                <p role="status">@string.Join(" ", army.LastUnitMessages)</p>
+            }
+            @if (army.SelectedWorkingUnits.Count == 0 || army.PartnerWorkingUnits.Count == 0)
+            {
+                <p>The empty army will disband when you confirm.</p>
+            }
+            <p>Use + to send to the adjacent army and − to bring back to the selected army.</p>
+            <AllocationAmount Label="Supplies (tons)" Amount="army.SupplyNet" Minimum="@(-army.MaxSupplyBack)"
+                              Maximum="army.MaxSupplyToPartner" Adjust="army.AdjustSupply" />
+            <AllocationAmount Label="Money (talents)" Amount="army.MoneyNet" Minimum="@(-army.MaxMoneyBack)"
+                              Maximum="army.MaxMoneyToPartner" Adjust="army.AdjustMoney" />
+        }
+        else if (_fleetTransfer is { } fleet)
+        {
+            <p>Use + to send to the adjacent fleet and − to bring back to the selected fleet.</p>
+            <AllocationAmount Label="Ships" Amount="fleet.ShipsNet" Minimum="@(-fleet.MaxShipsBack)"
+                              Maximum="fleet.MaxShipsToPartner" Adjust="fleet.AdjustShips" />
+            <AllocationAmount Label="Supplies (tons)" Amount="fleet.SupplyNet" Minimum="@(-fleet.MaxSupplyBack)"
+                              Maximum="fleet.MaxSupplyToPartner" Adjust="fleet.AdjustSupply" />
+            <AllocationAmount Label="Money (talents)" Amount="fleet.MoneyNet" Minimum="@(-fleet.MaxMoneyBack)"
+                              Maximum="fleet.MaxMoneyToPartner" Adjust="fleet.AdjustMoney" />
+            @if (fleet.MovesEverySelectedShip || -fleet.ShipsNet == _fleetPartnerShips)
+            {
+                <p>The empty fleet will disband when you confirm.</p>
+            }
+        }
+        <div class="support-steps">
+            <button type="button" class="icon-action" disabled="@(Commands.Count == 0)" @onclick="Confirm">
+                <CommandIcon Name="confirm" /> Confirm transfer
+            </button>
+            <button type="button" class="icon-action" @onclick="Reset">
+                <CommandIcon Name="undo" /> Reset transfer
+            </button>
+        </div>
+    }
+</details>
+
+@code {
+    [Parameter, EditorRequired] public GameSession Session { get; set; } = null!;
+    [Parameter] public ArmyState? Army { get; set; }
+    [Parameter] public FleetState? Fleet { get; set; }
+    [Parameter, EditorRequired] public EventCallback<IReadOnlyList<string>> Submit { get; set; }
+
+    private GameState? _state;
+    private ArmyTransferModel? _armyTransfer;
+    private FleetTransferModel? _fleetTransfer;
+    private string? _initialArmyCommand;
+    private string? _partner;
+    private string? _refusal;
+    private int _fleetPartnerShips;
+
+    private IReadOnlyList<string> Commands =>
+        _armyTransfer?.ComposeOk() is { } armyCommand && armyCommand != _initialArmyCommand
+            ? [armyCommand]
+            : _fleetTransfer?.ComposeOk() ?? [];
+
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(Session.State, _state))
+            return;
+        _state = Session.State;
+        Reset();
+    }
+
+    private void Reset()
+    {
+        _armyTransfer = null;
+        _fleetTransfer = null;
+        if (Army is { } army)
+        {
+            var partner = AdjacentPartner.Army(Session.State, army.Id);
+            if (partner is null)
+            {
+                _refusal = "No friendly army on an adjacent tile.";
+                return;
+            }
+            _refusal = null;
+            _partner = $"{partner.Id} ({partner.X}, {partner.Y})";
+            _armyTransfer = ArmyTransferModel.ForArmies(army, partner, Session.Ruleset, Session.State, Session.World);
+            _initialArmyCommand = _armyTransfer.ComposeOk();
+        }
+        else if (Fleet is { } fleet)
+        {
+            var partner = AdjacentPartner.Fleet(Session.State, fleet.Id);
+            _fleetTransfer = FleetTransferModel.ForFleets(fleet, partner, Session.Ruleset);
+            _refusal = _fleetTransfer.RefusalMessage;
+            _partner = partner is null ? null : $"{partner.Id} ({partner.X}, {partner.Y})";
+            _fleetPartnerShips = partner?.Ships ?? 0;
+        }
+    }
+
+    private RenderFragment Roster(string title, IReadOnlyList<ArmyTransferUnitIdentity> units, bool toPartner) => @<fieldset class="transfer-roster">
+        <legend>@title</legend>
+        @if (units.Count == 0)
+        {
+            <p>No units</p>
+        }
+        @foreach (var row in units)
+        {
+            var unit = row.Unit;
+            var name = ArmyDialogModels.UnitLine(Session.Ruleset, unit.Troops, unit.UnitTypeId, unit.Quality, unit.Name);
+            var direction = toPartner ? "Send to adjacent army" : "Move to selected army";
+            <button type="button" class="icon-action" @key="(row.SelectedOrigin, row.Index)"
+                    aria-label="@($"{direction} · {name}")" @onclick="() => MoveUnit(row, toPartner)">
+                <CommandIcon Name="@(toPartner ? "end" : "back")" /> @name
+            </button>
+        }
+    </fieldset>;
+
+    private void MoveUnit(ArmyTransferUnitIdentity unit, bool toPartner) =>
+        _armyTransfer!.StageTransfers([new ArmyTransferUnitStep(unit.SelectedOrigin, unit.Index, toPartner)]);
+
+    private Task Confirm() => Submit.InvokeAsync(Commands);
+}

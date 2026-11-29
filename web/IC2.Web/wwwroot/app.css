@@ -63,6 +63,8 @@ dl.inspection-facts > div { display: grid; grid-template-columns: minmax(90px, 1
 .allocation-amount button, .allocation-amount input { min-height: 44px; margin: 0; }
 .allocation-amount button { display: grid; place-items: center; padding: 0; }
 .allocation-amount input { accent-color: var(--accent); }
+.transfer-roster { min-width: 0; margin: 0 0 8px; padding: 4px 8px; border: 1px solid var(--line); }
+.transfer-roster button { width: 100%; height: auto; min-height: 44px; justify-content: flex-start; text-align: left; margin-bottom: 4px; }
 .force-stack { padding-left: 20px; }
 .force-stack button { margin: 2px 0; }
 .turn-progress {
