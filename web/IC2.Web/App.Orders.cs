@@ -13,12 +13,14 @@ public partial class App
     private DotNetObjectReference<App>? _mapInterop;
     private MapPiece? _selected;
     private MapPiece? _inspected;
+    private bool _inspectList;
     private MapPiece[] _stack = [];
     private ReachTile? _draft;
     private GridPoint[] _draftPath = [];
     private int _x;
     private int _y;
     private int _moveMaximum;
+    private sealed record MapHit(int X, int Y, string? Kind, string? Id);
 
     private IEnumerable<MapPiece> Forces =>
         _session!.State.Armies.Where(army => !army.IsEmbarked)
@@ -65,6 +67,7 @@ public partial class App
             resetMeter = true;
         }
         _inspected = null;
+        _inspectList = false;
         _stack = [];
         ClearDraft();
         if (_selected is { } selection)
@@ -81,7 +84,10 @@ public partial class App
         if (piece is not null)
             InspectPiece(piece, true);
         else
+        {
             _selected = _inspected = null;
+            _inspectList = false;
+        }
         _stack = [];
         ClearDraft();
     }
@@ -92,6 +98,7 @@ public partial class App
         _dockOpen = true;
         _report = null;
         _inspected = piece;
+        _inspectList = false;
         if (selectOwn && piece.Nation == HumanNation)
         {
             _selected = piece;
@@ -106,10 +113,10 @@ public partial class App
     {
         if (_turnInProgress)
             return;
-        var tile = await JS.InvokeAsync<int[]?>("ic2Map.hit", _canvas, mouse.ClientX, mouse.ClientY);
+        var tile = await JS.InvokeAsync<MapHit?>("ic2Map.hit", _canvas, mouse.ClientX, mouse.ClientY);
         if (tile is null)
             return;
-        ChooseTile(tile[0], tile[1]);
+        ChooseTile(tile.X, tile.Y, tile.Kind, tile.Id);
     }
 
     [JSInvokable]
@@ -122,16 +129,24 @@ public partial class App
         }
     });
 
-    private void ChooseTile(int x, int y)
+    private void ChooseTile(int x, int y, string? kind = null, string? id = null)
     {
         var pieces = Pieces.Where(piece => (piece.X, piece.Y) == (x, y)).ToArray();
+        var clicked = pieces.FirstOrDefault(piece => piece.Kind == kind && piece.Id == id);
+        if (clicked is { Kind: "city" })
+        {
+            _stack = [];
+            InspectPiece(clicked, true);
+            return;
+        }
         _stack = pieces.Where(piece => piece.Kind != "city").ToArray();
         if (_stack.Length > 1)
         {
+            _inspectList = false;
             ClearDraft();
             _message = "Choose a force on this tile.";
         }
-        else if (pieces.FirstOrDefault() is { } piece)
+        else if ((clicked ?? pieces.FirstOrDefault()) is { } piece)
         {
             InspectPiece(piece, true);
         }
@@ -142,6 +157,7 @@ public partial class App
         else
         {
             _inspected = null;
+            _inspectList = false;
             (_x, _y) = (x, y);
             PreviewCoordinates();
         }
@@ -151,15 +167,19 @@ public partial class App
     {
         if (_turnInProgress)
             return;
-        var tile = await JS.InvokeAsync<int[]?>("ic2Map.hit", _canvas, mouse.ClientX, mouse.ClientY);
+        var tile = await JS.InvokeAsync<MapHit?>("ic2Map.hit", _canvas, mouse.ClientX, mouse.ClientY);
         if (tile is null)
             return;
-        var pieces = Pieces.Where(piece => (piece.X, piece.Y) == (tile[0], tile[1])).ToArray();
-        _stack = pieces.Where(piece => piece.Kind != "city").ToArray();
-        if (pieces.FirstOrDefault() is { } piece)
+        var pieces = Pieces.Where(piece => (piece.X, piece.Y) == (tile.X, tile.Y)).ToArray();
+        var clicked = pieces.FirstOrDefault(piece => piece.Kind == tile.Kind && piece.Id == tile.Id);
+        if ((clicked ?? pieces.FirstOrDefault()) is { } piece)
+        {
+            _stack = piece.Kind == "city" ? [] : pieces.Where(candidate => candidate.Kind != "city").ToArray();
             InspectPiece(piece, false);
+            _inspectList = piece.Kind == "city" || (piece.Kind == "army" && piece.Nation == HumanNation);
+        }
         else
-            _message = $"Tile ({tile[0]}, {tile[1]}).";
+            _message = $"Tile ({tile.X}, {tile.Y}).";
     }
 
     private void ClearDraft()

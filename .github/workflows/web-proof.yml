@@ -3,9 +3,27 @@ name: Browser proof
 on:
   push:
     branches: [main]
-    paths: ['web/**', 'scripts/check-web-*.mjs', '.github/workflows/web-proof.yml', 'src/**', 'data/**']
+    paths:
+      - 'web/**'
+      - 'scripts/check-web-*.mjs'
+      - '.github/workflows/web-proof.yml'
+      - 'src/**'
+      - 'data/**'
+      - 'godot/UI/InformationPanelModel.cs'
+      - 'godot/UI/InformationWords.cs'
+      - 'godot/UI/Dialogs/ArmyDialogModels.cs'
+      - 'godot/UI/Dialogs/MercenaryDialogModel.cs'
   pull_request:
-    paths: ['web/**', 'scripts/check-web-*.mjs', '.github/workflows/web-proof.yml', 'src/**', 'data/**']
+    paths:
+      - 'web/**'
+      - 'scripts/check-web-*.mjs'
+      - '.github/workflows/web-proof.yml'
+      - 'src/**'
+      - 'data/**'
+      - 'godot/UI/InformationPanelModel.cs'
+      - 'godot/UI/InformationWords.cs'
+      - 'godot/UI/Dialogs/ArmyDialogModels.cs'
+      - 'godot/UI/Dialogs/MercenaryDialogModel.cs'
   workflow_dispatch:
 
 permissions:
