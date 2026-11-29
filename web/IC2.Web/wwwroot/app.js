@@ -74,7 +74,7 @@ document.addEventListener("keydown", event => {
     else if (!event.ctrlKey && !event.metaKey && key === "e")
         button = document.querySelector(".topbar button.primary");
     else if (!event.ctrlKey && !event.metaKey && key === "escape")
-        button = document.querySelector('[data-save="close"]') ??
+        button = document.querySelector('dialog[open] [data-save="close"]') ??
             document.querySelector('[data-turn="skip"], [data-turn="close"]') ??
             document.querySelector('.dock-open [data-dock="close"]');
     else if (!event.ctrlKey && !event.metaKey && (key === "n" || key === "p"))
