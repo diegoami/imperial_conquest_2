@@ -318,7 +318,7 @@
         <span><kbd>Enter</kbd> Issue move</span><span><kbd>Ctrl+Z</kbd> Undo</span>
         <span><kbd>N</kbd>/<kbd>P</kbd> Event</span><span><kbd>Esc</kbd> Close or skip</span>
     </footer>
-    @if (_saveMenu && _session is not null)
+    @if (_session is not null)
     {
             <dialog class="save-menu" aria-labelledby="save-title" @ref="_saveDialog"
                     @oncancel="CloseSaveMenu" @oncancel:preventDefault>
@@ -392,8 +392,6 @@
         }
         if (_turnInProgress)
             return;
-        if (_saveMenu)
-            await JS.InvokeVoidAsync("ic2.showModal", _saveDialog);
 
         if (!_mapReady)
         {

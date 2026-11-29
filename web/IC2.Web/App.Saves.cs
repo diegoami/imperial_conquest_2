@@ -40,8 +40,9 @@ public partial class App
 
     private async Task OpenSaveMenu()
     {
-        await RefreshSaves();
+        await JS.InvokeVoidAsync("ic2.showModal", _saveDialog);
         _saveMenu = true;
+        await RefreshSaves();
     }
 
     private async Task CloseSaveMenu()
