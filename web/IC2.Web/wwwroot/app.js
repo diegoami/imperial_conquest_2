@@ -34,6 +34,11 @@
 
     window.ic2 = {
         nextPaint: () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+        showModal(dialog) {
+            if (dialog && !dialog.open)
+                dialog.showModal();
+        },
+        closeModal: dialog => dialog?.close(),
         saves: {
             read,
             list: campaign => savesFor(campaign).map(entry => entry.summary),
@@ -56,20 +61,22 @@
 })();
 
 document.addEventListener("keydown", event => {
-    if (event.defaultPrevented || event.altKey ||
-        event.target.closest("input, select, textarea, [contenteditable]"))
-        return;
     const key = event.key.toLowerCase();
+    if (event.defaultPrevented || event.altKey || event.target.closest("dialog[open]") ||
+        (key !== "escape" && event.target.closest("input, select, textarea, [contenteditable]")))
+        return;
     let button;
     if ((event.ctrlKey || event.metaKey) && !event.shiftKey && key === "z")
         button = document.querySelector('[data-order="undo"]');
-    else if (!event.ctrlKey && !event.metaKey && key === "enter" && !event.target.closest("button, a"))
+    else if (!event.ctrlKey && !event.metaKey && key === "enter" &&
+        !event.target.closest("button, a, .keyboard-map-cursor"))
         button = document.querySelector('[data-order="issue"]');
     else if (!event.ctrlKey && !event.metaKey && key === "e")
         button = document.querySelector(".topbar button.primary");
     else if (!event.ctrlKey && !event.metaKey && key === "escape")
         button = document.querySelector('[data-save="close"]') ??
-            document.querySelector('[data-turn="skip"], [data-turn="close"]');
+            document.querySelector('[data-turn="skip"], [data-turn="close"]') ??
+            document.querySelector('.dock-open [data-dock="close"]');
     else if (!event.ctrlKey && !event.metaKey && (key === "n" || key === "p"))
         button = document.querySelector(`[data-turn="${key === "n" ? "next" : "previous"}"]`);
     if (button && !button.disabled) {

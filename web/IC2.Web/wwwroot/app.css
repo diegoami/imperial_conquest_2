@@ -20,7 +20,7 @@ html, body { height: 100%; margin: 0; }
 .spacer { flex: 1; }
 .stage { display: grid; grid-template-columns: minmax(0, 1fr) var(--dock); min-height: 0; }
 .map { position: relative; min-width: 0; min-height: 0; background: #0d1519; }
-.map-viewport { display: block; width: 100%; height: 100%; cursor: crosshair; }
+.map-viewport { display: block; width: 100%; height: 100%; cursor: crosshair; touch-action: none; }
 .map-viewport:focus-visible { outline-offset: -2px; }
 .map-viewport.panning { cursor: grabbing; }
 .map-viewport.prohibited { cursor: not-allowed; }
@@ -91,14 +91,12 @@ html, body { height: 100%; margin: 0; }
     position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
     max-width: calc(100% - 24px); background: var(--panel); padding: 20px; border: 1px solid var(--accent);
 }
-.menu-backdrop {
-    position: fixed; inset: 0; z-index: 3; display: grid; place-items: center; padding: 16px;
-    background: #0a0f12b8;
-}
 .save-menu {
-    width: min(100%, 640px); max-height: 100%; overflow: auto; padding: 18px;
+    width: min(calc(100% - 24px), 640px); max-height: calc(100% - 24px); overflow: auto; padding: 18px;
+    color: var(--text);
     background: var(--panel); border: 1px solid var(--line); border-radius: 6px;
 }
+.save-menu::backdrop { background: #0a0f12b8; }
 .save-slot {
     display: grid; grid-template-columns: auto minmax(60px, 1fr) minmax(80px, 1fr) auto auto;
     align-items: center; gap: 6px; margin-bottom: 8px;
@@ -121,5 +119,58 @@ button:disabled { opacity: .5; cursor: default; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; color: var(--muted); }
 .statusbar { display: flex; align-items: center; gap: 20px; padding: 0 16px; background: var(--panel); border-top: 1px solid var(--line); color: var(--muted); }
+.statusbar span { white-space: nowrap; }
 kbd { padding: 1px 6px; border: 1px solid var(--line); border-radius: 3px; color: var(--text); font: inherit; }
-@media (max-width: 1100px) { :root { --dock: 280px; } }
+.dock-toggle, .dock-dismiss { display: none; }
+
+@media (max-width: 1099px) {
+    :root { --statusbar: 52px; }
+    .stage { position: relative; grid-template-columns: minmax(0, 1fr); }
+    .dock {
+        position: absolute; z-index: 1; inset: 0 0 0 auto; width: min(340px, 46%);
+        padding: 16px; visibility: hidden; transform: translateX(100%);
+        transition: transform 180ms ease, visibility 180ms;
+    }
+    .stage { overflow: hidden; }
+    .dock.dock-open { transform: none; visibility: visible; }
+    .dock-toggle, .dock-dismiss { display: inline-block; }
+    .dock-dismiss { margin: 0 0 10px auto; }
+    .compact-hide { display: none; }
+    .topbar { gap: 8px; }
+    .statusbar { align-content: center; gap: 8px 12px; flex-wrap: wrap; padding-block: 4px; }
+}
+
+@media (max-width: 799px) {
+    :root { --topbar: 82px; --statusbar: 62px; }
+    .topbar {
+        flex-wrap: wrap; align-content: center; gap: 4px 5px; padding: 4px 8px; white-space: normal;
+    }
+    .topbar .brand, .topbar .spacer, .quick-reload { display: none; }
+    .topbar .campaign { flex: 1 0 calc(100% - 132px); }
+    .topbar .stat:not(.compact-hide) { min-width: 115px; }
+    .topbar button { padding-inline: 7px; }
+    .dock {
+        inset: auto 0 0; width: 100%; height: min(48%, 540px);
+        border-left: 0; border-top: 1px solid var(--line); border-radius: 12px 12px 0 0;
+        transform: translateY(100%);
+    }
+    .statusbar { font-size: 11px; gap: 5px 8px; padding: 6px 8px; align-content: center; }
+    .map-controls { top: 8px; right: 8px; }
+    .minimap { left: 8px; bottom: 8px; }
+    .save-slot { grid-template-columns: minmax(56px, 1fr) minmax(70px, 1fr); margin-bottom: 12px; }
+}
+
+@media (max-width: 379px) {
+    .quick-save { display: none; }
+}
+
+@media (pointer: coarse), (max-width: 799px) {
+    button, select, input { min-height: 44px; }
+    button { min-width: 44px; }
+    .map-controls { width: 44px; }
+    .realm-list li button:first-child { min-height: 44px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dock { transition: none; }
+}

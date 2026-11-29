@@ -23,6 +23,7 @@ public partial class App
     private bool _loadingCampaigns = true;
     private bool _starting;
     private bool _realm;
+    private bool _dockOpen = true;
     private string? _inspectingNation;
     private string? _warTarget;
     private bool _thumbnailPending;
@@ -140,6 +141,7 @@ public partial class App
     {
         _report = null;
         _realm = true;
+        _dockOpen = true;
         _inspectingNation = null;
         _warTarget = null;
     }
@@ -148,6 +150,7 @@ public partial class App
     {
         _report = null;
         _realm = false;
+        _dockOpen = true;
         _inspectingNation = null;
     }
 
@@ -164,6 +167,10 @@ public partial class App
         _inspectingNation = id;
         _warTarget = null;
     }
+
+    private void ToggleDock() => _dockOpen = !_dockOpen;
+    private void CloseDock() => _dockOpen = false;
+    private static string ForceCount(int count, string singular, string plural) => $"{count} {(count == 1 ? singular : plural)}";
 
     private string RelationTo(string id)
     {
