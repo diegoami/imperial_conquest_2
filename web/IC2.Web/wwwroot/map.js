@@ -46,25 +46,6 @@
         }));
     }
 
-    function nationMarks(nations) {
-        const marks = new Set();
-        return new Map(nations.map(nation => {
-            const words = nation.name.toUpperCase().match(/[\p{L}\p{N}]+/gu) ?? [];
-            const initials = words.map(word => word[0]).join("");
-            const name = words.join("");
-            const candidates = [initials.length > 1 ? initials.slice(0, 2) : name.slice(0, 2)];
-            for (const letter of name.slice(2))
-                candidates.push(name[0] + letter);
-            let mark = candidates.find(candidate => candidate && !marks.has(candidate));
-            if (!mark)
-                mark = String(marks.size + 1);
-            marks.add(mark);
-            const hex = /^#[\da-f]{6}$/i.test(nation.colorHex) ? nation.colorHex : "#8c9798";
-            const rgb = hex.slice(1).match(/../g).map(channel => Math.round(parseInt(channel, 16) * .72 + 71));
-            return [nation.id, { ...nation, mark, colour: `rgb(${rgb.join(",")})` }];
-        }));
-    }
-
     // The world records city control, with no per-tile borders. Propagate influence over
     // connected land from live cities. Water and land with no reachable city stay uncoloured.
     function territory(view, cities) {
@@ -457,7 +438,7 @@
         }
     }
 
-    function drawMarker(ctx, marker, level, colour, mark) {
+    function drawMarker(ctx, marker, level, colour, mark, ink) {
         const { x, y, w, h } = marker.box;
         const cx = x + w / 2;
         const cy = y + h / 2;
@@ -496,8 +477,13 @@
         ctx.font = "bold 11px system-ui";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillStyle = palette.ink;
-        ctx.fillText(level === 0 && marker.kind !== "city" ? String(marker.count) : mark, cx, cy);
+        ctx.fillStyle = ink;
+        if (level === 0 && marker.kind !== "city") {
+            ctx.fillText(mark, cx - 6, cy);
+            ctx.fillText(String(marker.count), cx + 10, cy);
+        } else {
+            ctx.fillText(mark, cx, cy);
+        }
         if (level > 0 && marker.count > 1) {
             ctx.fillStyle = palette.ink;
             ctx.beginPath();
@@ -538,7 +524,7 @@
                 selected: view.state.selectedKind === "city" && city.id === view.state.selectedId },
             city.capital ? 24 : 20, 16));
         const forces = forceGroups(view.forces)
-            .map(force => place(force, level === 0 ? 20 : 24, 20,
+            .map(force => place(force, level === 0 ? 36 : 24, 20,
                 view.cityTiles.has(force.y * view.width + force.x) ? 19 : 0));
         if (level === 0) {
             const occupied = [...reserved, ...cities.map(city => city.box)];
@@ -595,7 +581,7 @@
 
     function paintMarker(view, ctx, marker, level) {
         const nation = view.nations.get(marker.nation ?? marker.owner);
-        drawMarker(ctx, marker, level, nation?.colour ?? "#99a4a6", nation?.mark ?? "—");
+        drawMarker(ctx, marker, level, nation?.colour ?? "#99a4a6", nation?.mark ?? "—", nation?.ink ?? palette.ink);
     }
 
     function placeLabel(ctx, box, text, font, colour, viewport, blocked, gap = 4) {
@@ -848,9 +834,17 @@
                 state.nations, capitalFirst.map(city => [city.x, city.y, city.owner])
             ]);
             if (view.territoryKey !== territoryKey) {
-                view.nations = nationMarks(state.nations);
+                view.nations = window.ic2NationMarks.forNations(state.nations);
                 view.territory = territory(view, capitalFirst);
                 view.territoryKey = territoryKey;
+            }
+            for (const element of document.querySelectorAll("[data-nation-mark]")) {
+                const nation = view.nations.get(element.dataset.nationMark);
+                if (!nation)
+                    continue;
+                element.textContent = nation.mark;
+                element.style.setProperty("--nation-colour", nation.colour);
+                element.style.setProperty("--nation-ink", nation.ink);
             }
             view.forces = [
                 ...state.armies.map(army => ({ ...army, kind: "army", selected: army.id === state.selectedId })),

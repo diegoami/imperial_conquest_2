@@ -82,6 +82,11 @@ html, body { height: 100%; margin: 0; }
 .realm-list { list-style: none; margin: 10px 0; padding: 0; }
 .realm-list li { display: flex; gap: 4px; margin: 4px 0; }
 .realm-list li button:first-child { flex: 1; height: auto; min-height: 36px; text-align: left; }
+.nation-mark {
+    display: inline-grid; place-items: center; width: 26px; height: 21px; margin-right: 5px;
+    background: var(--nation-colour, var(--line)); color: var(--nation-ink, var(--text));
+    font-size: 11px; font-weight: 700; clip-path: polygon(0 0, 100% 0, 100% 77%, 50% 100%, 0 77%);
+}
 .game-end {
     position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
     max-width: calc(100% - 24px); background: var(--panel); padding: 20px; border: 1px solid var(--accent);

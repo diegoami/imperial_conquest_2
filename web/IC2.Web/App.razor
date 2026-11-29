@@ -207,7 +207,10 @@
                     <ul class="realm-list nations">
                         @foreach (var nation in _session.State.Nations.Where(nation => !nation.Eliminated && nation.Id != HumanNation))
                         {
-                            <li><button @onclick="() => OpenNation(nation.Id)">@nation.Name · @RelationTo(nation.Id)</button></li>
+                            <li><button @onclick="() => OpenNation(nation.Id)">
+                                <span class="nation-mark" data-nation-mark="@nation.Id" aria-hidden="true"></span>
+                                @nation.Name · @RelationTo(nation.Id)
+                            </button></li>
                         }
                     </ul>
                     <pre role="status" id="result">@_message</pre>

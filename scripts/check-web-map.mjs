@@ -204,7 +204,7 @@ export async function checkReferenceWorld(page, url) {
     const fixture = new URL("map-reference-test.html", url).href;
     await page.route(fixture, route => route.fulfill({
         contentType: "text/html",
-        body: `<!doctype html><link rel="stylesheet" href="app.css"><script src="map.js"></script>
+        body: `<!doctype html><link rel="stylesheet" href="app.css"><script src="nation-marks.js"></script><script src="map.js"></script>
         <section class="map" style="width:1100px;height:812px">
             <canvas class="map-viewport"></canvas>
             <div class="map-controls">
