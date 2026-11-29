@@ -25,4 +25,4 @@ The manual **Publish GitHub Pages** workflow packages the spectator page at the 
 
 The [browser design brief](../docs/design/web-brief.md) and [War Room mockups](../docs/design/web/08-annotated-screen-flow.svg) describe the playable release.
 
-Movement reach and costs come from the engine on the current campaign snapshot. The **Browser proof** workflow compares the Rome opening's reachable tiles and costs with native CLI movement trials. The report task supplies event pins. W7 covers the final nation palette and colour-vision checks.
+Movement reach and costs come from the engine on the current campaign snapshot. The **Browser proof** workflow compares the Rome opening's reachable tiles and costs with native CLI movement trials. End turn shows the nations in play order. **Esc** skips the display or closes the latest report. **N** and **P** step through report locations. W7 covers the final nation palette and colour-vision checks.

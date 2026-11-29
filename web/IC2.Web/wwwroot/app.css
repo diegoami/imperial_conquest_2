@@ -48,6 +48,18 @@ html, body { height: 100%; margin: 0; }
 .dock meter { display: block; width: 100%; }
 .force-stack { padding-left: 20px; }
 .force-stack button { margin: 2px 0; }
+.turn-progress {
+    position: absolute; top: 16px; left: 16px; display: flex; align-items: center; gap: 16px;
+    max-width: calc(100% - 84px); padding: 4px 8px; background: var(--panel); border: 1px solid var(--accent);
+    border-radius: 4px;
+}
+.idle-count { font-size: 11px; }
+.dock-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.report-events { padding-left: 26px; }
+.report-events li { margin-bottom: 12px; padding: 6px; border-bottom: 1px solid var(--line); }
+.report-events p { margin: 5px 0; }
+.report-decision { border: 1px solid var(--accent); padding: 8px; margin: 8px 0; }
+.keyboard-action { margin-right: 4px; }
 .dock { padding: 20px; background: var(--panel); border-left: 1px solid var(--line); overflow: auto; }
 h2 { margin: 0 0 12px; font-family: var(--serif); font-size: 18px; font-weight: normal; }
 label, select, input, button { font: inherit; }

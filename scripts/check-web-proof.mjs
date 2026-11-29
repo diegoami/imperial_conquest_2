@@ -78,14 +78,52 @@ try {
     await page.mouse.click(target.x, target.y);
     await page.waitForFunction(() => document.querySelector("#moves-left").textContent === "7");
     const initialTurn = Number(await page.locator("#turn").textContent());
-    await page.getByRole("button", { name: "End turn" }).click();
+    const end = page.getByRole("button", { name: /End turn/ });
+    await saveButton.click();
+    const beforeEnd = await readSave();
+    await end.click();
+    const progress = page.getByRole("status", { name: "AI turn progress" });
+    await progress.waitFor();
+    assert.match(await progress.textContent(), /Carthage is playing/);
+    await page.keyboard.press("Escape");
+    await progress.waitFor({ state: "hidden" });
     await page.waitForFunction(turn => Number(document.querySelector("#turn").textContent) > turn, initialTurn);
     assert.deepEqual(await readCamera(page), camera, "ending the turn preserves the camera");
+    const report = page.locator("#report-count");
+    const count = Number((await report.textContent()).split(" ")[0]);
+    assert.ok(count > 0);
+    assert.equal(await page.locator("[data-report-entry]").count(), count, "listed plus folded events match the engine event count");
+    const pins = await canvas.evaluate(element => window.ic2Map.readPins(element));
+    assert.ok(pins.length > 0);
+    for (const pin of pins)
+        assert.equal(await page.locator(`[data-report-entry="${pin.number}"]`).count(), 1);
+    await canvas.focus();
+    await page.keyboard.press("n");
+    await page.waitForFunction(original => {
+        const current = window.ic2Map.readCamera(document.querySelector(".map-viewport"));
+        return current.x !== original.x || current.y !== original.y;
+    }, camera);
+    await page.keyboard.press("Backspace");
+    assert.deepEqual(await readCamera(page), camera, "Backspace restores the camera after stepping to an event");
+    await page.keyboard.press("Escape");
+    await report.waitFor({ state: "hidden" });
+    assert.deepEqual(await canvas.evaluate(element => window.ic2Map.readPins(element)), pins,
+        "closing the report leaves its pins on the map");
     assert.ok(await page.getByRole("button", { name: "Undo", exact: true }).isDisabled());
 
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await page.getByText("Saved in this browser.", { exact: true }).waitFor();
     assert.ok(await readSave() === desktop, "browser and native CLI wrote the same canonical save");
+    await page.evaluate(text => localStorage.setItem("ic2.web.proof.italy-500bc", text), beforeEnd);
+    await page.getByRole("button", { name: "Reload save" }).click();
+    await page.getByText("Saved campaign reloaded.", { exact: true }).waitFor();
+    await end.focus();
+    await page.keyboard.press("e");
+    await progress.waitFor();
+    await progress.waitFor({ state: "hidden" });
+    await saveButton.click();
+    await page.getByText("Saved in this browser.", { exact: true }).waitFor();
+    assert.equal(await readSave(), desktop, "skipping the progress display leaves the resulting save unchanged");
 
     await page.reload();
     await page.getByRole("button", { name: "Reload save" }).click();

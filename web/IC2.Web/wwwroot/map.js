@@ -144,23 +144,56 @@
     }
 
     function setCamera(view, camera, remember = true) {
+        view.motion = null;
         const next = cameraAt(view, camera.x, camera.y, camera.scale);
         const previous = view.camera;
         if (previous.x === next.x && previous.y === next.y && previous.scale === next.scale)
             return false;
-        if (remember) {
-            view.history.push(previous);
-            if (view.history.length > 100)
-                view.history.shift();
-        }
+        if (remember)
+            rememberCamera(view);
         view.camera = next;
         requestDraw(view);
         return true;
     }
 
-    function jump(view, tile, scale = view.camera.scale) {
-        if (tile)
-            setCamera(view, { ...tileCentre(tile), scale });
+    function rememberCamera(view) {
+        view.history.push(view.camera);
+        if (view.history.length > 100)
+            view.history.shift();
+    }
+
+    function jump(view, tile, ease = false) {
+        if (!tile)
+            return;
+        const start = view.camera;
+        const centre = tileCentre(tile);
+        const end = cameraAt(view, centre.x, centre.y, start.scale);
+        if (!ease || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            setCamera(view, end);
+            return;
+        }
+        if (start.x === end.x && start.y === end.y)
+            return;
+        rememberCamera(view);
+        const beginning = performance.now();
+        const move = now => {
+            if (view.motion !== move)
+                return;
+            const progress = Math.min(1, (now - beginning) / 240);
+            const ratio = 1 - (1 - progress) ** 3;
+            view.camera = progress === 1 ? end : {
+                x: start.x + (end.x - start.x) * ratio,
+                y: start.y + (end.y - start.y) * ratio,
+                scale: start.scale
+            };
+            requestDraw(view);
+            if (progress < 1)
+                requestAnimationFrame(move);
+            else
+                view.motion = null;
+        };
+        view.motion = move;
+        requestAnimationFrame(move);
     }
 
     function geometry(view) {
@@ -298,6 +331,14 @@
             if (suppressClick) {
                 event.stopImmediatePropagation();
                 suppressClick = false;
+                return;
+            }
+            const bounds = canvas.getBoundingClientRect();
+            const pin = view.drawnPins?.findLast(pin =>
+                Math.hypot(event.clientX - bounds.left - pin.px, event.clientY - bounds.top - pin.py) <= 12);
+            if (pin && view.interop) {
+                event.stopImmediatePropagation();
+                view.interop.invokeMethodAsync("OpenPin", pin.number).catch(() => {});
             }
         }, true);
 
@@ -681,6 +722,37 @@
         view.canvas.classList.toggle("prohibited", Boolean(invalid));
     }
 
+    function drawPins(view, ctx, main, level) {
+        const pins = view.state.pins ?? [];
+        view.drawnPins = [];
+        const id = view.state.currentPin;
+        for (const pin of [...pins].sort((left, right) => Number(left.number === id) - Number(right.number === id))) {
+            const px = main.left + (pin.x + .5) * main.scale + 10;
+            const py = main.top + (pin.y + .5) * main.scale - 11;
+            if (px < 0 || px > main.w || py < 0 || py > main.h)
+                continue;
+            view.drawnPins.push({ ...pin, px, py });
+            if (level >= 2 && pin.number === id) {
+                ctx.beginPath();
+                ctx.arc(px, py, 15, 0, 2 * Math.PI);
+                ctx.fillStyle = "#e0b45c66";
+                ctx.fill();
+            }
+            ctx.beginPath();
+            ctx.arc(px, py, 10, 0, 2 * Math.PI);
+            ctx.fillStyle = pin.number === id ? palette.accent : "#1c242b";
+            ctx.fill();
+            ctx.lineWidth = 1;
+            ctx.strokeStyle = palette.accent;
+            ctx.stroke();
+            ctx.fillStyle = pin.number === id ? palette.ink : palette.paper;
+            ctx.font = "bold 11px system-ui";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(String(pin.number), px, py);
+        }
+    }
+
     function requestDraw(view) {
         if (view.frameRequested || !view.camera)
             return;
@@ -702,6 +774,7 @@
             }
             drawOrders(view, ctx, main, level);
             drawPieces(view, ctx, main, level);
+            drawPins(view, ctx, main, level);
             drawMinimap(view, main);
             updateTileDetails(view);
             view.root.querySelector(".map-controls output").textContent = `L${level + 1} ${levels[level]}`;
@@ -783,8 +856,15 @@
             return view?.camera ? pick(view, x, y) : null;
         },
         // Coordinate jump shared by map links and the future turn report.
-        jump(canvas, x, y) {
-            jump(views.get(canvas), { x, y });
+        jump(canvas, x, y, ease = false) {
+            jump(views.get(canvas), { x, y }, ease);
+        },
+        clearPins(canvas) {
+            const view = views.get(canvas);
+            if (view?.state) {
+                view.state.pins = [];
+                requestDraw(view);
+            }
         },
         readCamera(canvas) {
             const view = views.get(canvas);
@@ -793,6 +873,10 @@
         readReach(canvas) {
             const view = views.get(canvas);
             return view?.reach ? [...view.reach.values()] : [];
+        },
+        readPins(canvas) {
+            const view = views.get(canvas);
+            return view?.state.pins ?? [];
         }
     };
 })();

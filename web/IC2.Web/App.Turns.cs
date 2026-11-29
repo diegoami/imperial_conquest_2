@@ -1,0 +1,214 @@
+using IC2.Engine.Core;
+using IC2.Engine.Model;
+using IC2.Engine.Presentation;
+using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
+
+namespace IC2.Web;
+
+public partial class App
+{
+    private readonly List<CampaignReport> _reports = [];
+    private CampaignReport? _report;
+    private bool _turnInProgress;
+    private bool _skipProgress;
+    private string? _playingNation;
+    private int _currentPin;
+    private int _answeredOfferTurn = -1;
+    private GameState? _turnStart;
+
+    private int IdleArmies => Armies.Count(army => !army.IsEmbarked && army.Moves > 0 &&
+        _turnStart?.ArmyById(army.Id) is { } starting &&
+        (starting.X, starting.Y, starting.Moves) == (army.X, army.Y, army.Moves));
+
+    private async Task EndTurn()
+    {
+        if (_session is null || _session.IsGameOver || _turnInProgress)
+            return;
+
+        _turnInProgress = true;
+        _skipProgress = false;
+        _report = null;
+        _currentPin = 0;
+        ClearDraft();
+        var before = _session.State;
+        var nations = before.TurnOrder.Skip(before.ActiveSeatIndex + 1)
+            .Concat(before.TurnOrder.Take(before.ActiveSeatIndex))
+            .Where(id => before.NationById(id) is { Control: SeatControl.Ai, Eliminated: false })
+            .Select(NationName).ToArray();
+        _playingNation = nations.FirstOrDefault();
+        try
+        {
+            await JS.InvokeVoidAsync("ic2Map.clearPins", _canvas);
+            StateHasChanged();
+            await JS.InvokeVoidAsync("ic2.nextPaint");
+            var output = CaptureEvents("end", out var events);
+            var report = TurnReport.Build(_session, HumanNation, events, output.StrategicTimeline, before);
+            foreach (var nation in nations)
+            {
+                if (_skipProgress)
+                    break;
+                _playingNation = nation;
+                StateHasChanged();
+                await Task.Delay(65);
+            }
+            AddReport(report);
+            _message = string.Empty;
+            _turnStart = _session.State;
+            RefreshSelection();
+        }
+        finally
+        {
+            _playingNation = null;
+            _turnInProgress = false;
+        }
+    }
+
+    private SessionOutput CaptureEvents(string command, out IReadOnlyList<DomainEvent> events)
+    {
+        IReadOnlyList<DomainEvent> recorded = [];
+        void Receive(IReadOnlyList<DomainEvent> batch) => recorded = batch.ToArray();
+        _session!.EventsPublished += Receive;
+        try
+        {
+            return _session.Submit(command);
+        }
+        finally
+        {
+            _session.EventsPublished -= Receive;
+            events = recorded;
+        }
+    }
+
+    private void AddReport(CampaignReport report)
+    {
+        _reports.Add(report);
+        if (_reports.Count > 10)
+            _reports.RemoveAt(0);
+        _report = report;
+        _currentPin = 0;
+    }
+
+    private void OpenReport()
+    {
+        _report = _reports.LastOrDefault();
+        _currentPin = 0;
+    }
+
+    private void CloseReport() => _report = null;
+    private void SkipProgress() => _skipProgress = true;
+
+    private void SelectReport(ChangeEventArgs args)
+    {
+        if (int.TryParse(args.Value?.ToString(), out var index) && index >= 0 && index < _reports.Count)
+        {
+            _report = _reports[index];
+            _currentPin = 0;
+        }
+    }
+
+    private async Task JumpTo(ReportEntry entry)
+    {
+        if (entry.Place is { } place)
+        {
+            _currentPin = entry.Number;
+            await JS.InvokeVoidAsync("ic2Map.jump", _canvas, place.X, place.Y, true);
+        }
+    }
+
+    private Task ChangePin(int direction)
+    {
+        var report = _report ?? _reports.LastOrDefault();
+        var pins = report?.Entries.Where(entry => entry.Place is not null).ToArray();
+        if (pins is not { Length: > 0 })
+            return Task.CompletedTask;
+        var current = Array.FindIndex(pins, entry => entry.Number == _currentPin);
+        var index = current < 0 ? direction > 0 ? 0 : pins.Length - 1
+            : (current + direction + pins.Length) % pins.Length;
+        return JumpTo(pins[index]);
+    }
+
+    [JSInvokable]
+    public Task OpenPin(int number)
+    {
+        var report = _reports.LastOrDefault();
+        var entry = report?.Entries.FirstOrDefault(entry => entry.Number == number);
+        if (entry is null || _turnInProgress)
+            return Task.CompletedTask;
+        _report = report;
+        return InvokeAsync(async () =>
+        {
+            await JumpTo(entry);
+            StateHasChanged();
+        });
+    }
+
+    private void AnswerOffer(bool accept)
+    {
+        if (_session!.State.PendingOffer is not { } offer)
+            return;
+        if (accept)
+        {
+            var output = _session.Submit("accept-offer");
+            _message = string.Join('\n', output.Lines);
+            if (_session.State.Relations.Get(HumanNation, offer.ProposingNationId) != offer.ProposedRelationCode)
+                return;
+        }
+        else
+        {
+            _message = "Offer dismissed for this turn.";
+        }
+        _answeredOfferTurn = _session.State.Calendar.TurnIndex;
+    }
+
+    private void AnswerPeace(bool accept)
+    {
+        var output = _session!.Submit(accept ? "peace-yes" : "peace-no");
+        _message = string.Join('\n', output.Lines);
+        RefreshSelection();
+    }
+
+    private (string Command, string Action, string Explanation)? TargetOrder
+    {
+        get
+        {
+            if (_turnInProgress || _session!.IsGameOver || _selected is not { Kind: not "city", Moves: > 0 } force ||
+                _inspected is not { } target || _stack.Length > 1 ||
+                Math.Max(Math.Abs(force.X - target.X), Math.Abs(force.Y - target.Y)) > 1)
+                return null;
+            if (target.Nation == HumanNation)
+            {
+                return force.Kind == "army" && target.Kind == "fleet"
+                    ? ($"embark-army {force.Id} {target.Id}", "Embark army", "Board this fleet. The army travels with the fleet until it lands.")
+                    : null;
+            }
+            var verb = (force.Kind, target.Kind) switch
+            {
+                ("army", "army") => "attack-army",
+                ("army", "city") => "besiege-city",
+                ("fleet", "fleet") => "attack-fleet",
+                _ => null
+            };
+            if (verb is null)
+                return null;
+            var enemy = NationName(target.Nation);
+            var atWar = _session.State.Relations.Get(HumanNation, target.Nation) == _session.Ruleset.Diplomacy.StateCodes.War;
+            var action = target.Kind == "city" ? $"Besiege {PieceName(target)}" : $"Attack {enemy}";
+            var consequence = atWar ? "The battle resolves immediately."
+                : $"This order declares war on {enemy} and breaks any trade or alliance.";
+            return ($"{verb} {force.Id} {target.Id}", action, consequence);
+        }
+    }
+
+    private void ResolveTargetOrder(string command)
+    {
+        if (TargetOrder?.Command != command)
+            return;
+        var before = _session!.State;
+        var output = CaptureEvents(command, out var events);
+        _message = string.Join('\n', output.Lines);
+        if (output.Battles.Count > 0)
+            AddReport(TurnReport.Build(_session, HumanNation, events, output.StrategicTimeline, before));
+        RefreshSelection(resetMeter: false);
+    }
+}
