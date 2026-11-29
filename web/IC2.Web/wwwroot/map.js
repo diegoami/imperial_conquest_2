@@ -496,6 +496,15 @@
         }
     }
 
+    // Authored silhouettes in a common 24 × 17 coordinate space. The pale
+    // pictogram identifies the piece and the coloured badge identifies its nation.
+    const pieceIcons = {
+        town: new Path2D("M1 9 12 1 23 9H20v8H4V9z M10 11h4v6h-4z"),
+        capital: new Path2D("M1 6 12 0 23 6v2H1z M3 9h3v5H3z M10 9h4v5h-4z M18 9h3v5h-3z M1 15h22v2H1z"),
+        army: new Path2D("M7 3h8l-1 2h-1v3H8V5H6z M7 9h8l2 4h-3v4h-3v-4H9v4H6v-5l-2 1-1-2z M20 0l2 4h-1v13h-2V4h-1z"),
+        fleet: new Path2D("M4 11h10V0z M16 4l5 7h-5z M1 13h22l-4 4H5z")
+    };
+
     function drawMarker(ctx, marker, level, colour, mark, ink) {
         const { x, y, w, h } = marker.box;
         const cx = x + w / 2;
@@ -509,38 +518,34 @@
             ctx.lineWidth = 2;
             ctx.stroke();
         }
-        ctx.beginPath();
-        if (marker.kind === "city" || level === 0) {
-            ctx.roundRect(x, y, w, h, marker.capital ? 2 : 3);
-        } else if (marker.kind === "fleet") {
-            ctx.moveTo(x, y + 3);
-            ctx.lineTo(x + w, y + 3);
-            ctx.lineTo(x + w - 4, y + h - 3);
-            ctx.lineTo(x + 4, y + h - 3);
-            ctx.closePath();
-        } else {
-            ctx.moveTo(x, y);
-            ctx.lineTo(x + w, y);
-            ctx.lineTo(x + w, y + h - 4);
-            ctx.lineTo(cx, y + h);
-            ctx.lineTo(x, y + h - 4);
-            ctx.closePath();
-        }
-        ctx.fillStyle = colour;
-        ctx.fill();
+        const icon = pieceIcons[marker.kind === "city" ? (marker.capital ? "capital" : "town") : marker.kind];
+        ctx.save();
+        ctx.translate(cx - 12, y);
         ctx.strokeStyle = palette.ink;
-        ctx.lineWidth = marker.capital ? 3 : 2;
-        ctx.stroke();
+        ctx.lineWidth = 2.5;
+        ctx.lineJoin = "round";
+        ctx.stroke(icon);
+        ctx.fillStyle = palette.paper;
+        ctx.fill(icon, "evenodd");
+        ctx.restore();
 
+        const overviewCount = level === 0 && marker.kind !== "city";
         ctx.font = "bold 11px system-ui";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
+        ctx.beginPath();
+        ctx.roundRect(x + 1, y + h - 12, w - 2, 12, 6);
+        ctx.fillStyle = colour;
+        ctx.fill();
+        ctx.strokeStyle = palette.ink;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
         ctx.fillStyle = ink;
-        if (level === 0 && marker.kind !== "city") {
-            ctx.fillText(mark, cx - 6, cy);
-            ctx.fillText(String(marker.count), cx + 10, cy);
+        if (overviewCount) {
+            ctx.fillText(mark, cx - 7, y + h - 6);
+            ctx.fillText(String(marker.count), cx + 10, y + h - 6);
         } else {
-            ctx.fillText(mark, cx, cy);
+            ctx.fillText(mark, cx, y + h - 6);
         }
         if (level > 0 && marker.count > 1) {
             ctx.fillStyle = palette.ink;
@@ -580,14 +585,15 @@
             .filter(city => level > 0 || city.capital)
             .map(city => place({ ...city, kind: "city",
                 selected: view.state.selectedKind === "city" && city.id === view.state.selectedId },
-            city.capital ? 24 : 20, 16));
+            26, 28, 16));
         const forces = forceGroups(view.forces)
-            .map(force => place(force, level === 0 ? 36 : 24, 20,
-                view.cityTiles.has(force.y * view.width + force.x) ? 19 : 0));
+            .map(force => place(force, level === 0 ? 36 : 26, 28,
+                view.cityTiles.has(force.y * view.width + force.x) ? -14 : 0));
         if (level === 0) {
             const occupied = [...reserved, ...cities.map(city => city.box)];
+            const offsets = [[0, 0], [26, -24], [-26, -24], [26, 24], [-26, 24],
+                [0, -38], [0, 38], [44, 0], [-44, 0], [42, -28], [-42, -28], [42, 28], [-42, 28]];
             for (const force of forces.sort((a, b) => Number(b.selected) - Number(a.selected))) {
-                const offsets = [[0, 0], [20, -17], [-20, -17], [20, 17], [-20, 17], [0, -30], [0, 30]];
                 for (const [dx, dy] of offsets) {
                     const box = { ...force.box, x: force.box.x + dx, y: force.box.y + dy };
                     const padding = force.selected ? 9 : 3;
@@ -649,11 +655,17 @@
         const metrics = ctx.measureText(text);
         const w = Math.ceil(metrics.width) + 6;
         const h = Math.ceil(metrics.fontBoundingBoxAscent + metrics.fontBoundingBoxDescent) + 4;
+        const centreX = box.x + (box.w - w) / 2;
+        const centreY = box.y + (box.h - h) / 2;
         const candidates = [
-            { x: box.x + (box.w - w) / 2, y: box.y + box.h + gap },
-            { x: box.x + box.w + gap, y: box.y + (box.h - h) / 2 },
-            { x: box.x - w - gap, y: box.y + (box.h - h) / 2 },
-            { x: box.x + (box.w - w) / 2, y: box.y - h - gap }
+            { x: centreX, y: box.y + box.h + gap },
+            { x: box.x + box.w + gap, y: centreY },
+            { x: box.x - w - gap, y: centreY },
+            { x: centreX, y: box.y - h - gap },
+            { x: box.x + box.w + gap, y: box.y + box.h + gap },
+            { x: box.x - w - gap, y: box.y + box.h + gap },
+            { x: box.x + box.w + gap, y: box.y - h - gap },
+            { x: box.x - w - gap, y: box.y - h - gap }
         ];
         for (const point of candidates) {
             const rect = { ...point, w, h };

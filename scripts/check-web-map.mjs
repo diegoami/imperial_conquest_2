@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 export async function traceMapDrawing(page) {
     await page.addInitScript(() => {
         const trace = window.mapDrawing = {};
+        const icons = new WeakMap();
+        let nextIcon = 0;
         function record(name, capture) {
             const original = CanvasRenderingContext2D.prototype[name];
             CanvasRenderingContext2D.prototype[name] = function (...args) {
@@ -13,7 +15,7 @@ export async function traceMapDrawing(page) {
         const main = ctx => ctx.canvas.matches(".map-viewport");
         record("fillRect", (ctx, [x, y, w, h]) => {
             if (main(ctx) && x === 0 && y === 0 && w === ctx.canvas.clientWidth && h === ctx.canvas.clientHeight)
-                Object.assign(trace, { labels: [], strokes: [], selection: null });
+                Object.assign(trace, { labels: [], strokes: [], selection: null, icons: [] });
         });
         record("beginPath", ctx => {
             if (main(ctx))
@@ -24,8 +26,15 @@ export async function traceMapDrawing(page) {
                 trace.lineSegments++;
         });
         record("stroke", (ctx, args) => {
-            if (main(ctx))
-                trace.strokes?.push({ segments: trace.lineSegments, path: args.length > 0 });
+            if (!main(ctx))
+                return;
+            if (args.length && ctx.lineWidth === 2.5) {
+                if (!icons.has(args[0]))
+                    icons.set(args[0], ++nextIcon);
+                trace.icons?.push(icons.get(args[0]));
+                return;
+            }
+            trace.strokes?.push({ segments: trace.lineSegments, path: args.length > 0 });
         });
         record("strokeRect", (ctx, args) => {
             if (ctx.canvas.matches(".minimap canvas"))
@@ -236,20 +245,24 @@ export async function checkReferenceWorld(page, url) {
                 city("c", "Port", 198, 109, false), city("d", "Western City", 196, 109, false)
             ],
             armies: [{ id: "army-test", x: 201, y: 109, nation: "rome", strength: 3000 }],
-            fleets: []
+            fleets: [{ id: "fleet-test", x: 205, y: 114, nation: "rome", strength: 20 }]
         });
     }, size);
     await afterFrame(page);
-    for (const level of ["L3 Local", "L2 Region"]) {
-        if (level === "L2 Region")
-            await page.getByRole("button", { name: "Zoom out" }).click();
+    for (const [level, control] of [
+        ["L3 Local", null], ["L4 Tile", "Zoom in"], ["L3 Local", "Zoom out"], ["L2 Region", "Zoom out"]
+    ]) {
+        if (control)
+            await page.getByRole("button", { name: control }).click();
         await page.getByText(level).waitFor();
-        const { labels, selection } = await drawing(page);
+        const { labels, selection, icons } = await drawing(page);
+        assert.equal(new Set(icons).size, 4, `town, capital, army and fleet have distinct silhouettes at ${level}`);
         assert.ok(labels.length >= 3 && selection, "dense test scene draws names and a selected force");
         assert.ok(labels.every(label => !overlaps(label, selection)), `labels avoid the selected force at ${level}`);
     }
     await page.getByRole("button", { name: "Fit map" }).click();
     await page.getByText("L1 Whole").waitFor();
+    assert.equal(new Set((await drawing(page)).icons).size, 3, "overview chips distinguish capitals, armies and fleets");
     assert.deepEqual(await readCamera(page), { x: 200, y: 110, scale: (1100 - 32) / 400 });
     await assertMinimap(page, size);
     console.log("The 400 × 220 reference fit and selected-force label clearance passed.");
