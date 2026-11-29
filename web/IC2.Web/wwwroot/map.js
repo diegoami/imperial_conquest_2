@@ -1,0 +1,688 @@
+(() => {
+    const views = new WeakMap();
+    const frame = 16;
+    const levels = ["Whole", "Region", "Local", "Tile"];
+    const palette = {
+        sea: "#14222b", shallows: "#1b303b", land: "#46493c",
+        desert: "#56513e", forest: "#4b5840", relief: "#6a675b",
+        river: "#567c86", ink: "#0d1519", paper: "#e8e4d8", accent: "#e0b45c"
+    };
+    const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
+    const tileCentre = tile => ({ x: tile.x + .5, y: tile.y + .5 });
+    const intersects = (a, b) =>
+        a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+    function texture(width, height, paint) {
+        const canvas = document.createElement("canvas");
+        Object.assign(canvas, { width, height });
+        paint(canvas.getContext("2d"));
+        return canvas;
+    }
+
+    function adjacent(index, width, size) {
+        return [
+            index % width ? index - 1 : -1,
+            index % width < width - 1 ? index + 1 : -1,
+            index >= width ? index - width : -1,
+            index < size - width ? index + width : -1
+        ];
+    }
+
+    function terrainTextures(view) {
+        const { width, height, terrain, tiles, water } = view;
+        return [0, 1, 2].map(detail => texture(width, height, ctx => {
+            for (let index = 0; index < terrain.length; index++) {
+                const tile = tiles.get(terrain[index]);
+                const shore = water[index] &&
+                    adjacent(index, width, terrain.length).some(next => next >= 0 && !water[next]);
+                let colour = water[index] ? (shore ? palette.shallows : palette.sea) : palette.land;
+                if (detail >= 1)
+                    colour = palette[tile.id === "mountains" ? "relief" : tile.id] ?? colour;
+                if (detail >= 2 && tile.id.startsWith("river"))
+                    colour = palette.river;
+                ctx.fillStyle = colour;
+                ctx.fillRect(index % width, Math.floor(index / width), 1, 1);
+            }
+        }));
+    }
+
+    function nationMarks(nations) {
+        const marks = new Set();
+        return new Map(nations.map(nation => {
+            const words = nation.name.toUpperCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+            const initials = words.map(word => word[0]).join("");
+            const name = words.join("");
+            const candidates = [initials.length > 1 ? initials.slice(0, 2) : name.slice(0, 2)];
+            for (const letter of name.slice(2))
+                candidates.push(name[0] + letter);
+            let mark = candidates.find(candidate => candidate && !marks.has(candidate));
+            if (!mark)
+                mark = String(marks.size + 1);
+            marks.add(mark);
+            const hex = /^#[\da-f]{6}$/i.test(nation.colorHex) ? nation.colorHex : "#8c9798";
+            const rgb = hex.slice(1).match(/../g).map(channel => Math.round(parseInt(channel, 16) * .72 + 71));
+            return [nation.id, { ...nation, mark, colour: `rgb(${rgb.join(",")})` }];
+        }));
+    }
+
+    // The world records city control, with no per-tile borders. Propagate influence over
+    // connected land from live cities. Water and land with no reachable city stay uncoloured.
+    function territory(view, cities) {
+        const { width, height, water, nations } = view;
+        const owners = Array(water.length);
+        const queue = [];
+        for (const city of cities) {
+            const index = city.y * width + city.x;
+            if (water[index] || !nations.has(city.owner) || owners[index])
+                continue;
+            owners[index] = city.owner;
+            queue.push(index);
+        }
+        for (let head = 0; head < queue.length; head++) {
+            const index = queue[head];
+            for (const next of adjacent(index, width, water.length)) {
+                if (next >= 0 && !water[next] && !owners[next]) {
+                    owners[next] = owners[index];
+                    queue.push(next);
+                }
+            }
+        }
+        const borders = new Path2D();
+        const wash = texture(width, height, ctx => {
+            ctx.globalAlpha = .34;
+            for (const index of queue) {
+                const owner = owners[index];
+                const x = index % width;
+                const y = Math.floor(index / width);
+                ctx.fillStyle = nations.get(owner).colour;
+                ctx.fillRect(x, y, 1, 1);
+                if (x + 1 < width && owners[index + 1] && owners[index + 1] !== owner) {
+                    borders.moveTo(x + 1, y);
+                    borders.lineTo(x + 1, y + 1);
+                }
+                if (y + 1 < height && owners[index + width] && owners[index + width] !== owner) {
+                    borders.moveTo(x, y + 1);
+                    borders.lineTo(x + 1, y + 1);
+                }
+            }
+        });
+        return { owners, borders, wash };
+    }
+
+    function configureCanvas(canvas) {
+        const w = canvas.clientWidth;
+        const h = canvas.clientHeight;
+        const dpr = window.devicePixelRatio || 1;
+        const pixelWidth = Math.round(w * dpr);
+        const pixelHeight = Math.round(h * dpr);
+        if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+            canvas.width = pixelWidth;
+            canvas.height = pixelHeight;
+        }
+        const ctx = canvas.getContext("2d");
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.imageSmoothingEnabled = false;
+        return { ctx, w, h };
+    }
+
+    function stops(view) {
+        const { canvas, width, height } = view;
+        const fit = Math.min(Math.max(1, canvas.clientWidth - frame * 2) / width,
+            Math.max(1, canvas.clientHeight - frame * 2) / height);
+        const region = Math.max(11, fit * 1.25);
+        const local = Math.max(32, region * 1.25);
+        return [fit, region, local, Math.max(52, local * 1.25)];
+    }
+
+    function cameraAt(view, x, y, scale) {
+        const limit = (centre, world, screen) => {
+            const inset = screen / (2 * scale) - frame / scale;
+            return inset >= world / 2 ? world / 2 : clamp(centre, inset, world - inset);
+        };
+        return { x: limit(x, view.width, view.canvas.clientWidth),
+            y: limit(y, view.height, view.canvas.clientHeight), scale };
+    }
+
+    function setCamera(view, camera, remember = true) {
+        const next = cameraAt(view, camera.x, camera.y, camera.scale);
+        const previous = view.camera;
+        if (previous.x === next.x && previous.y === next.y && previous.scale === next.scale)
+            return false;
+        if (remember) {
+            view.history.push(previous);
+            if (view.history.length > 100)
+                view.history.shift();
+        }
+        view.camera = next;
+        requestDraw(view);
+        return true;
+    }
+
+    function jump(view, tile, scale = view.camera.scale) {
+        if (tile)
+            setCamera(view, { ...tileCentre(tile), scale });
+    }
+
+    function geometry(view) {
+        const { x, y, scale } = view.camera;
+        const w = view.canvas.clientWidth;
+        const h = view.canvas.clientHeight;
+        return { w, h, scale, left: w / 2 - x * scale, top: h / 2 - y * scale };
+    }
+
+    function worldPoint(view, clientX, clientY) {
+        const box = view.canvas.getBoundingClientRect();
+        const { left, top, scale } = geometry(view);
+        return { x: (clientX - box.left - left) / scale, y: (clientY - box.top - top) / scale };
+    }
+
+    function pick(view, clientX, clientY) {
+        const { x, y } = worldPoint(view, clientX, clientY);
+        if (x >= 0 && x < view.width && y >= 0 && y < view.height)
+            return [Math.floor(x), Math.floor(y)];
+        return null;
+    }
+
+    function zoom(view, scale, anchor = view.camera) {
+        const current = view.camera;
+        const ratio = current.scale / scale;
+        setCamera(view, {
+            x: anchor.x + (current.x - anchor.x) * ratio,
+            y: anchor.y + (current.y - anchor.y) * ratio, scale
+        });
+    }
+
+    function control(view, action) {
+        if (!view.camera)
+            return;
+        const { scale } = view.camera;
+        switch (action) {
+            case "in":
+                zoom(view, view.stops.find(stop => stop > scale + .0001) ?? view.stops[3]);
+                break;
+            case "out":
+                zoom(view, view.stops.findLast(stop => stop < scale - .0001) ?? view.stops[0]);
+                break;
+            case "fit":
+                setCamera(view, { x: view.width / 2, y: view.height / 2, scale: view.stops[0] });
+                break;
+            case "selection":
+                jump(view, view.forces.find(force => force.selected));
+                break;
+            case "capital":
+                jump(view, view.state.capital);
+                break;
+            case "back": {
+                const previous = view.history.pop();
+                if (previous)
+                    setCamera(view, { ...previous, scale: clamp(previous.scale, view.stops[0], view.stops[3]) }, false);
+                break;
+            }
+        }
+    }
+
+    function connectInput(view) {
+        const { canvas, root, miniButton } = view;
+        root.querySelectorAll("[data-camera]").forEach(button => {
+            button.addEventListener("click", () => control(view, button.dataset.camera));
+        });
+        miniButton.addEventListener("click", event => {
+            if (!view.camera)
+                return;
+            if (!event.detail) {
+                control(view, "fit");
+                return;
+            }
+            const box = view.mini.getBoundingClientRect();
+            const map = minimapGeometry(view, box.width, box.height);
+            const x = clamp((event.clientX - box.left - map.x) / map.scale, 0, view.width);
+            const y = clamp((event.clientY - box.top - map.y) / map.scale, 0, view.height);
+            setCamera(view, { x, y, scale: view.camera.scale });
+        });
+        canvas.addEventListener("wheel", event => {
+            if (!view.camera || event.ctrlKey || event.metaKey || !event.deltaY)
+                return;
+            event.preventDefault();
+            const anchor = worldPoint(view, event.clientX, event.clientY);
+            const { scale } = view.camera;
+            const step = event.deltaY < 0 ? 1 : -1;
+            // Mouse-wheel detents go to named stops. Small trackpad deltas interpolate.
+            const target = event.deltaMode || Math.abs(event.deltaY) >= 50
+                ? (step > 0 ? view.stops.find(stop => stop > scale + .0001)
+                    : view.stops.findLast(stop => stop < scale - .0001)) ?? scale
+                : clamp(scale * Math.exp(-event.deltaY / 160), view.stops[0], view.stops[3]);
+            zoom(view, target, anchor);
+        }, { passive: false });
+
+        let drag;
+        let suppressClick = false;
+        canvas.addEventListener("pointerdown", event => {
+            suppressClick = false;
+            if (!view.camera || event.button !== 0 || event.pointerType === "touch")
+                return;
+            drag = { id: event.pointerId, x: event.clientX, y: event.clientY, start: view.camera, moved: false };
+            canvas.setPointerCapture(event.pointerId);
+        });
+        canvas.addEventListener("pointermove", event => {
+            view.pointer = { x: event.clientX, y: event.clientY };
+            if (drag?.id !== event.pointerId) {
+                updateTileDetails(view);
+                return;
+            }
+            const dx = event.clientX - drag.x;
+            const dy = event.clientY - drag.y;
+            if (!drag.moved && Math.hypot(dx, dy) < 4)
+                return;
+            canvas.classList.add("panning");
+            suppressClick = true;
+            const { x, y, scale } = drag.start;
+            drag.moved = setCamera(view, { x: x - dx / scale, y: y - dy / scale, scale }, !drag.moved) || drag.moved;
+        });
+        canvas.addEventListener("pointerleave", () => {
+            view.pointer = null;
+            updateTileDetails(view);
+        });
+        canvas.addEventListener("lostpointercapture", () => {
+            drag = undefined;
+            canvas.classList.remove("panning");
+        });
+        canvas.addEventListener("click", event => {
+            if (suppressClick) {
+                event.stopImmediatePropagation();
+                suppressClick = false;
+            }
+        }, true);
+
+        const shortcuts = { f: "fit", c: "selection", home: "capital", backspace: "back" };
+        document.addEventListener("keydown", event => {
+            if (!view.camera || !root.isConnected || event.defaultPrevented ||
+                event.ctrlKey || event.metaKey || event.altKey ||
+                event.target.closest("input, select, textarea, [contenteditable]"))
+                return;
+            const key = event.key.toLowerCase();
+            if (Object.hasOwn(shortcuts, key)) {
+                event.preventDefault();
+                control(view, shortcuts[key]);
+                return;
+            }
+            const arrows = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] };
+            if (event.target === canvas && arrows[key]) {
+                event.preventDefault();
+                const { x, y, scale } = view.camera;
+                const [dx, dy] = arrows[key];
+                setCamera(view, { x: x + dx * 64 / scale, y: y + dy * 64 / scale, scale });
+            }
+        });
+    }
+
+    function minimapGeometry(view, w, h) {
+        const scale = Math.min(w / view.width, h / view.height);
+        return { scale, x: (w - view.width * scale) / 2, y: (h - view.height * scale) / 2 };
+    }
+
+    function drawMinimap(view, main) {
+        const { ctx, w, h } = configureCanvas(view.mini);
+        const map = minimapGeometry(view, w, h);
+        const { x, y, scale } = map;
+        const worldWidth = view.width * scale;
+        const worldHeight = view.height * scale;
+        const left = clamp(-main.left / main.scale, 0, view.width);
+        const top = clamp(-main.top / main.scale, 0, view.height);
+        const right = clamp((main.w - main.left) / main.scale, 0, view.width);
+        const bottom = clamp((main.h - main.top) / main.scale, 0, view.height);
+        ctx.clearRect(0, 0, w, h);
+        ctx.drawImage(view.backgrounds[0], x, y, worldWidth, worldHeight);
+        ctx.drawImage(view.territory.wash, x, y, worldWidth, worldHeight);
+        const rect = [x + left * scale, y + top * scale, (right - left) * scale, (bottom - top) * scale];
+        ctx.fillStyle = "#e0b45c20";
+        ctx.fillRect(...rect);
+        ctx.strokeStyle = palette.accent;
+        ctx.lineWidth = 1;
+        ctx.strokeRect(...rect);
+    }
+
+    function drawGround(view, ctx, main, level) {
+        const { left, top, scale, w, h } = main;
+        const width = view.width * scale;
+        const height = view.height * scale;
+        ctx.fillStyle = palette.ink;
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(view.backgrounds[Math.min(level, 2)], left, top, width, height);
+        if (level < 3)
+            ctx.drawImage(view.territory.wash, left, top, width, height);
+
+        ctx.save();
+        ctx.translate(left, top);
+        ctx.scale(scale, scale);
+        ctx.fillStyle = "#42687d69";
+        for (const cell of view.state.roughSeaCells ?? [])
+            ctx.fillRect(cell.x, cell.y, 1, 1);
+        if (level >= 1) {
+            ctx.strokeStyle = "#ccb58a90";
+            ctx.lineWidth = 2 / scale;
+            ctx.stroke(view.territory.borders);
+        }
+        ctx.restore();
+
+        if (level < 2)
+            return;
+        const x0 = clamp(Math.floor(-left / scale), 0, view.width);
+        const y0 = clamp(Math.floor(-top / scale), 0, view.height);
+        const x1 = clamp(Math.ceil((w - left) / scale), 0, view.width);
+        const y1 = clamp(Math.ceil((h - top) / scale), 0, view.height);
+        if (level === 3) {
+            ctx.strokeStyle = "#0d151987";
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            for (let x = x0; x <= x1; x++) {
+                ctx.moveTo(left + x * scale, top + y0 * scale);
+                ctx.lineTo(left + x * scale, top + y1 * scale);
+            }
+            for (let y = y0; y <= y1; y++) {
+                ctx.moveTo(left + x0 * scale, top + y * scale);
+                ctx.lineTo(left + x1 * scale, top + y * scale);
+            }
+            ctx.stroke();
+        }
+        for (let y = y0; y < y1; y++) {
+            for (let x = x0; x < x1; x++) {
+                const tile = view.tiles.get(view.terrain[y * view.width + x]);
+                if (tile.id !== "forest" && tile.id !== "mountains")
+                    continue;
+                const px = left + (x + .5) * scale;
+                const py = top + (y + .5) * scale;
+                const r = Math.min(8, scale / 5);
+                ctx.strokeStyle = tile.id === "forest" ? "#26392da0" : "#b3a997a0";
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.moveTo(px - r, py + r / 2);
+                ctx.lineTo(px, py - r);
+                ctx.lineTo(px + r, py + r / 2);
+                if (tile.id === "forest") {
+                    ctx.closePath();
+                    ctx.moveTo(px, py + r / 2);
+                    ctx.lineTo(px, py + r);
+                }
+                ctx.stroke();
+            }
+        }
+    }
+
+    function drawMarker(ctx, marker, level, colour, mark) {
+        const { x, y, w, h } = marker.box;
+        const cx = x + w / 2;
+        const cy = y + h / 2;
+        if (marker.selected) {
+            ctx.beginPath();
+            ctx.arc(cx, cy, Math.max(w, h) / 2 + 5, 0, 2 * Math.PI);
+            ctx.fillStyle = "#0d15196b";
+            ctx.fill();
+            ctx.strokeStyle = palette.accent;
+            ctx.lineWidth = 2;
+            ctx.stroke();
+        }
+        ctx.beginPath();
+        if (marker.kind === "city" || level === 0) {
+            ctx.roundRect(x, y, w, h, marker.capital ? 2 : 3);
+        } else if (marker.kind === "fleet") {
+            ctx.moveTo(x, y + 3);
+            ctx.lineTo(x + w, y + 3);
+            ctx.lineTo(x + w - 4, y + h - 3);
+            ctx.lineTo(x + 4, y + h - 3);
+            ctx.closePath();
+        } else {
+            ctx.moveTo(x, y);
+            ctx.lineTo(x + w, y);
+            ctx.lineTo(x + w, y + h - 4);
+            ctx.lineTo(cx, y + h);
+            ctx.lineTo(x, y + h - 4);
+            ctx.closePath();
+        }
+        ctx.fillStyle = colour;
+        ctx.fill();
+        ctx.strokeStyle = palette.ink;
+        ctx.lineWidth = marker.capital ? 3 : 2;
+        ctx.stroke();
+
+        ctx.font = "bold 11px system-ui";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = palette.ink;
+        ctx.fillText(level === 0 && marker.kind !== "city" ? String(marker.count) : mark, cx, cy);
+        if (level > 0 && marker.count > 1) {
+            ctx.fillStyle = palette.ink;
+            ctx.beginPath();
+            ctx.arc(x + w + 1, y + h - 1, 8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = palette.paper;
+            ctx.fillText(String(marker.count), x + w + 1, y + h - 1);
+        }
+    }
+
+    function forceGroups(forces) {
+        const groups = new Map();
+        for (const force of forces) {
+            const key = `${force.x},${force.y}`;
+            const group = groups.get(key) ?? [];
+            group.push(force);
+            groups.set(key, group);
+        }
+        return [...groups.values()].map(group => ({
+            ...(group.find(force => force.selected) ?? group[0]), count: group.length
+        }));
+    }
+
+    function drawPieces(view, ctx, main, level) {
+        const visible = { x: 0, y: 0, w: main.w, h: main.h };
+        const reserved = [view.miniButton, view.root.querySelector(".map-controls")].map(element => ({
+            x: element.offsetLeft - 3, y: element.offsetTop - 3,
+            w: element.offsetWidth + 6, h: element.offsetHeight + 6
+        }));
+        const place = (piece, w, h, lift = 0) => {
+            const x = main.left + (piece.x + .5) * main.scale;
+            const y = main.top + (piece.y + .5) * main.scale - lift;
+            return { ...piece, box: { x: x - w / 2, y: y - h / 2, w, h } };
+        };
+        const cities = view.state.cities
+            .filter(city => level > 0 || city.capital)
+            .map(city => place({ ...city, kind: "city" }, city.capital ? 24 : 20, 16));
+        const forces = forceGroups(view.forces)
+            .map(force => place(force, level === 0 ? 20 : 24, 20,
+                view.cityTiles.has(force.y * view.width + force.x) ? 19 : 0));
+        if (level === 0) {
+            const occupied = [...reserved, ...cities.map(city => city.box)];
+            for (const force of forces.sort((a, b) => Number(b.selected) - Number(a.selected))) {
+                const offsets = [[0, 0], [20, -17], [-20, -17], [20, 17], [-20, 17], [0, -30], [0, 30]];
+                for (const [dx, dy] of offsets) {
+                    const box = { ...force.box, x: force.box.x + dx, y: force.box.y + dy };
+                    const padding = force.selected ? 9 : 3;
+                    const footprint = { x: box.x - padding, y: box.y - padding,
+                        w: box.w + 2 * padding, h: box.h + 2 * padding };
+                    if (!intersects(footprint, visible) || occupied.some(rect => intersects(rect, footprint)))
+                        continue;
+                    force.box = box;
+                    occupied.push(footprint);
+                    break;
+                }
+            }
+        }
+        const markers = [...cities, ...forces].filter(marker => intersects(marker.box, visible));
+
+        const blocked = [
+            ...reserved,
+            ...markers.map(marker => {
+                const { x, y, w, h } = marker.box;
+                const inset = marker.selected ? 10 : 2;
+                return { x: x - inset, y: y - inset, w: w + inset * 2 + (marker.count > 1 ? 9 : 0),
+                    h: h + inset * 2 + (marker.count > 1 ? 8 : 0) };
+            })
+        ];
+        for (const marker of markers.filter(marker => !marker.selected))
+            paintMarker(view, ctx, marker, level);
+
+        const rankedCities = cities.filter(city => city.capital || level >= 2 || (level === 1 && city.populationThousands >= 7))
+            .sort((a, b) => Number(b.capital) - Number(a.capital) ||
+                b.populationThousands - a.populationThousands || a.id.localeCompare(b.id));
+        for (const city of rankedCities) {
+            const label = level === 3 ? `${city.name} · ${city.garrison} garrison` : city.name;
+            placeLabel(ctx, city.box, label, city.capital ? "bold 14px Georgia" : "12px Georgia",
+                palette.paper, visible, blocked);
+        }
+        for (const force of markers.filter(marker => marker.kind !== "city")) {
+            if (level < 2 && !force.selected)
+                continue;
+            const nation = view.nations.get(force.nation)?.name ?? force.nation;
+            const detail = level === 3 ? ` · ${force.strength} ${force.kind === "fleet" ? "ships" : "troops"}` : "";
+            const label = `${force.kind === "fleet" ? "Fleet" : "Army"} of ${nation}${detail}`;
+            placeLabel(ctx, force.box, label, "11px system-ui", force.selected ? palette.accent : palette.paper,
+                visible, blocked, force.selected ? 14 : 10);
+        }
+        for (const marker of markers.filter(marker => marker.selected))
+            paintMarker(view, ctx, marker, level);
+    }
+
+    function paintMarker(view, ctx, marker, level) {
+        const nation = view.nations.get(marker.nation ?? marker.owner);
+        drawMarker(ctx, marker, level, nation?.colour ?? "#99a4a6", nation?.mark ?? "—");
+    }
+
+    function placeLabel(ctx, box, text, font, colour, viewport, blocked, gap = 4) {
+        ctx.font = font;
+        ctx.textAlign = "left";
+        ctx.textBaseline = "top";
+        const metrics = ctx.measureText(text);
+        const w = Math.ceil(metrics.width) + 6;
+        const h = Math.ceil(metrics.fontBoundingBoxAscent + metrics.fontBoundingBoxDescent) + 4;
+        const candidates = [
+            { x: box.x + (box.w - w) / 2, y: box.y + box.h + gap },
+            { x: box.x + box.w + gap, y: box.y + (box.h - h) / 2 },
+            { x: box.x - w - gap, y: box.y + (box.h - h) / 2 },
+            { x: box.x + (box.w - w) / 2, y: box.y - h - gap }
+        ];
+        for (const point of candidates) {
+            const rect = { ...point, w, h };
+            if (rect.x < 0 || rect.y < 0 || rect.x + w > viewport.w || rect.y + h > viewport.h ||
+                blocked.some(used => intersects(rect, used)))
+                continue;
+            ctx.lineJoin = "round";
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = palette.ink;
+            ctx.strokeText(text, rect.x + 3, rect.y + 2);
+            ctx.fillStyle = colour;
+            ctx.fillText(text, rect.x + 3, rect.y + 2);
+            blocked.push(rect);
+            return;
+        }
+    }
+
+    function updateTileDetails(view) {
+        const output = view.root.querySelector(".map-tile");
+        const tile = view.camera && view.camera.scale >= view.stops[3] && view.pointer
+            ? pick(view, view.pointer.x, view.pointer.y) : null;
+        output.hidden = !tile;
+        if (!tile)
+            return;
+        const [x, y] = tile;
+        const index = y * view.width + x;
+        const rough = view.state.roughSeaCells?.some(cell => cell.x === x && cell.y === y);
+        const terrain = rough ? view.roughSea : view.tiles.get(view.terrain[index]);
+        const owner = view.nations.get(view.territory.owners[index]);
+        const surface = rough ? "Rough sea" : terrain.name;
+        const cost = `${terrain.cost} ${terrain.cost === 1 ? "move" : "moves"}`;
+        output.textContent = `${x}, ${y} · ${surface} · ${cost}${owner ? ` · ${owner.name} influence` : ""}`;
+    }
+
+    function requestDraw(view) {
+        if (view.frameRequested || !view.camera)
+            return;
+        view.frameRequested = true;
+        requestAnimationFrame(() => {
+            view.frameRequested = false;
+            if (!view.root.isConnected)
+                return;
+            const { ctx } = configureCanvas(view.canvas);
+            const main = geometry(view);
+            const level = view.stops.findLastIndex(stop => stop <= main.scale);
+            drawGround(view, ctx, main, level);
+            const destination = view.state.destination;
+            if (destination.x >= 0 && destination.x < view.width && destination.y >= 0 && destination.y < view.height) {
+                ctx.strokeStyle = "#ede6cbac";
+                ctx.lineWidth = 1;
+                ctx.strokeRect(main.left + destination.x * main.scale, main.top + destination.y * main.scale,
+                    main.scale, main.scale);
+            }
+            drawPieces(view, ctx, main, level);
+            drawMinimap(view, main);
+            updateTileDetails(view);
+            view.root.querySelector(".map-controls output").textContent = `L${level + 1} ${levels[level]}`;
+            view.root.querySelector('[data-camera="in"]').disabled = level === 3;
+            view.root.querySelector('[data-camera="out"]').disabled = main.scale === view.stops[0];
+            view.root.querySelector('[data-camera="selection"]').disabled = !view.forces.some(force => force.selected);
+        });
+    }
+
+    window.ic2Map = {
+        init(root, canvas, width, height, terrain, tileTypes) {
+            const tiles = new Map(tileTypes.map(tile => [tile.code, tile]));
+            const view = {
+                root, canvas, width, height, terrain, tiles,
+                roughSea: tileTypes.find(tile => tile.id === "sea_rough"),
+                water: terrain.map(code => Number(tiles.get(code).water)),
+                mini: root.querySelector(".minimap canvas"), miniButton: root.querySelector(".minimap"),
+                history: []
+            };
+            views.set(canvas, view);
+            view.backgrounds = terrainTextures(view);
+            view.stops = stops(view);
+            connectInput(view);
+            new ResizeObserver(() => {
+                if (!view.camera || !root.isConnected)
+                    return;
+                const { x, y, scale } = view.camera;
+                const wasFit = scale === view.stops[0];
+                view.stops = stops(view);
+                const next = wasFit ? view.stops[0] : clamp(scale, view.stops[0], view.stops[3]);
+                setCamera(view, { x, y, scale: next }, false);
+                requestDraw(view);
+            }).observe(canvas);
+        },
+        update(canvas, state) {
+            const view = views.get(canvas);
+            view.state = state;
+            const capitalFirst = [...state.cities].sort((a, b) =>
+                Number(b.capital) - Number(a.capital) || a.id.localeCompare(b.id));
+            view.cityTiles = new Set(state.cities.map(city => city.y * view.width + city.x));
+            const territoryKey = JSON.stringify([
+                state.nations, capitalFirst.map(city => [city.x, city.y, city.owner])
+            ]);
+            if (view.territoryKey !== territoryKey) {
+                view.nations = nationMarks(state.nations);
+                view.territory = territory(view, capitalFirst);
+                view.territoryKey = territoryKey;
+            }
+            view.forces = [
+                ...state.armies.map(army => ({ ...army, kind: "army", selected: army.id === state.selectedId })),
+                ...state.fleets.map(fleet => ({ ...fleet, kind: "fleet", selected: false }))
+            ];
+            if (!view.camera) {
+                const { x, y } = tileCentre(state.capital ?? view.forces.find(force => force.selected)
+                    ?? { x: (view.width - 1) / 2, y: (view.height - 1) / 2 });
+                view.camera = cameraAt(view, x, y, view.stops[2]);
+                view.root.querySelector('[data-camera="fit"]').disabled = false;
+            }
+            requestDraw(view);
+        },
+        pick(canvas, x, y) {
+            const view = views.get(canvas);
+            return view?.camera ? pick(view, x, y) : null;
+        },
+        // Coordinate jump shared by map links and the future turn report.
+        jump(canvas, x, y) {
+            jump(views.get(canvas), { x, y });
+        },
+        readCamera(canvas) {
+            const view = views.get(canvas);
+            return view?.camera ? { ...view.camera } : null;
+        }
+    };
+})();

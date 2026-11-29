@@ -1,0 +1,256 @@
+import assert from "node:assert/strict";
+
+export async function traceMapDrawing(page) {
+    await page.addInitScript(() => {
+        const trace = window.mapDrawing = {};
+        function record(name, capture) {
+            const original = CanvasRenderingContext2D.prototype[name];
+            CanvasRenderingContext2D.prototype[name] = function (...args) {
+                capture(this, args);
+                return original.apply(this, args);
+            };
+        }
+        const main = ctx => ctx.canvas.matches(".map-viewport");
+        record("fillRect", (ctx, [x, y, w, h]) => {
+            if (main(ctx) && x === 0 && y === 0 && w === ctx.canvas.clientWidth && h === ctx.canvas.clientHeight)
+                Object.assign(trace, { labels: [], strokes: [], selection: null });
+        });
+        record("beginPath", ctx => {
+            if (main(ctx))
+                trace.lineSegments = 0;
+        });
+        record("lineTo", ctx => {
+            if (main(ctx))
+                trace.lineSegments++;
+        });
+        record("stroke", (ctx, args) => {
+            if (main(ctx))
+                trace.strokes?.push({ segments: trace.lineSegments, path: args.length > 0 });
+        });
+        record("strokeRect", (ctx, args) => {
+            if (ctx.canvas.matches(".minimap canvas"))
+                trace.minimapRect = args;
+        });
+        record("strokeText", (ctx, [text, x, y]) => {
+            if (!main(ctx))
+                return;
+            const metrics = ctx.measureText(text);
+            trace.labels.push({
+                text, x: x - 1.5, y: y - 1.5, w: metrics.width + 3,
+                h: metrics.fontBoundingBoxAscent + metrics.fontBoundingBoxDescent + 3
+            });
+        });
+        record("arc", (ctx, [x, y, radius]) => {
+            if (main(ctx) && radius >= 15)
+                trace.selection = { x: x - radius, y: y - radius, w: radius * 2, h: radius * 2 };
+        });
+    });
+}
+
+export function readCamera(page) {
+    return page.locator(".map-viewport").evaluate(canvas => window.ic2Map.readCamera(canvas));
+}
+
+const afterFrame = page => page.evaluate(() =>
+    new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+const drawing = page => page.evaluate(() => window.mapDrawing);
+const overlaps = (a, b) =>
+    a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+async function clickMinimap(page, tile, size) {
+    const box = await page.locator(".minimap canvas").boundingBox();
+    const scale = Math.min(box.width / size.width, box.height / size.height);
+    await page.mouse.click(
+        box.x + (box.width - size.width * scale) / 2 + (tile.x + .5) * scale,
+        box.y + (box.height - size.height * scale) / 2 + (tile.y + .5) * scale
+    );
+    await afterFrame(page);
+}
+
+async function assertMinimap(page, size) {
+    const main = await page.locator(".map-viewport").boundingBox();
+    const mini = await page.locator(".minimap canvas").boundingBox();
+    const camera = await readCamera(page);
+    const scale = Math.min(mini.width / size.width, mini.height / size.height);
+    const padX = (mini.width - size.width * scale) / 2;
+    const padY = (mini.height - size.height * scale) / 2;
+    const [x, y, w, h] = (await drawing(page)).minimapRect;
+    const actual = [(x - padX) / scale, (y - padY) / scale, (x + w - padX) / scale, (y + h - padY) / scale];
+    const expected = [
+        Math.max(0, camera.x - main.width / 2 / camera.scale),
+        Math.max(0, camera.y - main.height / 2 / camera.scale),
+        Math.min(size.width, camera.x + main.width / 2 / camera.scale),
+        Math.min(size.height, camera.y + main.height / 2 / camera.scale)
+    ];
+    for (const [index, edge] of actual.entries())
+        assert.ok(Math.abs(edge - expected[index]) <= 1, `minimap edge ${index} agrees within one tile`);
+}
+
+export async function checkMap(page) {
+    const canvas = page.locator(".map-viewport");
+    const box = await canvas.boundingBox();
+    const zoom = page.getByRole("status", { name: "Map zoom" });
+    const button = name => page.getByRole("button", { name, exact: true });
+    const world = await page.evaluate(async () => {
+        const response = await fetch("data/worlds/italy-500bc.json");
+        const { width, height, cities } = await response.json();
+        return { width, height, rhegium: cities.find(city => city.id === "rhegium") };
+    });
+
+    // AC-05: use a deliberately off-centre wheel point clear of the controls.
+    assert.equal(await zoom.textContent(), "L3 Local");
+    const opening = await readCamera(page);
+    assert.deepEqual(opening, { x: 99.5, y: 105.5, scale: 32 });
+    const initialDrawing = await drawing(page);
+    assert.ok(initialDrawing.labels.some(label => label.text === "Roma"), "the capital is legible on opening");
+    assert.ok(initialDrawing.labels.some(label => label.text.startsWith("Army of Rome")), "the army is legible on opening");
+    const offset = { x: 92, y: 73 };
+    await page.mouse.move(box.x + box.width / 2 + offset.x, box.y + box.height / 2 + offset.y);
+    await page.mouse.wheel(0, -100);
+    await page.getByText("L4 Tile").waitFor();
+    const tileCamera = await readCamera(page);
+    for (const axis of ["x", "y"]) {
+        const worldPoint = opening[axis] + offset[axis] / opening.scale;
+        assert.ok(Math.abs((worldPoint - tileCamera[axis]) * tileCamera.scale - offset[axis]) <= 2,
+            "wheel zoom preserves the world point under the pointer");
+    }
+    assert.match(await page.getByLabel("Tile details").textContent(), /\d+ move/);
+    const tileDrawing = await drawing(page);
+    assert.ok(tileDrawing.strokes.some(stroke => stroke.segments > 20), "L4 shows the tile grid");
+    assert.ok(tileDrawing.labels.some(label => label.text.includes("garrison")), "L4 shows garrison detail");
+    await page.keyboard.press("Backspace");
+    assert.deepEqual(await readCamera(page), opening, "Backspace restores both centre and zoom");
+
+    // AC-06: pan does not pick a destination. Clamp and compare the visible rectangle to
+    // the minimap's actual stroke geometry, converting its edges back to world tiles.
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 - 96, box.y + box.height / 2, { steps: 4 });
+    await page.mouse.up();
+    assert.equal((await readCamera(page)).x, opening.x + 3, "drag pans by the requested screen distance");
+    assert.equal(await page.locator("#destination-x").inputValue(), "100", "drag leaves destination alone");
+    await clickMinimap(page, { x: 0, y: 0 }, world);
+    const edge = await readCamera(page);
+    assert.ok(Math.abs(box.width / 2 - edge.x * edge.scale - 16) < .01, "camera clamps to the left frame");
+    assert.ok(Math.abs(box.height / 2 - edge.y * edge.scale - 16) < .01, "camera clamps to the top frame");
+    await assertMinimap(page, world);
+    await page.keyboard.press("f");
+    await page.getByText("L1 Whole").waitFor();
+    assert.deepEqual(await readCamera(page), {
+        x: world.width / 2, y: world.height / 2,
+        scale: Math.min((box.width - 32) / world.width, (box.height - 32) / world.height)
+    });
+    await assertMinimap(page, world);
+    const whole = await drawing(page);
+    assert.ok(!whole.strokes.some(stroke => stroke.path), "L1 hides ownership boundaries");
+    assert.ok(!whole.labels.some(label => label.text === "Rhegium"), "L1 hides non-capital names");
+    assert.ok(whole.labels.some(label => label.text === "Roma"), "L1 keeps the player's capital readable");
+
+    // AC-07/09: centre and restore. Use the same coordinate jump that report links can call.
+    await button("Zoom in").click();
+    await page.getByText("L2 Region").waitFor();
+    await clickMinimap(page, world.rhegium, world);
+    const region = await readCamera(page);
+    const mini = await page.locator(".minimap canvas").boundingBox();
+    const tilePerPixel = Math.max(world.width / mini.width, world.height / mini.height);
+    assert.ok(Math.abs(region.x - world.rhegium.x - .5) <= tilePerPixel &&
+        Math.abs(region.y - world.rhegium.y - .5) <= tilePerPixel,
+        `minimap centres within one pixel of the chosen location: ${JSON.stringify(region)}`);
+    await assertMinimap(page, world);
+    const regionDrawing = await drawing(page);
+    assert.ok(regionDrawing.strokes.some(stroke => stroke.path), "L2 shows ownership boundaries");
+    assert.ok(!regionDrawing.labels.some(label => label.text === "Mylae"), "L2 omits minor city names");
+    await button("Centre selection").click();
+    assert.deepEqual(await readCamera(page), { x: 100.5, y: 105.5, scale: region.scale });
+    await page.keyboard.press("Backspace");
+    assert.deepEqual(await readCamera(page), region);
+
+    for (const level of ["L2 Region", "L3 Local"]) {
+        if (level === "L3 Local")
+            await button("Zoom in").click();
+        await page.getByText(level).waitFor();
+        const view = await drawing(page);
+        assert.ok(view.labels.some(label => label.text === "Rhegium"), "Rhegium is labelled");
+        assert.ok(view.labels.some(label => label.text === "Locri"), "a nearby city is labelled");
+        if (level === "L3 Local")
+            assert.ok(view.labels.some(label => label.text === "Mylae"), "L3 adds minor city names");
+        for (const [index, label] of view.labels.entries()) {
+            assert.ok(view.labels.slice(index + 1).every(other => !overlaps(label, other)), `no label overlaps ${label.text}`);
+        }
+    }
+    const rhegiumLocal = await readCamera(page);
+    await canvas.evaluate(element => window.ic2Map.jump(element, 100, 105));
+    await afterFrame(page);
+    const rome = await drawing(page);
+    assert.ok(rome.selection && rome.labels.some(label => label.text === "Roma"));
+    assert.ok(rome.labels.every(label => !overlaps(label, rome.selection)), "labels clear the visible selection");
+    await page.keyboard.press("Backspace");
+    assert.deepEqual(await readCamera(page), rhegiumLocal, "Backspace restores the view after a coordinate jump");
+    await page.keyboard.press("Home");
+    assert.deepEqual(await readCamera(page), opening);
+
+    // AC-08: hovering and choosing a destination only affect the map's overlays.
+    const destination = { x: box.x + box.width / 2 + 2 * opening.scale, y: box.y + box.height / 2 };
+    await page.mouse.move(destination.x, destination.y);
+    assert.deepEqual(await readCamera(page), opening, "hover preserves the camera");
+    await page.mouse.click(destination.x, destination.y);
+    await page.waitForFunction(() => document.querySelector("#destination-x").value === "101" &&
+        document.querySelector("#destination-y").value === "105");
+    assert.deepEqual(await readCamera(page), opening, "choosing a destination preserves the camera");
+    console.log("Italy map camera and layers passed AC-05 through AC-09 for the W2 controls.");
+}
+
+export async function checkReferenceWorld(page, url) {
+    const fixture = new URL("map-reference-test.html", url).href;
+    await page.route(fixture, route => route.fulfill({
+        contentType: "text/html",
+        body: `<!doctype html><link rel="stylesheet" href="app.css"><script src="map.js"></script>
+        <section class="map" style="width:1100px;height:812px">
+            <canvas class="map-viewport"></canvas>
+            <div class="map-controls">
+                <button data-camera="in">Zoom in</button><button data-camera="out">Zoom out</button>
+                <button data-camera="fit">Fit map</button><button data-camera="selection">Centre selection</button>
+                <output aria-label="Map zoom"></output>
+            </div>
+            <button class="minimap"><canvas></canvas></button>
+            <output class="map-tile" hidden></output>
+        </section>`
+    }));
+    await page.goto(fixture);
+    const size = { width: 400, height: 220 };
+    await page.locator(".map").evaluate((root, { width, height }) => {
+        const canvas = root.querySelector(".map-viewport");
+        const terra = new Uint8Array(width * height).fill(2);
+        window.ic2Map.init(root, canvas, width, height, terra, [
+            { id: "plain", code: 2, name: "Plain", cost: 1, water: false }
+        ]);
+        const city = (id, name, x, y, capital) =>
+            ({ id, name, x, y, owner: "rome", capital, populationThousands: 12, garrison: 0 });
+        window.ic2Map.update(canvas, {
+            capital: { x: 202, y: 110 },
+            selectedId: "army-test",
+            destination: { x: 201, y: 109 },
+            nations: [{ id: "rome", name: "Rome", colorHex: "#B71C1C" }],
+            cities: [
+                city("a", "Capital", 202, 110, true), city("b", "Eastern City", 204, 110, false),
+                city("c", "Port", 198, 109, false), city("d", "Western City", 196, 109, false)
+            ],
+            armies: [{ id: "army-test", x: 201, y: 109, nation: "rome", strength: 3000 }],
+            fleets: []
+        });
+    }, size);
+    await afterFrame(page);
+    for (const level of ["L3 Local", "L2 Region"]) {
+        if (level === "L2 Region")
+            await page.getByRole("button", { name: "Zoom out" }).click();
+        await page.getByText(level).waitFor();
+        const { labels, selection } = await drawing(page);
+        assert.ok(labels.length >= 3 && selection, "dense test scene draws names and a selected force");
+        assert.ok(labels.every(label => !overlaps(label, selection)), `labels avoid the selected force at ${level}`);
+    }
+    await page.getByRole("button", { name: "Fit map" }).click();
+    await page.getByText("L1 Whole").waitFor();
+    assert.deepEqual(await readCamera(page), { x: 200, y: 110, scale: (1100 - 32) / 400 });
+    await assertMinimap(page, size);
+    console.log("The 400 × 220 reference fit and selected-force label clearance passed.");
+}
