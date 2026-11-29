@@ -21,6 +21,8 @@ The **Browser proof** workflow publishes the static files and checks map zoom, p
 
 ## Map data and art
 
+The browser uses familiar piece shapes from the desktop game's Unit map conventions. A house marks a town, a temple marks a capital, a soldier marks an army, and a sailboat marks a fleet. The browser draws its own silhouettes and keeps nation initials in a separate coloured badge at every zoom.
+
 The terrain and rivers come from [the authored Italy world](../data/worlds/italy-500bc.json) and its companion terrain grid. [The browser renderer](IC2.Web/wwwroot/map.js) draws the map symbols and relief in Canvas from the War Room design. The political wash approximates influence by assigning connected land tiles to the nearest city by land distance and using that city's current owner. City and force markers display their actual nations. This world has no road layer.
 
 ## Publish the preview
