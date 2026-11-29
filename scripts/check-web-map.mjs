@@ -340,6 +340,7 @@ export async function checkClassicalCampaign(page, url) {
     assert.deepEqual(saves, { year: 270, x: 203, y: 79, italy: 500 });
     console.log("Classical 270 BC browser opening, Messana labels, Strait crossing and campaign save isolation passed.");
     await checkForceSupport(page);
+    await checkForceOrganization(page);
 }
 
 async function checkForceSupport(page) {
@@ -407,4 +408,62 @@ async function checkForceSupport(page) {
     assert.equal(await page.locator("#moves-left").textContent(), "0");
     assert.deepEqual(await readCamera(page), camera, "supplying and repairing preserve the camera");
     console.log("Army and fleet supply, staged pricing, purse transfers and repair passed.");
+}
+
+async function checkForceOrganization(page) {
+    const button = name => page.getByRole("button", { name, exact: true });
+    const save = async () => {
+        await button("Save").click();
+        await page.getByText("Saved in this browser.", { exact: true }).waitFor();
+        return page.evaluate(() => JSON.parse(window.ic2.saves.read("mediterranean-270bc", 1).text).save.state);
+    };
+    const initial = await save();
+    const force = page.locator("#force");
+    for (const kind of ["army", "fleet"]) {
+        const collection = kind === "army" ? "armies" : "fleets";
+        const parentId = `rome-${kind}-1`;
+        const parent = initial[collection].find(piece => piece.id === parentId);
+        await force.selectOption(parentId);
+        await page.getByText(`Split ${kind}`, { exact: true }).click();
+        const stageForce = () => kind === "army"
+            ? page.getByRole("group", { name: "Units for the new army" }).locator("label").first().click()
+            : button("Increase Ships").click();
+        await stageForce();
+        await button("Increase Supplies (tons)").click();
+        await button("Increase Money (talents)").click();
+        assert.deepEqual((await save())[collection], initial[collection], "staging leaves the saved forces unchanged");
+        await button("Reset allocation").click();
+        assert.ok(await button("Confirm split").isDisabled());
+        await stageForce();
+        await button("Increase Supplies (tons)").click();
+        await button("Increase Money (talents)").click();
+        await button("Confirm split").click();
+        const accepted = kind === "army" ? "armies.split-army" : "naval.split-fleet";
+        await page.locator("#result").filter({ hasText: `${accepted} accepted.` }).waitFor();
+        const split = (await save())[collection];
+        const child = split.find(piece => !initial[collection].some(before => before.id === piece.id));
+        assert.ok(child, `new ${kind} appears in the save`);
+        assert.equal(Math.max(Math.abs(child.x - parent.x), Math.abs(child.y - parent.y)), 1);
+        assert.equal(child.money, 1);
+        assert.equal(child.supplyTons, 1);
+        if (kind === "army")
+            assert.deepEqual(child.units, [parent.units[0]]);
+        else
+            assert.equal(child.ships, 1);
+        await page.getByText(`Join ${collection}`, { exact: true }).click();
+        await page.getByText(`${child.id} (${child.x}, ${child.y})`, { exact: true }).waitFor();
+        await button("Confirm join").click();
+        await force.locator(`option[value="${child.id}"]`).waitFor({ state: "detached" });
+        const joined = (await save())[collection];
+        const survivor = joined.find(piece => piece.id === parentId);
+        assert.equal(joined.length, initial[collection].length);
+        assert.equal(survivor.moves, 0);
+        assert.equal(survivor.money, parent.money);
+        assert.equal(survivor.supplyTons, parent.supplyTons);
+        if (kind === "army")
+            assert.deepEqual(survivor.units.map(JSON.stringify).sort(), parent.units.map(JSON.stringify).sort());
+        else
+            assert.equal(survivor.ships, parent.ships);
+    }
+    console.log("Browser army and fleet split staging, adjacent placement, and join round trips passed.");
 }

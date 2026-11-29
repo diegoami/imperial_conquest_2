@@ -272,10 +272,14 @@
                     </div>
                     @if (!_session.IsGameOver && !_turnInProgress && selected.Nation == _session.State.ActiveNationId)
                     {
+                        var selectedArmy = selected.Kind == "army" ? _session.State.ArmyById(selected.Id) : null;
+                        var selectedFleet = selected.Kind == "fleet" ? _session.State.FleetById(selected.Id) : null;
                         <ForceSupport @key="(selected.Kind, selected.Id, selected.X, selected.Y)" Session="_session"
-                                      Army="@(_session.State.ArmyById(selected.Kind == "army" ? selected.Id : ""))"
-                                      Fleet="@(_session.State.FleetById(selected.Kind == "fleet" ? selected.Id : ""))"
-                                      Submit="command => SubmitForceSupport(selected, command)" />
+                                      Army="selectedArmy" Fleet="selectedFleet"
+                                      Submit="command => SubmitForceOrder(selected, command)" />
+                        <ForceOrganization @key="(selected.Kind, selected.Id)" Session="_session"
+                                           Army="selectedArmy" Fleet="selectedFleet"
+                                           Submit="command => SubmitForceOrder(selected, command)" />
                     }
                 }
                 @if (TargetOrder is { } target)

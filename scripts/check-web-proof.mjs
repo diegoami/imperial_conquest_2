@@ -121,11 +121,12 @@ try {
     assert.equal(await page.locator("#moves-left").textContent(), "8");
     assert.match(await page.locator("#order-cost").textContent(), /1 of 8 moves/);
     const supply = page.getByText("Supply army", { exact: true });
+    const supplyPanel = page.locator("details").filter({ has: supply });
     await supply.press("Enter");
-    assert.ok(await page.locator(".support-order").evaluate(menu => menu.open), "Enter opens the focused supply panel");
+    assert.ok(await supplyPanel.evaluate(menu => menu.open), "Enter opens the focused supply panel");
     assert.equal(await page.locator("#moves-left").textContent(), "8", "opening supply leaves the drafted move unissued");
     await supply.press("Escape");
-    assert.ok(!(await page.locator(".support-order").evaluate(menu => menu.open)), "Escape closes the focused supply panel");
+    assert.ok(!(await supplyPanel.evaluate(menu => menu.open)), "Escape closes the focused supply panel");
     await canvas.focus();
     await page.keyboard.press("Enter");
     await page.waitForFunction(() => document.querySelector("#result").textContent.includes("moved from (100,105) to (101,105)"));
