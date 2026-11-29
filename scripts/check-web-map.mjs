@@ -450,6 +450,7 @@ async function checkForceOrganization(page) {
             assert.deepEqual(child.units, [parent.units[0]]);
         else
             assert.equal(child.ships, 1);
+        await checkAdjacentTransfer(page, save, kind, collection, parentId, child, split);
         await page.getByText(`Join ${collection}`, { exact: true }).click();
         await page.getByText(`${child.id} (${child.x}, ${child.y})`, { exact: true }).waitFor();
         await button("Confirm join").click();
@@ -466,4 +467,50 @@ async function checkForceOrganization(page) {
             assert.equal(survivor.ships, parent.ships);
     }
     console.log("Browser army and fleet split staging, adjacent placement, and join round trips passed.");
+}
+
+async function checkAdjacentTransfer(page, save, kind, collection, parentId, child, initial) {
+    const name = kind === "army" ? "Transfer units" : "Transfer ships";
+    const summary = page.getByText(name, { exact: true });
+    const panel = page.locator("details").filter({ has: summary });
+    const button = name => panel.getByRole("button", { name, exact: true });
+    const confirm = button("Confirm transfer");
+    await summary.click();
+    await panel.getByText(`${child.id} (${child.x}, ${child.y})`, { exact: true }).waitFor();
+    assert.ok(await confirm.isDisabled());
+    const stage = async () => {
+        if (kind === "army")
+            await panel.getByRole("group", { name: "Selected army" }).getByRole("button").first().click();
+        else
+            await button("Increase Ships").click();
+        await button("Decrease Money (talents)").click();
+    };
+    await stage();
+    assert.deepEqual((await save())[collection], initial, "a staged transfer leaves both saves unchanged");
+    await button("Reset transfer").click();
+    assert.ok(await confirm.isDisabled());
+    await stage();
+    await confirm.click();
+    const command = kind === "army" ? "armies.army-transfer" : "naval.fleet-to-fleet-transfer";
+    const status = page.locator("#result").filter({ hasText: `${command} accepted.` });
+    await status.waitFor();
+    if (kind === "fleet")
+        assert.equal((await status.textContent()).split(`${command} accepted.`).length - 1, 2, "both fleet legs committed");
+    const before = initial.find(piece => piece.id === parentId);
+    const transferred = (await save())[collection];
+    const source = transferred.find(piece => piece.id === parentId);
+    const destination = transferred.find(piece => piece.id === child.id);
+    assert.equal(source.money, before.money + 1);
+    assert.equal(destination.money, child.money - 1);
+    if (kind === "army") {
+        assert.equal(source.units.length, before.units.length - 1);
+        assert.deepEqual(destination.units, [...child.units, before.units[0]]);
+    } else {
+        assert.equal(source.ships, before.ships - 1);
+        assert.equal(destination.ships, child.ships + 1);
+    }
+    await page.getByRole("button", { name: "Undo", exact: true }).click();
+    await page.locator("#result").filter({ hasText: "Your last strategic action was undone." }).waitFor();
+    assert.deepEqual((await save())[collection], initial, "a single Undo restores both forces");
+    console.log(`Browser ${kind} transfer staging, bidirectional confirmation, and undo passed.`);
 }

@@ -285,6 +285,8 @@
                         <ForceOrganization @key="(selected.Kind, selected.Id)" Session="_session"
                                            Army="selectedArmy" Fleet="selectedFleet"
                                            Submit="command => SubmitForceOrder(selected, command)" />
+                        <ForceTransfer @key="selected.Id" Session="_session" Army="selectedArmy" Fleet="selectedFleet"
+                                       Submit="commands => SubmitForceTransfer(selected, commands)" />
                     }
                 }
                 @if (TargetOrder is { } target)

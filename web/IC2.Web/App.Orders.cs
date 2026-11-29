@@ -280,14 +280,29 @@ public partial class App
         RefreshSelection();
     }
 
+    private bool CanSubmitForceOrder(MapPiece piece) =>
+        !_turnInProgress && !_inspectList && !_session!.IsGameOver && _selected == piece && Inspected == piece &&
+        _session.State.ActiveNationId == piece.Nation;
+
     private void SubmitForceOrder(MapPiece piece, string command)
     {
-        if (_turnInProgress || _inspectList || _session!.IsGameOver || _selected != piece || Inspected != piece ||
-            _session.State.ActiveNationId != piece.Nation)
+        if (!CanSubmitForceOrder(piece))
             return;
-        var output = _session.Submit(command);
+        var output = _session!.Submit(command);
         _message = string.Join('\n', output.Lines);
         RefreshSelection(resetMeter: false);
+    }
+
+    private void SubmitForceTransfer(MapPiece piece, IReadOnlyList<string> commands)
+    {
+        if (!CanSubmitForceOrder(piece) || commands.Count == 0)
+            return;
+        var draft = _session!.BeginDialogEdit(piece.Kind == "army" ? DialogEditKind.Army : DialogEditKind.Fleet);
+        var preview = draft.ReplacePlan(commands);
+        var result = preview.Accepted ? draft.Commit() : preview;
+        _message = string.Join('\n', result.Output.Lines);
+        if (result.Accepted)
+            RefreshSelection(resetMeter: false);
     }
 
     private void LandArmy(string armyId)
