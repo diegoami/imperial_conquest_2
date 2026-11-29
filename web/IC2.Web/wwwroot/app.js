@@ -106,6 +106,7 @@ document.addEventListener("keydown", event => {
         button = document.querySelector('[data-order="idle"]');
     else if (!event.ctrlKey && !event.metaKey && key === "escape")
         button = document.querySelector('[data-turn="skip"], [data-turn="close"]') ??
+            document.querySelector('[data-order="cancel-landing"]') ??
             document.querySelector('.dock-open [data-dock="close"]');
     else if (!event.ctrlKey && !event.metaKey && (key === "n" || key === "p"))
         button = document.querySelector(`[data-turn="${key === "n" ? "next" : "previous"}"]`);

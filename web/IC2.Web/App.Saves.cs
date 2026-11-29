@@ -136,10 +136,7 @@ public partial class App
             _selected = Pieces.FirstOrDefault(piece => piece.Id == ui.SelectedId &&
                 piece.Kind == ui.SelectedKind && piece.Nation == HumanNation);
             if (_selected is { } piece)
-            {
-                (_x, _y) = (piece.X, piece.Y);
                 _moveMaximum = piece.Moves;
-            }
             _realm = ui.Realm;
             _pendingCamera = ui.Camera;
         }

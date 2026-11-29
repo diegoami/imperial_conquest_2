@@ -117,6 +117,7 @@ public partial class App
 
     private void OpenReport()
     {
+        CancelLanding();
         _report = _reports.LastOrDefault();
         _dockOpen = true;
         _currentPin = 0;
