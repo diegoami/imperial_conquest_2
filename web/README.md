@@ -19,4 +19,6 @@ The **Browser proof** workflow publishes the static files, runs the native CLI w
 
 The manual **Publish GitHub Pages** workflow packages the spectator page at the site root and the browser prototype at [`/play/`](https://diegoami.github.io/imperial_conquest_2/play/) in one Pages artifact. Supply the generation from the live spectator manifest to retain the same recording. Pages deploys those files to the repository's existing site. No recording step is part of this workflow.
 
+The interface for the playable release is designed in [`docs/design/web-brief.md`](../docs/design/web-brief.md) with mockups in [`docs/design/web/`](../docs/design/web/08-annotated-screen-flow.svg); this proof's screen layout is disposable.
+
 This proof covers one strategic turn flow. Scenario selection, tactical battle controls and save import/export are decisions for the first playable web release.

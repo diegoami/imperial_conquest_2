@@ -1,0 +1,106 @@
+# Browser game design brief (v0.13.0)
+
+Owner decisions of 2026-11-28 (round 1 of [web-interface.md](web-interface.md)): **Direction B "War Room"**; **no tactical board in v0.13.0** (battles are quick results shown as report cards); **AI turn shown as a static map, a short progress strip, then a report with pins**.
+This brief is the input to the implementation tasks under [#1905](https://github.com/diegoami/imperial_conquest_2/issues/1905). It decides appearance and behaviour; it does not decide code structure. Test target campaigns: Italy 500 BC now, Classical Mediterranean 270 BC ([#1916](https://github.com/diegoami/imperial_conquest_2/issues/1916)) when authored. The 400 x 220 map is the readability reference.
+
+![Annotated screen flow](web/08-annotated-screen-flow.svg)
+
+## 1. Screens
+
+| Id | Screen | Contents |
+| --- | --- | --- |
+| S1 | Campaign start | Campaign cards (map thumbnail, three-line brief, seat count), seat chooser (default Rome), **Begin**, **Continue** when a save exists |
+| S2 | Map screen | Top bar, map, minimap, zoom cluster, right dock (modes below), status bar |
+| S2a | Dock: Realm | What needs attention; nations and relations |
+| S2b | Dock: Army / Fleet | Moves meter, destination card, units, orders |
+| S2c | Dock: City | Owner, garrison, revenue, production, nearby forces |
+| S2d | Dock: Nation / Diplomacy | Relations, typed offers: propose, accept, decline |
+| S2e | Dock: Report | Ranked events, battle result cards, decisions |
+| S3 | Menu overlay | Save (autosave + 3 slots), export/import file, settings, quit to start |
+| S4 | Game end | Result, replay-from-start |
+
+Reference mockups: [01](web/01-direction-a-cartographers-table-orders.svg) (rejected direction, for comparison), [02](web/02-direction-b-war-room-orders.svg), [03](web/03-direction-b-war-room-overview.svg), [04](web/04-direction-b-war-room-aftermath.svg), [05](web/05-map-layers-by-zoom.svg), [06](web/06-tile-interaction-states.svg), [07](web/07-narrow-and-touch.svg), [08](web/08-annotated-screen-flow.svg). They are illustrative; where a mockup and this text differ, the text wins. Regenerate with `python docs/design/web/make_mockups.py`.
+
+## 2. Layout and visual system (Direction B)
+
+| Item | Value |
+| --- | --- |
+| Frame at 1440 x 900 | Top bar 48 px; status bar 40 px; dock 340 px wide; map fills the rest |
+| Minimap | 260 x 146 px, bottom left of the map, whole world, viewport rectangle |
+| Zoom cluster | 40 px wide, top right of the map: zoom in, zoom out, fit, centre on selection |
+| Top bar contents | Title; campaign and seat; turn and year; treasury with delta, cities, armies (with idle count), fleets; Report, Save, Menu; **End turn** (primary, shows idle count) |
+| Palette | Sea `#14222b`, shallows `#1b303b`, land `#46493c`, relief `#6a675b`, panel `#1c242b`, panel raised `#232d35`, line `#34424d`, text `#e8e4d8`, muted `#93a3ad`, accent bronze `#e0b45c`, good `#7fd18a`, bad `#e5675a` |
+| Nations | One hue each (fifteen playable plus independents) **and** a heraldic mark (shape or initial) on banners and chips; washes at 34 % over land, 2 px edge line |
+| Type | Serif (Georgia stack, authored fallback) for map names and panel titles; sans (Segoe UI/Inter/system stack) for data and controls; minimum 11 px; map labels 11-14 px, capitals bold |
+| Spacing | 4 px base, dock padding 20 px, controls 36-38 px high (44 px on touch layouts) |
+| Motion | Army glide at most 400 ms; camera ease at most 500 ms; both skippable and disabled under `prefers-reduced-motion` |
+
+Authored art only: coastlines and terrain come from the project's own Mediterranean pipeline; icons, banners and marks are drawn for this project; no original-game assets, extracts or screenshots appear in any public artifact ([artifacts.md](../artifacts.md)).
+
+## 3. Behaviour rules
+
+1. **Camera never moves itself.** It moves only on `C` (centre selection), `Home` (capital), `F` (fit), `Space` (next idle army), `N`/`P` (events), a report or realm link, a minimap click, or when the report opens with a decision that blocks play. `Backspace` returns to the previous camera.
+2. **Inspect, select, preview, issue** as table in [web-interface.md 3.3](web-interface.md#33-inspect-select-preview-issue). Only own forces change selection; only `Enter` or a second click on a previewed destination changes the game.
+3. **Zoom stops** L1 (about 2.8 px per tile) to L4 (48+); layer table in [web-interface.md 3.2](web-interface.md#32-what-appears-at-each-zoom-level); zoom is anchored under the pointer.
+4. **End turn** has no confirmation dialog. Undo covers the current turn only. After End turn, a progress strip names each nation as it plays; the map is static; `Esc` skips only the display.
+5. **Report** ranks events: involving you, near you, the rest; minor events fold with a count; pins persist until the next End turn; the last ten reports stay reachable.
+6. **Battles** appear as report cards (forces, outcome, losses, place). A battle against the human that blocks play is a decision event.
+7. **Declaring war** and any order that triggers it are explicit and confirmed with consequences listed.
+
+## 4. Acceptance criteria
+
+Each criterion is observable in Chromium (manual check, or a browser test where noted). IDs are referenced from the flow image.
+
+### Start and opening
+- **AC-01** S1 lists every shipped campaign as a card with map thumbnail, brief of at most three lines and seat count; the seat chooser defaults to Rome; **Continue** appears if and only if an autosave or slot exists for some campaign and shows nation, turn and year.
+- **AC-02** After **Begin**, the map screen is interactive, from a cold load, within 10 seconds on a mid-range laptop (target; measure and record), with a progress line visible after 1 second.
+- **AC-03** On the first interactive frame the camera is at Local zoom centred on the player's capital; the capital's name and the idle army are visible and no text is under 11 px, with no user input.
+- **AC-04** The Realm dock lists every idle army and fleet and every city with empty production; clicking an item selects it and does not move the camera; **Show** or `C` centres.
+
+### Map
+- **AC-05** Wheel zoom keeps the world point under the pointer within 2 px of its pre-zoom position; layer visibility at L1-L4 matches the table in [web-interface.md 3.2](web-interface.md#32-what-appears-at-each-zoom-level). *(browser test)*
+- **AC-06** Drag pans; pan is clamped to the world frame; `F` shows the whole 400 x 220 map with only the deliberate frame margin around it; the minimap viewport rectangle matches the main view within one tile. *(browser test)*
+- **AC-07** `C` centres the selection; `Backspace` restores the previous camera exactly (position and zoom), including after a report jump. *(browser test)*
+- **AC-08** Camera position and zoom are identical before and after hover, select, issue, End turn and opening the report; the one exception is rule 1's blocking decision. *(browser test)*
+- **AC-09** At L2 and L3 centred on Messana in the Classical campaign (Italy test case: Rhegium region in the 500 BC campaign), no two city labels overlap and no label overlaps a force icon of the selected object. *(browser test: bounding boxes)*
+- **AC-10** Every playable nation has a distinct hue and mark; any two nations remain distinguishable under simulated protanopia and deuteranopia (script reports minimum pair distance and fails below its threshold).
+
+### Orders
+- **AC-11** For a selected army, the shaded reach set equals the set the engine considers reachable this turn, and the previewed cost equals the engine's path cost, over a sample of at least 20 tiles including forest, mountain and coast. *(browser test against the engine)*
+- **AC-12** After issuing a previewed move, moves remaining in the dock equal moves before minus previewed cost, and the resulting canonical save text equals the one produced by the CLI from the same scenario, seed and commands (extends the existing browser proof). *(browser test)*
+- **AC-13** Hovering a sea tile with an army selected shows a prohibited cursor, a red tile and a one-line cause with its remedy; clicking it issues no command, leaves the save text unchanged and keeps the selection. *(browser test)*
+- **AC-14** A tile holding two or more forces shows a count badge; its picker lists every force; enemy entries have no order buttons.
+- **AC-15** Undo (`Ctrl+Z`) after a move returns the save text to its value before the move; Undo is unavailable after End turn. *(browser test)*
+
+### Turn and report
+- **AC-16** **End turn** shows the number of idle armies; `E` and the button end the turn with no dialog; the progress strip appears within 300 ms and lists nations in play order; `Esc` skips the strip and the save text is identical to not skipping. *(browser test)*
+- **AC-17** The report lists every event the engine produced for the turn: the count of listed plus folded events equals the engine's event count for that turn; pin numbers match list numbers. *(browser test)*
+- **AC-18** `N` and `P` step events; the camera eases in at most 500 ms; `Backspace` returns; pins remain after the report closes and are cleared by the next End turn. *(browser test)*
+- **AC-19** Decision events open their own panel (diplomacy offer, siege near your city); each battle appears as a card with forces, outcome, losses and a link to the place; accepting or declining an offer issues the engine's typed command and shows its result.
+
+### Save and return
+- **AC-20** The game autosaves at each turn start; reloading the page and choosing **Continue** returns to the same turn with canonical save text identical to before reload (extends the existing proof), and restores camera and selection from UI preferences. *(browser test)*
+- **AC-21** Three named slots per campaign; slots of different campaigns never collide; **Export** downloads a file in the engine's native save format; **Import** of that file restores identical state; a file from another campaign or version is refused with a plain-language reason.
+
+### Layout, access, assets, performance
+- **AC-22** At 1280 x 720, 1024 x 640 and 768 x 1024 the layouts follow [image 07](web/07-narrow-and-touch.svg): no horizontal page scroll; the dock is a slide-over below 1100 px and a bottom sheet below 800 px; `Esc` closes it. *(browser test: screenshots)*
+- **AC-23** Every command in the status-bar list is reachable by keyboard; focus is always visible; dock, menu and report expose roles and labels; the report is also a plain text list; an automated accessibility scan (axe) finds no serious or critical violations.
+- **AC-24** On a touch device: tap selects, tap the preview again commits, pinch zooms, two-finger drag pans, targets are at least 44 px; phone widths load, save and export without breakage.
+- **AC-25** A CI scan of the published site finds none of the original game's files or derived data, and every shipped image has a provenance line in the repository.
+- **AC-26** Pan and zoom stay at or above 30 frames per second on a mid-range laptop with the full 400 x 220 map and about 300 forces. *(measure and record)*
+
+### Whole-experience check
+- **AC-27** Three first-time testers, given no instructions beyond "play Rome", each within 10 minutes: find Rome, move an army, end a turn, name one event from the report, save and return. Record time per step and where each hesitated; two of three must succeed unaided for the design to be accepted, and any step all three fumbled returns to design.
+
+## 5. Out of scope for v0.13.0
+
+Tactical battle board; replay of AI movement; custom rules and random maps in the browser; cloud saves; phone layout; statistics screens; parchment map skin (kept possible by separating the map layer from the dock).
+
+## 6. Hand-off notes for implementers
+
+- Build order that retires risk first: map renderer with the four zoom stops and label placement (AC-05 to AC-09), then selection, preview and issue (AC-11 to AC-15), then the turn loop and report (AC-16 to AC-19), then saves (AC-20, AC-21), then layout and access (AC-22 to AC-24).
+- The engine command families (armies, battle, city orders, diplomacy, economy, naval, recruitment) already exist; confirm each against the browser session before surfacing it, and file bugs rather than patching engine files from UI tasks.
+- Task issues under #1905: W1 shell [#1918](https://github.com/diegoami/imperial_conquest_2/issues/1918), W2 map [#1919](https://github.com/diegoami/imperial_conquest_2/issues/1919), W3 orders [#1920](https://github.com/diegoami/imperial_conquest_2/issues/1920), W4 turn and report [#1921](https://github.com/diegoami/imperial_conquest_2/issues/1921), W5 start and Realm [#1922](https://github.com/diegoami/imperial_conquest_2/issues/1922), W6 saves [#1923](https://github.com/diegoami/imperial_conquest_2/issues/1923), W7 nation marks [#1924](https://github.com/diegoami/imperial_conquest_2/issues/1924), W8 layout and access [#1925](https://github.com/diegoami/imperial_conquest_2/issues/1925), W9 release checks [#1926](https://github.com/diegoami/imperial_conquest_2/issues/1926).
+- Quality measurement tasks (AC-02, AC-26, AC-27) belong to the release checklist, not to individual UI tasks.
+- Decisions still open and the owner's to make: whether recruitment and production are in the first release or only inspection (section 2 lists them as present; scope them when the task is written).
+- Decided 2026-11-29: heraldic marks are **initials in a shield or roundel** in the nation's hue, no emblems ([#1924](https://github.com/diegoami/imperial_conquest_2/issues/1924)). The owner notes the desktop game has the same distinguishability problem.

@@ -24,6 +24,7 @@ gh issue list --label triage:needed --state open     # untriaged bugs and follow
 | [milestone-review.md](milestone-review.md), [release-plan.md](release-plan.md) | Milestone review, versions, release checklist |
 | [artifacts.md](artifacts.md), [packaging.md](packaging.md), [environment.md](environment.md) | Artifacts, packaging, environment |
 | [game-design.md](game-design.md), [design-audit.md](design-audit.md) | What is built; what the evidence supports |
+| [design/web-brief.md](design/web-brief.md), [design/web-interface.md](design/web-interface.md), [mockups](design/web/08-annotated-screen-flow.svg) | Browser game (v0.13.0) UI brief, rationale and the mockups in `design/web/` (flow, orders, overview, aftermath, zoom layers, interaction states, narrow/touch) |
 | [task-catalogue.md](task-catalogue.md), [tasks/](tasks/) | Open tasks and their contracts |
 | [evidence-pipeline.md](evidence-pipeline.md), [recording-analysis.md](recording-analysis.md), [investigations/](investigations/README.md) | Evidence processing and write-ups |
 
