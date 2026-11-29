@@ -19,6 +19,17 @@ Open `http://127.0.0.1:8765/wwwroot/`. The publish output is a static site. Keep
 
 The **Browser proof** workflow publishes the static files and checks map zoom, pan, minimap, camera history and label layout in Chromium. It runs the native CLI with the same scenario, seed and orders, then compares the full canonical save text before and after reload. It uses an authored campaign and requires no private fixtures.
 
+### Play Desktop Classical locally
+
+Build the opt-in preview and start its loopback server from the repository root.
+
+```text
+dotnet publish web/IC2.Web/IC2.Web.csproj -c Release -p:EnableLocalClassical=true -o rendered/web-classical-local
+python scripts/serve-local-classical.py rendered/web-classical-local/wwwroot
+```
+
+Open [Desktop Classical on this PC](http://127.0.0.1:8818/). **Desktop Classical Faithful** is selected by default. **Desktop Classical Improved** uses the same desktop map and its own desktop rules. Both use their scenario seeds and have separate save slots. The server reads the desktop campaign files directly from the existing checkout. The public build continues to package the authored campaigns.
+
 ## Map data and art
 
 The browser uses familiar piece shapes from the desktop game's Unit map conventions. A house marks a town, a temple marks a capital, a soldier marks an army, and a sailboat marks a fleet. The browser draws its own silhouettes and keeps nation initials in a separate coloured badge at every zoom.

@@ -31,6 +31,7 @@ try {
     const begin = page.getByRole("button", { name: "Begin", exact: true });
     await begin.waitFor({ timeout: 60000 });
     assert.equal(await page.locator("#seat").inputValue(), "rome");
+    assert.equal(await page.getByRole("button", { name: /Desktop Classical/ }).count(), 0);
     assert.equal(await page.getByRole("button", { name: /^Continue/ }).count(), 0);
     assert.match(await page.getByRole("button", { name: /Italy, 500 BC/ }).textContent(), /Italy, 500 BC.*\d+ seats/s);
     await page.waitForFunction(() => {

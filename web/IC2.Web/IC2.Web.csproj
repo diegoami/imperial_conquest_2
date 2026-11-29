@@ -7,6 +7,9 @@
     <!-- The engine's JSON converters have not been audited for trimming. -->
     <PublishTrimmed>false</PublishTrimmed>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(EnableLocalClassical)' == 'true'">
+    <DefineConstants>$(DefineConstants);LOCAL_CLASSICAL</DefineConstants>
+  </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.15" />
     <ProjectReference Include="../../src/IC2.Engine/IC2.Engine.csproj" />

@@ -8,9 +8,10 @@ namespace IC2.Web;
 
 public partial class App
 {
-    private sealed record Campaign(string Id, string Title, string Brief);
+    private sealed record Campaign(string Id, string Title, string Brief,
+        string? WorldId = null, string? RulesetId = null, bool LocalDesktop = false);
 
-    private static readonly Campaign[] Campaigns =
+    private static readonly Campaign[] PublicCampaigns =
     [
         new("italy-500bc", "Italy, 500 BC",
             "Unite Italy as Rome or hold the peninsula against it. The Greek cities and Carthage contest the southern coast."),
@@ -19,7 +20,8 @@ public partial class App
     ];
 
     private readonly Dictionary<string, ResolvedScenario> _openings = new(StringComparer.Ordinal);
-    private Campaign _campaign = Campaigns[0];
+    private Campaign[] Campaigns { get; set; } = PublicCampaigns;
+    private Campaign _campaign = PublicCampaigns[0];
     private string _seat = "rome";
     private string HumanNation { get; set; } = "rome";
     private bool _loadingCampaigns = true;
@@ -39,15 +41,31 @@ public partial class App
         const string root = "/ic2-data";
         try
         {
+            #if LOCAL_CLASSICAL
+            if (Http.BaseAddress?.IsLoopback == true)
+            {
+                Campaigns =
+                [
+                    new("classical-mediterranean", "Desktop Classical Faithful",
+                        "The desktop map and Faithful rules, with 334 cities and a total-conquest victory.",
+                        RulesetId: "classical-faithful", LocalDesktop: true),
+                    new("example-classical-improved", "Desktop Classical Improved",
+                        "The desktop map with the Improved rules and a domination victory.",
+                        WorldId: "classical-mediterranean", RulesetId: "improved", LocalDesktop: true),
+                    .. PublicCampaigns
+                ];
+            }
+            #endif
             var files = Campaigns.SelectMany(campaign => new[]
             {
-                $"worlds/{campaign.Id}.json", $"worlds/{campaign.Id}.terrain.b64",
-                $"rulesets/{campaign.Id}.json", $"scenarios/{campaign.Id}.json"
-            });
+                $"worlds/{campaign.WorldId ?? campaign.Id}.json", $"worlds/{campaign.WorldId ?? campaign.Id}.terrain.b64",
+                $"rulesets/{campaign.RulesetId ?? campaign.Id}.json", $"scenarios/{campaign.Id}.json"
+            }.Select(document => (Document: document, campaign.LocalDesktop))).Distinct();
             await Task.WhenAll(files.Select(async document =>
             {
-                var data = await Http.GetByteArrayAsync($"data/{document}");
-                var path = Path.Combine(root, document);
+                var directory = document.LocalDesktop ? "local-classical" : "data";
+                var data = await Http.GetByteArrayAsync($"{directory}/{document.Document}");
+                var path = Path.Combine(root, document.Document);
                 Directory.CreateDirectory(Path.GetDirectoryName(path)!);
                 File.WriteAllBytes(path, data);
             }));
@@ -104,7 +122,8 @@ public partial class App
             StateHasChanged();
             await JS.InvokeVoidAsync("ic2.nextPaint");
             HumanNation = _seat;
-            AttachSession(new GameSession(opening.World, opening.Ruleset, opening.Scenario, Seed, _seat));
+            ulong? seed = _campaign.LocalDesktop ? null : Seed;
+            AttachSession(new GameSession(opening.World, opening.Ruleset, opening.Scenario, seed, _seat));
             _writeAutoOnDraw = true;
             _message = string.Empty;
         }
