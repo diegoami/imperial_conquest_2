@@ -353,7 +353,10 @@
                     <InputFile OnChange="ImportSave" id="save-import" accept=".json,application/json" />
                     <button @onclick="QuitToStart">Quit to campaign start</button>
                 </div>
-                <p role="status">@_message</p>
+                @if (_saveMenu)
+                {
+                    <p role="status">@_message</p>
+                }
             </dialog>
     }
 </div>
