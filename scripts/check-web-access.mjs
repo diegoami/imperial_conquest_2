@@ -28,7 +28,10 @@ async function noHorizontalScroll(page) {
     assert.ok(await page.evaluate(() =>
         document.documentElement.scrollWidth <= document.documentElement.clientWidth), "no page overflow");
     const end = await page.getByRole("button", { name: /End turn/ }).boundingBox();
-    assert.ok(end && end.x + end.width <= page.viewportSize().width, "End turn stays in the viewport");
+    const header = await page.locator(".topbar").boundingBox();
+    assert.ok(end && end.x + end.width <= header.x + header.width + .5 &&
+        end.y + end.height <= header.y + header.height + .5,
+        `End turn stays visible in the header at ${JSON.stringify(page.viewportSize())}: ${JSON.stringify({ end, header })}`);
 }
 
 async function scan(page, state) {
