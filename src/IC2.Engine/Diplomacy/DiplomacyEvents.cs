@@ -134,3 +134,6 @@ public sealed record PendingDiplomaticOfferAnnounced(
     string TargetNationName,
     int ProposedRelationCode,
     string DialogText) : DomainEvent;
+
+[DomainEvent("diplomacy.pending-offer-declined")]
+public sealed record PendingDiplomaticOfferDeclined(string ProposingNationId, string TargetNationId) : DomainEvent;

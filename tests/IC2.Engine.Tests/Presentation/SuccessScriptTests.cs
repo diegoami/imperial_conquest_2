@@ -391,6 +391,19 @@ public sealed class SuccessScriptTests
         AssertEveryMutatingLineProducedAnAcceptedOutcome(File.ReadAllText(SuccessTradeOfferGoldenPath));
     }
 
+    [Fact]
+    public void The_decline_script_refuses_the_naturally_pending_offer_and_matches_its_golden()
+    {
+        var session = NewSuccessSession();
+        RunTranscript(session, File.ReadAllLines(SuccessTradeOfferScriptPath).TakeWhile(line => line != "accept-offer"));
+        Assert.NotNull(session.State.PendingOffer);
+        var relations = session.State.Relations;
+        var transcript = RunTranscript(session, File.ReadAllLines(CliFixture("success-decline-offer.txt")));
+        Assert.Equal(File.ReadAllText(CliFixture("success-decline-offer.golden.txt")), transcript);
+        Assert.Null(session.State.PendingOffer);
+        Assert.Equal(relations, session.State.Relations);
+    }
+
     // #1012: native port snapshot from ordinary current-engine play; no field/seed/offer injection.
     private static string CliFixture(string name) => Path.Combine(ModelTestPaths.RepositoryRoot, "tests", "fixtures", "cli", name);
     private static string TreatySavePath => Path.Combine(ModelTestPaths.RepositoryRoot, "tests", "fixtures", "saves", "success-treaty-before-attack.json");

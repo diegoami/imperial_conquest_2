@@ -17,6 +17,18 @@ public partial class App
     private int _answeredOfferTurn = -1;
     private GameState? _turnStart;
 
+    private PendingDiplomaticOffer? UnansweredOffer
+    {
+        get
+        {
+            var state = _session!.State;
+            if (state.PendingOffer is not { } offer || _answeredOfferTurn == state.Calendar.TurnIndex ||
+                state.Relations.Get(HumanNation, offer.ProposingNationId) == offer.ProposedRelationCode)
+                return null;
+            return offer;
+        }
+    }
+
     private int IdleArmies => Armies.Count(army => !army.IsEmbarked && army.Moves > 0 &&
         _turnStart?.ArmyById(army.Id) is { } starting &&
         (starting.X, starting.Y, starting.Moves) == (army.X, army.Y, army.Moves));
@@ -160,7 +172,10 @@ public partial class App
         }
         else
         {
-            _message = "Offer dismissed for this turn.";
+            var output = _session.Submit("decline-offer");
+            _message = _session.State.PendingOffer is null ? "Offer declined." : string.Join('\n', output.Lines);
+            if (_session.State.PendingOffer is not null)
+                return;
         }
         _answeredOfferTurn = _session.State.Calendar.TurnIndex;
     }

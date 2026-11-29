@@ -118,13 +118,9 @@
                             <option value="@index">Turn @_reports[index].Turn</option>
                         }
                     </select>
-                    @if (_session.State.PendingOffer is { } offer && _answeredOfferTurn != _session.State.Calendar.TurnIndex)
+                    @if (UnansweredOffer is { } offer)
                     {
-                        <section class="report-decision" aria-label="Diplomatic offer">
-                            <h3>@NationName(offer.ProposingNationId) offers @(offer.ProposedRelationCode == _session.Ruleset.Diplomacy.StateCodes.Alliance ? "an alliance" : "trade")</h3>
-                            <button @onclick="() => AnswerOffer(true)">Accept offer</button>
-                            <button @onclick="() => AnswerOffer(false)">Decline offer</button>
-                        </section>
+                        @OfferCard(offer)
                     }
                     @if (_session.PendingPeaceOfferFor(HumanNation) is { })
                     {
@@ -166,6 +162,10 @@
                     <h3>@NationName(HumanNation)</h3>
                     <p>@ForceCount(Armies.Count(), "army", "armies") · @ForceCount(Forces.Count(piece => piece.Kind == "fleet" && piece.Nation == HumanNation), "fleet", "fleets")</p>
                     <h3>Needs your attention</h3>
+                    @if (UnansweredOffer is { } offer)
+                    {
+                        @OfferCard(offer)
+                    }
                     <ul class="realm-list">
                         @foreach (var piece in AttentionForces)
                         {
@@ -365,6 +365,11 @@
 </div>
 
 @code {
+    private RenderFragment OfferCard(PendingDiplomaticOffer offer) => @<section class="report-decision" aria-label="Diplomatic offer">
+        <h3>@NationName(offer.ProposingNationId) offers @(offer.ProposedRelationCode == _session!.Ruleset.Diplomacy.StateCodes.Alliance ? "an alliance" : "trade")</h3>
+        <button @onclick="() => AnswerOffer(true)">Accept offer</button>
+        <button @onclick="() => AnswerOffer(false)">Decline offer</button>
+    </section>;
     private RenderFragment ReportItem(ReportEntry entry) => @<li value="@entry.Number" data-report-entry="@entry.Number">
         <p>@entry.Text</p>
         @if (entry.Battle is { } battle)

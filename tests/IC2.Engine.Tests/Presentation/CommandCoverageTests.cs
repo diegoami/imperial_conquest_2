@@ -125,6 +125,7 @@ public sealed class CommandCoverageTests
         ["city.order"] = "order-city",
         ["diplomacy.accept-peace-treaty"] = "peace-yes",
         ["diplomacy.accept-pending-offer"] = "accept-offer",
+        ["diplomacy.decline-pending-offer"] = "decline-offer",
         ["diplomacy.declare-war"] = "declare-war",
         ["diplomacy.make-peace"] = "make-peace",
         ["diplomacy.propose-alliance"] = "propose-alliance",
@@ -257,7 +258,8 @@ public sealed class CommandCoverageTests
     public void Every_reachable_command_type_has_an_accepted_line_in_the_success_golden()
     {
         var blocks = new List<GoldenTranscriptBlocks.Block>();
-        foreach (var fixture in new[] { "success.golden.txt", "success-trade-offer.golden.txt", "success-fleet.golden.txt", "success-treaty-load.golden.txt" })
+        foreach (var fixture in new[] { "success.golden.txt", "success-trade-offer.golden.txt", "success-fleet.golden.txt",
+                     "success-treaty-load.golden.txt", "success-decline-offer.golden.txt" })
         {
             var caseBlocks = GoldenTranscriptBlocks.Parse(File.ReadAllText(
                 Path.Combine(ModelTestPaths.RepositoryRoot, "tests", "fixtures", "cli", fixture)));
@@ -283,7 +285,7 @@ public sealed class CommandCoverageTests
         Assert.True(
             missing.Count == 0,
             "The following command type(s) have no accepted line, attributed to their own verb's script "
-            + "line, in the four success-case goldens: " + string.Join(", ", missing));
+            + "line, in the success-case goldens: " + string.Join(", ", missing));
     }
 
     /// <summary>
