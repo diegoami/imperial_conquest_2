@@ -158,11 +158,11 @@
                     </div>
                     <h3>@NationName(HumanNation)</h3>
                     <p>@Armies.Count() armies · @Forces.Count(piece => piece.Kind == "fleet" && piece.Nation == HumanNation) fleets</p>
+                    <h3>Needs your attention</h3>
                     @if (UnansweredOffer is { } offer)
                     {
                         @OfferCard(offer)
                     }
-                    <h3>Needs your attention</h3>
                     <ul class="realm-list">
                         @foreach (var piece in AttentionForces)
                         {
