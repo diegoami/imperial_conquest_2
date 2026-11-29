@@ -19,12 +19,26 @@ html, body { height: 100%; margin: 0; }
 .stat strong { color: var(--text); }
 .spacer { flex: 1; }
 .stage { display: grid; grid-template-columns: minmax(0, 1fr) var(--dock); min-height: 0; }
-.map { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--sea); }
-.map-controls { display: flex; align-items: center; gap: 8px; padding: 8px 12px; }
-.map-controls output { min-width: 3ch; color: var(--muted); }
-.map-viewport { flex: 1; min-height: 0; overflow: auto; scrollbar-gutter: stable; background: var(--sea); border-top: 1px solid var(--line); }
-canvas { display: block; width: 100%; height: auto; margin-inline: auto; image-rendering: pixelated; cursor: crosshair; }
-canvas.panning { cursor: grabbing; }
+.map { position: relative; min-width: 0; min-height: 0; background: #0d1519; }
+.map-viewport { display: block; width: 100%; height: 100%; cursor: crosshair; }
+.map-viewport:focus-visible { outline-offset: -2px; }
+.map-viewport.panning { cursor: grabbing; }
+.map-controls { position: absolute; top: 16px; right: 16px; display: grid; width: 40px; }
+.map-controls button { padding: 0; font-size: 18px; }
+.map-controls output {
+    margin-top: 4px; padding: 4px 0; border: 1px solid var(--line); border-radius: 4px;
+    text-align: center; color: var(--text); background: var(--panel); font-size: 11px;
+}
+.minimap {
+    position: absolute; bottom: 16px; left: 16px; width: min(260px, 40%); height: min(146px, 28%);
+    padding: 3px; background: var(--panel); cursor: crosshair;
+}
+.minimap canvas { display: block; width: 100%; height: 100%; pointer-events: none; }
+.map-tile {
+    position: absolute; top: 16px; left: 16px; max-width: calc(100% - 90px);
+    padding: 6px 8px; border: 1px solid var(--line); border-radius: 4px;
+    background: var(--panel); color: var(--text); font-size: 12px; pointer-events: none;
+}
 .dock { padding: 20px; background: var(--panel); border-left: 1px solid var(--line); overflow: auto; }
 h2 { margin: 0 0 12px; font-family: var(--serif); font-size: 18px; font-weight: normal; }
 label, select, input, button { font: inherit; }

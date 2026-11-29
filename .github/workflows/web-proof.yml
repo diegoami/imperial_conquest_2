@@ -3,9 +3,9 @@ name: Browser proof
 on:
   push:
     branches: [main]
-    paths: ['web/**', 'scripts/check-web-proof.mjs', '.github/workflows/web-proof.yml', 'src/**', 'data/**']
+    paths: ['web/**', 'scripts/check-web-proof.mjs', 'scripts/check-web-map.mjs', '.github/workflows/web-proof.yml', 'src/**', 'data/**']
   pull_request:
-    paths: ['web/**', 'scripts/check-web-proof.mjs', '.github/workflows/web-proof.yml', 'src/**', 'data/**']
+    paths: ['web/**', 'scripts/check-web-proof.mjs', 'scripts/check-web-map.mjs', '.github/workflows/web-proof.yml', 'src/**', 'data/**']
   workflow_dispatch:
 
 permissions:
