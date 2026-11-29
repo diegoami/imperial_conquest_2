@@ -60,6 +60,32 @@ html, body { height: 100%; margin: 0; }
 .report-events p { margin: 5px 0; }
 .report-decision { border: 1px solid var(--accent); padding: 8px; margin: 8px 0; }
 .keyboard-action { margin-right: 4px; }
+.start-screen {
+    overflow: auto; width: min(720px, 100%); margin: 0 auto; padding: clamp(20px, 6vw, 65px) 20px;
+}
+.start-screen h1 { font: 30px var(--serif); margin: 0 0 20px; }
+.campaign-cards { display: grid; gap: 12px; margin: 12px 0; }
+.campaign-card {
+    display: grid; grid-template-columns: min(112px, 28%) minmax(0, 1fr); gap: 14px;
+    align-items: center; padding: 10px; height: auto; min-height: 88px; text-align: left;
+}
+.campaign-card[aria-pressed="true"] { border-color: var(--accent); }
+.campaign-card canvas { display: block; width: 100%; height: 72px; background: var(--sea); border: 1px solid var(--line); }
+.campaign-card strong { font: 18px var(--serif); }
+.campaign-brief {
+    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
+    overflow: hidden; margin: 4px 0; color: var(--muted);
+}
+.campaign-card small { color: var(--muted); }
+.new-game-actions { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; }
+.new-game-actions select { margin: 0; }
+.realm-list { list-style: none; margin: 10px 0; padding: 0; }
+.realm-list li { display: flex; gap: 4px; margin: 4px 0; }
+.realm-list li button:first-child { flex: 1; height: auto; min-height: 36px; text-align: left; }
+.game-end {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    max-width: calc(100% - 24px); background: var(--panel); padding: 20px; border: 1px solid var(--accent);
+}
 .dock { padding: 20px; background: var(--panel); border-left: 1px solid var(--line); overflow: auto; }
 h2 { margin: 0 0 12px; font-family: var(--serif); font-size: 18px; font-weight: normal; }
 label, select, input, button { font: inherit; }

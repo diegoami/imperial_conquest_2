@@ -22,7 +22,26 @@ try {
         errors.push(error.message);
         console.error(error.message);
     });
+    const coldStart = Date.now();
     await page.goto(url);
+    const begin = page.getByRole("button", { name: "Begin", exact: true });
+    await begin.waitFor({ timeout: 60000 });
+    assert.equal(await page.locator("#seat").inputValue(), "rome");
+    assert.equal(await page.getByRole("button", { name: /^Continue/ }).count(), 0);
+    assert.match(await page.locator(".campaign-card").textContent(), /Italy, 500 BC.*\d+ seats/s);
+    await page.waitForFunction(() => {
+        const thumbnail = document.querySelector("[data-campaign-thumbnail]");
+        return thumbnail.getContext("2d").getImageData(0, 0, 1, 1).data[3] === 255;
+    });
+    await begin.click();
+    await page.getByRole("heading", { name: "Realm", exact: true }).waitFor();
+    await page.getByText("L3 Local", { exact: true }).waitFor();
+    const realmCamera = await readCamera(page);
+    assert.ok(await page.getByRole("button", { name: "Army · 8 moves" }).isVisible());
+    assert.ok(await page.getByRole("button", { name: "Roma · Empty production" }).isVisible());
+    await page.getByRole("button", { name: "Army · 8 moves" }).click();
+    assert.deepEqual(await readCamera(page), realmCamera, "selecting an idle force from Realm preserves the camera");
+    console.log(`Cold navigation through an interactive Republic opening took ${Date.now() - coldStart} ms.`);
     await page.getByRole("button", { name: "Preview destination" }).waitFor({ timeout: 60000 });
     assert.match(await page.locator("#force").textContent(), /army-rome \(100, 105\)/);
     await page.waitForFunction(() =>
@@ -126,7 +145,7 @@ try {
     assert.equal(await readSave(), desktop, "skipping the progress display leaves the resulting save unchanged");
 
     await page.reload();
-    await page.getByRole("button", { name: "Reload save" }).click();
+    await page.getByRole("button", { name: /^Continue · Rome · Turn 1 / }).click();
     await page.getByText("Saved campaign reloaded.", { exact: true }).waitFor();
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await page.getByText("Saved in this browser.", { exact: true }).waitFor();

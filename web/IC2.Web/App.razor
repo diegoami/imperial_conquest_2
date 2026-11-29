@@ -4,16 +4,18 @@
 <div class="frame">
     <header class="topbar">
         <strong class="brand">Open Imperial Conquest</strong>
-        <span class="campaign">Italy, 500 BC · Rome</span>
         @if (_session is not null)
         {
+            <span class="campaign">@_campaign.Title · @NationName(HumanNation)</span>
             <span class="stat">Turn <strong id="turn">@_session.State.Calendar.TurnIndex</strong> · @_session.State.Calendar.YearBc BC</span>
+            <span class="stat">Treasury <strong>@_session.State.NationById(HumanNation)?.Treasury</strong></span>
             <span class="stat">Cities <strong>@_session.State.Cities.Count(city => city.Owner == HumanNation)</strong></span>
             <span class="stat">Armies <strong>@Armies.Count()</strong></span>
             <span class="spacer"></span>
             <button @onclick="OpenReport" disabled="@(_turnInProgress || _reports.Count == 0)">Report</button>
             <button @onclick="Save" disabled="@(_session.IsGameOver || _turnInProgress)">Save</button>
             <button @onclick="Reload" disabled="@(!_hasSave || _turnInProgress)">Reload save</button>
+            <button @onclick="ReturnToCampaigns" disabled="@_turnInProgress">Campaigns</button>
             <button class="primary" @onclick="EndTurn" disabled="@(_session.IsGameOver || _turnInProgress)">
                 End turn <span class="idle-count">(@IdleArmies idle)</span>
             </button>
@@ -21,14 +23,54 @@
     </header>
     @if (_session is null)
     {
-        <main class="stage"><p role="status">@_message</p></main>
+        <main class="start-screen" aria-label="Campaign start">
+            <h1>Choose a campaign</h1>
+            @if (_loadingCampaigns || _starting || !string.IsNullOrEmpty(_message))
+            {
+                <p role="status">@(_loadingCampaigns ? "Loading campaigns…" : _message)</p>
+            }
+            @if (_resume is { } resume)
+            {
+                <button @onclick="ContinueOpening" disabled="@_starting">Continue · @resume.Nation · Turn @resume.Turn · @resume.Year BC</button>
+            }
+            <div class="campaign-cards">
+                @foreach (var campaign in Campaigns)
+                {
+                    if (_openings.TryGetValue(campaign.Id, out var opening))
+                    {
+                        <button class="campaign-card" aria-pressed="@(campaign == _campaign ? "true" : "false")"
+                                @onclick="() => ChooseCampaign(campaign)" disabled="@_starting">
+                            <canvas data-campaign-thumbnail="@campaign.Id" aria-hidden="true"></canvas>
+                            <span>
+                                <strong>@campaign.Title</strong>
+                                <span class="campaign-brief">@campaign.Brief</span>
+                                <small>@(opening.World.Nations.Count - (opening.Scenario.Barbarians is null ? 0 : 1)) seats</small>
+                            </span>
+                        </button>
+                    }
+                }
+            </div>
+            @if (ChosenOpening is not null)
+            {
+                <div class="new-game-actions">
+                    <label for="seat">Nation</label>
+                    <select id="seat" @bind="_seat" disabled="@_starting">
+                        @foreach (var nation in Seats)
+                        {
+                            <option value="@nation.Id">@nation.Name</option>
+                        }
+                    </select>
+                    <button class="primary" @onclick="Begin" disabled="@_starting">Begin</button>
+                </div>
+            }
+        </main>
     }
     else
     {
         <main class="stage">
             <section class="map" aria-label="Strategic map" @ref="_map">
                 <canvas class="map-viewport" tabindex="0"
-                        aria-label="Map of Italy. Drag to pan, use the arrow keys, or choose a destination with the coordinate fields."
+                        aria-label="Strategic map. Drag to pan, use the arrow keys, or choose a destination with the coordinate fields."
                         @ref="_canvas" @onclick="PickTile" @oncontextmenu="InspectTile" @oncontextmenu:preventDefault></canvas>
                 <div class="map-controls" role="group" aria-label="Map camera">
                     <button type="button" data-camera="in" aria-label="Zoom in" title="Zoom in" disabled>+</button>
@@ -48,6 +90,14 @@
                         <span>@(_playingNation is null ? "Resolving turn" : $"{_playingNation} is playing")</span>
                         <button @onclick="SkipProgress" data-turn="skip">Skip display</button>
                     </div>
+                }
+                @if (_session.IsGameOver)
+                {
+                    <section class="game-end" aria-label="Game result">
+                        <h2>Campaign ended</h2>
+                        <p>@_message</p>
+                        <button @onclick="ReturnToCampaigns">Replay from start</button>
+                    </section>
                 }
             </section>
             <aside class="dock" aria-label="Orders and inspection">
@@ -103,11 +153,72 @@
                     }
                     <pre role="status" id="result">@_message</pre>
                 }
+                else if (_realm)
+                {
+                    <div class="dock-heading">
+                        <h2>Realm</h2>
+                        <button @onclick="OpenOrders">Orders</button>
+                    </div>
+                    <h3>@NationName(HumanNation)</h3>
+                    <p>@Armies.Count() armies · @Forces.Count(piece => piece.Kind == "fleet" && piece.Nation == HumanNation) fleets</p>
+                    <h3>Needs your attention</h3>
+                    <ul class="realm-list">
+                        @foreach (var piece in AttentionForces)
+                        {
+                            <li>
+                                <button @onclick="() => InspectPiece(piece, true)">@PieceName(piece) · @piece.Moves moves</button>
+                                <button @onclick="() => ShowPiece(piece)" aria-label="@($"Show {piece.Id}")">Show</button>
+                            </li>
+                        }
+                        @foreach (var city in EmptyProduction)
+                        {
+                            <li>
+                                <button @onclick="() => ChooseCity(city)">@city.Name · Empty production</button>
+                                <button @onclick="() => ShowCity(city)"
+                                        aria-label="@($"Show {city.Name}")">Show</button>
+                            </li>
+                        }
+                    </ul>
+                    <h3>Nations</h3>
+                    @if (_inspectingNation is { } inspectedNation)
+                    {
+                        <section class="report-decision" aria-label="Diplomacy">
+                            <h3>@NationName(inspectedNation)</h3>
+                            <p>@RelationTo(inspectedNation)</p>
+                            @if (_warTarget == inspectedNation)
+                            {
+                                <p>Declaring war breaks trade and alliance agreements. Your armies and fleets can attack each other.</p>
+                                <button @onclick='() => Diplomacy("declare-war", inspectedNation)'>Confirm war</button>
+                                <button @onclick="() => _warTarget = null">Cancel</button>
+                            }
+                            else if (RelationTo(inspectedNation) == "At war")
+                            {
+                                <button @onclick='() => Diplomacy("make-peace", inspectedNation)'>Propose peace</button>
+                            }
+                            else
+                            {
+                                <button @onclick='() => Diplomacy("propose-trade", inspectedNation)'>Propose trade</button>
+                                <button @onclick='() => Diplomacy("propose-alliance", inspectedNation)'>Propose alliance</button>
+                                <button @onclick='() => Diplomacy("declare-war", inspectedNation)'>Declare war…</button>
+                            }
+                        </section>
+                    }
+                    <ul class="realm-list nations">
+                        @foreach (var nation in _session.State.Nations.Where(nation => !nation.Eliminated && nation.Id != HumanNation))
+                        {
+                            <li><button @onclick="() => OpenNation(nation.Id)">@nation.Name · @RelationTo(nation.Id)</button></li>
+                        }
+                    </ul>
+                    <pre role="status" id="result">@_message</pre>
+                }
                 else
                 {
                 <button hidden @onclick="() => ChangePin(-1)" data-turn="previous" disabled="@_turnInProgress">Previous event</button>
                 <button hidden @onclick="() => ChangePin(1)" data-turn="next" disabled="@_turnInProgress">Next event</button>
-                <h2>@(Inspected?.Kind switch { "army" => "Army", "fleet" => "Fleet", "city" => "City", _ => "Orders" })</h2>
+                <div class="dock-heading">
+                    <h2>@(Inspected?.Kind switch { "army" => "Army", "fleet" => "Fleet", "city" => "City", _ => "Orders" })</h2>
+                    <button @onclick="OpenRealm">Realm</button>
+                </div>
                 <label for="force">Your forces</label>
                 <select id="force" value="@_selected?.Id" @onchange="ChooseForce">
                     <option value="">Choose a force</option>
@@ -219,10 +330,8 @@
             <button @onclick="() => JumpTo(entry)">Show event @entry.Number on map</button>
         }
     </li>;
-    private const string ScenarioId = "italy-500bc";
     private const string SavePath = "/ic2-proof-save.json";
     private const ulong Seed = 42;
-    private const string HumanNation = "rome";
     private ResolvedScenario? _opening;
     private GameSession? _session;
     private ElementReference _canvas;
@@ -232,41 +341,14 @@
     private bool _hasSave;
     private IEnumerable<ArmyState> Armies => _session!.State.Armies.Where(army => army.Nation == HumanNation);
 
-    protected override async Task OnInitializedAsync()
-    {
-        try
-        {
-            // Fetch the authored documents into the runtime's in-memory filesystem so
-            // the browser uses the same JSON loader and terrain validation as desktop.
-            const string root = "/ic2-data";
-            string[] documents =
-            [
-                "worlds/italy-500bc.json", "worlds/italy-500bc.terrain.b64",
-                "rulesets/italy-500bc.json", "scenarios/italy-500bc.json"
-            ];
-
-            foreach (var document in documents)
-            {
-                var path = Path.Combine(root, document);
-                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-                File.WriteAllBytes(path, await Http.GetByteArrayAsync($"data/{document}"));
-            }
-
-            _opening = GameDataRepository.Load(root).Resolve(ScenarioId);
-            var world = _opening.World;
-            _hasSave = await JS.InvokeAsync<bool>("ic2.hasSave");
-            AttachSession(new GameSession(world, _opening.Ruleset, _opening.Scenario, Seed, HumanNation));
-            _message = "Click a destination to preview a move.";
-        }
-        catch (Exception error)
-        {
-            _message = $"Could not load Italy: {error.Message}";
-        }
-    }
-
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (_session is null || _turnInProgress)
+        if (_session is null)
+        {
+            await RenderThumbnails();
+            return;
+        }
+        if (_turnInProgress)
             return;
 
         if (!_mapReady)
@@ -346,6 +428,8 @@
             var json = await JS.InvokeAsync<string>("ic2.readSave");
             var opening = _opening!;
             var save = SaveManager.Load(SavePath, json, opening.World, opening.Ruleset);
+            HumanNation = save.State.Nations.First(nation => nation.Control == SeatControl.Human).Id;
+            _seat = HumanNation;
             AttachSession(new GameSession(opening.World, opening.Ruleset, opening.Scenario, save));
             _message = "Saved campaign reloaded.";
         }

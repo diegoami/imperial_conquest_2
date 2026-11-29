@@ -361,7 +361,7 @@
                 const [dx, dy] = arrows[key];
                 setCamera(view, { x: x + dx * 64 / scale, y: y + dy * 64 / scale, scale });
             }
-        });
+        }, { signal: view.controller.signal });
     }
 
     function minimapGeometry(view, w, h) {
@@ -788,7 +788,7 @@
         init(root, canvas, width, height, terrain, tileTypes, interop) {
             const tiles = new Map(tileTypes.map(tile => [tile.code, tile]));
             const view = {
-                root, canvas, width, height, terrain, tiles, interop,
+                root, canvas, width, height, terrain, tiles, interop, controller: new AbortController(),
                 roughSea: tileTypes.find(tile => tile.id === "sea_rough"),
                 water: terrain.map(code => Number(tiles.get(code).water)),
                 mini: root.querySelector(".minimap canvas"), miniButton: root.querySelector(".minimap"),
@@ -798,7 +798,7 @@
             view.backgrounds = terrainTextures(view);
             view.stops = stops(view);
             connectInput(view);
-            new ResizeObserver(() => {
+            view.resize = new ResizeObserver(() => {
                 if (!view.camera || !root.isConnected)
                     return;
                 const { x, y, scale } = view.camera;
@@ -807,7 +807,36 @@
                 const next = wasFit ? view.stops[0] : clamp(scale, view.stops[0], view.stops[3]);
                 setCamera(view, { x, y, scale: next }, false);
                 requestDraw(view);
-            }).observe(canvas);
+            });
+            view.resize.observe(canvas);
+        },
+        destroy(canvas) {
+            const view = views.get(canvas);
+            if (view) {
+                view.controller.abort();
+                view.resize.disconnect();
+                view.motion = null;
+                views.delete(canvas);
+            }
+        },
+        thumbnail(id, width, height, terrain, waterCodes) {
+            const canvas = [...document.querySelectorAll("[data-campaign-thumbnail]")]
+                .find(element => element.dataset.campaignThumbnail === id);
+            if (!canvas)
+                return;
+            const source = texture(width, height, ctx => {
+                const water = new Set(waterCodes);
+                for (let tile = 0; tile < terrain.length; tile++) {
+                    ctx.fillStyle = water.has(terrain[tile]) ? palette.sea : palette.land;
+                    ctx.fillRect(tile % width, Math.floor(tile / width), 1, 1);
+                }
+            });
+            const { ctx, w, h } = configureCanvas(canvas);
+            const scale = Math.min(w / width, h / height);
+            ctx.fillStyle = palette.sea;
+            ctx.fillRect(0, 0, w, h);
+            ctx.drawImage(source, (w - width * scale) / 2, (h - height * scale) / 2,
+                width * scale, height * scale);
         },
         update(canvas, state) {
             const view = views.get(canvas);

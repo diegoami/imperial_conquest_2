@@ -53,7 +53,7 @@ public partial class App
                 await Task.Delay(65);
             }
             AddReport(report);
-            _message = string.Empty;
+            _message = output.GameOver ? string.Join('\n', output.Lines) : string.Empty;
             _turnStart = _session.State;
             RefreshSelection();
         }
