@@ -1,4 +1,4 @@
-# Browser runtime proof
+# Open Imperial Conquest in the browser
 
 The Blazor WebAssembly app calls the production `GameSession` in the browser. Choose a campaign and a nation, then select **Begin** or **Continue**. The campaign picker defaults to Rome. The Realm dock lists idle forces and cities without production. Select an entry to inspect it, or choose **Show** to centre the map. Use the wheel to zoom under the pointer, drag to pan, or click the minimap to centre on a location. **F** fits the map, **C** centres the selection, **Home** centres the capital, and **Backspace** returns to the previous view. Click a destination once to preview it, then click it again or press **Enter** to move. **Ctrl+Z** undoes the last action in the current turn. Select one of your cities to recruit troops, fortify, or build a fleet in port.
 
@@ -25,9 +25,11 @@ The terrain and rivers come from [the authored Italy world](../data/worlds/italy
 
 ## Publish the preview
 
-The manual **Publish GitHub Pages** workflow packages the spectator page at the site root and the browser prototype at [`/play/`](https://diegoami.github.io/imperial_conquest_2/play/) in one Pages artifact. Supply the generation from the live spectator manifest to retain the same recording. Pages deploys those files to the repository's existing site. No recording step is part of this workflow.
+The manual **Publish GitHub Pages** workflow packages the spectator page at the site root and the browser game at [`/play/`](https://diegoami.github.io/imperial_conquest_2/play/) in one Pages artifact. Supply the generation from the live spectator manifest to retain the same recording. Pages deploys those files to the repository's existing site.
 
 The [browser design brief](../docs/design/web-brief.md) and [War Room mockups](../docs/design/web/08-annotated-screen-flow.svg) describe the playable release.
+
+The [release checklist](../docs/web-release-checklist.md) covers published-file provenance, the performance receipt and the three first-time play sessions.
 
 Movement reach and costs come from the engine on the current campaign snapshot. The **Browser proof** workflow compares the Rome opening's reachable tiles and costs with native CLI movement trials. End turn shows the nations in play order. **Esc** skips the display or closes the latest report. **N** and **P** step through report locations.
 
