@@ -451,8 +451,10 @@ async function checkForceOrganization(page) {
         else
             assert.equal(child.ships, 1);
         await checkAdjacentTransfer(page, save, kind, collection, parentId, child, split);
-        await page.getByText(`Join ${collection}`, { exact: true }).click();
-        await page.getByText(`${child.id} (${child.x}, ${child.y})`, { exact: true }).waitFor();
+        const joinSummary = page.getByText(`Join ${collection}`, { exact: true });
+        await joinSummary.click();
+        const join = page.locator("details").filter({ has: joinSummary });
+        await join.getByText(`${child.id} (${child.x}, ${child.y})`, { exact: true }).waitFor();
         await button("Confirm join").click();
         await force.locator(`option[value="${child.id}"]`).waitFor({ state: "detached" });
         const joined = (await save())[collection];
