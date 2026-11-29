@@ -1,0 +1,93 @@
+@using IC2.Slice.UI
+
+@if (City is { } city && ShowList)
+{
+    var offers = MercenaryDialogModel.ForCity(Session.State, city.Id, Session.Ruleset).Offers;
+    <h4>Mercenaries at @city.Name</h4>
+    @if (offers.Count == 0)
+    {
+        <p>There are no mercenaries at @city.Name.</p>
+    }
+    else
+    {
+        <ul class="inspection-facts" aria-label="Mercenaries">
+            @foreach (var offer in offers)
+            {
+                <li>@offer.TypeName · @offer.Name · @InformationWords.Grouped(offer.Troops) troops · @MercenaryDialogModel.QualityCaption(offer.Quality)</li>
+            }
+        </ul>
+    }
+}
+else if (Army is { } army && ShowList && army.Nation == Viewer)
+{
+    <h4>Army units</h4>
+    <ul class="inspection-facts" aria-label="Army units">
+        @foreach (var unit in army.Units.Where(unit => unit.Troops > 0))
+        {
+            <li>@ArmyDialogModels.UnitLine(Session.Ruleset, unit.Troops, unit.UnitTypeId, unit.Quality, unit.Name)</li>
+        }
+    </ul>
+}
+else
+{
+    var rows = Facts();
+    @FactList(rows.TakeWhile(row => row.Key != InformationPanelModel.FleetArmyHeaderKey), "Details")
+    @if (Fleet is { } fleet)
+    {
+        var cargo = rows.SkipWhile(row => row.Key != InformationPanelModel.FleetArmyHeaderKey).Skip(1).ToArray();
+        @if (cargo.Length > 0)
+        {
+            <h4>Army aboard</h4>
+            @FactList(cargo, "Army aboard")
+        }
+        else if (fleet.Nation == Viewer)
+        {
+            <p class="inspection-empty">No army aboard.</p>
+        }
+    }
+    @if (City is { } inspectedCity)
+    {
+        <p class="inspection-empty">Garrison: @InformationWords.Grouped(inspectedCity.Garrison.Sum(unit => unit.Troops)) troops</p>
+    }
+}
+
+@code {
+    [Parameter, EditorRequired] public GameSession Session { get; set; } = null!;
+    [Parameter, EditorRequired] public string Viewer { get; set; } = "";
+    [Parameter] public CityState? City { get; set; }
+    [Parameter] public ArmyState? Army { get; set; }
+    [Parameter] public FleetState? Fleet { get; set; }
+    [Parameter] public bool ShowList { get; set; }
+    [Parameter] public bool HasMovesMeter { get; set; }
+
+    private IReadOnlyList<InformationPanelLine> Facts()
+    {
+        var (state, world, rules) = (Session.State, Session.World, Session.Ruleset);
+        if (City is { } city)
+            return InformationPanelModel.City(state, world, rules, city, Viewer);
+        if (Army is { } army)
+            return army.Nation == Viewer ? InformationPanelModel.OwnArmy(state, world, rules, army)
+                : InformationPanelModel.ForeignArmy(state, world, rules, army);
+        if (Fleet is { } fleet)
+            return fleet.Nation == Viewer ? InformationPanelModel.OwnFleet(state, world, rules, fleet)
+                : InformationPanelModel.ForeignFleet(state, world, rules, fleet);
+        return [];
+    }
+
+    private RenderFragment FactList(IEnumerable<InformationPanelLine> rows, string label) => @<dl class="inspection-facts" aria-label="@label">
+        @foreach (var row in rows)
+        {
+            var separator = row.Text.IndexOf(':');
+            if (separator < 0 ||
+                (HasMovesMeter && row.Key is InformationPanelModel.ArmyMovesKey or InformationPanelModel.FleetMovesKey))
+                continue;
+            var value = row.Text[(separator + 1)..].Trim();
+            if (value is "" or "withheld")
+                continue;
+            <div data-fact="@row.Key">
+                <dt>@row.Text[..separator]</dt>
+                <dd>@value</dd>
+            </div>
+        }
+    </dl>;
+}

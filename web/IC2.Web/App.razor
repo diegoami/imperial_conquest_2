@@ -244,42 +244,11 @@
                         }
                     </ul>
                 }
-                @if (Inspected is { } inspected)
+                @if (Inspected is { } inspectedHeading)
                 {
-                    <h3>@PieceName(inspected) · @NationName(inspected.Nation)</h3>
-                    @if (inspected.Kind == "city" && _session.State.CityById(inspected.Id) is { } city)
-                    {
-                        <p>Population @city.PopulationThousands thousand · Garrison @city.Garrison.Sum(unit => unit.Troops)</p>
-                        @if (city.Owner == HumanNation)
-                        {
-                            <p>Revenue @city.Tribute talents · Supply @city.SupplyTons tons</p>
-                            @if (_selected == inspected && !_session.IsGameOver)
-                            {
-                                <CityProduction @key="city.Id" City="city" Session="_session" Submit="SubmitProduction" />
-                            }
-                        }
-                    }
-                    else if (inspected.Kind == "army" && _session.State.ArmyById(inspected.Id) is { } army)
-                    {
-                        <p>@army.TotalTroops troops</p>
-                        <ul>
-                            @foreach (var unit in army.Units)
-                            {
-                                <li>@unit.UnitTypeId · @unit.Troops troops</li>
-                            }
-                        </ul>
-                    }
-                    else if (inspected.Kind == "fleet" && _session.State.FleetById(inspected.Id) is { } fleet)
-                    {
-                        <p>@fleet.Ships ships</p>
-                        @if (inspected == _selected && fleet.Nation == HumanNation && fleet.CarriedArmyId is { } cargo)
-                        {
-                            <p>Choose a nearby coastal tile on the map or enter its coordinates.</p>
-                            <button @onclick="() => LandArmy(cargo)" disabled="@(_session.IsGameOver || _turnInProgress)">Land army at destination</button>
-                        }
-                    }
+                    <h3>@PieceName(inspectedHeading) · @NationName(inspectedHeading.Nation)</h3>
                 }
-                @if (_selected is { Kind: not "city" } selected && (Inspected is null || Inspected == selected))
+                @if (!_inspectList && _selected is { Kind: not "city" } selected && (Inspected is null || Inspected == selected))
                 {
                     <label for="moves">Moves remaining <strong id="moves-left">@selected.Moves</strong></label>
                     <meter id="moves" min="0" max="@Math.Max(_moveMaximum, 1)" value="@Math.Max(selected.Moves, 0)"></meter>
@@ -308,6 +277,37 @@
                         <p>@target.Explanation</p>
                         <button @onclick="() => ResolveTargetOrder(target.Command)">@target.Action</button>
                     </section>
+                }
+                @if (Inspected is { } inspected)
+                {
+                    @if (inspected.Kind == "city" && _session.State.CityById(inspected.Id) is { } city)
+                    {
+                        <button type="button" @onclick="() => _inspectList = !_inspectList">@(_inspectList ? "City details" : "Mercenaries")</button>
+                        <PieceInspection Session="_session" Viewer="@HumanNation" City="city" ShowList="_inspectList" />
+                        @if (!_inspectList && city.Owner == HumanNation && _selected == inspected && !_session.IsGameOver)
+                        {
+                            <CityProduction @key="city.Id" City="city" Session="_session" Submit="SubmitProduction" />
+                        }
+                    }
+                    else if (inspected.Kind == "army" && _session.State.ArmyById(inspected.Id) is { } army)
+                    {
+                        @if (army.Nation == HumanNation)
+                        {
+                            <button type="button" @onclick="() => _inspectList = !_inspectList">@(_inspectList ? "Army details" : "Units")</button>
+                        }
+                        <PieceInspection Session="_session" Viewer="@HumanNation" Army="army" ShowList="_inspectList"
+                                         HasMovesMeter="@(_selected == inspected)" />
+                    }
+                    else if (inspected.Kind == "fleet" && _session.State.FleetById(inspected.Id) is { } fleet)
+                    {
+                        @if (inspected == _selected && fleet.Nation == HumanNation && fleet.CarriedArmyId is { } cargo)
+                        {
+                            <p>Choose a nearby coastal tile on the map or enter its coordinates.</p>
+                            <button @onclick="() => LandArmy(cargo)" disabled="@(_session.IsGameOver || _turnInProgress)">Land army at destination</button>
+                        }
+                        <PieceInspection Session="_session" Viewer="@HumanNation" Fleet="fleet"
+                                         HasMovesMeter="@(_selected == inspected)" />
+                    }
                 }
                 <div class="actions">
                     <button @onclick="Undo" data-order="undo" disabled="@(!_session.CanUndoStrategic)">Undo</button>

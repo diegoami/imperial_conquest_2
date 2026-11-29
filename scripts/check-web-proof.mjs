@@ -51,6 +51,48 @@ try {
     await page.waitForFunction(() =>
         document.querySelector("canvas").getContext("2d").getImageData(0, 0, 1, 1).data[3] === 255);
 
+    await page.waitForFunction(() => window.ic2.saves.read("italy-500bc", 0)?.summary.turn === 0);
+    const initialState = await page.evaluate(() => JSON.parse(window.ic2.saves.read("italy-500bc", 0).text).save.state);
+    const mapBox = await page.locator(".map-viewport").boundingBox();
+    const clickTile = (piece, button = "left", offsetY = 0) => page.mouse.click(
+        mapBox.x + mapBox.width / 2 + (piece.x + .5 - realmCamera.x) * realmCamera.scale,
+        mapBox.y + mapBox.height / 2 + (piece.y + .5 - realmCamera.y) * realmCamera.scale + offsetY,
+        { button }
+    );
+    const fact = key => page.locator(`[data-fact="${key}"] dd`);
+    const romeArmy = initialState.armies.find(army => army.id === "army-rome");
+    assert.match(await fact("army.supply").textContent(), /tons.*%/);
+    assert.ok((await fact("army.morale").textContent()).length > 0);
+    await clickTile(romeArmy, "right");
+    await page.getByRole("heading", { name: "Army units", exact: true }).waitFor();
+    assert.match(await page.getByRole("list", { name: "Army units" }).textContent(), /Heavy infantry/);
+    assert.equal(await page.locator("#force").inputValue(), "army-rome");
+
+    await clickTile(initialState.armies.find(army => army.nation === "etruria"));
+    await page.getByRole("heading", { name: "Army · Etruscans" }).waitFor();
+    assert.equal(await fact("army.supply").count(), 0);
+    assert.equal(await fact("army.morale").count(), 0);
+    assert.equal(await fact("army.money").count(), 0);
+    assert.ok(await fact("army.total_troops").isVisible());
+
+    await clickTile(initialState.fleets.find(fleet => fleet.nation === "etruria"));
+    await page.getByRole("heading", { name: "Fleet · Etruscans" }).waitFor();
+    assert.ok(await fact("fleet.capacity").isVisible());
+    assert.equal(await fact("fleet.repair").count(), 0);
+    assert.equal(await fact("fleet.supply").count(), 0);
+    assert.equal(await fact("fleet.money").count(), 0);
+
+    await clickTile(initialState.cities.find(city => city.id === "roma"), "right", -16);
+    await page.getByRole("heading", { name: "Mercenaries at Roma" }).waitFor();
+    assert.equal(await page.locator("#force").inputValue(), "army-rome");
+    await page.getByRole("button", { name: "City details", exact: true }).click();
+    assert.equal(await fact("city.controlled_by").textContent(), "Rome");
+    assert.ok(await fact("city.fortification").isVisible());
+    assert.deepEqual(await readCamera(page), realmCamera, "inspection preserves the camera");
+    await clickTile(romeArmy);
+    await page.getByRole("heading", { name: "Army · Rome" }).waitFor();
+    console.log("Desktop-style inspection, own and foreign disclosure, and read-only right clicks passed.");
+
     await checkMap(page);
     const camera = await readCamera(page);
     const saveButton = page.getByRole("button", { name: "Save", exact: true });

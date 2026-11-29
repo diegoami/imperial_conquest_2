@@ -950,7 +950,10 @@
                 const badge = { x: bounds.x + bounds.w - 7, y: bounds.y + bounds.h - 9, w: 16, h: 16 };
                 return intersects(bounds, point) || (marker.count > 1 && intersects(badge, point));
             });
-            return marker ? [marker.x, marker.y] : pick(view, x, y);
+            if (marker)
+                return { x: marker.x, y: marker.y, kind: marker.kind, id: marker.id };
+            const tile = pick(view, x, y);
+            return tile ? { x: tile[0], y: tile[1] } : null;
         },
         pick(canvas, x, y) {
             const view = views.get(canvas);

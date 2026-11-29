@@ -3,7 +3,6 @@
 <h3>Production</h3>
 @if (Fortification is { } rule)
 {
-    <p>Fortification @DecodeFortification(rule)%</p>
     @if (City.FortificationCode >= rule.InProgressEncodingRadix)
     {
         <p>Fortification under construction</p>
@@ -74,7 +73,6 @@
         .Select((slot, index) => (Slot: slot, Index: index))
         .Where(entry => entry.Slot.TargetCityId == City.Id).ToArray();
 
-    private int DecodeFortification(CityOrderRule rule) => City.FortificationCode % rule.InProgressEncodingRadix;
     private Task Fortify() => Submit.InvokeAsync($"order-city {City.Id} fortify {_points}");
     private Task Recruit() => Submit.InvokeAsync($"recruit-standing {City.Id} {_unit} {_troops}");
     private Task Mobilize(int index) => Submit.InvokeAsync($"mobilize {index} {NewId("army")}");

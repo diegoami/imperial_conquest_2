@@ -191,7 +191,7 @@ public partial class App
     {
         get
         {
-            if (_turnInProgress || _session!.IsGameOver || _selected is not { Kind: not "city", Moves: > 0 } force ||
+            if (_inspectList || _turnInProgress || _session!.IsGameOver || _selected is not { Kind: not "city", Moves: > 0 } force ||
                 _inspected is not { } target || _stack.Length > 1 ||
                 Math.Max(Math.Abs(force.X - target.X), Math.Abs(force.Y - target.Y)) > 1)
                 return null;

@@ -46,6 +46,10 @@ html, body { height: 100%; margin: 0; }
     background: var(--panel); color: var(--text); pointer-events: none;
 }
 .dock meter { display: block; width: 100%; }
+.inspection-facts { margin: 8px 0 14px; }
+dl.inspection-facts > div { display: grid; grid-template-columns: minmax(90px, 1fr) minmax(0, 1.35fr); gap: 8px; padding: 3px 0; }
+.inspection-facts dt, .inspection-empty { color: var(--muted); }
+.inspection-facts dd { margin: 0; overflow-wrap: anywhere; }
 .force-stack { padding-left: 20px; }
 .force-stack button { margin: 2px 0; }
 .turn-progress {

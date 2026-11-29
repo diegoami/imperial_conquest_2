@@ -242,13 +242,24 @@ export async function checkReferenceWorld(page, url) {
             nations: [{ id: "rome", name: "Rome", colorHex: "#B71C1C" }],
             cities: [
                 city("a", "Capital", 202, 110, true), city("b", "Eastern City", 204, 110, false),
-                city("c", "Port", 198, 109, false), city("d", "Western City", 196, 109, false)
+                city("c", "Port", 205, 114, false), city("d", "Western City", 196, 109, false)
             ],
             armies: [{ id: "army-test", x: 201, y: 109, nation: "rome", strength: 3000 }],
             fleets: [{ id: "fleet-test", x: 205, y: 114, nation: "rome", strength: 20 }]
         });
     }, size);
     await afterFrame(page);
+    const markers = await page.locator(".map-viewport").evaluate(canvas => {
+        const frame = canvas.getBoundingClientRect();
+        const camera = window.ic2Map.readCamera(canvas);
+        const x = frame.left + frame.width / 2 + (205.5 - camera.x) * camera.scale;
+        const y = frame.top + frame.height / 2 + (114.5 - camera.y) * camera.scale;
+        return [-16, 14].map(offset => window.ic2Map.hit(canvas, x, y + offset));
+    });
+    assert.deepEqual(markers, [
+        { x: 205, y: 114, kind: "city", id: "c" },
+        { x: 205, y: 114, kind: "fleet", id: "fleet-test" }
+    ], "the town and fleet glyphs on the same tile can be inspected separately");
     for (const [level, control] of [
         ["L3 Local", null], ["L4 Tile", "Zoom in"], ["L3 Local", "Zoom out"], ["L2 Region", "Zoom out"]
     ]) {
@@ -307,6 +318,10 @@ export async function checkClassicalCampaign(page, url) {
     await page.locator("#report-count").waitFor();
     await page.getByRole("button", { name: "Close report", exact: true }).click();
     await page.locator("#force").selectOption("rome-strait-fleet");
+    assert.match(await page.locator('[data-fact="fleet.repair"]').textContent(), /\d+%/);
+    assert.match(await page.locator('[data-fact="fleet.supply"]').textContent(), /tons.*%/);
+    await page.getByRole("heading", { name: "Army aboard", exact: true }).waitFor();
+    assert.match(await page.getByLabel("Army aboard", { exact: true }).textContent(), /4,600/);
     await page.locator("#destination-x").fill("204");
     await page.locator("#destination-y").fill("79");
     await page.getByRole("button", { name: "Preview destination", exact: true }).click();
