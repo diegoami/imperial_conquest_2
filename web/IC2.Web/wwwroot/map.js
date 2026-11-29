@@ -192,6 +192,12 @@
         });
     }
 
+    function selectedPiece(view) {
+        return view.state.selectedKind === "city"
+            ? view.state.cities.find(city => city.id === view.state.selectedId)
+            : view.forces.find(force => force.selected);
+    }
+
     function control(view, action) {
         if (!view.camera)
             return;
@@ -207,7 +213,7 @@
                 setCamera(view, { x: view.width / 2, y: view.height / 2, scale: view.stops[0] });
                 break;
             case "selection":
-                jump(view, view.forces.find(force => force.selected));
+                jump(view, selectedPiece(view));
                 break;
             case "capital":
                 jump(view, view.state.capital);
@@ -267,6 +273,7 @@
             view.pointer = { x: event.clientX, y: event.clientY };
             if (drag?.id !== event.pointerId) {
                 updateTileDetails(view);
+                updateOrderHover(view);
                 return;
             }
             const dx = event.clientX - drag.x;
@@ -281,6 +288,7 @@
         canvas.addEventListener("pointerleave", () => {
             view.pointer = null;
             updateTileDetails(view);
+            updateOrderHover(view);
         });
         canvas.addEventListener("lostpointercapture", () => {
             drag = undefined;
@@ -485,7 +493,9 @@
         };
         const cities = view.state.cities
             .filter(city => level > 0 || city.capital)
-            .map(city => place({ ...city, kind: "city" }, city.capital ? 24 : 20, 16));
+            .map(city => place({ ...city, kind: "city",
+                selected: view.state.selectedKind === "city" && city.id === view.state.selectedId },
+            city.capital ? 24 : 20, 16));
         const forces = forceGroups(view.forces)
             .map(force => place(force, level === 0 ? 20 : 24, 20,
                 view.cityTiles.has(force.y * view.width + force.x) ? 19 : 0));
@@ -507,6 +517,7 @@
             }
         }
         const markers = [...cities, ...forces].filter(marker => intersects(marker.box, visible));
+        view.markers = [...markers.filter(marker => !marker.selected), ...markers.filter(marker => marker.selected)];
 
         const blocked = [
             ...reserved,
@@ -592,6 +603,84 @@
         output.textContent = `${x}, ${y} · ${surface} · ${cost}${owner ? ` · ${owner.name} influence` : ""}`;
     }
 
+    function updateOrderHover(view) {
+        if (!view.interop || !view.camera)
+            return;
+        const selection = view.forces.find(force => force.selected);
+        const tile = selection && view.pointer && pick(view, view.pointer.x, view.pointer.y);
+        const key = tile && `${tile[0]},${tile[1]}`;
+        if (key === view.hoverKey)
+            return;
+        view.hoverKey = key;
+        view.hover = null;
+        if (tile && !view.cityTiles.has(tile[1] * view.width + tile[0]) &&
+            !view.forces.some(force => force.x === tile[0] && force.y === tile[1])) {
+            const [x, y] = tile;
+            const reachable = view.reach.get(key);
+            const surface = view.water[y * view.width + x];
+            const reason = selection.kind === "army" && surface
+                ? "Sea: armies cannot enter. Embark from a port with a fleet."
+                : selection.kind === "fleet" && !surface
+                    ? "Land: fleets need water or a reachable port."
+                    : "Out of reach this turn. Choose a nearer or unobstructed tile.";
+            const hover = { x, y, reachable, reason, path: [] };
+            view.hover = hover;
+            if (reachable && !view.state.draft) {
+                view.interop.invokeMethodAsync("HoverPath", x, y).then(path => {
+                    if (view.hover === hover) {
+                        hover.path = path;
+                        requestDraw(view);
+                    }
+                }).catch(() => {});
+            }
+        }
+        requestDraw(view);
+    }
+
+    function drawOrders(view, ctx, main, level) {
+        if (!view.interop)
+            return;
+        const { left, top, scale } = main;
+        const draft = view.state.draft;
+        const hover = view.hover;
+        const target = draft ?? hover;
+        if (level >= 2) {
+            ctx.fillStyle = "#dfb15832";
+            for (const tile of view.reach.values())
+                ctx.fillRect(left + tile.x * scale, top + tile.y * scale, scale, scale);
+        }
+        const invalid = hover && !hover.reachable;
+        if (invalid) {
+            ctx.fillStyle = "#e5675a66";
+            ctx.fillRect(left + hover.x * scale, top + hover.y * scale, scale, scale);
+        }
+        const path = draft ? view.state.path : hover?.path;
+        const selection = view.forces.find(force => force.selected);
+        if (level > 0 && selection && path?.length) {
+            const linePoint = point => [left + (point.x + .5) * scale, top + (point.y + .5) * scale];
+            ctx.beginPath();
+            ctx.moveTo(...linePoint(selection));
+            for (const point of path)
+                ctx.lineTo(...linePoint(point));
+            ctx.strokeStyle = palette.accent;
+            ctx.lineWidth = 2;
+            ctx.setLineDash([5, 4]);
+            ctx.stroke();
+            ctx.setLineDash([]);
+        }
+        if (target && (draft || hover?.reachable)) {
+            ctx.strokeStyle = palette.accent;
+            ctx.lineWidth = 2;
+            ctx.strokeRect(left + target.x * scale, top + target.y * scale, scale, scale);
+        }
+        const output = view.root.querySelector(".map-order");
+        const cost = draft?.cost ?? hover?.reachable?.cost;
+        output.hidden = cost === undefined && !invalid;
+        if (!output.hidden)
+            output.textContent = invalid ? hover.reason : `${cost} of ${selection.moves} moves`;
+        view.canvas.classList.toggle("prohibited", Boolean(invalid));
+    }
+
     function requestDraw(view) {
         if (view.frameRequested || !view.camera)
             return;
@@ -605,27 +694,28 @@
             const level = view.stops.findLastIndex(stop => stop <= main.scale);
             drawGround(view, ctx, main, level);
             const destination = view.state.destination;
-            if (destination.x >= 0 && destination.x < view.width && destination.y >= 0 && destination.y < view.height) {
+            if (destination && destination.x >= 0 && destination.x < view.width && destination.y >= 0 && destination.y < view.height) {
                 ctx.strokeStyle = "#ede6cbac";
                 ctx.lineWidth = 1;
                 ctx.strokeRect(main.left + destination.x * main.scale, main.top + destination.y * main.scale,
                     main.scale, main.scale);
             }
+            drawOrders(view, ctx, main, level);
             drawPieces(view, ctx, main, level);
             drawMinimap(view, main);
             updateTileDetails(view);
             view.root.querySelector(".map-controls output").textContent = `L${level + 1} ${levels[level]}`;
             view.root.querySelector('[data-camera="in"]').disabled = level === 3;
             view.root.querySelector('[data-camera="out"]').disabled = main.scale === view.stops[0];
-            view.root.querySelector('[data-camera="selection"]').disabled = !view.forces.some(force => force.selected);
+            view.root.querySelector('[data-camera="selection"]').disabled = !selectedPiece(view);
         });
     }
 
     window.ic2Map = {
-        init(root, canvas, width, height, terrain, tileTypes) {
+        init(root, canvas, width, height, terrain, tileTypes, interop) {
             const tiles = new Map(tileTypes.map(tile => [tile.code, tile]));
             const view = {
-                root, canvas, width, height, terrain, tiles,
+                root, canvas, width, height, terrain, tiles, interop,
                 roughSea: tileTypes.find(tile => tile.id === "sea_rough"),
                 water: terrain.map(code => Number(tiles.get(code).water)),
                 mini: root.querySelector(".minimap canvas"), miniButton: root.querySelector(".minimap"),
@@ -662,15 +752,31 @@
             }
             view.forces = [
                 ...state.armies.map(army => ({ ...army, kind: "army", selected: army.id === state.selectedId })),
-                ...state.fleets.map(fleet => ({ ...fleet, kind: "fleet", selected: false }))
+                ...state.fleets.map(fleet => ({ ...fleet, kind: "fleet", selected: fleet.id === state.selectedId }))
             ];
+            view.reach = new Map((state.reach ?? []).map(tile => [`${tile.x},${tile.y}`, tile]));
+            view.hoverKey = undefined;
             if (!view.camera) {
                 const { x, y } = tileCentre(state.capital ?? view.forces.find(force => force.selected)
                     ?? { x: (view.width - 1) / 2, y: (view.height - 1) / 2 });
                 view.camera = cameraAt(view, x, y, view.stops[2]);
                 view.root.querySelector('[data-camera="fit"]').disabled = false;
             }
+            updateOrderHover(view);
             requestDraw(view);
+        },
+        hit(canvas, x, y) {
+            const view = views.get(canvas);
+            if (!view?.camera)
+                return null;
+            const box = canvas.getBoundingClientRect();
+            const point = { x: x - box.left, y: y - box.top, w: 1, h: 1 };
+            const marker = view.markers?.findLast(marker => {
+                const bounds = marker.box;
+                const badge = { x: bounds.x + bounds.w - 7, y: bounds.y + bounds.h - 9, w: 16, h: 16 };
+                return intersects(bounds, point) || (marker.count > 1 && intersects(badge, point));
+            });
+            return marker ? [marker.x, marker.y] : pick(view, x, y);
         },
         pick(canvas, x, y) {
             const view = views.get(canvas);
@@ -683,6 +789,10 @@
         readCamera(canvas) {
             const view = views.get(canvas);
             return view?.camera ? { ...view.camera } : null;
+        },
+        readReach(canvas) {
+            const view = views.get(canvas);
+            return view?.reach ? [...view.reach.values()] : [];
         }
     };
 })();

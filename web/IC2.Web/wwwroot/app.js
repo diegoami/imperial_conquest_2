@@ -7,12 +7,19 @@ window.ic2 = {
 };
 
 document.addEventListener("keydown", event => {
-    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey ||
+    if (event.defaultPrevented || event.altKey ||
         event.target.closest("input, select, textarea, [contenteditable]"))
         return;
-    const endTurn = document.querySelector("button.primary");
-    if (event.key.toLowerCase() === "e" && endTurn && !endTurn.disabled) {
+    const key = event.key.toLowerCase();
+    let button;
+    if ((event.ctrlKey || event.metaKey) && !event.shiftKey && key === "z")
+        button = document.querySelector('[data-order="undo"]');
+    else if (!event.ctrlKey && !event.metaKey && key === "enter" && !event.target.closest("button, a"))
+        button = document.querySelector('[data-order="issue"]');
+    else if (!event.ctrlKey && !event.metaKey && key === "e")
+        button = document.querySelector("button.primary");
+    if (button && !button.disabled) {
         event.preventDefault();
-        endTurn.click();
+        button.click();
     }
 });

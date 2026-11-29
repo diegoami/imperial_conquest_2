@@ -26,7 +26,7 @@
             <section class="map" aria-label="Strategic map" @ref="_map">
                 <canvas class="map-viewport" tabindex="0"
                         aria-label="Map of Italy. Drag to pan, use the arrow keys, or choose a destination with the coordinate fields."
-                        @ref="_canvas" @onclick="PickTile"></canvas>
+                        @ref="_canvas" @onclick="PickTile" @oncontextmenu="InspectTile" @oncontextmenu:preventDefault></canvas>
                 <div class="map-controls" role="group" aria-label="Map camera">
                     <button type="button" data-camera="in" aria-label="Zoom in" title="Zoom in" disabled>+</button>
                     <button type="button" data-camera="out" aria-label="Zoom out" title="Zoom out" disabled>−</button>
@@ -38,22 +38,83 @@
                     <canvas aria-hidden="true"></canvas>
                 </button>
                 <output class="map-tile" aria-label="Tile details" hidden></output>
+                <output class="map-order" aria-label="Movement preview" hidden></output>
             </section>
-            <aside class="dock" aria-label="Orders">
-                <h2>Orders</h2>
-                <label for="army">Army</label>
-                <select id="army" @bind="_armyId">
-                    @foreach (var army in Armies)
+            <aside class="dock" aria-label="Orders and inspection">
+                <h2>@(Inspected?.Kind switch { "army" => "Army", "fleet" => "Fleet", "city" => "City", _ => "Orders" })</h2>
+                <label for="force">Your forces</label>
+                <select id="force" value="@_selected?.Id" @onchange="ChooseForce">
+                    <option value="">Choose a force</option>
+                    @foreach (var piece in Forces.Where(piece => piece.Nation == HumanNation))
                     {
-                        <option value="@army.Id">@army.Id (@army.X, @army.Y) · @army.Moves moves</option>
+                        <option value="@piece.Id">@piece.Id (@piece.X, @piece.Y) · @piece.Moves moves</option>
                     }
                 </select>
-                <div class="coordinates">
-                    <label>X <input id="destination-x" type="number" min="0" max="@(_session.World.Width - 1)" @bind="_x" /></label>
-                    <label>Y <input id="destination-y" type="number" min="0" max="@(_session.World.Height - 1)" @bind="_y" /></label>
-                </div>
+                @if (_stack.Length > 1)
+                {
+                    <h3>Forces on this tile</h3>
+                    <ul class="force-stack">
+                        @foreach (var piece in _stack)
+                        {
+                            <li><button @onclick="() => InspectPiece(piece, true)">@PieceName(piece) (@NationName(piece.Nation))</button></li>
+                        }
+                    </ul>
+                }
+                @if (Inspected is { } inspected)
+                {
+                    <h3>@PieceName(inspected) · @NationName(inspected.Nation)</h3>
+                    @if (inspected.Kind == "city" && _session.State.CityById(inspected.Id) is { } city)
+                    {
+                        <p>Population @city.PopulationThousands thousand · Garrison @city.Garrison.Sum(unit => unit.Troops)</p>
+                        @if (city.Owner == HumanNation)
+                        {
+                            <p>Revenue @city.Tribute talents · Supply @city.SupplyTons tons</p>
+                            @if (_selected == inspected && !_session.IsGameOver)
+                            {
+                                <CityProduction @key="city.Id" City="city" Session="_session" Submit="SubmitProduction" />
+                            }
+                        }
+                    }
+                    else if (inspected.Kind == "army" && _session.State.ArmyById(inspected.Id) is { } army)
+                    {
+                        <p>@army.TotalTroops troops</p>
+                        <ul>
+                            @foreach (var unit in army.Units)
+                            {
+                                <li>@unit.UnitTypeId · @unit.Troops troops</li>
+                            }
+                        </ul>
+                    }
+                    else if (inspected.Kind == "fleet" && _session.State.FleetById(inspected.Id) is { } fleet)
+                    {
+                        <p>@fleet.Ships ships</p>
+                    }
+                }
+                @if (_selected is { Kind: not "city" } selected && (Inspected is null || Inspected == selected))
+                {
+                    <label for="moves">Moves remaining <strong id="moves-left">@selected.Moves</strong></label>
+                    <meter id="moves" min="0" max="@Math.Max(_moveMaximum, 1)" value="@Math.Max(selected.Moves, 0)"></meter>
+                    <div class="coordinates">
+                        <label>X <input id="destination-x" type="number" min="0" max="@(_session.World.Width - 1)" value="@_x" @onchange="ChangeX" /></label>
+                        <label>Y <input id="destination-y" type="number" min="0" max="@(_session.World.Height - 1)" value="@_y" @onchange="ChangeY" /></label>
+                    </div>
+                    @if (_draft is { } draft)
+                    {
+                        <p id="order-cost">@draft.Cost of @selected.Moves moves to (@draft.X, @draft.Y)</p>
+                    }
+                    <div class="actions">
+                        @if (_draft is null)
+                        {
+                            <button @onclick="PreviewCoordinates" disabled="@(selected.Moves <= 0 || _session.IsGameOver)">Preview destination</button>
+                        }
+                        else
+                        {
+                            <button @onclick="Issue" data-order="issue" disabled="@_session.IsGameOver">Issue move</button>
+                        }
+                    </div>
+                }
                 <div class="actions">
-                    <button @onclick="Move" disabled="@(_armyId is null || _session.IsGameOver)">Move army</button>
+                    <button @onclick="Undo" data-order="undo" disabled="@(!_session.CanUndoStrategic)">Undo</button>
                 </div>
                 <pre role="status" id="result">@_message</pre>
             </aside>
@@ -62,6 +123,7 @@
     <footer class="statusbar" aria-label="Keyboard shortcuts">
         <span><kbd>E</kbd> End turn</span><span><kbd>F</kbd> Fit map</span><span><kbd>C</kbd> Centre selection</span>
         <span><kbd>Home</kbd> Capital</span><span><kbd>Backspace</kbd> Previous view</span>
+        <span><kbd>Enter</kbd> Issue move</span><span><kbd>Ctrl+Z</kbd> Undo</span>
     </footer>
 </div>
 
@@ -75,9 +137,6 @@
     private ElementReference _canvas;
     private ElementReference _map;
     private bool _mapReady;
-    private string? _armyId;
-    private int _x;
-    private int _y;
     private string _message = "Loading the campaign…";
     private bool _hasSave;
     private IEnumerable<ArmyState> Armies => _session!.State.Armies.Where(army => army.Nation == HumanNation);
@@ -105,9 +164,8 @@
             _opening = GameDataRepository.Load(root).Resolve(ScenarioId);
             var world = _opening.World;
             _hasSave = await JS.InvokeAsync<bool>("ic2.hasSave");
-            _session = new GameSession(world, _opening.Ruleset, _opening.Scenario, Seed, HumanNation);
-            SelectArmy();
-            _message = "Select a destination on the map or enter its coordinates.";
+            AttachSession(new GameSession(world, _opening.Ruleset, _opening.Scenario, Seed, HumanNation));
+            _message = "Click a destination to preview a move.";
         }
         catch (Exception error)
         {
@@ -129,7 +187,8 @@
                 tile.Code, tile.Id, tile.Name, Water = tile.PassableByFleets && !tile.PassableByArmies,
                 Cost = tile.Id == "sea_rough" ? _session.Ruleset.Economy.Weather.RoughSeaMoveCost : _session.Ruleset.MoveCostFor(tile.Id)
             }).ToArray();
-            await JS.InvokeVoidAsync("ic2Map.init", _map, _canvas, world.Width, world.Height, terrain, tiles);
+            _mapInterop ??= DotNetObjectReference.Create(this);
+            await JS.InvokeVoidAsync("ic2Map.init", _map, _canvas, world.Width, world.Height, terrain, tiles, _mapInterop);
             _mapReady = true;
         }
 
@@ -140,8 +199,11 @@
         await JS.InvokeVoidAsync("ic2Map.update", _canvas, new
         {
             Capital = capital is null ? null : new { capital.X, capital.Y },
-            SelectedId = _armyId,
-            Destination = new { X = _x, Y = _y },
+            SelectedId = _selected?.Id,
+            SelectedKind = _selected?.Kind,
+            Draft = _draft,
+            Path = _draftPath,
+            Reach = _orderPreview!.Reachable(_selected),
             Nations = state.Nations.Select(nation => new { nation.Id, nation.Name, nation.ColorHex }).ToArray(),
             Cities = state.Cities.Select(city => new
             {
@@ -151,37 +213,20 @@
             }).ToArray(),
             Armies = state.Armies.Where(army => !army.IsEmbarked).Select(army => new
             {
-                army.Id, army.X, army.Y, army.Nation, Strength = army.TotalTroops
+                army.Id, army.X, army.Y, army.Nation, army.Moves, Strength = army.TotalTroops
             }).ToArray(),
             Fleets = state.Fleets.Where(fleet => !fleet.IsUnderConstruction).Select(fleet => new
             {
-                fleet.Id, fleet.X, fleet.Y, fleet.Nation, Strength = fleet.Ships
+                fleet.Id, fleet.X, fleet.Y, fleet.Nation, fleet.Moves, Strength = fleet.Ships
             }).ToArray(),
             RoughSeaCells = state.RoughSeaCells?.ToArray()
         });
     }
 
-    private async Task PickTile(MouseEventArgs mouse)
-    {
-        var coordinates = await JS.InvokeAsync<int[]?>("ic2Map.pick", _canvas, mouse.ClientX, mouse.ClientY);
-        if (coordinates is not null)
-            (_x, _y) = (coordinates[0], coordinates[1]);
-    }
-
-    private void Move()
-    {
-        if (_armyId is null)
-            return;
-
-        var output = _session!.Submit($"move {_armyId} {_x} {_y}");
-        _message = string.Join('\n', output.Lines);
-        SelectArmy();
-    }
-
     private void EndTurn()
     {
         _message = string.Join('\n', _session!.Submit("end").Lines);
-        SelectArmy();
+        RefreshSelection();
     }
 
     private async Task Save()
@@ -213,8 +258,7 @@
             var json = await JS.InvokeAsync<string>("ic2.readSave");
             var opening = _opening!;
             var save = SaveManager.Load(SavePath, json, opening.World, opening.Ruleset);
-            _session = new GameSession(opening.World, opening.Ruleset, opening.Scenario, save);
-            SelectArmy();
+            AttachSession(new GameSession(opening.World, opening.Ruleset, opening.Scenario, save));
             _message = "Saved campaign reloaded.";
         }
         catch (Exception error)
@@ -223,10 +267,4 @@
         }
     }
 
-    private void SelectArmy()
-    {
-        var army = Armies.FirstOrDefault(army => army.Id == _armyId) ?? Armies.FirstOrDefault();
-        _armyId = army?.Id;
-        (_x, _y) = (army?.X ?? 0, army?.Y ?? 0);
-    }
 }
