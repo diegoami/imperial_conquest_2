@@ -116,3 +116,17 @@ window.ic2 = {
         context.strokeRect(x * tile + .5, y * tile + .5, tile - 1, tile - 1);
     }
 };
+
+// Global shortcuts advertised in the status bar (brief section 3). Ignored while typing in a field.
+document.addEventListener("keydown", event => {
+    if (event.ctrlKey || event.metaKey || event.altKey || /^(INPUT|SELECT|TEXTAREA)$/.test(event.target.tagName))
+        return;
+    const key = event.key.toLowerCase();
+    const button = key === "e" ? document.querySelector("button.primary")
+        : key === "f" ? [...document.querySelectorAll(".map-controls button")].find(b => b.textContent === "Fit map")
+        : null;
+    if (button && !button.disabled) {
+        event.preventDefault();
+        button.click();
+    }
+});
