@@ -3,9 +3,9 @@ name: Browser proof
 on:
   push:
     branches: [main]
-    paths: ['web/**', 'scripts/check-web-proof.mjs', 'scripts/check-web-map.mjs', '.github/workflows/web-proof.yml', 'src/**', 'data/**']
+    paths: ['web/**', 'scripts/check-web-*.mjs', '.github/workflows/web-proof.yml', 'src/**', 'data/**']
   pull_request:
-    paths: ['web/**', 'scripts/check-web-proof.mjs', 'scripts/check-web-map.mjs', '.github/workflows/web-proof.yml', 'src/**', 'data/**']
+    paths: ['web/**', 'scripts/check-web-*.mjs', '.github/workflows/web-proof.yml', 'src/**', 'data/**']
   workflow_dispatch:
 
 permissions:
@@ -23,6 +23,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Check nation marks and colour separation
+        run: node scripts/check-web-nation-marks.mjs
       - name: Publish the browser app and run the desktop reference
         run: |
           dotnet publish web/IC2.Web/IC2.Web.csproj -c Release -o rendered/web-proof

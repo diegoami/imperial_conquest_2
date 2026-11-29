@@ -27,4 +27,6 @@ The manual **Publish GitHub Pages** workflow packages the spectator page at the 
 
 The [browser design brief](../docs/design/web-brief.md) and [War Room mockups](../docs/design/web/08-annotated-screen-flow.svg) describe the playable release.
 
-Movement reach and costs come from the engine on the current campaign snapshot. The **Browser proof** workflow compares the Rome opening's reachable tiles and costs with native CLI movement trials. End turn shows the nations in play order. **Esc** skips the display or closes the latest report. **N** and **P** step through report locations. W7 covers the final nation palette and colour-vision checks.
+Movement reach and costs come from the engine on the current campaign snapshot. The **Browser proof** workflow compares the Rome opening's reachable tiles and costs with native CLI movement trials. End turn shows the nations in play order. **Esc** skips the display or closes the latest report. **N** and **P** step through report locations.
+
+The browser uses sixteen map swatches and a unique initials mark for every nation in a campaign. The palette check simulates complete red- and green-cone absence with the Machado model, then measures the closest swatch pair in Oklab. The test requires a minimum ΔOK of 8 on a 0–100 scale. [Machado, Oliveira and Fernandes](https://pubmed.ncbi.nlm.nih.gov/19834201/) · [Oklab](https://bottosson.github.io/posts/oklab/)
