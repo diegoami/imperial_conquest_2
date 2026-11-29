@@ -20,6 +20,12 @@ Brief and owner decisions (2026-11-16): [docs/design/mediterranean-campaigns.md]
 - **By 218 the Samnite and Lucanian centres stand inside Rome's alliance system** (Bovianum, Saepinum, Compsa, Aesernia, Grumentum, Petelia with `rome` as owner); the approved 218 seat list has neither highland seat, and both exist only at 280.
 - **Passes stay in frame:** the Brenner line (about 46.6N-47.0N) lies north of the frame edge and carved nothing, so it is not in the data; the in-frame Alpine crossing is Mont Genevre. The Sicilian interior line ends on the Katane plain (its earlier endpoint fell in the sea).
 
+## Classical Mediterranean, 270 BC
+
+`python tools/Mediterranean/build_campaigns.py --year 270` builds the fourth snapshot. It uses centres from the 280 BC list with evidence that spans 270 BC, and includes Pella from the later list where the underlying site evidence spans 270 BC. The snapshot moves the Italian seats and Tarentum into Rome's sphere, puts the Mamertines at Messana and separates Sparta from Athens. The scenario omits the later Iberian holdings. A one-tile adjustment preserves the navigable strait between Messana and Rhegium.
+
+The 270 BC map uses the existing plain passes. The added Roman detachment, 16-ship transport and initial neutrality are gameplay choices. [Campaign guide](../../docs/campaign-guides.md#classical-mediterranean-270-bc)
+
 ## Build
 
 `python tools/Mediterranean/prepare_sites.py` then `python tools/Mediterranean/build_campaigns.py` writes the shared sidecar, the three derived sidecars and `data/worlds/mediterranean-{431,280,218}bc.json`, `data/rulesets/mediterranean-*.json`, `data/scenarios/mediterranean-*.json` (twice-run byte-identical). `--terrain-only` prepares just the shared map and PNG. Scenarios are `listed: true` with guide entries in `data/campaign-guides/` and sections in `docs/campaign-guides.md`. Period unit labels: 431 names the era's identities (Hoplites, Peltasts); 280/218 keep the neutral mixed-era labels the Persia campaigns shipped.

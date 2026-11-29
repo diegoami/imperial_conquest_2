@@ -24,9 +24,33 @@ public sealed class MediterraneanCampaignTests(ITestOutputHelper output)
 {
     private static ResolvedScenario Resolve(int year) => GameDataRepository.Load(TestPaths.DataRoot).Resolve($"mediterranean-{year}bc");
 
+    [Fact]
+    public void Classical_strait_requires_water_transport_and_the_Roman_detachment_can_land_on_Sicily()
+    {
+        var opening = Resolve(270);
+        var session = new GameSession(opening.World, opening.Ruleset, opening.Scenario, 42, "rome");
+        var state = session.State;
+        Assert.Equal("rome", state.ActiveNationId);
+        Assert.Equal("mamertines", state.CityById("messana")!.Owner);
+        Assert.Equal("rome", state.CityById("taras")!.Owner);
+        Assert.Equal(opening.Ruleset.Diplomacy.StateCodes.Peace, state.Relations.Get("rome", "carthage"));
+        Assert.Single(session.Submit("embark-army rome-strait-army rome-strait-fleet").Lines,
+            line => line.Contains("naval.embark-army accepted", StringComparison.Ordinal));
+        session.Submit("end");
+        Assert.True(session.State.Calendar.TurnIndex > state.Calendar.TurnIndex);
+        session.Submit("move-fleet rome-strait-fleet 204 79");
+        var fleet = session.State.FleetById("rome-strait-fleet")!;
+        Assert.Equal((204, 79), (fleet.X, fleet.Y));
+        session.Submit("disembark-army rome-strait-army 203 79");
+        var army = session.State.ArmyById("rome-strait-army")!;
+        Assert.False(army.IsEmbarked);
+        Assert.Equal((203, 79), (army.X, army.Y));
+    }
+
     [Theory]
     [InlineData(431, 15)]
     [InlineData(280, 15)]
+    [InlineData(270, 15)]
     [InlineData(218, 15)]
     public void Historical_campaign_resolves_with_dated_centres_valid_seats_and_native_roundtrip(int year, int playable)
     {
@@ -70,6 +94,7 @@ public sealed class MediterraneanCampaignTests(ITestOutputHelper output)
     [Theory]
     [InlineData(431)]
     [InlineData(280)]
+    [InlineData(270)]
     [InlineData(218)]
     public void Numeric_rules_are_exactly_the_existing_Italy_rules_except_the_calendar(int year)
     {
