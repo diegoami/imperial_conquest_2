@@ -3,7 +3,7 @@
 @using Microsoft.AspNetCore.Components.Forms
 
 <div class="frame">
-    <header class="topbar">
+    <header class="topbar" inert="@_saveMenu">
         <strong class="brand">Open Imperial Conquest</strong>
         @if (_session is not null)
         {
@@ -16,7 +16,7 @@
             <button @onclick="OpenReport" disabled="@(_turnInProgress || _reports.Count == 0)">Report</button>
             <button class="quick-save" @onclick="Save" disabled="@(_session.IsGameOver || _turnInProgress)">Save</button>
             <button class="quick-reload" @onclick="Reload" disabled="@(!_hasSave || _turnInProgress)">Reload save</button>
-            <button @onclick="OpenSaveMenu" disabled="@_turnInProgress">Menu</button>
+            <button @onclick="OpenSaveMenu" data-save="open" disabled="@_turnInProgress">Menu</button>
             <button class="dock-toggle" @onclick="ToggleDock" aria-controls="campaign-dock"
                     aria-expanded="@(_dockOpen ? "true" : "false")">Dock</button>
             <button class="primary" @onclick="EndTurn" disabled="@(_session.IsGameOver || _turnInProgress)">
@@ -70,7 +70,7 @@
     }
     else
     {
-        <main class="stage">
+        <main class="stage" inert="@_saveMenu">
             <section class="map" aria-label="Strategic map" @ref="_map">
                 <canvas class="map-viewport" tabindex="0"
                         aria-label="Strategic map. Drag to pan. Use arrow keys to place the map cursor and Enter to select or order."
@@ -312,16 +312,16 @@
             </aside>
         </main>
     }
-    <footer class="statusbar" aria-label="Keyboard shortcuts">
+    <footer class="statusbar" aria-label="Keyboard shortcuts" inert="@_saveMenu">
         <span><kbd>E</kbd> End turn</span><span><kbd>F</kbd> Fit map</span><span><kbd>C</kbd> Centre selection</span>
         <span><kbd>Home</kbd> Capital</span><span><kbd>Backspace</kbd> Previous view</span>
         <span><kbd>Enter</kbd> Issue move</span><span><kbd>Ctrl+Z</kbd> Undo</span>
         <span><kbd>N</kbd>/<kbd>P</kbd> Event</span><span><kbd>Esc</kbd> Close or skip</span>
     </footer>
-    @if (_session is not null)
+    @if (_saveMenu && _session is not null)
     {
-            <dialog class="save-menu" aria-labelledby="save-title" @ref="_saveDialog"
-                    @oncancel="CloseSaveMenu" @oncancel:preventDefault>
+        <div class="menu-backdrop">
+            <section class="save-menu" role="dialog" aria-modal="true" aria-labelledby="save-title">
                 <div class="dock-heading">
                     <h2 id="save-title">Save and load</h2>
                     <button @onclick="CloseSaveMenu" data-save="close">Close menu</button>
@@ -353,11 +353,9 @@
                     <InputFile OnChange="ImportSave" id="save-import" accept=".json,application/json" />
                     <button @onclick="QuitToStart">Quit to campaign start</button>
                 </div>
-                @if (_saveMenu)
-                {
-                    <p role="status">@_message</p>
-                }
-            </dialog>
+                <p role="status">@_message</p>
+            </section>
+        </div>
     }
 </div>
 

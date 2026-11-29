@@ -373,7 +373,8 @@
         document.addEventListener("keydown", event => {
             if (!view.camera || !root.isConnected || event.defaultPrevented ||
                 event.ctrlKey || event.metaKey || event.altKey ||
-                event.target.closest("dialog[open], input, select, textarea, [contenteditable]"))
+                document.querySelector(".save-menu") ||
+                event.target.closest("input, select, textarea, [contenteditable]"))
                 return;
             const key = event.key.toLowerCase();
             if (Object.hasOwn(shortcuts, key)) {

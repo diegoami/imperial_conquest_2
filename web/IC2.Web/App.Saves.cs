@@ -2,7 +2,6 @@ using System.Text.Json;
 using IC2.Engine.Model;
 using IC2.Engine.Persistence;
 using IC2.Engine.Presentation;
-using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.JSInterop;
 
@@ -23,7 +22,6 @@ public partial class App
     private readonly string[] _slotNames = ["", "Slot 1", "Slot 2", "Slot 3"];
     private CameraPreference? _pendingCamera;
     private bool _saveMenu;
-    private ElementReference _saveDialog;
     private bool _hasSave;
     private bool _writeAutoOnDraw;
     private bool _saveBusy;
@@ -38,22 +36,12 @@ public partial class App
             _slotNames[index] = _slots.FirstOrDefault(slot => slot.Slot == index)?.Name ?? $"Slot {index}";
     }
 
-    private async Task OpenSaveMenu()
-    {
-        await JS.InvokeVoidAsync("ic2.showModal", _saveDialog);
-        _saveMenu = true;
-        await RefreshSaves();
-    }
+    private void OpenSaveMenu() => _saveMenu = true;
 
-    private async Task CloseSaveMenu()
-    {
-        if (_saveMenu)
-            await JS.InvokeVoidAsync("ic2.closeModal", _saveDialog);
-        _saveMenu = false;
-    }
+    private void CloseSaveMenu() => _saveMenu = false;
     private async Task QuitToStart()
     {
-        await CloseSaveMenu();
+        CloseSaveMenu();
         await ReturnToCampaigns();
     }
 
@@ -159,7 +147,7 @@ public partial class App
         {
             _pendingCamera = null;
         }
-        await CloseSaveMenu();
+        CloseSaveMenu();
         await RefreshSaves();
     }
 

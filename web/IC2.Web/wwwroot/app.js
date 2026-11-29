@@ -34,11 +34,6 @@
 
     window.ic2 = {
         nextPaint: () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))),
-        showModal(dialog) {
-            if (dialog && !dialog.open)
-                dialog.showModal();
-        },
-        closeModal: dialog => dialog?.close(),
         saves: {
             read,
             list: campaign => savesFor(campaign).map(entry => entry.summary),
@@ -60,9 +55,36 @@
     };
 })();
 
+let focusedMenu;
+new MutationObserver(() => {
+    const menu = document.querySelector(".save-menu");
+    if (menu === focusedMenu)
+        return;
+    const wasOpen = focusedMenu !== undefined && focusedMenu !== null;
+    focusedMenu = menu;
+    if (menu)
+        menu.querySelector('[data-save="close"]').focus();
+    else if (wasOpen)
+        document.querySelector('[data-save="open"]')?.focus();
+}).observe(document.querySelector("#app"), { childList: true, subtree: true });
+
 document.addEventListener("keydown", event => {
     const key = event.key.toLowerCase();
-    if (event.defaultPrevented || event.altKey || event.target.closest("dialog[open]") ||
+    if (focusedMenu) {
+        if (key === "escape") {
+            event.preventDefault();
+            focusedMenu.querySelector('[data-save="close"]').click();
+        } else if (key === "tab") {
+            const controls = [...focusedMenu.querySelectorAll("button:not(:disabled), input:not(:disabled)")];
+            const boundary = event.shiftKey ? controls[0] : controls.at(-1);
+            if (document.activeElement === boundary) {
+                event.preventDefault();
+                (event.shiftKey ? controls.at(-1) : controls[0]).focus();
+            }
+        }
+        return;
+    }
+    if (event.defaultPrevented || event.altKey ||
         (key !== "escape" && event.target.closest("input, select, textarea, [contenteditable]")))
         return;
     let button;
@@ -74,8 +96,7 @@ document.addEventListener("keydown", event => {
     else if (!event.ctrlKey && !event.metaKey && key === "e")
         button = document.querySelector(".topbar button.primary");
     else if (!event.ctrlKey && !event.metaKey && key === "escape")
-        button = document.querySelector('dialog[open] [data-save="close"]') ??
-            document.querySelector('[data-turn="skip"], [data-turn="close"]') ??
+        button = document.querySelector('[data-turn="skip"], [data-turn="close"]') ??
             document.querySelector('.dock-open [data-dock="close"]');
     else if (!event.ctrlKey && !event.metaKey && (key === "n" || key === "p"))
         button = document.querySelector(`[data-turn="${key === "n" ? "next" : "previous"}"]`);

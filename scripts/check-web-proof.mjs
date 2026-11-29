@@ -22,6 +22,10 @@ try {
         errors.push(error.message);
         console.error(error.message);
     });
+    page.on("console", message => {
+        if (message.type() === "error")
+            console.error(message.text());
+    });
     const coldStart = Date.now();
     await page.goto(url);
     const begin = page.getByRole("button", { name: "Begin", exact: true });
