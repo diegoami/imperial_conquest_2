@@ -1,6 +1,6 @@
 # Browser runtime proof
 
-The Blazor WebAssembly app calls the production `GameSession` in the browser. It loads the authored Italy, 500 BC campaign for Rome with seed 42. Use the wheel to zoom under the pointer, drag to pan, or click the minimap to centre on a location. **F** fits the map, **C** centres the selection, **Home** centres the capital, and **Backspace** returns to the previous view. Click a destination once to preview it, then click it again or press **Enter** to move. **Ctrl+Z** undoes the last action in the current turn. Select one of your cities to recruit troops, fortify, or build a fleet in port. Save and Reload use one browser-local slot and the engine's native save format.
+The Blazor WebAssembly app calls the production `GameSession` in the browser. Choose a campaign and a nation, then select **Begin** or **Continue**. The campaign picker defaults to Rome. The Realm dock lists idle forces and cities without production. Select an entry to inspect it, or choose **Show** to centre the map. Use the wheel to zoom under the pointer, drag to pan, or click the minimap to centre on a location. **F** fits the map, **C** centres the selection, **Home** centres the capital, and **Backspace** returns to the previous view. Click a destination once to preview it, then click it again or press **Enter** to move. **Ctrl+Z** undoes the last action in the current turn. Select one of your cities to recruit troops, fortify, or build a fleet in port. Save and Reload use one browser-local slot and the engine's native save format.
 
 ## Run locally
 

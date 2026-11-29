@@ -45,6 +45,8 @@ public partial class App
         _reports.Clear();
         _report = null;
         _answeredOfferTurn = -1;
+        _realm = true;
+        _inspectingNation = null;
         _session.StrategicUndoEnabled = true;
         _orderPreview = new OrderPreview(_session);
         _selected = null;
@@ -85,6 +87,8 @@ public partial class App
 
     private void InspectPiece(MapPiece piece, bool selectOwn)
     {
+        _realm = false;
+        _report = null;
         _inspected = piece;
         if (selectOwn && piece.Nation == HumanNation)
         {
@@ -180,6 +184,8 @@ public partial class App
         ClearDraft();
         if (_selected is not { Kind: not "city" } selection)
             return;
+        _realm = false;
+        _report = null;
         _draft = _orderPreview!.Reachable(selection).FirstOrDefault(tile => (tile.X, tile.Y) == (_x, _y));
         if (_draft is null)
         {
