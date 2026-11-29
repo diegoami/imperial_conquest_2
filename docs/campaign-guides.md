@@ -72,7 +72,7 @@ Suggested openings: Epirus (the default seat, Pyrrhus' war with Rome), Rome for 
 
 ## Classical Mediterranean, 270 BC
 
-Choose Rome to start after Tarentum's fall. Its first decision across the strait is whether to intervene at Messana, which the Mamertines hold. Carthage controls western Sicilian ports, and Syracuse can contest approaches from the east. The Roman force and transport near Rhegium provide a way to explore the strait early. Their strength and placement are designed for play. The eastern seats use grouped regions so the fifteen seats can play on one map. The campaign begins in peace among regular powers and runs to 250 BC. [Polybius, Histories 1.6–11](https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Polybius/1%2A.html) · [Hellenistic chronology](https://www.cambridge.org/core/books/soldiers-wages-and-the-hellenistic-economies/chronology/AA5F32E13E20CAFF2ACE09749527E515)
+In `mediterranean-270bc`, choose Rome to start after Tarentum's fall. Its first decision across the strait is whether to intervene at Messana, which the Mamertines hold. Carthage controls western Sicilian ports, and Syracuse can contest approaches from the east. The Roman force and transport near Rhegium provide a way to explore the strait early. Their strength and placement are designed for play. The eastern seats use grouped regions so the fifteen seats can play on one map. The campaign begins in peace among regular powers and runs to 250 BC. [Polybius, Histories 1.6–11](https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Polybius/1%2A.html) · [Hellenistic chronology](https://www.cambridge.org/core/books/soldiers-wages-and-the-hellenistic-economies/chronology/AA5F32E13E20CAFF2ACE09749527E515)
 
 ## `mediterranean-218bc`
 

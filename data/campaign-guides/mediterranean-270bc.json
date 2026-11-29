@@ -6,8 +6,8 @@
   "period": "Classical Mediterranean, 270 BC",
   "background": "Tarentum has fallen and Rome dominates Italy. The Mamertines hold Messana. Carthage holds western Sicily, while Syracuse contests the island from the east. In the eastern Mediterranean, Antigonus II rules Macedon and the Ptolemaic and Seleucid kingdoms vie for influence.",
   "abstractions": "Grouped ownership represents alliances and regional influence. Rhegium is assigned to Rome's sphere after its recovery. The Roman transport and detachment there are starting tools for play. Sparta, Pergamon and the smaller leagues are scaled for independent seats. Regular nations begin at peace. City populations, forces and resources are designed.",
-  "brief": "docs/campaign-guides.md#classical-mediterranean-270-bc",
-  "validation": "The authored opening checks capitals, movement through Italian passes, and an engine-run landing across the Strait of Messina.",
+  "brief": "docs/campaign-guides.md",
+  "validation": "Provisional recommendations. Automated checks cover capitals, the Italian passes, and a landing across the Strait of Messina. Difficulty and balance still need human play.",
   "powers": [
     {
       "nationId": "rome",
