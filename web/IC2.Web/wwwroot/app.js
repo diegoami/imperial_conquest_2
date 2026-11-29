@@ -87,11 +87,18 @@ document.addEventListener("keydown", event => {
     if (event.defaultPrevented || event.altKey ||
         (key !== "escape" && event.target.closest("input, select, textarea, [contenteditable]")))
         return;
+    const support = event.target.closest(".support-order[open]");
+    if (key === "escape" && !event.ctrlKey && !event.metaKey && support) {
+        event.preventDefault();
+        support.open = false;
+        support.querySelector("summary")?.focus();
+        return;
+    }
     let button;
     if ((event.ctrlKey || event.metaKey) && !event.shiftKey && key === "z")
         button = document.querySelector('[data-order="undo"]');
     else if (!event.ctrlKey && !event.metaKey && key === "enter" &&
-        !event.target.closest("button, a, .keyboard-map-cursor"))
+        !event.target.closest("button, a, summary, .keyboard-map-cursor"))
         button = document.querySelector('[data-order="issue"]');
     else if (!event.ctrlKey && !event.metaKey && key === "e")
         button = document.querySelector(".topbar button.primary");
