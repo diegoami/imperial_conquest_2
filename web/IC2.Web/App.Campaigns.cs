@@ -13,7 +13,9 @@ public partial class App
     private static readonly Campaign[] Campaigns =
     [
         new("italy-500bc", "Italy, 500 BC",
-            "Unite Italy as Rome or hold the peninsula against it. The Greek cities and Carthage contest the southern coast.")
+            "Unite Italy as Rome or hold the peninsula against it. The Greek cities and Carthage contest the southern coast."),
+        new("mediterranean-270bc", "Classical Mediterranean, 270 BC",
+            "Rome has taken Tarentum. Carthage and Syracuse watch the Strait of Messina, where the Mamertines hold a foothold.")
     ];
 
     private readonly Dictionary<string, ResolvedScenario> _openings = new(StringComparer.Ordinal);

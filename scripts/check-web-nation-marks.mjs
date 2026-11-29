@@ -55,9 +55,7 @@ for (const [name, matrix] of Object.entries(conditions)) {
 }
 
 const italy = JSON.parse(readFileSync(new URL("../data/worlds/italy-500bc.json", import.meta.url), "utf8")).nations;
-const mediterranean = ["Rome", "Carthage", "Syracuse", "Mamertines", "Epirus", "Macedon", "Aetolia",
-    "Athens", "Sparta", "Pergamon", "Ptolemaic Egypt", "Seleucid Kingdom", "Illyria", "Rhodes", "Massalia", "Barbarians"]
-    .map(name => ({ id: name.toLowerCase().replaceAll(" ", "-"), name }));
+const mediterranean = JSON.parse(readFileSync(new URL("../data/worlds/mediterranean-270bc.json", import.meta.url), "utf8")).nations;
 for (const nations of [italy, mediterranean]) {
     const tokens = [...forNations(nations).values()];
     assert.equal(new Set(tokens.map(nation => nation.colour)).size, nations.length);

@@ -258,4 +258,15 @@ public partial class App
         _message = string.Join('\n', output.Lines);
         RefreshSelection();
     }
+
+    private void LandArmy(string armyId)
+    {
+        if (_turnInProgress || _session!.IsGameOver || _selected is not { Kind: "fleet" } selection ||
+            _session.State.FleetById(selection.Id)?.CarriedArmyId != armyId ||
+            selection.Nation != _session.State.ActiveNationId)
+            return;
+        var output = _session.Submit($"disembark-army {armyId} {_x} {_y}");
+        _message = string.Join('\n', output.Lines);
+        RefreshSelection(resetMeter: false);
+    }
 }

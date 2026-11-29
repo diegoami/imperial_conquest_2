@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
-import { checkMap, checkReferenceWorld, readCamera, traceMapDrawing } from "./check-web-map.mjs";
+import { checkClassicalCampaign, checkMap, checkReferenceWorld, readCamera, traceMapDrawing } from "./check-web-map.mjs";
 
 const [url, desktopSavePath, modulesRoot, moveReferencePath] = process.argv.slice(2);
 if (!url || !desktopSavePath || !modulesRoot) {
@@ -32,7 +32,7 @@ try {
     await begin.waitFor({ timeout: 60000 });
     assert.equal(await page.locator("#seat").inputValue(), "rome");
     assert.equal(await page.getByRole("button", { name: /^Continue/ }).count(), 0);
-    assert.match(await page.locator(".campaign-card").textContent(), /Italy, 500 BC.*\d+ seats/s);
+    assert.match(await page.getByRole("button", { name: /Italy, 500 BC/ }).textContent(), /Italy, 500 BC.*\d+ seats/s);
     await page.waitForFunction(() => {
         const thumbnail = document.querySelector("[data-campaign-thumbnail]");
         return thumbnail.getContext("2d").getImageData(0, 0, 1, 1).data[3] === 255;
@@ -211,6 +211,7 @@ try {
     assert.equal(await page.evaluate(() => window.ic2.saves.read("unknown-campaign", 2)), null);
     console.log("Autosave, named slots, camera/selection restoration, native file round-trip and import rejection passed.");
     await checkReferenceWorld(page, url);
+    await checkClassicalCampaign(page, url);
     assert.deepEqual(errors, [], "no browser errors");
 } catch (error) {
     console.error(await browser.contexts()[0]?.pages()[0]?.locator("body").innerText());

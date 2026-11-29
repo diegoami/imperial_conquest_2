@@ -48,11 +48,20 @@ public sealed class MediterraneanRoutesTests(ITestOutputHelper output)
                 ("sparta", "olympia"),       // the Taygetus crossing (Peloponnese)
                 ("tarsus", "mazaca"),        // the Cilician Gates (Taurus)
             ],
+            [270] =
+            [
+                ("rome", "rhegium"),
+                ("rome", "taras"),
+                ("ambracia", "thermon"),
+                ("syracuse", "akragas"),
+                ("tarsus", "mazaca"),
+            ],
         };
 
     [Theory]
     [InlineData(431)]
     [InlineData(280)]
+    [InlineData(270)]
     [InlineData(218)]
     public void Seat_to_seat_routes_cross_the_ranges_at_practical_cost(int year)
     {

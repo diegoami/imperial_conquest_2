@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "id": "mediterranean-270bc",
+  "scenarioIds": ["mediterranean-270bc"],
+  "kind": "historical",
+  "period": "Classical Mediterranean, 270 BC",
+  "background": "Tarentum has fallen and Rome dominates Italy. The Mamertines hold Messana. Carthage holds western Sicily, while Syracuse contests the island from the east. In the eastern Mediterranean, Antigonus II rules Macedon and the Ptolemaic and Seleucid kingdoms vie for influence.",
+  "abstractions": "Grouped ownership represents alliances and regional influence. Rhegium is assigned to Rome's sphere after its recovery. The Roman transport and detachment there are starting tools for play. Sparta, Pergamon and the smaller leagues are scaled for independent seats. Regular nations begin at peace. City populations, forces and resources are designed.",
+  "brief": "docs/campaign-guides.md",
+  "validation": "Provisional recommendations. Automated checks cover capitals, the Italian passes, and a landing across the Strait of Messina. Difficulty and balance still need human play.",
+  "powers": [
+    {
+      "nationId": "rome",
+      "focus": "The republic and the strait",
+      "advice": "Use the Italian passes to move between the capital and Tarentum. A southern detachment and transport near Rhegium let you cross into Sicily when you are ready.",
+      "suggested": true
+    },
+    {
+      "nationId": "carthage",
+      "focus": "The western ports",
+      "advice": "Keep the route between Africa and western Sicily open. Look to Panormus and Lilybaeum for staging as Rome and Syracuse approach the strait.",
+      "suggested": true
+    },
+    {
+      "nationId": "syracuse",
+      "focus": "Eastern Sicily",
+      "advice": "Use the island's interior passes to reach its western cities. Watch Messana before committing the fleet elsewhere.",
+      "suggested": true
+    },
+    {
+      "nationId": "mamertines",
+      "focus": "A single city between larger powers",
+      "advice": "Defend Messana and use trade or alliances to buy time. The neighbouring fleet can help keep the port supplied.",
+      "suggested": false
+    }
+  ],
+  "sources": [
+    {
+      "title": "Polybius, Histories 1.6–11",
+      "url": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Polybius/1%2A.html"
+    },
+    {
+      "title": "Soldiers, Wages, and the Hellenistic Economies: Chronology",
+      "url": "https://www.cambridge.org/core/books/soldiers-wages-and-the-hellenistic-economies/chronology/AA5F32E13E20CAFF2ACE09749527E515"
+    }
+  ]
+}

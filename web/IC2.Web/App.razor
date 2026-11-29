@@ -272,6 +272,11 @@
                     else if (inspected.Kind == "fleet" && _session.State.FleetById(inspected.Id) is { } fleet)
                     {
                         <p>@fleet.Ships ships</p>
+                        @if (inspected == _selected && fleet.Nation == HumanNation && fleet.CarriedArmyId is { } cargo)
+                        {
+                            <p>Choose a nearby coastal tile on the map or enter its coordinates.</p>
+                            <button @onclick="() => LandArmy(cargo)" disabled="@(_session.IsGameOver || _turnInProgress)">Land army at destination</button>
+                        }
                     }
                 }
                 @if (_selected is { Kind: not "city" } selected && (Inspected is null || Inspected == selected))

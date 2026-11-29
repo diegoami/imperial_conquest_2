@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""T293.3: Mediterranean campaigns, 431, 280 and 218 BC (offline, reproducible).
+"""Mediterranean campaigns, 431, 280, 270 and 218 BC (offline, reproducible).
 
 Reads the committed public geography subset and the curated site list; builds the shared authored
-terrain sidecar, three derived per-opening sidecars, and the worlds, rulesets and listed scenarios.
+terrain sidecar, derived per-opening sidecars, and the worlds, rulesets and listed scenarios.
 No original-game files, network or random generator.
 Brief and owner decisions 2026-11-16: docs/design/mediterranean-campaigns.md.
 """
@@ -32,15 +32,19 @@ DEFAULT_LABELS = near_east.DEFAULT_LABELS
 GEOGRAPHY = json.loads((HERE / "sources/geography.json").read_text(encoding="utf-8"))
 SOURCE = "historical: copyright Pleiades contributors; adapted title/location/date facts, CC BY 3.0 https://creativecommons.org/licenses/by/3.0/; https://pleiades.stoa.org/credits. Dated resources and coordinates in tools/Mediterranean/sources/sites.json."
 DESIGN = "designed: regional/polity compression and gameplay balance; docs/design/mediterranean-campaigns.md. No historical census or exact-year border claim."
+CLASSICAL_GUIDE = "docs/campaign-guides.md#classical-mediterranean-270-bc"
 
-DEFAULT_HUMAN_SEAT = {431: "athens", 280: "epirus", 218: "carthage"}
-NAMES = {431: "The Peloponnesian War", 280: "Pyrrhus in Italy", 218: "Hannibal in Italy"}
+DEFAULT_HUMAN_SEAT = {431: "athens", 280: "epirus", 270: "rome", 218: "carthage"}
+NAMES = {431: "The Peloponnesian War", 280: "Pyrrhus in Italy",
+         270: "Classical Mediterranean", 218: "Hannibal in Italy"}
 # Owner decision 2026-11-16: wars in progress at the openings.
 WARS = {431: [("sparta", "athens")],
         280: [("epirus", "rome")],
+        270: [],
         218: [("rome", "carthage")]}
 MARITIME = {431: ("athens", "corinth", "carthage", "syracuse", "massalia", "taras"),
             280: ("carthage", "syracuse", "egypt", "rhodes", "massalia"),
+            270: ("carthage", "syracuse", "egypt", "rhodes", "massalia"),
             218: ("carthage", "rhodes", "massalia", "syracuse")}
 # 431 names the era's identities (brief section "Map and engine"); 280/218 keep the neutral
 # mixed-era labels the Persia campaigns shipped for the same five roles.
@@ -55,6 +59,7 @@ PERIOD_LABELS = {
           "archers": ("Archers", "Ar", "Bowmen"), "light_cavalry": ("Light horse", "LH", "Light horse"),
           "heavy_cavalry": ("Heavy horse", "HH", "Heavy horse")},
 }
+PERIOD_LABELS[270] = PERIOD_LABELS[280]
 
 # Regular seats; the final reserved seat is the non-playable barbarian role.
 POLITIES = {
@@ -91,6 +96,23 @@ POLITIES = {
         ("illyria", "Illyria", "scodra", "#3A7045", "local kings"),
         ("rhodes", "Rhodes", "rhodes_city", "#39718B", "Council"),
         ("massalia", "Massalia", "massalia", "#2E7A76", "city council"),
+    ],
+    270: [
+        ("rome", "Rome", "rome", "#A24E32", "Consuls"),
+        ("carthage", "Carthage", "carthage", "#7B446E", "Suffetes"),
+        ("syracuse", "Syracuse", "syracuse", "#2E7A76", "Hiero II"),
+        ("mamertines", "Mamertines", "messana", "#B87924", "Campanian captains"),
+        ("epirus", "Epirus", "ambracia", "#566A38", "Molossian king"),
+        ("macedon", "Macedon", "pella", "#395A93", "Antigonus II"),
+        ("aetolia", "Aetolia", "thermon", "#984A63", "League strategos"),
+        ("athens", "Athens", "athens", "#41708E", "Assembly"),
+        ("sparta", "Sparta", "sparta", "#B23A2A", "Kings and gerousia"),
+        ("pergamon", "Pergamon", "pergamon", "#4E8A6B", "Philetaerus"),
+        ("egypt", "Ptolemaic Egypt", "alexandria", "#A0622E", "Ptolemy II"),
+        ("seleucid", "Seleucid kingdom", "antioch", "#6A3C88", "Antiochus I"),
+        ("illyria", "Illyria", "scodra", "#3A7045", "Local kings"),
+        ("rhodes", "Rhodes", "rhodes_city", "#39718B", "Council"),
+        ("massalia", "Massalia", "massalia", "#467B65", "City council"),
     ],
     218: [
         ("rome", "Rome", "rome", "#8A4B29", "Consuls"),
@@ -350,6 +372,7 @@ def world_for(year, grid, sites, positions, rules):
     identity = f"mediterranean-{year}bc"
     polities = POLITIES[year]
     capitals = {p[2] for p in polities}
+    design = DESIGN if year != 270 else f"designed: grouped political control and play balance for the 270 BC opening; {CLASSICAL_GUIDE}."
     cities = []
     for site in sites:
         era = site["eras"].get(str(year))
@@ -369,8 +392,8 @@ def world_for(year, grid, sites, positions, rules):
                          else f"historical: conventional site name adapted from {site['pleiades']}; broad dating context, not exact-year political control."),
                 "x": "derived: equirectangular tile projection of the cited coordinate; collision/shore quantization may shift at most two cells.",
                 "y": "derived: equirectangular tile projection; shared terrain includes minimum landing/army aprons at tiny inhabited islands.",
-                "owner": DESIGN, "allegiance": DESIGN,
-                "populationThousands": DESIGN + " Relative city/region size, not a census.",
+                "owner": design, "allegiance": design,
+                "populationThousands": design + " Relative city/region size, not a census.",
                 "loyalty": "designed: 80, the authored Italy baseline.",
                 "fortificationCode": "designed: 80 for administrative capitals, 50 for larger towns, 30 otherwise.",
                 "supplyTons": "designed: 200 plus eight per thousand city/region population, supporting existing supply play.",
@@ -393,7 +416,7 @@ def world_for(year, grid, sites, positions, rules):
             treasury=treasury, unity=760, wealth=pop * 3000, taxBase=4 * sum(c["tribute"] for c in own),
             taxRatePercent=10, mobilizedPercent=20, population=pop,
             battleColorsHex=[color, "#FFFFFF", "#FFD54F"], glyphColorHex="#FFD54F",
-            _provenance={"_group": "historical: period frame in docs/design/mediterranean-campaigns.md; " + DESIGN,
+            _provenance={"_group": "historical: period frame in docs/design/mediterranean-campaigns.md; " + design,
                 "capitalCityId": "designed: gameplay administrative centre of the grouped seat; tribal/uncertain centres are not asserted historical capitals.",
                 "leaderName": "designed: institutional title where a dated personal ruler is not established; no invented historical person.",
                 "colorHex": "designed: distinct neighbour palette.", "treasury": "designed: 2500 plus 500 per centre; maritime trade seats add 2000.",
@@ -425,6 +448,29 @@ def world_for(year, grid, sites, positions, rules):
             fleets.append(dict(id=f"{nation_id}-fleet-1", nation=nation_id, x=fx, y=fy, ships=ships,
                 conditionPercent=100, money=200, supplyTons=ships * rules["economy"]["fleetSupplyTonsPerShip"], moves=25,
                 _provenance={"_group": "designed: sixty-ship fleet at a represented coast/large lake, full normal supply; no exact historical fleet count."}))
+    if year == 270:
+        rhegium = positions["rhegium"]
+        messana = positions["messana"]
+        sea = [point for point in neighbours(*rhegium)
+               if grid[point[1]][point[0]] in (0, 1) and point not in taken]
+        if not sea:
+            raise ValueError("Rhegium has no sea approach")
+        fx, fy = min(sea, key=lambda point: math.dist(point, messana))
+        landing = [(x, y) for x, y in neighbours(fx, fy)
+                   if grid[y][x] >= 2 and (x, y) not in taken and math.dist((x, y), rhegium) <= 1.5]
+        if not landing:
+            raise ValueError("Rhegium has no land approach to its transport")
+        ax, ay = min(landing, key=lambda point: math.dist(point, rhegium))
+        units = [dict(mercenaryLabel=0, unitTypeId=kind, troops=troops, quality=6, name=name)
+                 for kind, troops, name in [("light_infantry", 3000, "Strait light infantry"),
+                                             ("heavy_infantry", 1600, "Strait spear infantry")]]
+        armies.append(dict(id="rome-strait-army", nation="rome", x=ax, y=ay, morale=70, money=80,
+            supplyTons=4600 // rules["economy"]["armySupplyTonsPerTroops"], moves=8, units=units,
+            _provenance={"_group": f"designed: a small playable Roman detachment near Rhegium; {CLASSICAL_GUIDE}."}))
+        ships = 16
+        fleets.append(dict(id="rome-strait-fleet", nation="rome", x=fx, y=fy, ships=ships, conditionPercent=100,
+            money=80, supplyTons=ships * rules["economy"]["fleetSupplyTonsPerShip"], moves=25,
+            _provenance={"_group": f"designed: a small playable Roman transport station at Rhegium; {CLASSICAL_GUIDE}."}))
     role = dict(id="barbarians", name="Barbarians", colorHex="#522727", leaderName="War leader", capitalCityId=None,
         treasury=0, unity=1000, wealth=0, taxBase=0, taxRatePercent=0, mobilizedPercent=0, population=0,
         _provenance={"_group": "designed: off-map arrival role with the era's frontier identities in the guide "
@@ -444,7 +490,8 @@ def world_for(year, grid, sites, positions, rules):
         _provenance={"terrain": "derived: the authored shared Mediterranean terrain (tools/Mediterranean/build_campaigns.py: "
             "Natural Earth v5.1.2 public-domain coast/rivers/lakes with authored relief bands, plain passes and open straits "
             "per docs/design/terrain-authoring.md), plus city tiles and landing aprons. Modern coast approximates antiquity.",
-            "nations": DESIGN, "startingRelations": f"designed: the owner-approved wars in progress {WARS[year]}, all other regular-state pairs neutral; not a reconstruction of precise-year treaty obligations; barbarians always hostile.",
+            "nations": design, "startingRelations": f"designed: opening wars {WARS[year]}, all other regular-state pairs neutral; barbarians always hostile." if year == 270
+                else f"designed: the owner-approved wars in progress {WARS[year]}, all other regular-state pairs neutral; not a reconstruction of precise-year treaty obligations; barbarians always hostile.",
             "weatherCentres": "designed: no rough-sea overlay centres; normal seasonal fleet attrition rules remain enabled.",
             "width": "derived: 50 longitude degrees times eight cells.", "height": "derived: 22 latitude degrees times ten cells."})
     role_units = copy.deepcopy(json.loads((ROOT / "data/scenarios/italy-500bc-barbarians.json").read_text(encoding="utf-8"))["barbarians"])
@@ -454,15 +501,43 @@ def world_for(year, grid, sites, positions, rules):
         seats=[dict(nation=id, control="human" if id == DEFAULT_HUMAN_SEAT[year] else "ai", personality=None if id == DEFAULT_HUMAN_SEAT[year] or id == "barbarians" else dict(aggression=.5, expansionDrive=.5, loyaltyToAlliances=.5)) for id in ids],
         victory=dict(type="totalConquest", goal=None), turnLimit=None, blindHotseat=False, randomSeed=year, listed=True,
         barbarians=role_units,
-        _provenance={"_group": "designed: owner-approved opening with explicit grouped-polity and regional-centre abstractions "
+        _provenance={"_group": design if year == 270 else "designed: owner-approved opening with explicit grouped-polity and regional-centre abstractions "
             "(docs/design/mediterranean-campaigns.md, decisions 2026-11-16); all numerical setup is gameplay balance.",
             "victory": "designed: existing total conquest and twenty-year horizon.", "barbarians": "designed: approved shared boundary-arrival policy and provisional Italy force, with generic frontier labels."})
     return world, scenario
 
 
+def classical_sites(sites):
+    """Select dated 280 BC centres and change the political snapshot for 270 BC."""
+    rome = {"taras", "metapontum", "croton", "locri", "rhegium"}
+    sparta = {"sparta", "amyklai", "gythion"}
+    changes = {"messana": ("Messana", "mamertines"), "pella": ("Pella", "macedon")}
+    selected = []
+    for source in sites:
+        if source["id"] in {"saguntum", "gades"}:
+            continue
+        era = source["eras"].get("218" if source["id"] == "pella" else "280")
+        if era is None:
+            continue
+        id = source["id"]
+        evidence = [item for item in era["evidence"]
+                    if (item.get("from") is None or item["from"] <= -270)
+                    and (item.get("to") is None or item["to"] >= -270)]
+        if not evidence and not source["regional"]:
+            continue
+        name, owner = changes.get(id, (era["name"], era["owner"]))
+        if id in rome or owner in {"samnites", "lucanians"}:
+            owner = "rome"
+        elif id in sparta:
+            owner = "sparta"
+        selected.append({**source, "eras": {"270": {"name": name, "owner": owner, "evidence": evidence}}})
+    return selected
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--terrain-only", action="store_true")
+    parser.add_argument("--year", type=int, choices=tuple(POLITIES), help="build only this opening")
     args = parser.parse_args()
     grid = terrain()
     counts = {}
@@ -477,10 +552,19 @@ def main():
         return
     sites = json.loads((HERE / "sources/sites.json").read_text(encoding="utf-8"))["sites"]
     shared = load_grid()
-    for year in (431, 280, 218):
+    for year in ([args.year] if args.year else POLITIES):
         year_grid = load_grid()
-        year_sites = [s for s in sites if str(year) in s["eras"]]
+        year_sites = classical_sites(sites) if year == 270 else [s for s in sites if str(year) in s["eras"]]
         positions = site_positions(year_grid, year_sites)
+        if year == 270:
+            # Quantisation once put the two strait ports on touching land cells. Move
+            # Rhegium one tile inland and retain the navigable water column between them.
+            x, y = positions["rhegium"]
+            if positions["messana"] != (x - 1, y) or (x + 1, y) in positions.values():
+                raise ValueError("Review the Strait of Messina after changing the site inputs")
+            positions["rhegium"] = (x + 1, y)
+            year_grid[y][x] = 0
+            year_grid[y][x + 1] = 2
         # Each opening derives its own sidecar from the shared authored map, so the city sets can
         # differ per year without touching the shared map (the Persia pattern, bounded diff).
         changed = sum(a != b for ra, rb in zip(year_grid, shared) for a, b in zip(ra, rb))

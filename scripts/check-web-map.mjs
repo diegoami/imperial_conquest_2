@@ -254,3 +254,61 @@ export async function checkReferenceWorld(page, url) {
     await assertMinimap(page, size);
     console.log("The 400 × 220 reference fit and selected-force label clearance passed.");
 }
+
+export async function checkClassicalCampaign(page, url) {
+    await page.goto(url);
+    const classical = page.getByRole("button", { name: /Classical Mediterranean, 270 BC/ });
+    await classical.click();
+    assert.match(await classical.textContent(), /15 seats/);
+    assert.equal(await page.locator("#seat option").count(), 15);
+    assert.equal(await page.locator("#seat").inputValue(), "rome");
+    await page.getByRole("button", { name: "Begin", exact: true }).click();
+    await page.getByText("L3 Local", { exact: true }).waitFor();
+    assert.deepEqual(await readCamera(page), { x: 179.5, y: 41.5, scale: 32 });
+    await page.waitForFunction(() => window.ic2.saves.read("mediterranean-270bc", 0)?.summary.year === 270);
+    const canvas = page.locator(".map-viewport");
+    const box = await canvas.boundingBox();
+    await page.getByRole("button", { name: "Show rome-strait-army", exact: true }).click();
+    const strait = await readCamera(page);
+    assert.deepEqual(strait, { x: 206.5, y: 77.5, scale: 32 });
+    await afterFrame(page);
+    for (const level of ["L3 Local", "L2 Region"]) {
+        if (level === "L2 Region")
+            await page.getByRole("button", { name: "Zoom out", exact: true }).click();
+        await page.getByText(level, { exact: true }).waitFor();
+        const view = await drawing(page);
+        assert.ok(view.labels.some(label => label.text === "Messana"));
+        for (const [index, label] of view.labels.entries())
+            assert.ok(view.labels.slice(index + 1).every(other => !overlaps(label, other)), `Messana label ${label.text} is clear`);
+        if (view.selection)
+            assert.ok(view.labels.every(label => !overlaps(label, view.selection)), "labels clear the selected Roman detachment");
+    }
+    await page.keyboard.press("Backspace");
+    assert.deepEqual(await readCamera(page), strait);
+
+    await page.mouse.click(box.x + box.width / 2 - strait.scale,
+        box.y + box.height / 2 + strait.scale, { button: "right" });
+    await page.getByRole("button", { name: "Embark army", exact: true }).click();
+    await page.getByText(/naval.embark-army accepted/).waitFor();
+    await page.getByRole("button", { name: /End turn/ }).click();
+    await page.locator("#report-count").waitFor();
+    await page.getByRole("button", { name: "Close report", exact: true }).click();
+    await page.locator("#force").selectOption("rome-strait-fleet");
+    await page.locator("#destination-x").fill("204");
+    await page.locator("#destination-y").fill("79");
+    await page.getByRole("button", { name: "Preview destination", exact: true }).click();
+    await page.getByRole("button", { name: "Issue move", exact: true }).click();
+    await page.locator("#destination-x").fill("203");
+    await page.locator("#destination-y").fill("79");
+    await page.getByRole("button", { name: "Land army at destination", exact: true }).click();
+    await page.getByText(/naval.disembark-army accepted/).waitFor();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await page.getByText("Saved in this browser.", { exact: true }).waitFor();
+    const saves = await page.evaluate(() => {
+        const classical = window.ic2.saves.read("mediterranean-270bc", 1);
+        const army = JSON.parse(classical.text).save.state.armies.find(army => army.id === "rome-strait-army");
+        return { year: classical.summary.year, x: army.x, y: army.y, italy: window.ic2.saves.read("italy-500bc", 1)?.summary.year };
+    });
+    assert.deepEqual(saves, { year: 270, x: 203, y: 79, italy: 500 });
+    console.log("Classical 270 BC browser opening, Messana labels, Strait crossing and campaign save isolation passed.");
+}
