@@ -41,6 +41,10 @@ public partial class App
     private void AttachSession(GameSession session)
     {
         _session = session;
+        _turnStart = session.State;
+        _reports.Clear();
+        _report = null;
+        _answeredOfferTurn = -1;
         _session.StrategicUndoEnabled = true;
         _orderPreview = new OrderPreview(_session);
         _selected = null;
@@ -94,6 +98,8 @@ public partial class App
 
     private async Task PickTile(MouseEventArgs mouse)
     {
+        if (_turnInProgress)
+            return;
         var tile = await JS.InvokeAsync<int[]?>("ic2Map.hit", _canvas, mouse.ClientX, mouse.ClientY);
         if (tile is null)
             return;
@@ -122,6 +128,8 @@ public partial class App
 
     private async Task InspectTile(MouseEventArgs mouse)
     {
+        if (_turnInProgress)
+            return;
         var tile = await JS.InvokeAsync<int[]?>("ic2Map.hit", _canvas, mouse.ClientX, mouse.ClientY);
         if (tile is null)
             return;
@@ -194,7 +202,7 @@ public partial class App
 
     private void Issue()
     {
-        if (_selected is not { } piece || _draft is not { } tile || _session!.IsGameOver)
+        if (_turnInProgress || _selected is not { } piece || _draft is not { } tile || _session!.IsGameOver)
             return;
         var current = _orderPreview!.Reachable(piece).FirstOrDefault(candidate => (candidate.X, candidate.Y) == (tile.X, tile.Y));
         if (current is null)
@@ -210,7 +218,7 @@ public partial class App
 
     private void Undo()
     {
-        if (!_session!.CanUndoStrategic)
+        if (_turnInProgress || !_session!.CanUndoStrategic)
             return;
         var output = _session.StrategicUndo();
         RefreshSelection();
@@ -219,7 +227,8 @@ public partial class App
 
     private void SubmitProduction(string command)
     {
-        if (_selected is not { Kind: "city" } city || city.Nation != _session!.State.ActiveNationId || _session.IsGameOver)
+        if (_turnInProgress || _selected is not { Kind: "city" } city ||
+            city.Nation != _session!.State.ActiveNationId || _session.IsGameOver)
             return;
         var output = _session.Submit(command);
         _message = string.Join('\n', output.Lines);
