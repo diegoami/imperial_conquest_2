@@ -234,8 +234,10 @@
                 break;
             case "back": {
                 const previous = view.history.pop();
-                if (previous)
+                if (previous) {
                     setCamera(view, { ...previous, scale: clamp(previous.scale, view.stops[0], view.stops[3]) }, false);
+                    requestDraw(view);
+                }
                 break;
             }
         }
@@ -243,8 +245,8 @@
 
     function connectInput(view) {
         const { canvas, root, miniButton } = view;
-        root.querySelectorAll("[data-camera]").forEach(button => {
-            button.addEventListener("click", () => control(view, button.dataset.camera));
+        Object.entries(view.cameraButtons).forEach(([action, button]) => {
+            button.addEventListener("click", () => control(view, action), { signal: view.controller.signal });
         });
         miniButton.addEventListener("click", event => {
             if (!view.camera)
@@ -572,7 +574,7 @@
 
     function drawPieces(view, ctx, main, level) {
         const visible = { x: 0, y: 0, w: main.w, h: main.h };
-        const reserved = [view.miniButton, view.root.querySelector(".map-controls")].map(element => ({
+        const reserved = [view.miniButton, view.controls].filter(element => view.root.contains(element)).map(element => ({
             x: element.offsetLeft - 3, y: element.offsetTop - 3,
             w: element.offsetWidth + 6, h: element.offsetHeight + 6
         }));
@@ -841,18 +843,25 @@
             }
             drawMinimap(view, main);
             updateTileDetails(view);
-            view.root.querySelector(".map-controls output").textContent = `L${level + 1} ${levels[level]}`;
-            view.root.querySelector('[data-camera="in"]').disabled = level === 3;
-            view.root.querySelector('[data-camera="out"]').disabled = main.scale === view.stops[0];
-            view.root.querySelector('[data-camera="selection"]').disabled = !selectedPiece(view);
+            view.zoomOutput.textContent = `L${level + 1} ${levels[level]}`;
+            const disabled = {
+                in: level === 3, out: main.scale === view.stops[0], fit: false,
+                selection: !selectedPiece(view), capital: !view.state.capital, back: !view.history.length
+            };
+            for (const [action, button] of Object.entries(view.cameraButtons))
+                button.disabled = disabled[action];
         });
     }
 
     window.ic2Map = {
-        init(root, canvas, width, height, terrain, tileTypes, interop) {
+        init(root, canvas, width, height, terrain, tileTypes, interop, cameraControls) {
             const tiles = new Map(tileTypes.map(tile => [tile.code, tile]));
+            const controls = cameraControls ?? root.querySelector(".map-controls");
             const view = {
                 root, canvas, width, height, terrain, tiles, interop, controller: new AbortController(),
+                controls, zoomOutput: controls.querySelector("output"),
+                cameraButtons: Object.fromEntries([...controls.querySelectorAll("[data-camera]")]
+                    .map(button => [button.dataset.camera, button])),
                 roughSea: tileTypes.find(tile => tile.id === "sea_rough"),
                 water: terrain.map(code => Number(tiles.get(code).water)),
                 mini: root.querySelector(".minimap canvas"), miniButton: root.querySelector(".minimap"),
@@ -934,7 +943,6 @@
                 const { x, y } = tileCentre(state.capital ?? view.forces.find(force => force.selected)
                     ?? { x: (view.width - 1) / 2, y: (view.height - 1) / 2 });
                 view.camera = cameraAt(view, x, y, view.stops[2]);
-                view.root.querySelector('[data-camera="fit"]').disabled = false;
             }
             updateOrderHover(view);
             requestDraw(view);

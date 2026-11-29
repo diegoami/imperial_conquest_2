@@ -25,9 +25,9 @@ Reference mockups: [01](web/01-direction-a-cartographers-table-orders.svg) (reje
 
 | Item | Value |
 | --- | --- |
-| Frame at 1440 x 900 | Top bar 48 px; status bar 40 px; dock 340 px wide; map fills the rest |
+| Frame at 1440 x 900 | Top bar 48 px; command strip 50 px; dock 340 px wide; map fills the rest |
 | Minimap | 260 x 146 px, bottom left of the map, whole world, viewport rectangle |
-| Zoom cluster | 40 px wide, top right of the map: zoom in, zoom out, fit, centre on selection |
+| Command strip | Zoom, fit, centre selection, capital, previous view, next idle army, undo and report stepping. Two rows below 560 px, with 44 px targets on touch layouts. |
 | Top bar contents | Title; campaign and seat; turn and year; treasury with delta, cities, armies (with idle count), fleets; Report, Save, Menu; **End turn** (primary, shows idle count) |
 | Palette | Sea `#14222b`, shallows `#1b303b`, land `#46493c`, relief `#6a675b`, panel `#1c242b`, panel raised `#232d35`, line `#34424d`, text `#e8e4d8`, muted `#93a3ad`, accent bronze `#e0b45c`, good `#7fd18a`, bad `#e5675a` |
 | Nations | One hue each (fifteen playable plus independents) **and** a heraldic mark (shape or initial) on banners and chips; washes at 34 % over land, 2 px edge line |
@@ -84,7 +84,7 @@ Each criterion is observable in Chromium (manual check, or a browser test where 
 
 ### Layout, access, assets, performance
 - **AC-22** At 1280 x 720, 1024 x 640 and 768 x 1024 the layouts follow [image 07](web/07-narrow-and-touch.svg): no horizontal page scroll; the dock is a slide-over below 1100 px and a bottom sheet below 800 px; `Esc` closes it. *(browser test: screenshots)*
-- **AC-23** Every command in the status-bar list is reachable by keyboard; focus is always visible; dock, menu and report expose roles and labels; the report is also a plain text list; an automated accessibility scan (axe) finds no serious or critical violations.
+- **AC-23** Campaign commands are reachable by mouse, touch and keyboard. Focus is always visible. The dock, menu and report expose roles and labels, and the report is also a plain text list. An automated accessibility scan (axe) finds no serious or critical violations.
 - **AC-24** On a touch device: tap selects, tap the preview again commits, pinch zooms, two-finger drag pans, targets are at least 44 px; phone widths load, save and export without breakage.
 - **AC-25** A CI scan of the published site finds none of the original game's files or derived data, and every shipped image has a provenance line in the repository.
 - **AC-26** Pan and zoom stay at or above 30 frames per second on a mid-range laptop with the full 400 x 220 map and about 300 forces. *(measure and record)*

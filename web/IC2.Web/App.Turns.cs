@@ -29,9 +29,21 @@ public partial class App
         }
     }
 
-    private int IdleArmies => Armies.Count(army => !army.IsEmbarked && army.Moves > 0 &&
-        _turnStart?.ArmyById(army.Id) is { } starting &&
-        (starting.X, starting.Y, starting.Moves) == (army.X, army.Y, army.Moves));
+    private IEnumerable<MapPiece> IdleArmyPieces => AttentionForces.Where(piece => piece.Kind == "army");
+    private int IdleArmies => IdleArmyPieces.Count();
+    private bool HasReportLocations =>
+        (_report ?? _reports.LastOrDefault())?.Entries.Any(entry => entry.Place is not null) == true;
+
+    private Task NextIdleArmy()
+    {
+        if (_session is null || _session.IsGameOver || _turnInProgress)
+            return Task.CompletedTask;
+        var idle = IdleArmyPieces.ToArray();
+        if (idle.Length == 0)
+            return Task.CompletedTask;
+        var current = Array.FindIndex(idle, piece => piece.Id == _selected?.Id);
+        return ShowPiece(idle[(current + 1) % idle.Length]);
+    }
 
     private async Task EndTurn()
     {

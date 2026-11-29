@@ -11,7 +11,7 @@
     {
         <label for="fortification-points">Fortification points</label>
         <input id="fortification-points" type="number" min="1" max="@(rule.MaxPercent - City.FortificationCode)" @bind="_points" />
-        <button @onclick="Fortify">Fortify city</button>
+        <button class="icon-action" @onclick="Fortify"><CommandIcon Name="fortify" /> Fortify city</button>
     }
 }
 
@@ -25,7 +25,7 @@
                 @Session.Ruleset.UnitTypeById(entry.Slot.UnitTypeId)?.Name · @entry.Slot.Troops troops
                 @if (entry.Slot.StateCode >= Session.Ruleset.Recruitment.MobilizationMinStateCodeHumanSeat)
                 {
-                    <button @onclick="() => Mobilize(entry.Index)">Mobilize</button>
+                    <button class="icon-action" @onclick="() => Mobilize(entry.Index)"><CommandIcon Name="units" /> Mobilize</button>
                 }
                 else
                 {
@@ -45,7 +45,7 @@
 </select>
 <label for="recruit-troops">Troops</label>
 <input id="recruit-troops" type="number" min="100" step="100" max="@Session.Ruleset.UnitTypeById(_unit)?.StandardBattalionSize" @bind="_troops" />
-<button disabled="@string.IsNullOrEmpty(_unit)" @onclick="Recruit">Recruit unit</button>
+<button class="icon-action" disabled="@string.IsNullOrEmpty(_unit)" @onclick="Recruit"><CommandIcon Name="recruit" /> Recruit unit</button>
 
 @if (CoastalCity.IsCoastal(City, Session.World))
 {
@@ -56,7 +56,7 @@
     }
     <label for="fleet-size">Ships</label>
     <input id="fleet-size" type="number" min="10" max="100" step="10" @bind="_ships" />
-    <button @onclick="BuildFleet">Build fleet</button>
+    <button class="icon-action" @onclick="BuildFleet"><CommandIcon Name="fleet" /> Build fleet</button>
 }
 
 @code {

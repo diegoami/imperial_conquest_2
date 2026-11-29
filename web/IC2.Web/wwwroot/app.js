@@ -102,6 +102,8 @@ document.addEventListener("keydown", event => {
         button = document.querySelector('[data-order="issue"]');
     else if (!event.ctrlKey && !event.metaKey && key === "e")
         button = document.querySelector(".topbar button.primary");
+    else if (!event.ctrlKey && !event.metaKey && key === " " && !event.target.closest("button, a, summary"))
+        button = document.querySelector('[data-order="idle"]');
     else if (!event.ctrlKey && !event.metaKey && key === "escape")
         button = document.querySelector('[data-turn="skip"], [data-turn="close"]') ??
             document.querySelector('.dock-open [data-dock="close"]');

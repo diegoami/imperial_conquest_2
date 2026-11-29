@@ -6,6 +6,8 @@ The browser autosaves at each turn start. **Save** writes the first named slot. 
 
 Below 1100 px, use **Dock** to open the panel over the map. Below 800 px, it opens as a bottom sheet. On a touch screen, tap to select or preview, tap the destination again to issue the order, and use two fingers to pinch or drag. With keyboard focus on the map, use the arrow keys to place the cursor and **Enter** to select or order at that tile.
 
+The command strip below the map has buttons for zoom, fit, centring, capital, previous view, the next idle army, Undo and report navigation. The top bar and selection dock use labelled icons for campaign and unit orders.
+
 ## Run locally
 
 From the repository root:

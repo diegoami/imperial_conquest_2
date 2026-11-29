@@ -87,13 +87,37 @@ try {
             await page.locator("#report-count").waitFor();
             await scan(page, "turn report");
         } else {
-            await page.keyboard.press("Escape");
+            if (width === 768)
+                await button(page, "Close dock").tap();
+            else
+                await page.keyboard.press("Escape");
             await page.locator("#campaign-dock").waitFor({ state: "hidden" });
             assert.equal(await button(page, "Dock").getAttribute("aria-expanded"), "false");
         }
 
         if (width === 768) {
             const original = await camera(page);
+            await button(page, "Fit map").tap();
+            await page.getByText("L1 Whole", { exact: true }).waitFor();
+            await button(page, "Zoom in").tap();
+            await page.getByText("L2 Region", { exact: true }).waitFor();
+            await button(page, "Zoom out").tap();
+            await page.getByText("L1 Whole", { exact: true }).waitFor();
+            await button(page, "Previous view").tap();
+            await button(page, "Previous view").tap();
+            await button(page, "Previous view").tap();
+            assert.deepEqual(await camera(page), original);
+            await button(page, "Next idle army").tap();
+            await page.getByRole("heading", { name: "Army · Rome" }).waitFor();
+            assert.equal((await camera(page)).x, 100.5);
+            await button(page, "Go to capital").tap();
+            assert.deepEqual(await camera(page), original);
+            await button(page, "Centre selection").tap();
+            assert.equal((await camera(page)).x, 100.5);
+            await button(page, "Previous view").tap();
+            assert.deepEqual(await camera(page), original);
+            await button(page, "Close dock").tap();
+            await page.locator("#campaign-dock").waitFor({ state: "hidden" });
             const cdp = await page.context().newCDPSession(page);
             await gesture(cdp,
                 [{ x: 285, y: 240, id: 1 }, { x: 445, y: 240, id: 2 }],
@@ -106,8 +130,8 @@ try {
             const panned = await camera(page);
             assert.ok(panned.x < zoomed.x && panned.y < zoomed.y && Math.abs(panned.scale - zoomed.scale) < .01,
                 `two fingers drag to pan: ${JSON.stringify({ zoomed, panned })}`);
-            await page.keyboard.press("Backspace");
-            await page.keyboard.press("Backspace");
+            await button(page, "Previous view").tap();
+            await button(page, "Previous view").tap();
             assert.deepEqual(await camera(page), original);
             const box = await map(page).boundingBox();
             const target = { x: box.x + box.width / 2 + 2 * original.scale, y: box.y + box.height / 2 };
@@ -115,7 +139,20 @@ try {
             await page.locator("#order-cost").waitFor();
             await page.touchscreen.tap(target.x, target.y);
             await page.waitForFunction(() => document.querySelector("#moves-left")?.textContent === "7");
-            const tinyTargets = await page.locator(".topbar button:visible, .map-controls button:visible")
+            await button(page, "Undo").tap();
+            await page.waitForFunction(() => document.querySelector("#moves-left")?.textContent === "8");
+            await page.getByRole("button", { name: /End turn/ }).tap();
+            await page.locator("#report-count").waitFor();
+            for (const action of ["Next event", "Previous event"]) {
+                await button(page, action).tap();
+                await page.waitForFunction(original => {
+                    const camera = window.ic2Map.readCamera(document.querySelector(".map-viewport"));
+                    return camera.x !== original.x || camera.y !== original.y;
+                }, original);
+                await button(page, "Previous view").tap();
+                assert.deepEqual(await camera(page), original);
+            }
+            const tinyTargets = await page.locator(".topbar button:visible, .command-tools button:visible")
                 .evaluateAll(buttons => buttons.filter(element => element.getBoundingClientRect().height < 44 ||
                     element.getBoundingClientRect().width < 44).map(element => element.textContent.trim()));
             assert.deepEqual(tinyTargets, [], "touch controls are at least 44 × 44 px");
@@ -126,6 +163,12 @@ try {
     const phone = await browser.newPage({ viewport: { width: 360, height: 780 }, hasTouch: true, isMobile: true });
     await start(phone);
     await noHorizontalScroll(phone);
+    const clipped = await phone.locator(".command-tools button").evaluateAll(buttons =>
+        buttons.filter(element => {
+            const bounds = element.getBoundingClientRect();
+            return bounds.left < 0 || bounds.right > innerWidth || bounds.width < 44 || bounds.height < 44;
+        }).map(element => element.getAttribute("aria-label")));
+    assert.deepEqual(clipped, [], "all command-strip actions fit at phone width");
     await button(phone, "Menu").tap();
     const dialog = phone.getByRole("dialog", { name: "Save and load" });
     await dialog.getByRole("button", { name: "Save slot 2" }).tap();
