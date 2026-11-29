@@ -38,7 +38,12 @@
     @if (_session is null)
     {
         <main class="start-screen" aria-label="Campaign start">
-            <h1>Choose a campaign</h1>
+            <div class="start-heading">
+                <h1>Choose a campaign</h1>
+                <a class="desktop-download icon-action" href="https://github.com/diegoami/imperial_conquest_2/releases">
+                    <CommandIcon Name="download" /> Download desktop game
+                </a>
+            </div>
             @if (_loadingCampaigns || _starting || !string.IsNullOrEmpty(_message))
             {
                 <p role="status">@(_loadingCampaigns ? "Loading campaigns…" : _message)</p>

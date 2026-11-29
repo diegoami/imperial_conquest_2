@@ -9,7 +9,7 @@ This brief is the input to the implementation tasks under [#1905](https://github
 
 | Id | Screen | Contents |
 | --- | --- | --- |
-| S1 | Campaign start | Campaign cards (map thumbnail, three-line brief, seat count), seat chooser (default Rome), **Begin**, **Continue** when a save exists |
+| S1 | Campaign start | Campaign cards (map thumbnail, three-line brief, seat count), seat chooser (default Rome), **Begin**, **Continue** when a save exists, and a prominent **Download desktop game** link to GitHub Releases |
 | S2 | Map screen | Top bar, map, minimap, zoom cluster, right dock (modes below), status bar |
 | S2a | Dock: Realm | What needs attention; nations and relations |
 | S2b | Dock: Army / Fleet | Moves meter, destination card, units, orders |

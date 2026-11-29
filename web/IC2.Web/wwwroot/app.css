@@ -79,7 +79,13 @@ dl.inspection-facts > div { display: grid; grid-template-columns: minmax(90px, 1
 .start-screen {
     overflow: auto; width: min(720px, 100%); margin: 0 auto; padding: clamp(20px, 6vw, 65px) 20px;
 }
-.start-screen h1 { font: 30px var(--serif); margin: 0 0 20px; }
+.start-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+.start-heading h1 { font: 30px var(--serif); margin: 0; }
+.desktop-download {
+    min-height: 44px; padding: 8px 12px; border: 1px solid var(--accent); border-radius: 4px;
+    color: var(--accent); background: var(--panel); font-weight: 600; text-decoration: none;
+}
+.desktop-download:hover { background: var(--panel-raised); text-decoration: underline; }
 .campaign-cards { display: grid; gap: 12px; margin: 12px 0; }
 .campaign-card {
     display: grid; grid-template-columns: min(112px, 28%) minmax(0, 1fr); gap: 14px;
