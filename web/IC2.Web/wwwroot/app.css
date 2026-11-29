@@ -50,6 +50,11 @@ html, body { height: 100%; margin: 0; }
 dl.inspection-facts > div { display: grid; grid-template-columns: minmax(90px, 1fr) minmax(0, 1.35fr); gap: 8px; padding: 3px 0; }
 .inspection-facts dt, .inspection-empty { color: var(--muted); }
 .inspection-facts dd { margin: 0; overflow-wrap: anywhere; }
+.support-order { margin-top: 10px; padding: 8px; border: 1px solid var(--line); border-radius: 4px; }
+.support-order summary { cursor: pointer; }
+.support-order[open] summary { margin-bottom: 10px; }
+.support-steps { display: flex; flex-wrap: wrap; gap: 5px; }
+.support-steps button { padding-inline: 8px; }
 .force-stack { padding-left: 20px; }
 .force-stack button { margin: 2px 0; }
 .turn-progress {
@@ -183,6 +188,7 @@ kbd { padding: 1px 6px; border: 1px solid var(--line); border-radius: 3px; color
     button { min-width: 44px; }
     .map-controls { width: 44px; }
     .realm-list li button:first-child { min-height: 44px; }
+    .support-order summary { min-height: 44px; padding-block: 12px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

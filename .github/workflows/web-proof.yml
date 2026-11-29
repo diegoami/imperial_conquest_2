@@ -13,6 +13,8 @@ on:
       - 'godot/UI/InformationWords.cs'
       - 'godot/UI/Dialogs/ArmyDialogModels.cs'
       - 'godot/UI/Dialogs/MercenaryDialogModel.cs'
+      - 'godot/UI/Dialogs/SupplyDialogModel.cs'
+      - 'godot/UI/Dialogs/FleetCityDialogModels.cs'
   pull_request:
     paths:
       - 'web/**'
@@ -24,6 +26,8 @@ on:
       - 'godot/UI/InformationWords.cs'
       - 'godot/UI/Dialogs/ArmyDialogModels.cs'
       - 'godot/UI/Dialogs/MercenaryDialogModel.cs'
+      - 'godot/UI/Dialogs/SupplyDialogModel.cs'
+      - 'godot/UI/Dialogs/FleetCityDialogModels.cs'
   workflow_dispatch:
 
 permissions:

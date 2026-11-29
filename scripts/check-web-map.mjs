@@ -339,4 +339,72 @@ export async function checkClassicalCampaign(page, url) {
     });
     assert.deepEqual(saves, { year: 270, x: 203, y: 79, italy: 500 });
     console.log("Classical 270 BC browser opening, Messana labels, Strait crossing and campaign save isolation passed.");
+    await checkForceSupport(page);
+}
+
+async function checkForceSupport(page) {
+    const button = name => page.getByRole("button", { name, exact: true });
+    const force = page.locator("#force");
+    const readSave = () => page.evaluate(() => window.ic2.saves.read("mediterranean-270bc", 1).text);
+    const native = JSON.parse(await readSave());
+    const state = native.save.state;
+    const army = state.armies.find(army => army.id === "rome-army-1");
+    const fleet = state.fleets.find(fleet => fleet.id === "rome-strait-fleet");
+    const port = state.cities.find(city => city.id === "rhegium");
+    const messana = state.cities.find(city => city.id === "messana");
+    Object.assign(army, { supplyTons: 0, money: 100 });
+    Object.assign(fleet, { x: 205, y: 78, conditionPercent: 85, supplyTons: 0, money: 100 });
+    const relations = state.relations;
+    const rome = relations.nationIds.indexOf("rome");
+    const mamertines = relations.nationIds.indexOf(messana.owner);
+    relations.matrix[rome][mamertines] = relations.matrix[mamertines][rome] = 0;
+
+    await button("Menu").click();
+    await page.getByLabel("Import save file").setInputFiles({
+        name: "support-check.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(native))
+    });
+    await page.getByText("Saved game imported.", { exact: true }).waitFor();
+    await button("Orders").click();
+    await force.selectOption(army.id);
+    await page.getByText("Supply army", { exact: true }).click();
+    const camera = await readCamera(page);
+    await button("Take 10 tons").click();
+    await page.waitForFunction(() => document.querySelector('[data-fact="army.supply"] dd')?.textContent.startsWith("10 tons"));
+    await button("Fund 10").click();
+    await page.waitForFunction(() => document.querySelector('[data-fact="army.money"] dd')?.textContent === "110 talents");
+
+    await force.selectOption(fleet.id);
+    await page.getByText("Supply fleet", { exact: true }).click();
+    const findProvider = async name => {
+        const options = await page.locator("#supply-provider option").all();
+        for (const option of options)
+            if ((await option.textContent()).includes(name))
+                return option.getAttribute("value");
+        throw new Error(`Supply provider ${name} missing`);
+    };
+    await page.locator("#supply-provider").selectOption(await findProvider(port.name));
+    await button("Take 10 tons").click();
+    await page.waitForFunction(() => document.querySelector('[data-fact="fleet.supply"] dd')?.textContent.startsWith("10 tons"));
+    await page.locator("#supply-provider").selectOption(await findProvider(messana.name));
+    await button("Save").click();
+    await page.getByText("Saved in this browser.", { exact: true }).waitFor();
+    const beforeStaging = await readSave();
+    await button("Add 10 tons").click();
+    await page.getByText("10 tons · Cost 2 talents", { exact: true }).waitFor();
+    await button("Save").click();
+    await page.getByText("Saved in this browser.", { exact: true }).waitFor();
+    assert.equal(await readSave(), beforeStaging, "staging a supply purchase leaves the native save unchanged");
+    await button("Buy supplies").click();
+    await page.waitForFunction(() => document.querySelector('[data-fact="fleet.supply"] dd')?.textContent.startsWith("20 tons"));
+
+    await page.getByText("Repair fleet", { exact: true }).click();
+    await page.getByLabel("Repair points").fill("5");
+    await page.getByLabel("Repair points").press("Tab");
+    await page.getByText("Condition 85% → 90% · Cost 16 talents", { exact: true }).waitFor();
+    assert.match(await page.locator('[data-fact="fleet.repair"] dd').textContent(), /85%/);
+    await button("Confirm repair").click();
+    await page.waitForFunction(() => document.querySelector('[data-fact="fleet.repair"] dd')?.textContent === "90%");
+    assert.equal(await page.locator("#moves-left").textContent(), "0");
+    assert.deepEqual(await readCamera(page), camera, "supplying and repairing preserve the camera");
+    console.log("Army and fleet supply, staged pricing, purse transfers and repair passed.");
 }
