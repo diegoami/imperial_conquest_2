@@ -50,7 +50,8 @@ try {
     await checkMap(page);
     const camera = await readCamera(page);
     const saveButton = page.getByRole("button", { name: "Save", exact: true });
-    const readSave = async () => normalizeLines(await page.evaluate(() => localStorage.getItem("ic2.web.proof.italy-500bc")));
+    const readSave = async () => normalizeLines(await page.evaluate(() => window.ic2.saves.read("italy-500bc", 1).text));
+    await page.waitForFunction(() => window.ic2.saves.read("italy-500bc", 0)?.summary.turn === 0);
     await saveButton.click();
     const beforeMove = await readSave();
     const canvas = page.locator(".map-viewport");
@@ -107,6 +108,7 @@ try {
     await page.keyboard.press("Escape");
     await progress.waitFor({ state: "hidden" });
     await page.waitForFunction(turn => Number(document.querySelector("#turn").textContent) > turn, initialTurn);
+    await page.waitForFunction(() => window.ic2.saves.read("italy-500bc", 0)?.summary.turn === 1);
     assert.deepEqual(await readCamera(page), camera, "ending the turn preserves the camera");
     const report = page.locator("#report-count");
     const count = Number((await report.textContent()).split(" ")[0]);
@@ -133,7 +135,10 @@ try {
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await page.getByText("Saved in this browser.", { exact: true }).waitFor();
     assert.ok(await readSave() === desktop, "browser and native CLI wrote the same canonical save");
-    await page.evaluate(text => localStorage.setItem("ic2.web.proof.italy-500bc", text), beforeEnd);
+    await page.evaluate(text => {
+        const slot = window.ic2.saves.read("italy-500bc", 1);
+        window.ic2.saves.put({ ...slot, text });
+    }, beforeEnd);
     await page.getByRole("button", { name: "Reload save" }).click();
     await page.getByText("Saved campaign reloaded.", { exact: true }).waitFor();
     await end.focus();
@@ -151,6 +156,56 @@ try {
     await page.getByText("Saved in this browser.", { exact: true }).waitFor();
     assert.ok(await readSave() === desktop, "reloaded browser game preserved the desktop save state");
     console.log("Browser and desktop matched after movement, end turn, save and reload.");
+
+    const openRealm = page.getByRole("button", { name: "Realm", exact: true });
+    if (await openRealm.isVisible())
+        await openRealm.click();
+    await page.getByRole("button", { name: "Roma · Empty production" }).click();
+    await page.getByRole("button", { name: "Fit map" }).click();
+    await page.getByText("L1 Whole", { exact: true }).waitFor();
+    const savedCamera = await readCamera(page);
+    const menu = () => page.getByRole("button", { name: "Menu", exact: true }).click();
+    await menu();
+    const dialog = page.getByRole("dialog", { name: "Save and load" });
+    await dialog.getByLabel("Slot 2 name").fill("Sicily plans");
+    await dialog.getByRole("button", { name: "Save slot 2" }).click();
+    await page.waitForFunction(() => window.ic2.saves.read("italy-500bc", 2)?.summary.name === "Sicily plans");
+    assert.deepEqual(await page.evaluate(() => window.ic2.saves.read("italy-500bc", 2).preferences.camera), savedCamera);
+    assert.equal(await page.evaluate(() => window.ic2.saves.read("italy-500bc", 2).preferences.selectedId), "roma");
+    const downloadEvent = page.waitForEvent("download");
+    await dialog.getByRole("button", { name: "Export save" }).click();
+    const download = await downloadEvent;
+    const exported = normalizeLines(readFileSync(await download.path(), "utf8"));
+    assert.equal(exported, desktop, "Export downloads the native save verbatim");
+
+    const fromOtherVersion = JSON.parse(exported);
+    fromOtherVersion.saveFormatVersion++;
+    await dialog.getByLabel("Import save file").setInputFiles({
+        name: "wrong-version.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(fromOtherVersion))
+    });
+    await dialog.getByText(/different version/).waitFor();
+    const fromOtherCampaign = JSON.parse(exported);
+    fromOtherCampaign.save.scenarioId = "unknown-campaign";
+    await dialog.getByLabel("Import save file").setInputFiles({
+        name: "wrong-campaign.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(fromOtherCampaign))
+    });
+    await dialog.getByText(/belongs to a different campaign/).waitFor();
+
+    await page.reload();
+    await page.getByRole("button", { name: /^Continue · Rome · Turn 1 / }).click();
+    await page.getByRole("heading", { name: "Roma · Rome" }).waitFor();
+    await page.getByText("L1 Whole", { exact: true }).waitFor();
+    assert.deepEqual(await readCamera(page), savedCamera, "Continue restores the saved camera and selection");
+    await menu();
+    await dialog.getByLabel("Import save file").setInputFiles({
+        name: download.suggestedFilename(), mimeType: "application/json", buffer: Buffer.from(exported)
+    });
+    await page.getByText("Saved game imported.", { exact: true }).waitFor();
+    await saveButton.click();
+    await page.getByText("Saved in this browser.", { exact: true }).waitFor();
+    assert.equal(await readSave(), desktop, "Import and re-save preserve the exact canonical save");
+    assert.equal(await page.evaluate(() => window.ic2.saves.read("unknown-campaign", 2)), null);
+    console.log("Autosave, named slots, camera/selection restoration, native file round-trip and import rejection passed.");
     await checkReferenceWorld(page, url);
     assert.deepEqual(errors, [], "no browser errors");
 } catch (error) {

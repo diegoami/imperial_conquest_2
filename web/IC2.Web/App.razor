@@ -1,5 +1,6 @@
 @inject HttpClient Http
 @inject IJSRuntime JS
+@using Microsoft.AspNetCore.Components.Forms
 
 <div class="frame">
     <header class="topbar">
@@ -15,7 +16,7 @@
             <button @onclick="OpenReport" disabled="@(_turnInProgress || _reports.Count == 0)">Report</button>
             <button @onclick="Save" disabled="@(_session.IsGameOver || _turnInProgress)">Save</button>
             <button @onclick="Reload" disabled="@(!_hasSave || _turnInProgress)">Reload save</button>
-            <button @onclick="ReturnToCampaigns" disabled="@_turnInProgress">Campaigns</button>
+            <button @onclick="OpenSaveMenu" disabled="@_turnInProgress">Menu</button>
             <button class="primary" @onclick="EndTurn" disabled="@(_session.IsGameOver || _turnInProgress)">
                 End turn <span class="idle-count">(@IdleArmies idle)</span>
             </button>
@@ -311,6 +312,45 @@
         <span><kbd>Enter</kbd> Issue move</span><span><kbd>Ctrl+Z</kbd> Undo</span>
         <span><kbd>N</kbd>/<kbd>P</kbd> Event</span><span><kbd>Esc</kbd> Close or skip</span>
     </footer>
+    @if (_saveMenu && _session is not null)
+    {
+        <div class="menu-backdrop">
+            <section class="save-menu" role="dialog" aria-modal="true" aria-labelledby="save-title">
+                <div class="dock-heading">
+                    <h2 id="save-title">Save and load</h2>
+                    <button @onclick="CloseSaveMenu" data-save="close">Close menu</button>
+                </div>
+                @foreach (var index in Enumerable.Range(0, 4))
+                {
+                    var saved = _slots.FirstOrDefault(slot => slot.Slot == index);
+                    <div class="save-slot">
+                        @if (index == 0)
+                        {
+                            <strong>Autosave</strong>
+                        }
+                        else
+                        {
+                            <label for="@($"slot-name-{index}")">Slot @index name</label>
+                            <input id="@($"slot-name-{index}")" @bind="_slotNames[index]" maxlength="55"/>
+                        }
+                        <span>@(saved is null ? "Empty" : $"{saved.Nation} · Turn {saved.Turn} · {saved.Year} BC")</span>
+                        @if (index != 0)
+                        {
+                            <button @onclick="() => StoreSave(index, true)" disabled="@(_saveBusy || _session.IsGameOver)">Save slot @index</button>
+                        }
+                        <button @onclick="() => LoadSlot(index, _campaign.Id)" disabled="@(saved is null || _saveBusy)">Load @(index == 0 ? "autosave" : $"slot {index}")</button>
+                    </div>
+                }
+                <div class="save-actions">
+                    <button @onclick="ExportSave" disabled="@_session.IsGameOver">Export save</button>
+                    <label for="save-import">Import save file</label>
+                    <InputFile OnChange="ImportSave" id="save-import" accept=".json,application/json" />
+                    <button @onclick="QuitToStart">Quit to campaign start</button>
+                </div>
+                <p role="status">@_message</p>
+            </section>
+        </div>
+    }
 </div>
 
 @code {
@@ -330,15 +370,12 @@
             <button @onclick="() => JumpTo(entry)">Show event @entry.Number on map</button>
         }
     </li>;
-    private const string SavePath = "/ic2-proof-save.json";
     private const ulong Seed = 42;
-    private ResolvedScenario? _opening;
     private GameSession? _session;
     private ElementReference _canvas;
     private ElementReference _map;
     private bool _mapReady;
     private string _message = "Loading the campaign…";
-    private bool _hasSave;
     private IEnumerable<ArmyState> Armies => _session!.State.Armies.Where(army => army.Nation == HumanNation);
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -397,45 +434,16 @@
             }).ToArray(),
             RoughSeaCells = state.RoughSeaCells?.ToArray()
         });
-    }
-
-    private async Task Save()
-    {
-        try
+        if (_pendingCamera is { } camera)
         {
-            File.Delete(SavePath);
-            var output = _session!.Submit($"save {SavePath}");
-            if (!File.Exists(SavePath))
-            {
-                _message = string.Join('\n', output.Lines);
-                return;
-            }
-
-            await JS.InvokeVoidAsync("ic2.writeSave", File.ReadAllText(SavePath));
-            _hasSave = true;
-            _message = "Saved in this browser.";
+            _pendingCamera = null;
+            await JS.InvokeVoidAsync("ic2Map.restoreCamera", _canvas, camera);
         }
-        catch (Exception error)
+        if (_writeAutoOnDraw)
         {
-            _message = $"Could not save: {error.Message}";
-        }
-    }
-
-    private async Task Reload()
-    {
-        try
-        {
-            var json = await JS.InvokeAsync<string>("ic2.readSave");
-            var opening = _opening!;
-            var save = SaveManager.Load(SavePath, json, opening.World, opening.Ruleset);
-            HumanNation = save.State.Nations.First(nation => nation.Control == SeatControl.Human).Id;
-            _seat = HumanNation;
-            AttachSession(new GameSession(opening.World, opening.Ruleset, opening.Scenario, save));
-            _message = "Saved campaign reloaded.";
-        }
-        catch (Exception error)
-        {
-            _message = $"Could not reload: {error.Message}";
+            _writeAutoOnDraw = false;
+            await StoreSave(0, false);
+            await InvokeAsync(StateHasChanged);
         }
     }
 

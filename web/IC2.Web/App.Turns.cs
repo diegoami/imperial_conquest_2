@@ -56,6 +56,7 @@ public partial class App
             _message = output.GameOver ? string.Join('\n', output.Lines) : string.Empty;
             _turnStart = _session.State;
             RefreshSelection();
+            _writeAutoOnDraw = true;
         }
         finally
         {

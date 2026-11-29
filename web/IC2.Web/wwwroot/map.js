@@ -899,6 +899,13 @@
             const view = views.get(canvas);
             return view?.camera ? { ...view.camera } : null;
         },
+        restoreCamera(canvas, camera) {
+            const view = views.get(canvas);
+            if (!view?.camera || ![camera.x, camera.y, camera.scale].every(Number.isFinite))
+                return;
+            view.history.length = 0;
+            setCamera(view, { ...camera, scale: clamp(camera.scale, view.stops[0], view.stops[3]) }, false);
+        },
         readReach(canvas) {
             const view = views.get(canvas);
             return view?.reach ? [...view.reach.values()] : [];

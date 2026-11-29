@@ -9,7 +9,6 @@ namespace IC2.Web;
 public partial class App
 {
     private sealed record Campaign(string Id, string Title, string Brief);
-    private sealed record SavedOpening(string Nation, int Turn, int Year);
 
     private static readonly Campaign[] Campaigns =
     [
@@ -27,7 +26,6 @@ public partial class App
     private string? _inspectingNation;
     private string? _warTarget;
     private bool _thumbnailPending;
-    private SavedOpening? _resume;
 
     private ResolvedScenario? ChosenOpening => _openings.GetValueOrDefault(_campaign.Id);
     private IEnumerable<NationDefinition> Seats => ChosenOpening?.World.Nations.Where(nation =>
@@ -54,9 +52,7 @@ public partial class App
             foreach (var campaign in Campaigns)
                 _openings[campaign.Id] = repository.Resolve(campaign.Id);
             ChooseCampaign(Campaigns[0]);
-            _hasSave = await JS.InvokeAsync<bool>("ic2.hasSave");
-            if (_hasSave)
-                _resume = await JS.InvokeAsync<SavedOpening?>("ic2.describeSave");
+            await RefreshSaves();
             _message = string.Empty;
         }
         catch (Exception error)
@@ -104,9 +100,9 @@ public partial class App
         {
             StateHasChanged();
             await JS.InvokeVoidAsync("ic2.nextPaint");
-            _opening = opening;
             HumanNation = _seat;
             AttachSession(new GameSession(opening.World, opening.Ruleset, opening.Scenario, Seed, _seat));
+            _writeAutoOnDraw = true;
             _message = string.Empty;
         }
         catch (Exception error)
@@ -119,14 +115,6 @@ public partial class App
         }
     }
 
-    private async Task ContinueOpening()
-    {
-        if (ChosenOpening is not { } opening)
-            return;
-        _opening = opening;
-        await Reload();
-    }
-
     private async Task ReturnToCampaigns()
     {
         if (_mapReady)
@@ -134,7 +122,7 @@ public partial class App
         _session = null;
         _mapReady = false;
         _thumbnailPending = true;
-        _resume = await JS.InvokeAsync<SavedOpening?>("ic2.describeSave");
+        await RefreshSaves();
         _message = string.Empty;
     }
 

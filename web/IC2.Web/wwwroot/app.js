@@ -1,23 +1,59 @@
-const saveKey = "ic2.web.proof.italy-500bc";
+(() => {
+    const legacyKey = "ic2.web.proof.italy-500bc";
+    const key = (campaign, slot) => `ic2.web.v1.${campaign}.${slot}`;
 
-window.ic2 = {
-    hasSave: () => localStorage.getItem(saveKey) !== null,
-    readSave: () => localStorage.getItem(saveKey),
-    describeSave() {
+    function read(campaign, slot) {
         try {
-            const state = JSON.parse(localStorage.getItem(saveKey))?.save?.state;
-            if (!state)
-                return null;
-            const seat = state.nations.find(nation => nation.control === "human") ??
-                state.nations.find(nation => nation.id === state.turnOrder[state.activeSeatIndex]);
-            return { nation: seat?.name ?? "", turn: state.calendar.turnIndex, year: state.calendar.yearBc };
+            if (slot === -1 && campaign === "italy-500bc") {
+                const text = localStorage.getItem(legacyKey);
+                const state = JSON.parse(text)?.save?.state;
+                if (!state)
+                    return null;
+                const seat = state.nations.find(nation => nation.control === "human") ??
+                    state.nations.find(nation => nation.id === state.turnOrder[state.activeSeatIndex]);
+                return { summary: { campaign, slot, name: "Earlier save", nation: seat?.name ?? "",
+                    turn: state.calendar.turnIndex, year: state.calendar.yearBc }, text, preferences: null, savedAt: 0 };
+            }
+            const entry = JSON.parse(localStorage.getItem(key(campaign, slot)));
+            return entry?.summary?.campaign === campaign && entry.summary.slot === slot && typeof entry.text === "string"
+                ? entry : null;
         } catch {
             return null;
         }
-    },
-    writeSave: save => localStorage.setItem(saveKey, save),
-    nextPaint: () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
-};
+    }
+
+    function savesFor(campaign) {
+        const slots = [0, 1, 2, 3].map(slot => read(campaign, slot)).filter(Boolean);
+        if (!slots.length) {
+            const legacy = read(campaign, -1);
+            if (legacy)
+                return [legacy];
+        }
+        return slots.sort((a, b) => b.savedAt - a.savedAt || b.summary.slot - a.summary.slot);
+    }
+
+    window.ic2 = {
+        nextPaint: () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+        saves: {
+            read,
+            list: campaign => savesFor(campaign).map(entry => entry.summary),
+            latest: campaigns => campaigns.flatMap(savesFor)
+                .sort((a, b) => b.savedAt - a.savedAt)[0]?.summary ?? null,
+            put(entry) {
+                localStorage.setItem(key(entry.summary.campaign, entry.summary.slot),
+                    JSON.stringify({ ...entry, savedAt: Date.now() }));
+            },
+            download(name, text) {
+                const url = URL.createObjectURL(new Blob([text], { type: "application/json;charset=utf-8" }));
+                const link = document.createElement("a");
+                link.href = url;
+                link.download = name;
+                link.click();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+            }
+        }
+    };
+})();
 
 document.addEventListener("keydown", event => {
     if (event.defaultPrevented || event.altKey ||
@@ -32,7 +68,8 @@ document.addEventListener("keydown", event => {
     else if (!event.ctrlKey && !event.metaKey && key === "e")
         button = document.querySelector(".topbar button.primary");
     else if (!event.ctrlKey && !event.metaKey && key === "escape")
-        button = document.querySelector('[data-turn="skip"], [data-turn="close"]');
+        button = document.querySelector('[data-save="close"]') ??
+            document.querySelector('[data-turn="skip"], [data-turn="close"]');
     else if (!event.ctrlKey && !event.metaKey && (key === "n" || key === "p"))
         button = document.querySelector(`[data-turn="${key === "n" ? "next" : "previous"}"]`);
     if (button && !button.disabled) {
