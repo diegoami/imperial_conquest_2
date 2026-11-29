@@ -3,7 +3,7 @@
 @if (_supply is { } supply)
 {
     <details class="support-order">
-        <summary>@(supply.IsFleet ? "Supply fleet" : "Supply army")</summary>
+        <summary><CommandIcon Name="supply" /> @(supply.IsFleet ? "Supply fleet" : "Supply army")</summary>
         @if (supply.Providers.Count == 0)
         {
             <p>No supply provider within reach.</p>
@@ -25,23 +25,23 @@
                     <div class="support-steps">
                         @if (supply.UnitRoomTons < 0)
                         {
-                            <button type="button" @onclick="() => Supply(SupplyDialogModel.SupplyStepTons)">Return excess supplies</button>
+                            <button type="button" class="icon-action" @onclick="() => Supply(SupplyDialogModel.SupplyStepTons)"><CommandIcon Name="back" /> Return excess supplies</button>
                         }
                         else
                         {
                             var unavailable = supply.UnitRoomTons == 0 || provider.StockTons <= 0;
-                            <button type="button" disabled="@unavailable" @onclick="() => Supply(SupplyDialogModel.SupplyStepTons)">Take 10 tons</button>
-                            <button type="button" disabled="@unavailable" @onclick="() => Supply(SupplyDialogModel.SupplyLargeStepTons)">Take 100 tons</button>
+                            <button type="button" class="icon-action" disabled="@unavailable" @onclick="() => Supply(SupplyDialogModel.SupplyStepTons)"><CommandIcon Name="down" /> Take 10 tons</button>
+                            <button type="button" class="icon-action" disabled="@unavailable" @onclick="() => Supply(SupplyDialogModel.SupplyLargeStepTons)"><CommandIcon Name="down" /> Take 100 tons</button>
                         }
                     </div>
                 }
                 else
                 {
                     <div class="support-steps">
-                        <button type="button" @onclick="() => Supply(-SupplyDialogModel.SupplyStepTons)">Remove 10 tons</button>
-                        <button type="button" @onclick="() => Supply(SupplyDialogModel.SupplyStepTons)">Add 10 tons</button>
-                        <button type="button" @onclick="() => Supply(-SupplyDialogModel.SupplyLargeStepTons)">Remove 100 tons</button>
-                        <button type="button" @onclick="() => Supply(SupplyDialogModel.SupplyLargeStepTons)">Add 100 tons</button>
+                        <button type="button" class="icon-action" @onclick="() => Supply(-SupplyDialogModel.SupplyStepTons)"><CommandIcon Name="down" /> Remove 10 tons</button>
+                        <button type="button" class="icon-action" @onclick="() => Supply(SupplyDialogModel.SupplyStepTons)"><CommandIcon Name="up" /> Add 10 tons</button>
+                        <button type="button" class="icon-action" @onclick="() => Supply(-SupplyDialogModel.SupplyLargeStepTons)"><CommandIcon Name="down" /> Remove 100 tons</button>
+                        <button type="button" class="icon-action" @onclick="() => Supply(SupplyDialogModel.SupplyLargeStepTons)"><CommandIcon Name="up" /> Add 100 tons</button>
                     </div>
                     <p aria-live="polite">
                         @if (supply.StagedTons < 0)
@@ -53,11 +53,11 @@
                             <span>@supply.StagedTons tons · Cost @supply.StagedCostTalents talents</span>
                         }
                     </p>
-                    <button type="button" disabled="@(supply.StagedTons == 0)"
-                            @onclick="() => Send(supply.TransferStaged())">@(supply.StagedTons < 0 ? "Return supplies" : "Buy supplies")</button>
+                    <button type="button" class="icon-action" disabled="@(supply.StagedTons == 0)"
+                            @onclick="() => Send(supply.TransferStaged())"><CommandIcon Name="trade" /> @(supply.StagedTons < 0 ? "Return supplies" : "Buy supplies")</button>
                 }
             }
-            <h4>Purse</h4>
+            <h4><CommandIcon Name="purse" /> Purse</h4>
             <p>Purse <strong>@supply.UnitMoney talents</strong> · Treasury <strong>@supply.NationalTreasury talents</strong></p>
             <label for="purse-source">Transfer via</label>
             <select id="purse-source" @bind="MoneySource">
@@ -68,10 +68,10 @@
                 }
             </select>
             <div class="support-steps">
-                <button type="button" @onclick="() => Transfer(10)">Fund 10</button>
-                <button type="button" @onclick="() => Transfer(100)">Fund 100</button>
-                <button type="button" @onclick="() => Transfer(-10)">Return 10</button>
-                <button type="button" @onclick="() => Transfer(-100)">Return 100</button>
+                <button type="button" class="icon-action" @onclick="() => Transfer(10)"><CommandIcon Name="down" /> Fund 10</button>
+                <button type="button" class="icon-action" @onclick="() => Transfer(100)"><CommandIcon Name="down" /> Fund 100</button>
+                <button type="button" class="icon-action" @onclick="() => Transfer(-10)"><CommandIcon Name="up" /> Return 10</button>
+                <button type="button" class="icon-action" @onclick="() => Transfer(-100)"><CommandIcon Name="up" /> Return 100</button>
             </div>
         }
     </details>
@@ -79,7 +79,7 @@
 @if (_repair is { } repair)
 {
     <details class="support-order">
-        <summary>Repair fleet</summary>
+        <summary><CommandIcon Name="repair" /> Repair fleet</summary>
         @if (repair.RefusalMessage is { } refusal)
         {
             <p>@refusal</p>
@@ -94,7 +94,7 @@
             <input type="number" id="repair-points" min="0" max="@repair.MaxPoints" @bind="_repairPoints" />
             <p aria-live="polite">Condition @repair.ConditionPercent% → @repair.NewConditionFor(_repairPoints)% · Cost @repair.CostFor(_repairPoints) talents</p>
             <p>Repairs use the fleet’s remaining moves this turn.</p>
-            <button type="button" disabled="@(_repairPoints <= 0)" @onclick="() => Send(repair.ComposeOk(_repairPoints))">Confirm repair</button>
+            <button type="button" class="icon-action" disabled="@(_repairPoints <= 0)" @onclick="() => Send(repair.ComposeOk(_repairPoints))"><CommandIcon Name="confirm" /> Confirm repair</button>
         }
     </details>
 }
