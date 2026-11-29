@@ -227,6 +227,7 @@ public partial class App
         if (_turnInProgress || !_session!.CanUndoStrategic)
             return;
         var output = _session.StrategicUndo();
+        _answeredOfferTurn = -1;
         RefreshSelection();
         _message = string.Join('\n', output.Lines);
     }

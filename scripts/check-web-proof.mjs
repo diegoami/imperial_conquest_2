@@ -206,6 +206,19 @@ try {
     assert.equal(await readSave(), desktop, "Import and re-save preserve the exact canonical save");
     assert.equal(await page.evaluate(() => window.ic2.saves.read("unknown-campaign", 2)), null);
     console.log("Autosave, named slots, camera/selection restoration, native file round-trip and import rejection passed.");
+    const withOffer = JSON.parse(exported);
+    withOffer.save.state.pendingOffer = { proposingNationId: "carthage", proposedRelationCode: 1 };
+    await menu();
+    await dialog.getByLabel("Import save file").setInputFiles({
+        name: "pending-offer.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(withOffer))
+    });
+    await page.getByRole("button", { name: "Decline offer", exact: true }).click();
+    await page.getByText("Offer declined.", { exact: true }).waitFor();
+    await saveButton.click();
+    await page.getByText("Saved in this browser.", { exact: true }).waitFor();
+    const declined = JSON.parse(await readSave()).save.state;
+    assert.equal(declined.pendingOffer ?? null, null);
+    assert.deepEqual(declined.relations, withOffer.save.state.relations, "decline leaves relations unchanged");
     await checkReferenceWorld(page, url);
     assert.deepEqual(errors, [], "no browser errors");
 } catch (error) {
