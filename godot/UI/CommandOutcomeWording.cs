@@ -91,6 +91,7 @@ public static class CommandOutcomeWording
             ["diplomacy.propose-alliance"] = "Alliance proposed.",
             ["diplomacy.propose-trade"] = "Trade proposed.",
             ["diplomacy.accept-pending-offer"] = "You accepted the offer.",
+            ["diplomacy.decline-pending-offer"] = "You declined the offer.",
 
             // Bug #914: the Taxation, fleet and mercenary dialogs submit these. The original closes them
             // silently (2026-10-08-strategy-menu-s01-s12.md); these short sentences are the user's choice
