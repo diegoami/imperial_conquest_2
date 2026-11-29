@@ -46,6 +46,7 @@ public partial class App
         _report = null;
         _answeredOfferTurn = -1;
         _realm = true;
+        _dockOpen = true;
         _inspectingNation = null;
         _session.StrategicUndoEnabled = true;
         _orderPreview = new OrderPreview(_session);
@@ -88,6 +89,7 @@ public partial class App
     private void InspectPiece(MapPiece piece, bool selectOwn)
     {
         _realm = false;
+        _dockOpen = true;
         _report = null;
         _inspected = piece;
         if (selectOwn && piece.Nation == HumanNation)
@@ -107,7 +109,22 @@ public partial class App
         var tile = await JS.InvokeAsync<int[]?>("ic2Map.hit", _canvas, mouse.ClientX, mouse.ClientY);
         if (tile is null)
             return;
-        var pieces = Pieces.Where(piece => (piece.X, piece.Y) == (tile[0], tile[1])).ToArray();
+        ChooseTile(tile[0], tile[1]);
+    }
+
+    [JSInvokable]
+    public Task ChooseMapTile(int x, int y) => InvokeAsync(() =>
+    {
+        if (!_turnInProgress)
+        {
+            ChooseTile(x, y);
+            StateHasChanged();
+        }
+    });
+
+    private void ChooseTile(int x, int y)
+    {
+        var pieces = Pieces.Where(piece => (piece.X, piece.Y) == (x, y)).ToArray();
         _stack = pieces.Where(piece => piece.Kind != "city").ToArray();
         if (_stack.Length > 1)
         {
@@ -118,14 +135,14 @@ public partial class App
         {
             InspectPiece(piece, true);
         }
-        else if (_draft is { } draft && (draft.X, draft.Y) == (tile[0], tile[1]))
+        else if (_draft is { } draft && (draft.X, draft.Y) == (x, y))
         {
             Issue();
         }
         else
         {
             _inspected = null;
-            (_x, _y) = (tile[0], tile[1]);
+            (_x, _y) = (x, y);
             PreviewCoordinates();
         }
     }
@@ -185,6 +202,7 @@ public partial class App
         if (_selected is not { Kind: not "city" } selection)
             return;
         _realm = false;
+        _dockOpen = true;
         _report = null;
         _draft = _orderPreview!.Reachable(selection).FirstOrDefault(tile => (tile.X, tile.Y) == (_x, _y));
         if (_draft is null)

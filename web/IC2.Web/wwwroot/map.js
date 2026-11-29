@@ -276,14 +276,55 @@
 
         let drag;
         let suppressClick = false;
+        let touchGesture;
+        const touches = new Map();
+        const touchPoint = event => ({ x: event.clientX, y: event.clientY });
+        function pinchGeometry() {
+            const [a, b] = touches.values();
+            return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, span: Math.hypot(a.x - b.x, a.y - b.y) };
+        }
         canvas.addEventListener("pointerdown", event => {
             suppressClick = false;
-            if (!view.camera || event.button !== 0 || event.pointerType === "touch")
+            view.keyboardTile = null;
+            canvas.classList.remove("keyboard-map-cursor");
+            if (!view.camera || event.button !== 0)
                 return;
+            if (event.pointerType === "touch") {
+                canvas.setPointerCapture(event.pointerId);
+                touches.set(event.pointerId, touchPoint(event));
+                if (touches.size === 2) {
+                    const start = pinchGeometry();
+                    touchGesture = { span: start.span, scale: view.camera.scale,
+                        anchor: worldPoint(view, start.x, start.y), remembered: false };
+                    suppressClick = true;
+                    view.pointer = null;
+                    updateOrderHover(view);
+                }
+                return;
+            }
             drag = { id: event.pointerId, x: event.clientX, y: event.clientY, start: view.camera, moved: false };
             canvas.setPointerCapture(event.pointerId);
         });
         canvas.addEventListener("pointermove", event => {
+            if (event.pointerType === "touch") {
+                if (!touches.has(event.pointerId))
+                    return;
+                touches.set(event.pointerId, touchPoint(event));
+                if (touches.size !== 2 || !touchGesture)
+                    return;
+                const next = pinchGeometry();
+                const { anchor } = touchGesture;
+                const box = canvas.getBoundingClientRect();
+                const scale = clamp(touchGesture.scale * next.span / Math.max(1, touchGesture.span),
+                    view.stops[0], view.stops[3]);
+                const moved = setCamera(view, {
+                    x: anchor.x - (next.x - box.left - box.width / 2) / scale,
+                    y: anchor.y - (next.y - box.top - box.height / 2) / scale,
+                    scale
+                }, !touchGesture.remembered);
+                touchGesture.remembered ||= moved;
+                return;
+            }
             view.pointer = { x: event.clientX, y: event.clientY };
             if (drag?.id !== event.pointerId) {
                 updateTileDetails(view);
@@ -304,7 +345,12 @@
             updateTileDetails(view);
             updateOrderHover(view);
         });
-        canvas.addEventListener("lostpointercapture", () => {
+        canvas.addEventListener("lostpointercapture", event => {
+            if (event.pointerType === "touch") {
+                touches.delete(event.pointerId);
+                touchGesture = null;
+                return;
+            }
             drag = undefined;
             canvas.classList.remove("panning");
         });
@@ -327,6 +373,7 @@
         document.addEventListener("keydown", event => {
             if (!view.camera || !root.isConnected || event.defaultPrevented ||
                 event.ctrlKey || event.metaKey || event.altKey ||
+                document.querySelector(".save-menu") ||
                 event.target.closest("input, select, textarea, [contenteditable]"))
                 return;
             const key = event.key.toLowerCase();
@@ -338,9 +385,20 @@
             const arrows = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] };
             if (event.target === canvas && arrows[key]) {
                 event.preventDefault();
-                const { x, y, scale } = view.camera;
                 const [dx, dy] = arrows[key];
-                setCamera(view, { x: x + dx * 64 / scale, y: y + dy * 64 / scale, scale });
+                const start = view.keyboardTile ?? selectedPiece(view) ??
+                    { x: Math.floor(view.camera.x), y: Math.floor(view.camera.y) };
+                view.keyboardTile = {
+                    x: clamp(start.x + dx, 0, view.width - 1),
+                    y: clamp(start.y + dy, 0, view.height - 1)
+                };
+                canvas.classList.add("keyboard-map-cursor");
+                requestDraw(view);
+            }
+            if (event.target === canvas && key === "enter" && view.keyboardTile && view.interop) {
+                event.preventDefault();
+                const tile = view.keyboardTile;
+                view.interop.invokeMethodAsync("ChooseMapTile", tile.x, tile.y).catch(() => {});
             }
         }, { signal: view.controller.signal });
     }
@@ -761,6 +819,14 @@
             drawOrders(view, ctx, main, level);
             drawPieces(view, ctx, main, level);
             drawPins(view, ctx, main, level);
+            if (view.keyboardTile) {
+                const { x, y } = view.keyboardTile;
+                ctx.strokeStyle = palette.paper;
+                ctx.lineWidth = 2;
+                ctx.setLineDash([3, 3]);
+                ctx.strokeRect(main.left + x * main.scale, main.top + y * main.scale, main.scale, main.scale);
+                ctx.setLineDash([]);
+            }
             drawMinimap(view, main);
             updateTileDetails(view);
             view.root.querySelector(".map-controls output").textContent = `L${level + 1} ${levels[level]}`;

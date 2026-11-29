@@ -87,12 +87,14 @@ public partial class App
         if (_reports.Count > 10)
             _reports.RemoveAt(0);
         _report = report;
+        _dockOpen = true;
         _currentPin = 0;
     }
 
     private void OpenReport()
     {
         _report = _reports.LastOrDefault();
+        _dockOpen = true;
         _currentPin = 0;
     }
 
@@ -137,6 +139,7 @@ public partial class App
         if (entry is null || _turnInProgress)
             return Task.CompletedTask;
         _report = report;
+        _dockOpen = true;
         return InvokeAsync(async () =>
         {
             await JumpTo(entry);

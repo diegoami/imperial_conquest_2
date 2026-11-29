@@ -41,10 +41,17 @@ jobs:
           dotnet run --project src/IC2.Cli -c Release --no-build -- --scenario italy-500bc --seat rome --seed 42 --script rendered/web-move-sample.txt > rendered/web-move-reference.txt
       - name: Run the same orders in Chromium under a static subpath
         run: |
-          npm install --prefix rendered/web-proof-tests --no-package-lock playwright@1.56.1
+          npm install --prefix rendered/web-proof-tests --no-package-lock playwright@1.56.1 axe-core@4.10.3
           rendered/web-proof-tests/node_modules/.bin/playwright install --with-deps chromium
           python3 -m http.server 8765 --bind 127.0.0.1 --directory rendered/web-proof &
           server=$!
           trap 'kill "$server"' EXIT
           curl -fsS --retry 5 --retry-connrefused http://127.0.0.1:8765/wwwroot/ >/dev/null
           node scripts/check-web-proof.mjs http://127.0.0.1:8765/wwwroot/ rendered/desktop-proof.json rendered/web-proof-tests rendered/web-move-reference.txt
+          node scripts/check-web-access.mjs http://127.0.0.1:8765/wwwroot/ rendered/web-proof-tests rendered/web-proof-screenshots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-layouts
+          path: rendered/web-proof-screenshots
+          if-no-files-found: ignore

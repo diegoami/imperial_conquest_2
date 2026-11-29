@@ -3,20 +3,22 @@
 @using Microsoft.AspNetCore.Components.Forms
 
 <div class="frame">
-    <header class="topbar">
+    <header class="topbar" inert="@_saveMenu">
         <strong class="brand">Open Imperial Conquest</strong>
         @if (_session is not null)
         {
             <span class="campaign">@_campaign.Title · @NationName(HumanNation)</span>
             <span class="stat">Turn <strong id="turn">@_session.State.Calendar.TurnIndex</strong> · @_session.State.Calendar.YearBc BC</span>
-            <span class="stat">Treasury <strong>@_session.State.NationById(HumanNation)?.Treasury</strong></span>
-            <span class="stat">Cities <strong>@_session.State.Cities.Count(city => city.Owner == HumanNation)</strong></span>
-            <span class="stat">Armies <strong>@Armies.Count()</strong></span>
+            <span class="stat compact-hide">Treasury <strong>@_session.State.NationById(HumanNation)?.Treasury</strong></span>
+            <span class="stat compact-hide">Cities <strong>@_session.State.Cities.Count(city => city.Owner == HumanNation)</strong></span>
+            <span class="stat compact-hide">Armies <strong>@Armies.Count()</strong></span>
             <span class="spacer"></span>
             <button @onclick="OpenReport" disabled="@(_turnInProgress || _reports.Count == 0)">Report</button>
-            <button @onclick="Save" disabled="@(_session.IsGameOver || _turnInProgress)">Save</button>
-            <button @onclick="Reload" disabled="@(!_hasSave || _turnInProgress)">Reload save</button>
-            <button @onclick="OpenSaveMenu" disabled="@_turnInProgress">Menu</button>
+            <button class="quick-save" @onclick="Save" disabled="@(_session.IsGameOver || _turnInProgress)">Save</button>
+            <button class="quick-reload" @onclick="Reload" disabled="@(!_hasSave || _turnInProgress)">Reload save</button>
+            <button @onclick="OpenSaveMenu" data-save="open" disabled="@_turnInProgress">Menu</button>
+            <button class="dock-toggle" @onclick="ToggleDock" aria-controls="campaign-dock"
+                    aria-expanded="@(_dockOpen ? "true" : "false")">Dock</button>
             <button class="primary" @onclick="EndTurn" disabled="@(_session.IsGameOver || _turnInProgress)">
                 End turn <span class="idle-count">(@IdleArmies idle)</span>
             </button>
@@ -68,10 +70,10 @@
     }
     else
     {
-        <main class="stage">
+        <main class="stage" inert="@_saveMenu">
             <section class="map" aria-label="Strategic map" @ref="_map">
                 <canvas class="map-viewport" tabindex="0"
-                        aria-label="Strategic map. Drag to pan, use the arrow keys, or choose a destination with the coordinate fields."
+                        aria-label="Strategic map. Drag to pan. Use arrow keys to place the map cursor and Enter to select or order."
                         @ref="_canvas" @onclick="PickTile" @oncontextmenu="InspectTile" @oncontextmenu:preventDefault></canvas>
                 <div class="map-controls" role="group" aria-label="Map camera">
                     <button type="button" data-camera="in" aria-label="Zoom in" title="Zoom in" disabled>+</button>
@@ -101,7 +103,8 @@
                     </section>
                 }
             </section>
-            <aside class="dock" aria-label="Orders and inspection">
+            <aside class="dock @(_dockOpen ? "dock-open" : "")" id="campaign-dock" aria-label="Campaign dock">
+                <button class="dock-dismiss" @onclick="CloseDock" data-dock="close">Close dock</button>
                 @if (_report is { } report)
                 {
                     <div class="dock-heading">
@@ -161,7 +164,7 @@
                         <button @onclick="OpenOrders">Orders</button>
                     </div>
                     <h3>@NationName(HumanNation)</h3>
-                    <p>@Armies.Count() armies · @Forces.Count(piece => piece.Kind == "fleet" && piece.Nation == HumanNation) fleets</p>
+                    <p>@ForceCount(Armies.Count(), "army", "armies") · @ForceCount(Forces.Count(piece => piece.Kind == "fleet" && piece.Nation == HumanNation), "fleet", "fleets")</p>
                     <h3>Needs your attention</h3>
                     <ul class="realm-list">
                         @foreach (var piece in AttentionForces)
@@ -309,7 +312,7 @@
             </aside>
         </main>
     }
-    <footer class="statusbar" aria-label="Keyboard shortcuts">
+    <footer class="statusbar" aria-label="Keyboard shortcuts" inert="@_saveMenu">
         <span><kbd>E</kbd> End turn</span><span><kbd>F</kbd> Fit map</span><span><kbd>C</kbd> Centre selection</span>
         <span><kbd>Home</kbd> Capital</span><span><kbd>Backspace</kbd> Previous view</span>
         <span><kbd>Enter</kbd> Issue move</span><span><kbd>Ctrl+Z</kbd> Undo</span>

@@ -36,11 +36,7 @@ public partial class App
             _slotNames[index] = _slots.FirstOrDefault(slot => slot.Slot == index)?.Name ?? $"Slot {index}";
     }
 
-    private async Task OpenSaveMenu()
-    {
-        await RefreshSaves();
-        _saveMenu = true;
-    }
+    private void OpenSaveMenu() => _saveMenu = true;
 
     private void CloseSaveMenu() => _saveMenu = false;
     private async Task QuitToStart()
@@ -151,7 +147,7 @@ public partial class App
         {
             _pendingCamera = null;
         }
-        _saveMenu = false;
+        CloseSaveMenu();
         await RefreshSaves();
     }
 

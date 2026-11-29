@@ -1,0 +1,142 @@
+import assert from "node:assert/strict";
+import { mkdirSync } from "node:fs";
+import { createRequire } from "node:module";
+import { resolve } from "node:path";
+
+const [url, modulesRoot, screenshots] = process.argv.slice(2);
+if (!url || !modulesRoot || !screenshots)
+    throw new Error("Usage: node scripts/check-web-access.mjs <url> <playwright-root> <screenshots-dir>");
+
+const require = createRequire(resolve(modulesRoot, "package.json"));
+const { chromium } = require("playwright");
+const axe = require("axe-core");
+const browser = await chromium.launch({ channel: process.env.IC2_BROWSER_CHANNEL });
+mkdirSync(screenshots, { recursive: true });
+
+const button = (page, name) => page.getByRole("button", { name, exact: true });
+const map = page => page.locator(".map-viewport");
+const camera = page => map(page).evaluate(canvas => window.ic2Map.readCamera(canvas));
+
+async function start(page) {
+    await page.goto(url);
+    await button(page, "Begin").click({ timeout: 60000 });
+    await page.getByText("L3 Local", { exact: true }).waitFor();
+    await page.getByRole("heading", { name: "Realm", exact: true }).waitFor();
+}
+
+async function noHorizontalScroll(page) {
+    assert.ok(await page.evaluate(() =>
+        document.documentElement.scrollWidth <= document.documentElement.clientWidth), "no page overflow");
+    const end = await page.getByRole("button", { name: /End turn/ }).boundingBox();
+    const header = await page.locator(".topbar").boundingBox();
+    assert.ok(end && end.x + end.width <= header.x + header.width + .5 &&
+        end.y + end.height <= header.y + header.height + .5,
+        `End turn stays visible in the header at ${JSON.stringify(page.viewportSize())}: ${JSON.stringify({ end, header })}`);
+}
+
+async function scan(page, state) {
+    await page.evaluate(axe.source);
+    const violations = await page.evaluate(async () => {
+        const results = await window.axe.run();
+        return results.violations.filter(item => item.impact === "serious" || item.impact === "critical")
+            .map(item => [item.id, item.nodes.map(node => node.target)]);
+    });
+    assert.deepEqual(violations, [], `no serious or critical accessibility violations in ${state}`);
+}
+
+async function gesture(cdp, startPoints, endPoints) {
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: startPoints });
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: endPoints });
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+}
+
+try {
+    for (const [width, height] of [[1280, 720], [1024, 640], [768, 1024]]) {
+        const page = await browser.newPage({ viewport: { width, height }, hasTouch: width === 768 });
+        await start(page);
+        await noHorizontalScroll(page);
+        const stage = await page.locator(".stage").boundingBox();
+        const dock = await page.locator("#campaign-dock").boundingBox();
+        if (width === 1280)
+            assert.equal((await map(page).boundingBox()).width, width - 340);
+        else if (width === 1024)
+            assert.ok(dock.x > width / 2 && Math.abs(dock.height - stage.height) <= 1, "dock slides over from the right");
+        else
+            assert.ok(dock.width === width && dock.y > height / 2, "dock becomes a bottom sheet");
+        await page.screenshot({ path: resolve(screenshots, `${width}x${height}.png`) });
+
+        if (width === 1280) {
+            await scan(page, "Realm");
+            await map(page).focus();
+            await page.keyboard.press("ArrowRight");
+            assert.ok(await map(page).evaluate(canvas => canvas.classList.contains("keyboard-map-cursor")));
+            await page.keyboard.press("Enter");
+            await page.locator("#order-cost").waitFor();
+            await page.keyboard.press("Enter");
+            await page.waitForFunction(() => document.querySelector("#moves-left").textContent === "7");
+            await page.keyboard.press("Control+z");
+            await page.waitForFunction(() => document.querySelector("#moves-left").textContent === "8");
+            await button(page, "Menu").click();
+            const menu = page.getByRole("dialog", { name: "Save and load" });
+            await menu.waitFor();
+            assert.ok(await menu.evaluate(element => element.contains(document.activeElement)));
+            await scan(page, "save menu");
+            await page.keyboard.press("Escape");
+            await menu.waitFor({ state: "hidden" });
+            await page.keyboard.press("e");
+            await page.locator("#report-count").waitFor();
+            await scan(page, "turn report");
+        } else {
+            await page.keyboard.press("Escape");
+            await page.locator("#campaign-dock").waitFor({ state: "hidden" });
+            assert.equal(await button(page, "Dock").getAttribute("aria-expanded"), "false");
+        }
+
+        if (width === 768) {
+            const original = await camera(page);
+            const cdp = await page.context().newCDPSession(page);
+            await gesture(cdp,
+                [{ x: 285, y: 240, id: 1 }, { x: 445, y: 240, id: 2 }],
+                [{ x: 248, y: 240, id: 1 }, { x: 482, y: 240, id: 2 }]);
+            const zoomed = await camera(page);
+            assert.ok(zoomed.scale > original.scale, "two fingers pinch to zoom");
+            await gesture(cdp,
+                [{ x: 285, y: 240, id: 1 }, { x: 445, y: 240, id: 2 }],
+                [{ x: 325, y: 270, id: 1 }, { x: 485, y: 270, id: 2 }]);
+            const panned = await camera(page);
+            assert.ok(panned.x < zoomed.x && panned.y < zoomed.y && Math.abs(panned.scale - zoomed.scale) < .01,
+                `two fingers drag to pan: ${JSON.stringify({ zoomed, panned })}`);
+            await page.keyboard.press("Backspace");
+            await page.keyboard.press("Backspace");
+            assert.deepEqual(await camera(page), original);
+            const box = await map(page).boundingBox();
+            const target = { x: box.x + box.width / 2 + 2 * original.scale, y: box.y + box.height / 2 };
+            await page.touchscreen.tap(target.x, target.y);
+            await page.locator("#order-cost").waitFor();
+            await page.touchscreen.tap(target.x, target.y);
+            await page.waitForFunction(() => document.querySelector("#moves-left")?.textContent === "7");
+            const tinyTargets = await page.locator(".topbar button:visible, .map-controls button:visible")
+                .evaluateAll(buttons => buttons.filter(element => element.getBoundingClientRect().height < 44 ||
+                    element.getBoundingClientRect().width < 44).map(element => element.textContent.trim()));
+            assert.deepEqual(tinyTargets, [], "touch controls are at least 44 × 44 px");
+        }
+        await page.close();
+    }
+
+    const phone = await browser.newPage({ viewport: { width: 360, height: 780 }, hasTouch: true, isMobile: true });
+    await start(phone);
+    await noHorizontalScroll(phone);
+    await button(phone, "Menu").tap();
+    const dialog = phone.getByRole("dialog", { name: "Save and load" });
+    await dialog.getByRole("button", { name: "Save slot 2" }).tap();
+    await dialog.getByText("Saved in this browser.", { exact: true }).waitFor();
+    const download = phone.waitForEvent("download");
+    await dialog.getByRole("button", { name: "Export save" }).tap();
+    assert.match((await download).suggestedFilename(), /\.json$/);
+    await phone.reload();
+    await phone.getByRole("button", { name: /^Continue/ }).tap();
+    await phone.getByRole("heading", { name: "Realm", exact: true }).waitFor();
+    console.log("Responsive screenshots, keyboard, touch gestures, phone saves and axe checks passed.");
+} finally {
+    await browser.close();
+}

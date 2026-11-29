@@ -4,6 +4,8 @@ The Blazor WebAssembly app calls the production `GameSession` in the browser. Ch
 
 The browser autosaves at each turn start. **Save** writes the first named slot. **Menu** shows the autosave, all three slots, and file import and export. Continue restores the saved camera and selection. Export downloads the native engine save text. Slot names, camera and selection are stored separately in the browser.
 
+Below 1100 px, use **Dock** to open the panel over the map. Below 800 px, it opens as a bottom sheet. On a touch screen, tap to select or preview, tap the destination again to issue the order, and use two fingers to pinch or drag. With keyboard focus on the map, use the arrow keys to place the cursor and **Enter** to select or order at that tile.
+
 ## Run locally
 
 From the repository root:
