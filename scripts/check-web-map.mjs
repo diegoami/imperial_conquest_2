@@ -137,7 +137,7 @@ export async function checkMap(page) {
     await page.mouse.move(box.x + box.width / 2 - 96, box.y + box.height / 2, { steps: 4 });
     await page.mouse.up();
     assert.equal((await readCamera(page)).x, opening.x + 3, "drag pans by the requested screen distance");
-    assert.equal(await page.locator("#destination-x").inputValue(), "100", "drag leaves destination alone");
+    assert.equal(await page.locator("#order-cost").count(), 0, "drag does not draft a move");
     await clickMinimap(page, { x: 0, y: 0 }, world);
     const edge = await readCamera(page);
     assert.ok(Math.abs(box.width / 2 - edge.x * edge.scale - 16) < .01, "camera clamps to the left frame");
@@ -203,8 +203,7 @@ export async function checkMap(page) {
     await page.mouse.move(destination.x, destination.y);
     assert.deepEqual(await readCamera(page), opening, "hover preserves the camera");
     await page.mouse.click(destination.x, destination.y);
-    await page.waitForFunction(() => document.querySelector("#destination-x").value === "101" &&
-        document.querySelector("#destination-y").value === "105");
+    await page.waitForFunction(() => document.querySelector("#order-cost")?.textContent.includes("(101, 105)"));
     assert.deepEqual(await readCamera(page), opening, "choosing a destination preserves the camera");
     console.log("Italy map camera and layers passed AC-05 through AC-09 for the W2 controls.");
 }
@@ -322,14 +321,31 @@ export async function checkClassicalCampaign(page, url) {
     assert.match(await page.locator('[data-fact="fleet.supply"]').textContent(), /tons.*%/);
     await page.getByRole("heading", { name: "Army aboard", exact: true }).waitFor();
     assert.match(await page.getByLabel("Army aboard", { exact: true }).textContent(), /4,600/);
-    await page.locator("#destination-x").fill("204");
-    await page.locator("#destination-y").fill("79");
-    await page.getByRole("button", { name: "Preview destination", exact: true }).click();
-    await page.getByRole("button", { name: "Issue move", exact: true }).click();
-    await page.locator("#destination-x").fill("203");
-    await page.locator("#destination-y").fill("79");
-    await page.getByRole("button", { name: "Land army at destination", exact: true }).click();
+    const fleetCamera = await readCamera(page);
+    const click = (x, y) => page.mouse.click(
+        box.x + box.width / 2 + (x + .5 - fleetCamera.x) * fleetCamera.scale,
+        box.y + box.height / 2 + (y + .5 - fleetCamera.y) * fleetCamera.scale
+    );
+    await click(204, 79);
+    await page.waitForFunction(() => document.querySelector("#order-cost")?.textContent.includes("(204, 79)"));
+    await click(204, 79);
+    await page.locator("#order-cost").waitFor({ state: "detached" });
+    const chooseLanding = page.getByRole("button", { name: "Choose landing tile", exact: true });
+    const hint = page.locator(".map-order").filter({ hasText: "Choose a highlighted landing tile." });
+    await chooseLanding.click();
+    await hint.waitFor();
+    await page.keyboard.press("Escape");
+    await hint.waitFor({ state: "hidden" });
+    await chooseLanding.click();
+    await hint.waitFor();
+    await click(204, 79);
+    await page.getByText("Choose a highlighted landing tile near the fleet.", { exact: true }).waitFor();
+    await click(203, 79);
+    await page.getByRole("button", { name: "Land army", exact: true }).waitFor();
+    await page.getByRole("heading", { name: "Army aboard", exact: true }).waitFor();
+    await click(203, 79);
     await page.getByText(/naval.disembark-army accepted/).waitFor();
+    assert.deepEqual(await readCamera(page), fleetCamera, "moving and landing preserve the camera");
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await page.getByText("Saved in this browser.", { exact: true }).waitFor();
     const saves = await page.evaluate(() => {

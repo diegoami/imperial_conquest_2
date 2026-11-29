@@ -95,7 +95,7 @@
                     <canvas aria-hidden="true"></canvas>
                 </button>
                 <output class="map-tile" aria-label="Tile details" hidden></output>
-                <output class="map-order" aria-label="Movement preview" hidden></output>
+                <output class="map-order" aria-label="Order preview" hidden></output>
                 @if (_turnInProgress)
                 {
                     <div class="turn-progress" role="status" aria-label="AI turn progress">
@@ -257,24 +257,28 @@
                 {
                     <label for="moves">Moves remaining <strong id="moves-left">@selected.Moves</strong></label>
                     <meter id="moves" min="0" max="@Math.Max(_moveMaximum, 1)" value="@Math.Max(selected.Moves, 0)"></meter>
-                    <div class="coordinates">
-                        <label>X <input id="destination-x" type="number" min="0" max="@(_session.World.Width - 1)" value="@_x" @onchange="ChangeX" /></label>
-                        <label>Y <input id="destination-y" type="number" min="0" max="@(_session.World.Height - 1)" value="@_y" @onchange="ChangeY" /></label>
-                    </div>
                     @if (_draft is { } draft)
                     {
                         <p id="order-cost">@draft.Cost of @selected.Moves moves to (@draft.X, @draft.Y)</p>
+                        <button class="icon-action" @onclick="Issue" data-order="issue" disabled="@_session.IsGameOver"><CommandIcon Name="confirm" /> Issue move</button>
                     }
-                    <div class="actions">
-                        @if (_draft is null)
+                    @if (LandingArmyId is not null)
+                    {
+                        @if (_landingTiles is null)
                         {
-                            <button class="icon-action" @onclick="PreviewCoordinates" disabled="@(selected.Moves <= 0 || _session.IsGameOver)"><CommandIcon Name="move" /> Preview destination</button>
+                            <button class="icon-action" @onclick="BeginLanding"><CommandIcon Name="fleet" /> Choose landing tile</button>
                         }
                         else
                         {
-                            <button class="icon-action" @onclick="Issue" data-order="issue" disabled="@_session.IsGameOver"><CommandIcon Name="confirm" /> Issue move</button>
+                            <div class="support-steps">
+                                @if (_landingTarget is not null)
+                                {
+                                    <button class="icon-action" data-order="issue" @onclick="LandArmy"><CommandIcon Name="confirm" /> Land army</button>
+                                }
+                                <button class="icon-action" data-order="cancel-landing" @onclick="CancelLanding"><CommandIcon Name="close" /> Cancel landing</button>
+                            </div>
                         }
-                    </div>
+                    }
                     @if (!_session.IsGameOver && !_turnInProgress && selected.Nation == _session.State.ActiveNationId)
                     {
                         var selectedArmy = selected.Kind == "army" ? _session.State.ArmyById(selected.Id) : null;
@@ -318,11 +322,6 @@
                     }
                     else if (inspected.Kind == "fleet" && _session.State.FleetById(inspected.Id) is { } fleet)
                     {
-                        @if (inspected == _selected && fleet.Nation == HumanNation && fleet.CarriedArmyId is { } cargo)
-                        {
-                            <p>Choose a nearby coastal tile on the map or enter its coordinates.</p>
-                            <button class="icon-action" @onclick="() => LandArmy(cargo)" disabled="@(_session.IsGameOver || _turnInProgress)"><CommandIcon Name="fleet" /> Land army at destination</button>
-                        }
                         <PieceInspection Session="_session" Viewer="@HumanNation" Fleet="fleet"
                                          HasMovesMeter="@(_selected == inspected)" />
                     }
@@ -463,6 +462,8 @@
             SelectedKind = _selected?.Kind,
             Draft = _draft,
             Path = _draftPath,
+            LandingTiles = _landingTiles,
+            LandingTarget = _landingTarget,
             Reach = _orderPreview!.Reachable(_selected),
             Pins = _reports.LastOrDefault()?.Entries.Where(entry => entry.Place is not null)
                 .Select(entry => new { entry.Number, X = entry.Place!.Value.X, Y = entry.Place.Value.Y }).ToArray(),

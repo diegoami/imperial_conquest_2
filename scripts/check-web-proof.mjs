@@ -47,7 +47,9 @@ try {
     await page.getByRole("button", { name: "Army · 8 moves" }).click();
     assert.deepEqual(await readCamera(page), realmCamera, "selecting an idle force from Realm preserves the camera");
     console.log(`Cold navigation through an interactive Republic opening took ${Date.now() - coldStart} ms.`);
-    await page.getByRole("button", { name: "Preview destination" }).waitFor({ timeout: 60000 });
+    await page.locator("#moves-left").waitFor({ timeout: 60000 });
+    assert.equal(await page.locator("#destination-x, #destination-y").count(), 0);
+    assert.equal(await page.getByRole("button", { name: "Preview destination" }).count(), 0);
     assert.match(await page.locator("#force").textContent(), /army-rome \(100, 105\)/);
     await page.waitForFunction(() =>
         document.querySelector("canvas").getContext("2d").getImageData(0, 0, 1, 1).data[3] === 255);

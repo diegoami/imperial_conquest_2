@@ -1,5 +1,6 @@
 using IC2.Engine.Model;
 using IC2.Engine.Movement;
+using IC2.Engine.Naval;
 using IC2.Engine.Presentation;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
@@ -17,8 +18,8 @@ public partial class App
     private MapPiece[] _stack = [];
     private ReachTile? _draft;
     private GridPoint[] _draftPath = [];
-    private int _x;
-    private int _y;
+    private GridPoint[]? _landingTiles;
+    private GridPoint? _landingTarget;
     private int _moveMaximum;
     private sealed record MapHit(int X, int Y, string? Kind, string? Id);
 
@@ -70,12 +71,8 @@ public partial class App
         _inspectList = false;
         _stack = [];
         ClearDraft();
-        if (_selected is { } selection)
-        {
-            (_x, _y) = (selection.X, selection.Y);
-            if (resetMeter)
-                _moveMaximum = selection.Moves;
-        }
+        if (resetMeter && _selected is { } selection)
+            _moveMaximum = selection.Moves;
     }
 
     private void ChooseForce(ChangeEventArgs args)
@@ -102,7 +99,6 @@ public partial class App
         if (selectOwn && piece.Nation == HumanNation)
         {
             _selected = piece;
-            (_x, _y) = (piece.X, piece.Y);
             _moveMaximum = piece.Moves;
         }
         ClearDraft();
@@ -113,7 +109,7 @@ public partial class App
     {
         if (_turnInProgress)
             return;
-        var tile = await JS.InvokeAsync<MapHit?>("ic2Map.hit", _canvas, mouse.ClientX, mouse.ClientY);
+        var tile = await JS.InvokeAsync<MapHit?>("ic2Map.hit", _canvas, mouse.ClientX, mouse.ClientY, _landingTiles is not null);
         if (tile is null)
             return;
         ChooseTile(tile.X, tile.Y, tile.Kind, tile.Id);
@@ -131,6 +127,25 @@ public partial class App
 
     private void ChooseTile(int x, int y, string? kind = null, string? id = null)
     {
+        if (_landingTiles is { } landingTiles)
+        {
+            var target = new GridPoint(x, y);
+            if (!landingTiles.Contains(target))
+            {
+                _landingTarget = null;
+                _message = "Choose a highlighted landing tile near the fleet.";
+            }
+            else if (_landingTarget == target)
+            {
+                LandArmy();
+            }
+            else
+            {
+                _landingTarget = target;
+                _message = "Choose the same tile again to land the army.";
+            }
+            return;
+        }
         var pieces = Pieces.Where(piece => (piece.X, piece.Y) == (x, y)).ToArray();
         var clicked = pieces.FirstOrDefault(piece => piece.Kind == kind && piece.Id == id);
         if (clicked is { Kind: "city" })
@@ -158,8 +173,7 @@ public partial class App
         {
             _inspected = null;
             _inspectList = false;
-            (_x, _y) = (x, y);
-            PreviewCoordinates();
+            PreviewMove(x, y);
         }
     }
 
@@ -186,20 +200,8 @@ public partial class App
     {
         _draft = null;
         _draftPath = [];
-    }
-
-    private void ChangeX(ChangeEventArgs args)
-    {
-        if (int.TryParse(args.Value?.ToString(), out var x))
-            _x = x;
-        ClearDraft();
-    }
-
-    private void ChangeY(ChangeEventArgs args)
-    {
-        if (int.TryParse(args.Value?.ToString(), out var y))
-            _y = y;
-        ClearDraft();
+        _landingTiles = null;
+        _landingTarget = null;
     }
 
     private string MovementRefusal(int x, int y)
@@ -216,7 +218,7 @@ public partial class App
         return "This destination cannot be reached this turn. Choose a nearer or unobstructed tile.";
     }
 
-    private void PreviewCoordinates()
+    private void PreviewMove(int x, int y)
     {
         ClearDraft();
         if (_selected is not { Kind: not "city" } selection)
@@ -224,14 +226,14 @@ public partial class App
         _realm = false;
         _dockOpen = true;
         _report = null;
-        _draft = _orderPreview!.Reachable(selection).FirstOrDefault(tile => (tile.X, tile.Y) == (_x, _y));
+        _draft = _orderPreview!.Reachable(selection).FirstOrDefault(tile => (tile.X, tile.Y) == (x, y));
         if (_draft is null)
         {
-            _message = MovementRefusal(_x, _y);
+            _message = MovementRefusal(x, y);
             return;
         }
         _draftPath = _orderPreview.Path(selection, _draft);
-        _message = "Click the destination again or press Enter to issue the move.";
+        _message = "Choose the same tile again to issue the move.";
     }
 
     [JSInvokable]
@@ -305,13 +307,50 @@ public partial class App
             RefreshSelection(resetMeter: false);
     }
 
-    private void LandArmy(string armyId)
+    private string? LandingArmyId => _selected is { Kind: "fleet" } fleet && CanSubmitForceOrder(fleet)
+        ? _session!.State.FleetById(fleet.Id)?.CarriedArmyId
+        : null;
+
+    private async Task BeginLanding()
     {
-        if (_turnInProgress || _session!.IsGameOver || _selected is not { Kind: "fleet" } selection ||
-            _session.State.FleetById(selection.Id)?.CarriedArmyId != armyId ||
-            selection.Nation != _session.State.ActiveNationId)
+        if (LandingArmyId is null || _selected is not { } fleet)
             return;
-        var output = _session.Submit($"disembark-army {armyId} {_x} {_y}");
+        ClearDraft();
+        var radius = _session!.Ruleset.Economy.CommandAdjacencyRadiusTiles;
+        var tiles = new List<GridPoint>();
+        for (var y = fleet.Y - radius; y <= fleet.Y + radius; y++)
+        {
+            for (var x = fleet.X - radius; x <= fleet.X + radius; x++)
+            {
+                var target = new GridPoint(x, y);
+                if (LandingTile.IsPassableForArmy(target, _session.World))
+                    tiles.Add(target);
+            }
+        }
+        if (tiles.Count == 0)
+        {
+            _message = "Move the fleet nearer to land before landing the army.";
+            return;
+        }
+        _landingTiles = tiles.ToArray();
+        _dockOpen = false;
+        _message = string.Empty;
+        await _canvas.FocusAsync();
+    }
+
+    private void CancelLanding()
+    {
+        if (_landingTiles is null)
+            return;
+        ClearDraft();
+        _message = string.Empty;
+    }
+
+    private void LandArmy()
+    {
+        if (LandingArmyId is not { } armyId || _landingTarget is not { } target)
+            return;
+        var output = _session!.Submit($"disembark-army {armyId} {target.X} {target.Y}");
         _message = string.Join('\n', output.Lines);
         RefreshSelection(resetMeter: false);
     }

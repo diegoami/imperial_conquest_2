@@ -160,6 +160,7 @@ public partial class App
 
     private void OpenRealm()
     {
+        CancelLanding();
         _report = null;
         _realm = true;
         _dockOpen = true;

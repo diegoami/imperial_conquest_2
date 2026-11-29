@@ -365,7 +365,7 @@
             const bounds = canvas.getBoundingClientRect();
             const pin = view.drawnPins?.findLast(pin =>
                 Math.hypot(event.clientX - bounds.left - pin.px, event.clientY - bounds.top - pin.py) <= 12);
-            if (pin && view.interop) {
+            if (pin && view.interop && !view.state.landingTiles) {
                 event.stopImmediatePropagation();
                 view.interop.invokeMethodAsync("OpenPin", pin.number).catch(() => {});
             }
@@ -706,7 +706,7 @@
         if (!view.interop || !view.camera)
             return;
         const selection = view.forces.find(force => force.selected);
-        const tile = selection && view.pointer && pick(view, view.pointer.x, view.pointer.y);
+        const tile = selection && view.pointer && !view.state.landingTiles && pick(view, view.pointer.x, view.pointer.y);
         const key = tile && `${tile[0]},${tile[1]}`;
         if (key === view.hoverKey)
             return;
@@ -740,12 +740,13 @@
         if (!view.interop)
             return;
         const { left, top, scale } = main;
-        const draft = view.state.draft;
-        const hover = view.hover;
+        const landingTiles = view.state.landingTiles;
+        const draft = view.state.landingTarget ?? view.state.draft;
+        const hover = landingTiles ? null : view.hover;
         const target = draft ?? hover;
-        if (level >= 2) {
+        if (level >= 2 || landingTiles) {
             ctx.fillStyle = "#dfb15832";
-            for (const tile of view.reach.values())
+            for (const tile of landingTiles ?? view.reach.values())
                 ctx.fillRect(left + tile.x * scale, top + tile.y * scale, scale, scale);
         }
         const invalid = hover && !hover.reachable;
@@ -774,8 +775,10 @@
         }
         const output = view.root.querySelector(".map-order");
         const cost = draft?.cost ?? hover?.reachable?.cost;
-        output.hidden = cost === undefined && !invalid;
-        if (!output.hidden)
+        output.hidden = !landingTiles && cost === undefined && !invalid;
+        if (landingTiles)
+            output.textContent = draft ? "Choose the same tile again to land the army." : "Choose a highlighted landing tile.";
+        else if (!output.hidden)
             output.textContent = invalid ? hover.reason : `${cost} of ${selection.moves} moves`;
         view.canvas.classList.toggle("prohibited", Boolean(invalid));
     }
@@ -947,13 +950,13 @@
             updateOrderHover(view);
             requestDraw(view);
         },
-        hit(canvas, x, y) {
+        hit(canvas, x, y, ignoreMarkers = false) {
             const view = views.get(canvas);
             if (!view?.camera)
                 return null;
             const box = canvas.getBoundingClientRect();
             const point = { x: x - box.left, y: y - box.top, w: 1, h: 1 };
-            const marker = view.markers?.findLast(marker => {
+            const marker = !ignoreMarkers && view.markers?.findLast(marker => {
                 const bounds = marker.box;
                 const badge = { x: bounds.x + bounds.w - 7, y: bounds.y + bounds.h - 9, w: 16, h: 16 };
                 return intersects(bounds, point) || (marker.count > 1 && intersects(badge, point));
