@@ -1,0 +1,134 @@
+@using IC2.Engine.Armies
+@using IC2.Slice.UI
+
+@if (_splitArmy is not null || _splitFleet is not null)
+{
+    <details class="support-order" @key="_state">
+        <summary><CommandIcon Name="split" /> @(_splitArmy is not null ? "Split army" : "Split fleet")</summary>
+        @if ((_splitArmy?.RefusalMessage ?? _splitFleet?.RefusalMessage) is { } refusal)
+        {
+            <p>@refusal</p>
+        }
+        else
+        {
+            <p>The new force will occupy an adjacent tile.</p>
+            @if (_splitArmy is { } army)
+            {
+                <fieldset class="split-units">
+                    <legend>Units for the new army</legend>
+                    @for (var index = 0; index < army.Units.Count; index++)
+                    {
+                        var slot = index;
+                        var unit = army.Units[slot];
+                        var staged = army.StagedUnits.Contains(slot);
+                        <label>
+                            <input type="checkbox" checked="@staged"
+                                   disabled="@(!staged && army.StagedUnits.Count == army.UnitCount - 1)"
+                                   @onchange="() => ToggleUnit(army, slot, staged)" />
+                            @ArmyDialogModels.UnitLine(Session.Ruleset, unit.Troops, unit.UnitTypeId, unit.Quality, unit.Name)
+                        </label>
+                    }
+                </fieldset>
+                <AllocationAmount Label="Supplies (tons)" Amount="army.Supply" Maximum="army.MaxSupply" Adjust="army.AdjustSupply" />
+                <AllocationAmount Label="Money (talents)" Amount="army.Money" Maximum="army.MaxMoney" Adjust="army.AdjustMoney" />
+            }
+            else if (_splitFleet is { } fleet)
+            {
+                <AllocationAmount Label="Ships" Amount="fleet.Ships" Maximum="fleet.MaxShips" Adjust="fleet.AdjustShips" />
+                <AllocationAmount Label="Supplies (tons)" Amount="fleet.Supply" Maximum="fleet.MaxSupply" Adjust="fleet.AdjustSupply" />
+                <AllocationAmount Label="Money (talents)" Amount="fleet.Money" Maximum="fleet.MaxMoney" Adjust="fleet.AdjustMoney" />
+            }
+            <div class="support-steps">
+                <button type="button" class="icon-action" disabled="@(SplitCommand is null)"
+                        @onclick="() => Send(SplitCommand)"><CommandIcon Name="confirm" /> Confirm split</button>
+                <button type="button" class="icon-action" @onclick="ResetSplit"><CommandIcon Name="undo" /> Reset allocation</button>
+            </div>
+        }
+    </details>
+    <details class="support-order">
+        <summary><CommandIcon Name="join" /> @(Army is not null ? "Join armies" : "Join fleets")</summary>
+        @if (_joinRefusal is { } joinRefusal)
+        {
+            <p>@joinRefusal</p>
+        }
+        else
+        {
+            <p>Absorb <strong>@_partnerName</strong> into the selected force. The combined force will have zero moves this turn.</p>
+            <button type="button" class="icon-action" @onclick="() => Send(_joinCommand)"><CommandIcon Name="confirm" /> Confirm join</button>
+        }
+    </details>
+}
+
+@code {
+    [Parameter, EditorRequired] public GameSession Session { get; set; } = null!;
+    [Parameter] public ArmyState? Army { get; set; }
+    [Parameter] public FleetState? Fleet { get; set; }
+    [Parameter, EditorRequired] public EventCallback<string> Submit { get; set; }
+
+    private GameState? _state;
+    private SplitArmyModel? _splitArmy;
+    private SplitFleetModel? _splitFleet;
+    private string? _partnerName;
+    private string? _joinRefusal;
+    private string? _joinCommand;
+    private string? SplitCommand => _splitArmy?.ComposeOk() ?? _splitFleet?.ComposeOk();
+
+    protected override void OnParametersSet()
+    {
+        var state = Session.State;
+        if (ReferenceEquals(state, _state))
+            return;
+        _state = state;
+        ResetSplit();
+        if (Army is { } army)
+        {
+            var partner = AdjacentPartner.Army(state, army.Id);
+            _partnerName = partner is null ? null : $"{partner.Id} ({partner.X}, {partner.Y})";
+            _joinCommand = ArmyDialogModels.JoinArmiesLine(army.Id, partner);
+            _joinRefusal = partner switch
+            {
+                null => "No friendly army on an adjacent tile.",
+                _ when army.IsEmbarked || partner.IsEmbarked => "An army on a fleet cannot be combined with another.",
+                _ => null
+            };
+        }
+        else if (Fleet is { IsUnderConstruction: false } fleet)
+        {
+            var partner = AdjacentPartner.Fleet(state, fleet.Id);
+            var join = FleetJoinModel.ForFleet(fleet, partner, Session.Ruleset);
+            _partnerName = partner is null ? null : $"{partner.Id} ({partner.X}, {partner.Y})";
+            _joinCommand = join.ComposeOk();
+            _joinRefusal = fleet.IsCarryingArmy || partner?.IsCarryingArmy == true
+                ? "You cannot join fleets if one is carrying an army."
+                : join.RefusalMessage;
+        }
+    }
+
+    private void ResetSplit()
+    {
+        var state = Session.State;
+        _splitArmy = Army is { } army ? SplitArmyModel.ForArmy(state, army, Session.Ruleset, ArmyDialogModels.NextArmyId(state)) : null;
+        _splitFleet = Fleet is { IsUnderConstruction: false } fleet
+            ? SplitFleetModel.ForFleet(state, fleet, Session.Ruleset, NextSplitFleetId(state, fleet.Id))
+            : null;
+    }
+
+    private static string NextSplitFleetId(GameState state, string fleetId)
+    {
+        var candidate = $"{fleetId}-split";
+        var suffix = 2;
+        while (state.FleetById(candidate) is not null)
+            candidate = $"{fleetId}-split-{suffix++}";
+        return candidate;
+    }
+
+    private static void ToggleUnit(SplitArmyModel model, int slot, bool staged)
+    {
+        if (staged)
+            model.UnstageUnit(slot);
+        else
+            model.StageUnit(slot);
+    }
+
+    private Task Send(string? command) => command is null ? Task.CompletedTask : Submit.InvokeAsync(command);
+}

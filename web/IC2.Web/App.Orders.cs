@@ -280,7 +280,7 @@ public partial class App
         RefreshSelection();
     }
 
-    private void SubmitForceSupport(MapPiece piece, string command)
+    private void SubmitForceOrder(MapPiece piece, string command)
     {
         if (_turnInProgress || _inspectList || _session!.IsGameOver || _selected != piece || Inspected != piece ||
             _session.State.ActiveNationId != piece.Nation)

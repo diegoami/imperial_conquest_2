@@ -179,6 +179,20 @@ try {
     await phone.reload();
     await phone.getByRole("button", { name: /^Continue/ }).tap();
     await phone.getByRole("heading", { name: "Realm", exact: true }).waitFor();
+    await button(phone, "Orders").tap();
+    await phone.getByText("Split army", { exact: true }).tap();
+    const unit = phone.getByRole("group", { name: "Units for the new army" }).locator("label").first();
+    assert.ok((await unit.boundingBox()).height >= 44);
+    await unit.tap();
+    assert.ok(await unit.getByRole("checkbox").isChecked());
+    const increase = button(phone, "Increase Supplies (tons)");
+    const target = await increase.boundingBox();
+    assert.ok(target.width >= 44 && target.height >= 44);
+    await increase.tap();
+    await phone.waitForFunction(() => document.querySelector('[type="range"][aria-label="Supplies (tons)"]').value === "1");
+    await scan(phone, "phone army split");
+    await button(phone, "Reset allocation").tap();
+    assert.ok(await button(phone, "Confirm split").isDisabled());
     console.log("Responsive screenshots, keyboard, touch gestures, phone saves and axe checks passed.");
 } finally {
     await browser.close();
