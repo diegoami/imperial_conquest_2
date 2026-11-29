@@ -19,6 +19,14 @@ const camera = page => map(page).evaluate(canvas => window.ic2Map.readCamera(can
 
 async function start(page) {
     await page.goto(url);
+    const download = page.getByRole("link", { name: "Download desktop game" });
+    await download.waitFor({ timeout: 60000 });
+    assert.equal(await download.getAttribute("href"), "https://github.com/diegoami/imperial_conquest_2/releases");
+    const bounds = await download.boundingBox();
+    const viewport = page.viewportSize();
+    assert.ok(bounds && bounds.height >= 44 && bounds.x >= 0 && bounds.y >= 0 &&
+        bounds.x + bounds.width <= viewport.width && bounds.y + bounds.height <= viewport.height,
+        "the desktop download link fits in the initial campaign view");
     await button(page, "Begin").click({ timeout: 60000 });
     await page.getByText("L3 Local", { exact: true }).waitFor();
     await page.getByRole("heading", { name: "Realm", exact: true }).waitFor();
