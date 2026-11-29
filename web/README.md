@@ -25,6 +25,8 @@ The browser uses familiar piece shapes from the desktop game's Unit map conventi
 
 Click a piece to inspect it. The dock uses the desktop information model for city, army and fleet details, including cargo and the visibility rules for foreign forces. Right-click your army for its unit list, or right-click a city for its available mercenaries. The **Units** and **Mercenaries** buttons open the same views on touch or keyboard.
 
+Select **Supply army** or **Supply fleet** to choose a nearby provider and transfer supplies or purse funds. Paid supplies show a cost before you buy. **Repair fleet** shows the cost and resulting condition before confirmation and uses the fleet's remaining moves.
+
 The terrain and rivers come from [the authored Italy world](../data/worlds/italy-500bc.json) and its companion terrain grid. [The browser renderer](IC2.Web/wwwroot/map.js) draws the map symbols and relief in Canvas from the War Room design. The political wash approximates influence by assigning connected land tiles to the nearest city by land distance and using that city's current owner. City and force markers display their actual nations. This world has no road layer.
 
 ## Publish the preview

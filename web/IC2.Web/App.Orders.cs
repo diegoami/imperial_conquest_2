@@ -280,6 +280,16 @@ public partial class App
         RefreshSelection();
     }
 
+    private void SubmitForceSupport(MapPiece piece, string command)
+    {
+        if (_turnInProgress || _inspectList || _session!.IsGameOver || _selected != piece || Inspected != piece ||
+            _session.State.ActiveNationId != piece.Nation)
+            return;
+        var output = _session.Submit(command);
+        _message = string.Join('\n', output.Lines);
+        RefreshSelection(resetMeter: false);
+    }
+
     private void LandArmy(string armyId)
     {
         if (_turnInProgress || _session!.IsGameOver || _selected is not { Kind: "fleet" } selection ||

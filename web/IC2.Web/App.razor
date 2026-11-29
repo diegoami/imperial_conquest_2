@@ -270,6 +270,13 @@
                             <button @onclick="Issue" data-order="issue" disabled="@_session.IsGameOver">Issue move</button>
                         }
                     </div>
+                    @if (!_session.IsGameOver && !_turnInProgress && selected.Nation == _session.State.ActiveNationId)
+                    {
+                        <ForceSupport @key="(selected.Kind, selected.Id, selected.X, selected.Y)" Session="_session"
+                                      Army="@(_session.State.ArmyById(selected.Kind == "army" ? selected.Id : ""))"
+                                      Fleet="@(_session.State.FleetById(selected.Kind == "fleet" ? selected.Id : ""))"
+                                      Submit="command => SubmitForceSupport(selected, command)" />
+                    }
                 }
                 @if (TargetOrder is { } target)
                 {
