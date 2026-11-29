@@ -28,6 +28,15 @@ jobs:
           dotnet publish web/IC2.Web/IC2.Web.csproj -c Release -o rendered/web-proof
           printf '%s\n' 'move army-rome 101 105' end 'save rendered/desktop-proof.json' > rendered/web-proof-orders.txt
           dotnet run --project src/IC2.Cli -c Release -- --scenario italy-500bc --seat rome --seed 42 --script rendered/web-proof-orders.txt
+          {
+            printf '%s\n' 'save rendered/move-baseline.json'
+            for y in 98 100 103 104 105 107 112; do
+              for x in $(seq 92 113); do
+                printf 'move army-rome %s %s\nload rendered/move-baseline.json\n' "$x" "$y"
+              done
+            done
+          } > rendered/web-move-sample.txt
+          dotnet run --project src/IC2.Cli -c Release --no-build -- --scenario italy-500bc --seat rome --seed 42 --script rendered/web-move-sample.txt > rendered/web-move-reference.txt
       - name: Run the same orders in Chromium under a static subpath
         run: |
           npm install --prefix rendered/web-proof-tests --no-package-lock playwright@1.56.1
@@ -36,4 +45,4 @@ jobs:
           server=$!
           trap 'kill "$server"' EXIT
           curl -fsS --retry 5 --retry-connrefused http://127.0.0.1:8765/wwwroot/ >/dev/null
-          node scripts/check-web-proof.mjs http://127.0.0.1:8765/wwwroot/ rendered/desktop-proof.json rendered/web-proof-tests
+          node scripts/check-web-proof.mjs http://127.0.0.1:8765/wwwroot/ rendered/desktop-proof.json rendered/web-proof-tests rendered/web-move-reference.txt

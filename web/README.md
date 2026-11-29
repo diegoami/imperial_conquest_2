@@ -1,6 +1,6 @@
 # Browser runtime proof
 
-The Blazor WebAssembly app calls the production `GameSession` in the browser. It loads the authored Italy, 500 BC campaign for Rome with seed 42. Use the wheel to zoom under the pointer, drag to pan, or click the minimap to centre on a location. **F** fits the map, **C** centres the selected army, **Home** centres the capital, and **Backspace** returns to the previous view. Use the map or coordinate fields to set a destination, submit the move, then end a turn. Save and Reload use one browser-local slot and the engine's native save format.
+The Blazor WebAssembly app calls the production `GameSession` in the browser. It loads the authored Italy, 500 BC campaign for Rome with seed 42. Use the wheel to zoom under the pointer, drag to pan, or click the minimap to centre on a location. **F** fits the map, **C** centres the selection, **Home** centres the capital, and **Backspace** returns to the previous view. Click a destination once to preview it, then click it again or press **Enter** to move. **Ctrl+Z** undoes the last action in the current turn. Select one of your cities to recruit troops, fortify, or build a fleet in port. Save and Reload use one browser-local slot and the engine's native save format.
 
 ## Run locally
 
@@ -25,4 +25,4 @@ The manual **Publish GitHub Pages** workflow packages the spectator page at the 
 
 The [browser design brief](../docs/design/web-brief.md) and [War Room mockups](../docs/design/web/08-annotated-screen-flow.svg) describe the playable release.
 
-This proof covers one strategic turn flow. The order preview and report tasks supply paths, reach shading and event pins. W7 covers the final nation palette and colour-vision checks.
+Movement reach and costs come from the engine on the current campaign snapshot. The **Browser proof** workflow compares the Rome opening's reachable tiles and costs with native CLI movement trials. The report task supplies event pins. W7 covers the final nation palette and colour-vision checks.
