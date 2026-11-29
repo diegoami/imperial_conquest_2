@@ -40,7 +40,7 @@ jobs:
           mkdir -p rendered/public-manifest
           gh release download observer-media --repo "$GITHUB_REPOSITORY" --pattern "manifest-${GENERATION}.json" --dir rendered/public-manifest
           node scripts/assemble-observer-site.mjs --manifest="rendered/public-manifest/manifest-${GENERATION}.json" --out=rendered/observer-site
-      - name: Add the playable browser prototype at /play/
+      - name: Add the browser game at /play/
         run: |
           dotnet publish web/IC2.Web/IC2.Web.csproj -c Release -o rendered/pages-play
           cp -a rendered/pages-play/wwwroot rendered/observer-site/play
@@ -48,10 +48,11 @@ jobs:
           test -f rendered/observer-site/manifest.json
           test -f rendered/observer-site/play/index.html
           test -d rendered/observer-site/play/_framework
+          node scripts/check-web-publish.mjs rendered/observer-site --pages
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
           path: rendered/observer-site
-      - name: Deploy the observer page and browser prototype
+      - name: Deploy the observer page and browser game
         id: deployment
         uses: actions/deploy-pages@v4
