@@ -27,6 +27,8 @@
 
   <ItemGroup>
     <ProjectReference Include="../../src/IC2.Engine/IC2.Engine.csproj" />
+    <!-- The process tests launch the CLI from its own build output. -->
+    <ProjectReference Include="../../src/IC2.Cli/IC2.Cli.csproj" ReferenceOutputAssembly="false" />
 
     <!--
       T21 (tests/IC2.Engine.Tests/Import/**): the import tests parse real .sav fixtures directly through
