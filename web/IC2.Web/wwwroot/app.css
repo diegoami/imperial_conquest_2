@@ -65,6 +65,7 @@ dl.inspection-facts > div { display: grid; grid-template-columns: minmax(90px, 1
 .allocation-amount input { accent-color: var(--accent); }
 .transfer-roster { min-width: 0; margin: 0 0 8px; padding: 4px 8px; border: 1px solid var(--line); }
 .transfer-roster button { width: 100%; height: auto; min-height: 44px; justify-content: flex-start; text-align: left; margin-bottom: 4px; }
+.mercenary-offer[aria-pressed="true"] { border-color: var(--accent); }
 .force-stack { padding-left: 20px; }
 .force-stack button { margin: 2px 0; }
 .turn-progress {

@@ -1,0 +1,75 @@
+@using IC2.Engine.Recruitment
+@using IC2.Slice.UI
+
+<details class="support-order">
+    <summary><CommandIcon Name="recruit" /> @(Army.IsEmbarked ? "Recruit mercenaries for carried army" : "Recruit mercenaries")</summary>
+    @if (_model.PreOpenRefusalMessage is { } refusal)
+    {
+        <p>@refusal</p>
+    }
+    else if (!_model.DialogOpens)
+    {
+        <p>No mercenary offers at an adjacent city.</p>
+    }
+    else
+    {
+        <fieldset class="transfer-roster">
+            <legend>Offers at @_model.CityName</legend>
+            @foreach (var offer in _model.Offers)
+            {
+                <button type="button" class="icon-action mercenary-offer" @key="offer.SlotIndex" data-mercenary-slot="@offer.SlotIndex"
+                        aria-pressed="@(offer.SlotIndex == _slot ? "true" : "false")" @onclick="() => _slot = offer.SlotIndex">
+                    <CommandIcon Name="units" />
+                    <span>@offer.Name · @offer.TypeName<br />@InformationWords.Grouped(offer.Troops) troops · @MercenaryDialogModel.QualityCaption(offer.Quality)</span>
+                </button>
+            }
+        </fieldset>
+        @if (SelectedOffer is { } selected && Session.Ruleset.UnitTypeById(selected.UnitTypeId) is not null)
+        {
+            var minimum = MinimumPurse(selected);
+            <dl class="inspection-facts" aria-label="Mercenary offer details">
+                <div><dt>Quoted quarterly cost</dt><dd>@selected.QuarterlyCostTalents talents</dd></div>
+                <div><dt>Minimum purse</dt><dd>@minimum talents</dd></div>
+                <div><dt>Army purse</dt><dd>@Army.Money talents</dd></div>
+            </dl>
+            @if (Army.Money < minimum)
+            {
+                <p>Your army has too little money to pay these mercenaries.</p>
+            }
+            else
+            {
+                <p>Pay comes from the army’s purse each quarter.</p>
+                <button type="button" class="icon-action" @onclick="Hire"><CommandIcon Name="confirm" /> Hire mercenary unit</button>
+            }
+        }
+    }
+</details>
+
+@code {
+    [Parameter, EditorRequired] public GameSession Session { get; set; } = null!;
+    [Parameter, EditorRequired] public ArmyState Army { get; set; } = null!;
+    [Parameter, EditorRequired] public EventCallback<string> Submit { get; set; }
+
+    private GameState? _state;
+    private MercenaryDialogModel _model = null!;
+    private int? _slot;
+    private MercenaryOfferLine? SelectedOffer => _model.Offers.FirstOrDefault(offer => offer.SlotIndex == _slot);
+
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(_state, Session.State))
+            return;
+        _state = Session.State;
+        _model = MercenaryDialogModel.ForArmy(Session.State, Army.Id, Session.Ruleset);
+        _slot = null;
+    }
+
+    private int MinimumPurse(MercenaryOfferLine offer) =>
+        MercenaryHireCost.Compute(offer.Troops, offer.UnitTypeId, offer.Quality, Session.Ruleset);
+
+    private Task Hire() =>
+        _model.DialogOpens && SelectedOffer is { } offer && Session.Ruleset.UnitTypeById(offer.UnitTypeId) is not null
+            && Army.Money >= MinimumPurse(offer)
+            ? Submit.InvokeAsync(_model.HireCommandLine(offer, Army.Id))
+            : Task.CompletedTask;
+}
