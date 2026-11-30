@@ -13,11 +13,13 @@
 html, body { height: 100%; margin: 0; }
 #app, .frame { height: 100%; }
 .frame { display: grid; grid-template-rows: var(--topbar) minmax(0, 1fr) var(--statusbar); min-width: 0; }
-.topbar { display: flex; align-items: center; gap: 16px; padding: 0 16px; background: var(--panel); border-bottom: 1px solid var(--line); white-space: nowrap; overflow: hidden; }
+.topbar { display: flex; align-items: center; gap: 12px; padding: 0 16px; background: var(--panel); border-bottom: 1px solid var(--line); white-space: nowrap; overflow: hidden; }
 .brand { font-family: var(--serif); font-size: 16px; color: var(--accent); }
 .campaign, .stat { color: var(--muted); }
-.topbar .campaign { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.stat strong { color: var(--text); }
+.topbar .campaign { display: flex; align-items: baseline; gap: 5px; min-width: 0; white-space: nowrap; }
+.campaign-title { overflow: hidden; text-overflow: ellipsis; }
+.campaign-seat { flex-shrink: 0; }
+.stat strong, .campaign-seat { color: var(--text); }
 .spacer { flex: 1; }
 .stage { display: grid; grid-template-columns: minmax(0, 1fr) var(--dock); min-height: 0; }
 .map { position: relative; min-width: 0; min-height: 0; background: #0d1519; }
@@ -173,8 +175,8 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; color: var(
 
 @media (min-width: 800px) and (max-width: 1350px) {
     .topbar { gap: 8px; padding-inline: 12px; }
-    .topbar .campaign { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-    .topbar button { flex-shrink: 0; padding-inline: 10px; }
+    .topbar button { flex-shrink: 0; min-width: 38px; padding-inline: 10px; }
+    .topbar .header-action-label { display: none; }
 }
 
 @media (max-width: 1099px) {

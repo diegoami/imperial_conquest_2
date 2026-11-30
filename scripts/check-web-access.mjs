@@ -59,6 +59,7 @@ async function gesture(cdp, startPoints, endPoints) {
 }
 
 try {
+    await checkClassicalHeader();
     for (const [width, height] of [[1280, 720], [1024, 640], [768, 1024]]) {
         const page = await browser.newPage({ viewport: { width, height }, hasTouch: width === 768 });
         await start(page);
@@ -241,6 +242,35 @@ try {
     console.log("Responsive screenshots, keyboard, touch gestures, phone saves and axe checks passed.");
 } finally {
     await browser.close();
+}
+
+async function checkClassicalHeader() {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    try {
+        await page.goto(url);
+        await page.getByRole("button", { name: /Classical Mediterranean, 270 BC/ }).click({ timeout: 60000 });
+        await button(page, "Begin").click();
+        await page.getByText("L3 Local", { exact: true }).waitFor();
+        const header = page.locator(".topbar");
+        assert.match(await header.textContent(), /Fleets\s+2/, "the header counts Rome's two active fleets");
+        for (const width of [1440, 1100]) {
+            await page.setViewportSize({ width, height: 900 });
+            const identity = await header.locator(".campaign").evaluate(element => ({
+                titleWidth: element.querySelector(".campaign-title").getBoundingClientRect().width,
+                seat: element.querySelector(".campaign-seat").textContent,
+                seatFits: element.querySelector(".campaign-seat").getBoundingClientRect().right <= element.getBoundingClientRect().right
+            }));
+            assert.ok(identity.titleWidth >= 64 && identity.seatFits, `campaign and seat remain readable at ${width}px`);
+            assert.equal(identity.seat, "Rome");
+            assert.ok(await header.evaluate(element => element.scrollWidth <= element.clientWidth), "the top bar itself does not clip");
+            await noHorizontalScroll(page);
+            for (const action of ["Report", "Save", "Reload save", "Menu"])
+                assert.ok(await button(page, action).isVisible(), `${action} stays visible at ${width}px`);
+            await page.screenshot({ path: resolve(screenshots, `classical-header-${width}.png`) });
+        }
+    } finally {
+        await page.close();
+    }
 }
 
 async function checkTouchEmbark() {
