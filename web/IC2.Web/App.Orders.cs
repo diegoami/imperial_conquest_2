@@ -301,7 +301,17 @@ public partial class App
             return;
         var draft = _session!.BeginDialogEdit(piece.Kind == "army" ? DialogEditKind.Army : DialogEditKind.Fleet);
         var preview = draft.ReplacePlan(commands);
-        var result = preview.Accepted ? draft.Commit() : preview;
+        if (preview.Accepted)
+            CommitForceDraft(piece, draft);
+        else
+            _message = string.Join('\n', preview.Output.Lines);
+    }
+
+    private void CommitForceDraft(MapPiece piece, DialogCommandDraft draft)
+    {
+        if (!CanSubmitForceOrder(piece) || !draft.HasChanges)
+            return;
+        var result = draft.Commit();
         _message = string.Join('\n', result.Output.Lines);
         if (result.Accepted)
             RefreshSelection(resetMeter: false);

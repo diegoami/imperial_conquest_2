@@ -357,6 +357,7 @@ export async function checkClassicalCampaign(page, url) {
     console.log("Classical 270 BC browser opening, Messana labels, Strait crossing and campaign save isolation passed.");
     await checkForceSupport(page);
     await checkForceOrganization(page);
+    await checkUnitManagement(page);
 }
 
 async function checkForceSupport(page) {
@@ -531,4 +532,74 @@ async function checkAdjacentTransfer(page, save, kind, collection, parentId, chi
     await page.locator("#result").filter({ hasText: "Your last strategic action was undone." }).waitFor();
     assert.deepEqual((await save())[collection], initial, "a single Undo restores both forces");
     console.log(`Browser ${kind} transfer staging, bidirectional confirmation, and undo passed.`);
+}
+
+async function checkUnitManagement(page) {
+    const armyId = "rome-army-1";
+    const save = async () => {
+        await page.getByRole("button", { name: "Save", exact: true }).click();
+        await page.getByText("Saved in this browser.", { exact: true }).waitFor();
+        return page.evaluate(() => JSON.parse(window.ic2.saves.read("mediterranean-270bc", 1).text).save.state);
+    };
+    const before = await save();
+    const original = before.armies.find(army => army.id === armyId).units;
+    const source = original.find(unit => unit.unitTypeId === "heavy_infantry");
+    const removed = original.find(unit => unit !== source);
+    const newName = "First Roman Guard";
+    await page.locator("#force").selectOption(armyId);
+    const open = page.getByText("Manage units", { exact: true });
+    await open.click();
+    const editor = page.locator("details").filter({ has: open });
+    const button = name => editor.getByRole("button", { name, exact: true });
+    const units = editor.getByRole("group", { name: "Units to edit" });
+    const unit = name => units.locator("label").filter({ hasText: name });
+    const rename = async () => {
+        await unit(source.name).click();
+        await button("Rename unit").click();
+        await editor.getByLabel("New unit name").fill(newName);
+        await button("Stage rename").click();
+        await unit(newName).waitFor();
+    };
+    await rename();
+    assert.deepEqual(await save(), before, "a renamed unit in the editor doesn't affect the campaign save");
+    await button("Discard unit changes").click();
+    await unit(source.name).waitFor();
+    assert.equal(await unit(newName).count(), 0);
+    await rename();
+
+    await unit(newName).click();
+    await button("Split unit").click();
+    await button("Increase Troops in new unit").click();
+    await button("Stage split").click();
+    const labels = units.locator("label");
+    await labels.nth(original.length).waitFor();
+    await unit(newName).click();
+    await labels.last().click();
+    await button("Stage join").click();
+    await labels.nth(original.length).waitFor({ state: "detached" });
+    assert.equal(await labels.count(), original.length);
+    await unit(removed.name).click();
+    await button("Disband units").click();
+    await button("Cancel action").click();
+    assert.equal(await labels.count(), original.length, "cancel keeps the unit in the staged roster");
+    await button("Disband units").click();
+    await button("Stage disband").click();
+    await unit(removed.name).waitFor({ state: "detached" });
+    assert.equal(await labels.count(), original.length - 1);
+    assert.deepEqual(await save(), before, "the complete unit draft leaves the active campaign and save unchanged");
+
+    await button("Apply unit changes").click();
+    const result = page.locator("#result");
+    await result.filter({ hasText: "armies.disband-unit accepted." }).waitFor();
+    const output = await result.textContent();
+    for (const command of ["rename-unit", "split-unit", "join-units", "disband-unit"])
+        assert.ok(output.includes(`armies.${command} accepted.`), `${command} was committed`);
+    const after = (await save()).armies.find(army => army.id === armyId).units;
+    assert.equal(after.length, original.length - 1);
+    assert.equal(after.find(unit => unit.name === newName).troops, source.troops);
+    assert.ok(after.every(unit => unit.name !== removed.name));
+    await page.getByRole("button", { name: "Undo", exact: true }).click();
+    await result.filter({ hasText: "Your last strategic action was undone." }).waitFor();
+    assert.deepEqual(await save(), before, "one Undo reverts the entire unit draft");
+    console.log("Army unit rename, split, join and disband staged and committed together; discard and Undo passed.");
 }
