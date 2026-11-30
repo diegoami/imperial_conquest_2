@@ -532,7 +532,8 @@
             _pendingCamera = null;
             await JS.InvokeVoidAsync("ic2Map.restoreCamera", _canvas, camera);
         }
-        if (_writeAutoOnDraw)
+        // A peace reply triggers another render. Keep the turn-start save queued until then.
+        if (_writeAutoOnDraw && !_session.HasPendingPeaceOffers && !_saveBusy)
         {
             _writeAutoOnDraw = false;
             await StoreSave(0, false);
