@@ -399,6 +399,51 @@ export async function checkClassicalCampaign(page, url) {
     await checkRecruitmentQueue(page, openingSave);
     await checkShipbuilding(page, openingSave);
     await checkFortification(page, openingSave);
+    await checkNavalBattleReport(page, openingSave);
+}
+
+async function checkNavalBattleReport(page, openingSave) {
+    const button = name => page.getByRole("button", { name, exact: true });
+    const fixture = JSON.parse(openingSave);
+    const state = fixture.save.state;
+    const attacker = state.fleets.find(fleet => fleet.id === "rome-strait-fleet");
+    const defender = state.fleets.find(fleet => fleet.nation === "carthage" && !fleet.carriedArmyId);
+    const cargo = state.armies.find(army => army.id === "rome-strait-army");
+    Object.assign(attacker, { x: 204, y: 79, ships: 50, conditionPercent: 100, carriedArmyId: cargo.id });
+    Object.assign(defender, { x: 205, y: 79, ships: 32, conditionPercent: 100 });
+    Object.assign(cargo, { x: attacker.x, y: attacker.y, moves: 0, coveredTileCode: null, aboardFleetId: attacker.id });
+    await button("Menu").click();
+    await page.getByLabel("Import save file").setInputFiles({
+        name: "naval-battle-report.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(fixture))
+    });
+    await page.getByText("Saved game imported.", { exact: true }).waitFor();
+    await button(`Show ${attacker.id}`).click();
+    const camera = await readCamera(page);
+    const box = await page.locator(".map-viewport").boundingBox();
+    await page.mouse.click(box.x + box.width / 2 + camera.scale, box.y + box.height / 2);
+    await button("Attack Carthage").click();
+    const card = page.locator("[data-report-entry]").filter({ hasText: /Naval battle · Rome and Carthage · Rome won/ });
+    await card.waitFor();
+    await button("Save").click();
+    await page.getByText("Saved in this browser.", { exact: true }).waitFor();
+    const after = await page.evaluate(() => JSON.parse(window.ic2.saves.read("mediterranean-270bc", 1).text).save.state);
+    const remainingShips = id => after.fleets.find(fleet => fleet.id === id)?.ships ?? 0;
+    const countTroops = army => army?.units.reduce((total, unit) => total + unit.troops, 0) ?? 0;
+    const romanShipsLost = attacker.ships - remainingShips(attacker.id);
+    const carthaginianShipsLost = defender.ships - remainingShips(defender.id);
+    const romanTroopsLost = countTroops(cargo) - countTroops(after.armies.find(army => army.id === cargo.id));
+    assert.ok(romanShipsLost > 0 && carthaginianShipsLost > 0 && romanTroopsLost > 0, "the fixture loses ships and troops");
+    const ships = lost => `${lost} ${lost === 1 ? "ship" : "ships"}`;
+    const text = await card.textContent();
+    assert.ok(text.includes(`Rome lost ${ships(romanShipsLost)}`), text);
+    assert.ok(text.includes(`Carthage lost ${ships(carthaginianShipsLost)}`), text);
+    assert.ok(text.includes(`Rome lost ${romanTroopsLost} troops aboard`), text);
+    await card.getByRole("button", { name: /Show event \d+ on map/ }).click();
+    await page.waitForFunction(({ x, y }) => {
+        const view = window.ic2Map.readCamera(document.querySelector(".map-viewport"));
+        return view.x === x + .5 && view.y === y + .5;
+    }, { x: defender.x, y: defender.y });
+    console.log("Naval battle reports match the two sides' ship losses, embarked losses, and map location.");
 }
 
 async function checkFortification(page, openingSave) {
