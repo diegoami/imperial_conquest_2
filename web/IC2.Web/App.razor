@@ -168,6 +168,10 @@
                     </div>
                     <h3>@NationName(HumanNation)</h3>
                     <p>@ForceCount(Armies.Count(), "army", "armies") · @ForceCount(Forces.Count(piece => piece.Kind == "fleet" && piece.Nation == HumanNation), "fleet", "fleets")</p>
+                    @if (!_turnInProgress && !_session.IsGameOver && _session.State.ActiveNationId == HumanNation)
+                    {
+                        <RealmTaxation Session="_session" Submit="SubmitTaxation" />
+                    }
                     <h3>Needs your attention</h3>
                     @if (UnansweredOffer is { } offer)
                     {

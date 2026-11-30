@@ -1,0 +1,40 @@
+@using IC2.Slice.UI
+
+<details class="support-order">
+    <summary><CommandIcon Name="tax" /> Taxation</summary>
+    <p>Current rate <strong>@_model.CurrentRate%</strong></p>
+    <dl class="inspection-facts" aria-label="Quarterly tax income">
+        <div><dt>Current income</dt><dd>@Income(_model.CurrentIncome)</dd></div>
+        <div><dt>Projected income</dt><dd><output aria-label="Projected quarterly tax income">@Income(_model.IncomeFor(_rate))</output></dd></div>
+    </dl>
+    <AllocationAmount Label="Tax rate (%)" Amount="_rate" Minimum="_model.MinimumRate" Maximum="_model.MaximumRate"
+                      Step="TaxationDialogModel.ArrowStep" Adjust="delta => _rate = _model.Clamp(_rate + delta)" />
+    <div class="support-steps">
+        <button type="button" class="icon-action" disabled="@(_rate == _model.CurrentRate)" @onclick="Apply">
+            <CommandIcon Name="confirm" /> Apply tax rate
+        </button>
+        <button type="button" class="icon-action" disabled="@(_rate == _model.CurrentRate)" @onclick="Reset">
+            <CommandIcon Name="back" /> Cancel tax change
+        </button>
+    </div>
+</details>
+
+@code {
+    [Parameter, EditorRequired] public GameSession Session { get; set; } = null!;
+    [Parameter, EditorRequired] public EventCallback<string> Submit { get; set; }
+
+    private TaxationDialogModel _model = null!;
+    private int _rate;
+
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(_model?.State, Session.State))
+            return;
+        _model = TaxationDialogModel.ForActiveNation(Session.State, Session.Ruleset);
+        Reset();
+    }
+
+    private void Reset() => _rate = _model.Clamp(_model.CurrentRate);
+    private Task Apply() => Submit.InvokeAsync(_model.SetTaxLine(_rate));
+    private static string Income(int amount) => $"{InformationWords.Grouped(amount)} talents";
+}

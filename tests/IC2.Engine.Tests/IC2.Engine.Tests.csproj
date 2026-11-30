@@ -293,6 +293,7 @@
       No `using Godot` anywhere; never a second, hand-maintained copy.
     -->
     <Compile Include="../../godot/UI/Dialogs/StrategyDialogModels.cs" Link="Ui/StrategyDialogModels.cs" />
+    <Compile Include="../../godot/UI/Dialogs/TaxationDialogModel.cs" Link="Ui/TaxationDialogModel.cs" />
   </ItemGroup>
 
 </Project>

@@ -176,6 +176,15 @@ public partial class App
         _inspectingNation = null;
     }
 
+    private void SubmitTaxation(string command)
+    {
+        if (!_realm || _report is not null || _turnInProgress || _session!.IsGameOver ||
+            _session.State.ActiveNationId != HumanNation)
+            return;
+        var result = _session.Submit(command);
+        _message = string.Join('\n', result.Lines);
+    }
+
     private void ChooseCity(CityState city) => InspectPiece(new MapPiece("city", city.Id, city.Owner, city.X, city.Y, 0), true);
     private Task ShowCity(CityState city) => ShowPiece(new MapPiece("city", city.Id, city.Owner, city.X, city.Y, 0));
     private async Task ShowPiece(MapPiece piece)
