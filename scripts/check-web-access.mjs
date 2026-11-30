@@ -190,6 +190,7 @@ try {
     assert.deepEqual(await camera(phone), beforeCapital);
     await rival.tap();
     await checkTaxation(phone);
+    await checkTouchRecruitmentQueue(phone);
     await button(phone, "Menu").tap();
     const dialog = phone.getByRole("dialog", { name: "Save and load" });
     await dialog.getByRole("button", { name: "Save slot 2" }).tap();
@@ -321,4 +322,26 @@ async function checkTaxation(phone) {
     await sheet.tap();
     await tax.tap();
     console.log("Phone taxation preview, ruleset bounds, cancel, apply, and Undo passed.");
+}
+
+async function checkTouchRecruitmentQueue(phone) {
+    await button(phone, "Roma · Empty production").tap();
+    await phone.locator("#unit-type").selectOption("heavy_infantry");
+    await phone.locator("#recruit-troops").fill("1200");
+    await phone.locator("#recruit-troops").press("Tab");
+    await button(phone, "Recruit unit").tap();
+    const panel = phone.getByRole("list", { name: "Regiments at Roma" });
+    const disband = panel.getByRole("button", { name: "Disband recruit", exact: true });
+    await disband.tap();
+    const confirm = button(phone, "Confirm disband recruit");
+    assert.ok((await confirm.boundingBox()).height >= 44);
+    await scan(phone, "phone recruitment queue");
+    await confirm.tap();
+    await panel.waitFor({ state: "detached" });
+    await button(phone, "Undo").tap();
+    await panel.waitFor();
+    await button(phone, "Undo").tap();
+    await panel.waitFor({ state: "detached" });
+    await phone.locator("#force").selectOption("army-rome");
+    await button(phone, "Realm").tap();
 }

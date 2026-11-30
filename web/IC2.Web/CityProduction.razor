@@ -16,25 +16,7 @@
 }
 
 <h3>Recruitment</h3>
-@if (Slots.Length > 0)
-{
-    <ul>
-        @foreach (var entry in Slots)
-        {
-            <li>
-                @Session.Ruleset.UnitTypeById(entry.Slot.UnitTypeId)?.Name · @entry.Slot.Troops troops
-                @if (entry.Slot.StateCode >= Session.Ruleset.Recruitment.MobilizationMinStateCodeHumanSeat)
-                {
-                    <button class="icon-action" @onclick="() => Mobilize(entry.Index)"><CommandIcon Name="units" /> Mobilize</button>
-                }
-                else
-                {
-                    <span> · Training</span>
-                }
-            </li>
-        }
-    </ul>
-}
+<CityRecruitmentQueue Session="Session" City="City" Submit="Submit" NewArmyId='() => NewId("army")' />
 <label for="unit-type">Unit type</label>
 <select id="unit-type" @bind="_unit">
     <option value="">Choose a unit type</option>
@@ -69,13 +51,8 @@
     private int _points = 1;
     private int _ships = 10;
     private CityOrderRule? Fortification => Session.Ruleset.CityOrders.Orders.FirstOrDefault(rule => rule.Id == "fortify");
-    private (RecruitmentSlot Slot, int Index)[] Slots => Session.State.NationById(City.Owner)!.RecruitmentSlots
-        .Select((slot, index) => (Slot: slot, Index: index))
-        .Where(entry => entry.Slot.TargetCityId == City.Id).ToArray();
-
     private Task Fortify() => Submit.InvokeAsync($"order-city {City.Id} fortify {_points}");
     private Task Recruit() => Submit.InvokeAsync($"recruit-standing {City.Id} {_unit} {_troops}");
-    private Task Mobilize(int index) => Submit.InvokeAsync($"mobilize {index} {NewId("army")}");
     private Task BuildFleet() => Submit.InvokeAsync($"order-fleet {City.Id} {_ships} {NewId("fleet")}");
     private string NewId(string kind)
     {

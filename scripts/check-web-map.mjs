@@ -396,6 +396,77 @@ export async function checkClassicalCampaign(page, url) {
     console.log("Browser army disband, carried army disband, and fleet scuttle preserve previews, recover resources and support Undo.");
     await checkStackedEmbark(page, openingSave);
     await checkMercenaryHiring(page, openingSave);
+    await checkRecruitmentQueue(page, openingSave);
+}
+
+async function checkRecruitmentQueue(page, openingSave) {
+    const button = name => page.getByRole("button", { name, exact: true });
+    const native = JSON.parse(openingSave);
+    const state = native.save.state;
+    const nation = campaign => campaign.nations.find(piece => piece.id === "rome");
+    const army = campaign => campaign.armies.find(piece => piece.id === "rome-army-1");
+    const city = state.cities.find(piece => piece.id === "rome");
+    const training = { targetCityId: city.id, unitTypeId: "heavy_infantry", troops: 1200, stateCode: 4 };
+    const ready = { ...training, troops: 1600, stateCode: 24 };
+    const otherCity = { ...training, targetCityId: "rhegium", troops: 1300 };
+    nation(state).recruitmentSlots = [otherCity, training, ready];
+    await button("Menu").click();
+    await page.getByLabel("Import save file").setInputFiles({
+        name: "recruitment-queue.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(native))
+    });
+    await page.getByText("Saved game imported.", { exact: true }).waitFor();
+    await button("Orders").click();
+    await page.locator("#force").selectOption(army(state).id);
+    const canvas = page.locator(".map-viewport");
+    await canvas.press("ArrowRight");
+    await canvas.press("ArrowDown");
+    await canvas.press("Enter");
+    const panel = page.getByRole("list", { name: `Regiments at ${city.name}` });
+    const row = index => panel.locator(`[data-recruitment-slot="${index}"]`);
+    await panel.waitFor();
+    assert.equal(await row(0).count(), 0, "a queue slot from the other city is omitted");
+    assert.match(await row(1).textContent(), /Training · \d+ weeks/);
+    assert.equal(await row(1).getByRole("button", { name: "Mobilize", exact: true }).count(), 0);
+    assert.match(await row(2).textContent(), /Ready · /);
+    const save = async () => {
+        await button("Save").click();
+        await page.getByText("Saved in this browser.", { exact: true }).waitFor();
+        return page.evaluate(() => JSON.parse(window.ic2.saves.read("mediterranean-270bc", 1).text).save.state);
+    };
+    const before = await save();
+    const result = page.locator("#result");
+    const confirmation = page.getByRole("region", { name: "Recruitment order confirmation" });
+    const undo = async () => {
+        await button("Undo").click();
+        await result.filter({ hasText: "Your last strategic action was undone." }).waitFor();
+        assert.deepEqual(await save(), before);
+    };
+    const disband = row(1).getByRole("button", { name: "Disband recruit", exact: true });
+    await disband.click();
+    await confirmation.getByText(/recruitment cost is forfeited/).waitFor();
+    await confirmation.getByRole("button", { name: "Cancel", exact: true }).click();
+    await confirmation.waitFor({ state: "detached" });
+    assert.deepEqual(await save(), before);
+    await disband.click();
+    await button("Confirm disband recruit").click();
+    await result.filter({ hasText: "recruitment.disband-recruitment-slot accepted." }).waitFor();
+    const afterDisband = nation(await save());
+    assert.deepEqual(afterDisband.recruitmentSlots, [otherCity, ready]);
+    assert.equal(afterDisband.treasury, nation(before).treasury);
+    assert.ok(afterDisband.mobilizedPercent < nation(before).mobilizedPercent);
+    await undo();
+
+    await row(2).getByRole("button", { name: "Mobilize", exact: true }).click();
+    await confirmation.getByText(/join rome-army-1/).waitFor();
+    assert.deepEqual(await save(), before, "mobilization preview leaves the queue and army unchanged");
+    await button("Confirm mobilize").click();
+    await result.filter({ hasText: "recruitment.mobilize-recruit-slot accepted." }).waitFor();
+    const afterMobilize = await save();
+    assert.deepEqual(nation(afterMobilize).recruitmentSlots, [otherCity, training]);
+    const built = army(afterMobilize).units.at(-1);
+    assert.deepEqual([built.unitTypeId, built.troops], [ready.unitTypeId, ready.troops]);
+    await undo();
+    console.log("City queue readiness, slot-safe disbanding, mobilization preview, and Undo passed.");
 }
 
 async function checkMercenaryHiring(page, openingSave) {
