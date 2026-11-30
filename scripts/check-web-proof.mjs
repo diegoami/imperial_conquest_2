@@ -292,6 +292,12 @@ try {
     const declined = JSON.parse(await readSave()).save.state;
     assert.equal(declined.pendingOffer ?? null, null);
     assert.deepEqual(declined.relations, withOffer.save.state.relations, "decline leaves relations unchanged");
+    const historyPage = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    try {
+        await checkReportHistory(historyPage, beforeEnd);
+    } finally {
+        await historyPage.close();
+    }
     await checkPeaceAutosave(openingBalance);
     await checkReferenceWorld(page, url);
     await checkClassicalCampaign(page, url);
@@ -301,6 +307,72 @@ try {
     throw error;
 } finally {
     await browser.close();
+}
+
+async function checkReportHistory(page, beforeEnd) {
+    await page.goto(url);
+    await page.getByRole("button", { name: "Begin", exact: true }).click();
+    await page.getByRole("button", { name: "Menu", exact: true }).click();
+    await page.getByLabel("Import save file").setInputFiles({
+        name: "before-first-report.json", mimeType: "application/json", buffer: Buffer.from(beforeEnd)
+    });
+    await page.getByText("Saved game imported.", { exact: true }).waitFor();
+    const canvas = page.locator(".map-viewport");
+    const readPins = () => canvas.evaluate(element => window.ic2Map.readPins(element));
+    const history = page.getByLabel("Report history");
+    const end = page.getByRole("button", { name: /End turn/ });
+    const firstReport = page.getByRole("heading", { name: "Turn 1 report" });
+    await end.click();
+    await firstReport.waitFor();
+    await page.waitForFunction(() => window.ic2.saves.read("italy-500bc", 0)?.summary.turn === 1);
+    const firstPins = await readPins();
+    assert.ok(firstPins.length > 1);
+    await end.click();
+    const secondReport = page.getByRole("heading", { name: "Turn 2 report" });
+    await secondReport.waitFor();
+    await page.waitForFunction(() => window.ic2.saves.read("italy-500bc", 0)?.summary.turn === 2);
+    const secondPins = await readPins();
+    assert.ok(secondPins.length > 0);
+    assert.notDeepEqual(firstPins, secondPins, "the two turns have different pin sets");
+
+    await history.selectOption("0");
+    await firstReport.waitFor();
+    assert.deepEqual(await readPins(), firstPins, "the map redraws with the selected report's pins");
+    for (const pin of firstPins)
+        assert.equal(await page.locator(`[data-report-entry="${pin.number}"] button`).count(), 1);
+
+    const waitForPin = pin => page.waitForFunction(({ x, y }) => {
+        const camera = window.ic2Map.readCamera(document.querySelector(".map-viewport"));
+        return camera.x === x + .5 && camera.y === y + .5;
+    }, pin);
+    await canvas.focus();
+    await page.keyboard.press("n");
+    await waitForPin(firstPins[0]);
+    await page.keyboard.press("p");
+    await waitForPin(firstPins.at(-1));
+
+    const historicalPin = firstPins.find(pin => firstPins.every(other => other === pin || other.x !== pin.x || other.y !== pin.y) &&
+        !secondPins.some(other => other.number === pin.number && other.x === pin.x && other.y === pin.y));
+    assert.ok(historicalPin, "the historical report has a distinct pin that can be clicked");
+    await page.getByRole("button", { name: "Close report" }).click();
+    await firstReport.waitFor({ state: "hidden" });
+    assert.deepEqual(await readPins(), firstPins, "closing the history panel keeps its map pins");
+    const offset = { x: historicalPin.x + 2, y: historicalPin.y };
+    await canvas.evaluate((element, tile) => window.ic2Map.jump(element, tile.x, tile.y), offset);
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    const camera = await readCamera(page);
+    const box = await canvas.boundingBox();
+    await page.mouse.click(box.x + box.width / 2 + (historicalPin.x + .5 - camera.x) * camera.scale + 10,
+        box.y + box.height / 2 + (historicalPin.y + .5 - camera.y) * camera.scale - 11);
+    await firstReport.waitFor();
+    await waitForPin(historicalPin);
+
+    await end.click();
+    await page.getByRole("status", { name: "AI turn progress" }).waitFor();
+    assert.deepEqual(await readPins(), [], "End turn clears the selected historical pins during the AI turn");
+    await page.getByRole("heading", { name: "Turn 3 report" }).waitFor();
+    await page.waitForFunction(() => window.ic2.saves.read("italy-500bc", 0)?.summary.turn === 3);
+    console.log("Historical report selection, event stepping, pin clicks, and pin lifetime passed.");
 }
 
 async function checkPeaceAutosave(openingSave) {

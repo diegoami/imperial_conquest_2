@@ -161,7 +161,7 @@ public partial class App
     private void OpenRealm()
     {
         CancelLanding();
-        _report = null;
+        CloseReport();
         _realm = true;
         _dockOpen = true;
         _inspectingNation = null;
@@ -170,7 +170,7 @@ public partial class App
 
     private void OpenOrders()
     {
-        _report = null;
+        CloseReport();
         _realm = false;
         _dockOpen = true;
         _inspectingNation = null;
@@ -178,7 +178,7 @@ public partial class App
 
     private void SubmitTaxation(string command)
     {
-        if (!_realm || _report is not null || _turnInProgress || _session!.IsGameOver ||
+        if (!_realm || _reportOpen || _turnInProgress || _session!.IsGameOver ||
             _session.State.ActiveNationId != HumanNation)
             return;
         var result = _session.Submit(command);
@@ -201,7 +201,7 @@ public partial class App
 
     private async Task ShowNationCapital(string nationId)
     {
-        if (_turnInProgress || !_realm || _report is not null ||
+        if (_turnInProgress || !_realm || _reportOpen ||
             _session!.State.NationById(nationId)?.CapitalCityId is not { } capitalId ||
             _session.State.CityById(capitalId) is not { } capital)
             return;

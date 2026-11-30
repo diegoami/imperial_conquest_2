@@ -47,7 +47,9 @@ public partial class App
         _writeAutoOnDraw = false;
         _turnStart = session.State;
         _reports.Clear();
-        _report = null;
+        CloseReport();
+        _selectedReport = null;
+        _currentPin = 0;
         _answeredOfferTurn = -1;
         _realm = true;
         _dockOpen = true;
@@ -94,7 +96,7 @@ public partial class App
     {
         _realm = false;
         _dockOpen = true;
-        _report = null;
+        CloseReport();
         _inspected = piece;
         _inspectList = false;
         if (selectOwn && piece.Nation == HumanNation)
@@ -160,7 +162,7 @@ public partial class App
         {
             _realm = false;
             _dockOpen = true;
-            _report = null;
+            CloseReport();
             _inspected = null;
             _inspectList = false;
             ClearDraft();
@@ -246,7 +248,7 @@ public partial class App
             return;
         _realm = false;
         _dockOpen = true;
-        _report = null;
+        CloseReport();
         _draft = _orderPreview!.Reachable(selection).FirstOrDefault(tile => (tile.X, tile.Y) == (x, y));
         if (_draft is null)
         {
