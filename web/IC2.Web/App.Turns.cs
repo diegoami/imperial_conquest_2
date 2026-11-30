@@ -10,7 +10,8 @@ namespace IC2.Web;
 public partial class App
 {
     private readonly List<CampaignReport> _reports = [];
-    private CampaignReport? _report;
+    private CampaignReport? _selectedReport;
+    private bool _reportOpen;
     private bool _turnInProgress;
     private bool _skipProgress;
     private string? _playingNation;
@@ -33,7 +34,7 @@ public partial class App
     private IEnumerable<MapPiece> IdleArmyPieces => AttentionForces.Where(piece => piece.Kind == "army");
     private int IdleArmies => IdleArmyPieces.Count();
     private bool HasReportLocations =>
-        (_report ?? _reports.LastOrDefault())?.Entries.Any(entry => entry.Place is not null) == true;
+        _selectedReport?.Entries.Any(entry => entry.Place is not null) == true;
 
     private Task NextIdleArmy()
     {
@@ -53,7 +54,8 @@ public partial class App
 
         _turnInProgress = true;
         _skipProgress = false;
-        _report = null;
+        CloseReport();
+        _selectedReport = null;
         _currentPin = 0;
         ClearDraft();
         var before = _session.State;
@@ -111,27 +113,26 @@ public partial class App
         _reports.Add(report);
         if (_reports.Count > 10)
             _reports.RemoveAt(0);
-        _report = report;
-        _dockOpen = true;
+        _selectedReport = report;
         _currentPin = 0;
+        OpenReport();
     }
 
     private void OpenReport()
     {
         CancelLanding();
-        _report = _reports.LastOrDefault();
+        _reportOpen = true;
         _dockOpen = true;
-        _currentPin = 0;
     }
 
-    private void CloseReport() => _report = null;
+    private void CloseReport() => _reportOpen = false;
     private void SkipProgress() => _skipProgress = true;
 
     private void SelectReport(ChangeEventArgs args)
     {
         if (int.TryParse(args.Value?.ToString(), out var index) && index >= 0 && index < _reports.Count)
         {
-            _report = _reports[index];
+            _selectedReport = _reports[index];
             _currentPin = 0;
         }
     }
@@ -147,8 +148,7 @@ public partial class App
 
     private Task ChangePin(int direction)
     {
-        var report = _report ?? _reports.LastOrDefault();
-        var pins = report?.Entries.Where(entry => entry.Place is not null).ToArray();
+        var pins = _selectedReport?.Entries.Where(entry => entry.Place is not null).ToArray();
         if (pins is not { Length: > 0 })
             return Task.CompletedTask;
         var current = Array.FindIndex(pins, entry => entry.Number == _currentPin);
@@ -160,12 +160,10 @@ public partial class App
     [JSInvokable]
     public Task OpenPin(int number)
     {
-        var report = _reports.LastOrDefault();
-        var entry = report?.Entries.FirstOrDefault(entry => entry.Number == number);
+        var entry = _selectedReport?.Entries.FirstOrDefault(entry => entry.Number == number && entry.Place is not null);
         if (entry is null || _turnInProgress)
             return Task.CompletedTask;
-        _report = report;
-        _dockOpen = true;
+        OpenReport();
         return InvokeAsync(async () =>
         {
             await JumpTo(entry);
