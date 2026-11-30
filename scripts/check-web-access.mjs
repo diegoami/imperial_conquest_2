@@ -338,6 +338,16 @@ async function checkTaxation(phone) {
 
 async function checkTouchRecruitmentQueue(phone) {
     await button(phone, "Roma · Empty production").tap();
+    const fort = phone.getByRole("region", { name: "Fortification" });
+    const fortStep = fort.getByRole("button", { name: "Increase Fortification points", exact: true });
+    await fortStep.waitFor();
+    assert.ok((await fortStep.boundingBox()).height >= 44);
+    await fortStep.tap();
+    await scan(phone, "phone fortification quote");
+    await button(phone, "Fortify city").tap();
+    await fort.getByText("Fortification under construction", { exact: true }).waitFor();
+    await button(phone, "Undo").tap();
+    await fortStep.waitFor();
     const save = async () => {
         await button(phone, "Save").tap();
         await phone.getByText("Saved in this browser.", { exact: true }).waitFor();

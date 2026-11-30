@@ -3,16 +3,7 @@
 <h3>Production</h3>
 @if (Fortification is { } rule)
 {
-    @if (City.FortificationCode >= rule.InProgressEncodingRadix)
-    {
-        <p>Fortification under construction</p>
-    }
-    else if (City.FortificationCode < rule.MaxPercent)
-    {
-        <label for="fortification-points">Fortification points</label>
-        <input id="fortification-points" type="number" min="1" max="@(rule.MaxPercent - City.FortificationCode)" @bind="_points" />
-        <button class="icon-action" @onclick="Fortify"><CommandIcon Name="fortify" /> Fortify city</button>
-    }
+    <CityFortification Session="Session" City="City" Rule="rule" Submit="Submit" />
 }
 
 <h3>Recruitment</h3>
@@ -29,9 +20,7 @@
     [Parameter, EditorRequired] public CityState City { get; set; } = null!;
     [Parameter, EditorRequired] public EventCallback<string> Submit { get; set; }
 
-    private int _points = 1;
     private CityOrderRule? Fortification => Session.Ruleset.CityOrders.Orders.FirstOrDefault(rule => rule.Id == "fortify");
-    private Task Fortify() => Submit.InvokeAsync($"order-city {City.Id} fortify {_points}");
     private string NewId(string kind)
     {
         var counter = 1;
