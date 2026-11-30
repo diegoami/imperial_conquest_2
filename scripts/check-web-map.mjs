@@ -375,7 +375,7 @@ export async function checkClassicalCampaign(page, url) {
     await page.locator("#force").selectOption("rome-army-1");
     await checkForceRemoval(page, {
         forceId: "rome-army-1", collection: "armies", title: "Disband army",
-        cityId: "roma", confirm: "Confirm disband", kind: "armies.disband-army"
+        cityId: "rome", confirm: "Confirm disband", kind: "armies.disband-army"
     });
     await page.locator("#force").selectOption("rome-strait-fleet");
     await checkForceRemoval(page, {
@@ -395,6 +395,7 @@ async function checkForceRemoval(page, { forceId, collection, title, cityId, con
     const before = await save();
     const force = before[collection].find(piece => piece.id === forceId);
     const city = before.cities.find(piece => piece.id === cityId);
+    assert.ok(force && city, `expected the removal fixture to contain ${forceId} and ${cityId}`);
     const nation = state => state.nations.find(piece => piece.id === force.nation);
     const summary = page.getByText(title, { exact: true });
     const panel = page.locator("details").filter({ has: summary });
