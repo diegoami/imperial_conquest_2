@@ -292,6 +292,7 @@ try {
     const declined = JSON.parse(await readSave()).save.state;
     assert.equal(declined.pendingOffer ?? null, null);
     assert.deepEqual(declined.relations, withOffer.save.state.relations, "decline leaves relations unchanged");
+    await checkIdleForcesAfterReload(openingBalance);
     const historyPage = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     try {
         await checkReportHistory(historyPage, beforeEnd);
@@ -307,6 +308,67 @@ try {
     throw error;
 } finally {
     await browser.close();
+}
+
+async function checkIdleForcesAfterReload(openingSave) {
+    const campaign = "italy-500bc";
+    const fixture = JSON.parse(openingSave);
+    const armies = fixture.save.state.armies;
+    const roman = armies.find(army => army.id === "army-rome");
+    armies.push({ ...roman, id: "rome-reserve", x: 104, moves: 6 });
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    try {
+        await page.goto(url);
+        await page.getByRole("button", { name: "Begin", exact: true }).click();
+        await page.getByRole("button", { name: "Menu", exact: true }).click();
+        await page.getByLabel("Import save file").setInputFiles({
+            name: "two-idle-armies.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(fixture))
+        });
+        await page.getByText("Saved game imported.", { exact: true }).waitFor();
+        const end = page.getByRole("button", { name: /End turn/ });
+        assert.match(await end.textContent(), /\(2 idle\)/);
+        await page.getByRole("button", { name: "Show army-rome", exact: true }).click();
+        const canvas = page.locator(".map-viewport");
+        const box = await canvas.boundingBox();
+        const camera = await readCamera(page);
+        const destination = { x: box.x + box.width / 2 + camera.scale, y: box.y + box.height / 2 };
+        await page.mouse.click(destination.x, destination.y);
+        await page.locator("#order-cost").waitFor();
+        await page.mouse.click(destination.x, destination.y);
+        await page.waitForFunction(() => document.querySelector("#moves-left").textContent === "7");
+        await page.getByRole("button", { name: "Realm", exact: true }).click();
+
+        const checkIdle = async () => {
+            assert.match(await end.textContent(), /\(1 idle\)/);
+            assert.equal(await page.getByRole("button", { name: "Show army-rome", exact: true }).count(), 0);
+            await page.getByRole("button", { name: "Show rome-reserve", exact: true }).waitFor();
+        };
+        await checkIdle();
+        await page.getByRole("button", { name: "Save", exact: true }).click();
+        await page.getByText("Saved in this browser.", { exact: true }).waitFor();
+        await page.getByRole("button", { name: "Reload save", exact: true }).click();
+        await page.getByText("Saved campaign reloaded.", { exact: true }).waitFor();
+        await checkIdle();
+        await page.reload();
+        await page.getByRole("button", { name: /^Continue · Rome · Turn 0 / }).click();
+        await page.getByText("Saved campaign reloaded.", { exact: true }).waitFor();
+        await checkIdle();
+        await canvas.focus();
+        await page.keyboard.press("Space");
+        assert.equal(await page.locator("#force").inputValue(), "rome-reserve");
+
+        await page.evaluate(id => {
+            const slot = window.ic2.saves.read(id, 1);
+            delete slot.preferences.turnStartForces;
+            window.ic2.saves.put(slot);
+        }, campaign);
+        await page.getByRole("button", { name: "Reload save", exact: true }).click();
+        await page.getByText("Saved campaign reloaded.", { exact: true }).waitFor();
+        assert.match(await end.textContent(), /\(2 idle\)/, "earlier slots use the loaded state as the baseline");
+    } finally {
+        await page.close();
+    }
+    console.log("Mid-turn reload, Continue, and Space preserve the idle army set, with fallback for older slots.");
 }
 
 async function checkReportHistory(page, beforeEnd) {

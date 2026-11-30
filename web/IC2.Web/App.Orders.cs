@@ -41,11 +41,11 @@ public partial class App
         _ => "Army"
     };
 
-    private void AttachSession(GameSession session)
+    private void AttachSession(GameSession session, HashSet<ForcePosition>? turnStartForces = null)
     {
         _session = session;
         _writeAutoOnDraw = false;
-        _turnStart = session.State;
+        _turnStartForces = turnStartForces ?? TurnStartForces(session.State);
         _reports.Clear();
         CloseReport();
         _selectedReport = null;
