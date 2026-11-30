@@ -9,6 +9,11 @@ set -euo pipefail
 f="${1:?usage: publish-artifact.sh <file> [--to auto|repo|release|drive] [--tag t]}"; shift
 to=auto; tag=""
 while [ $# -gt 0 ]; do case "$1" in --to) to="$2"; shift 2;; --tag) tag="$2"; shift 2;; *) exit 2;; esac; done
+# Anchor the source in the caller's directory before entering the repository root.
+case "$OSTYPE" in
+  cygwin*|msys*) f=$(cygpath -au -- "$f") ;;
+  *) [[ "$f" = /* ]] || f="$PWD/$f" ;;
+esac
 cd "$(git rev-parse --show-toplevel)"
 size=$(stat -c %s "$f" 2>/dev/null || stat -f %z "$f")
 if [ "$to" = auto ]; then
