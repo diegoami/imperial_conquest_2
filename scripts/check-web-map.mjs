@@ -403,6 +403,7 @@ export async function checkClassicalCampaign(page, url) {
 
 async function checkFortification(page, openingSave) {
     const button = name => page.getByRole("button", { name, exact: true });
+    const treasuryChange = () => page.locator(".treasury-change").textContent();
     const opening = JSON.parse(openingSave).save.state;
     const city = opening.cities.find(candidate => candidate.id === "rome");
     const nation = state => state.nations.find(candidate => candidate.id === city.owner);
@@ -411,6 +412,7 @@ async function checkFortification(page, openingSave) {
         name: "fortification-quote.json", mimeType: "application/json", buffer: Buffer.from(openingSave)
     });
     await page.getByText("Saved game imported.", { exact: true }).waitFor();
+    assert.equal(await treasuryChange(), "(0 this turn)", "a native import starts the comparison at its loaded balance");
     await button(`Show ${city.name}`).click();
     const panel = page.getByRole("region", { name: "Fortification" });
     const field = key => panel.locator(`[data-fortification="${key}"] dd`);
@@ -449,6 +451,7 @@ async function checkFortification(page, openingSave) {
         await field("pending").waitFor();
     };
     await accept();
+    assert.equal(await treasuryChange(), `(-${cost} this turn)`, "the treasury change matches the paid order");
     assert.equal(await field("pending").textContent(), String(points));
     assert.equal(await order.count(), 0, "a second order is unavailable while construction is active");
     const ordered = await save();
@@ -457,17 +460,23 @@ async function checkFortification(page, openingSave) {
     assert.equal(nation(ordered).treasury, nation(before).treasury - cost);
     await button("Undo").click();
     await page.locator("#result").filter({ hasText: "Your last strategic action was undone." }).waitFor();
+    assert.equal(await treasuryChange(), "(0 this turn)", "Undo restores the treasury change");
     assert.deepEqual(await save(), before, "Undo restores the city and treasury");
     await stage();
     await accept();
+    await save();
+    await button("Reload save").click();
+    await page.getByText("Saved campaign reloaded.", { exact: true }).waitFor();
+    assert.equal(await treasuryChange(), `(-${cost} this turn)`, "a mid-turn slot restores its starting balance");
     await page.getByRole("button", { name: /End turn/ }).click();
     await page.locator("#report-count").waitFor();
+    assert.equal(await treasuryChange(), "(0 this turn)", "a new turn starts a new treasury comparison");
     await button("Close report").click();
     await field("pending").waitFor();
     assert.equal(await field("pending").textContent(), String(points - cap));
     assert.equal(await field("current").textContent(), `${city.fortificationCode + cap}%`);
     assert.equal(await field("time").textContent(), "1 turn");
-    console.log("Fortification previews, exact cost, Undo, and remaining work after End turn passed.");
+    console.log("Fortification progress and treasury change through payment, Undo, reload and End turn passed.");
 }
 
 async function checkShipbuilding(page, openingSave) {

@@ -28,7 +28,7 @@ Reference mockups: [01](web/01-direction-a-cartographers-table-orders.svg) (reje
 | Frame at 1440 x 900 | Top bar 48 px; command strip 50 px; dock 340 px wide; map fills the rest |
 | Minimap | 260 x 146 px, bottom left of the map, whole world, viewport rectangle |
 | Command strip | Zoom, fit, centre selection, capital, previous view, next idle army, undo and report stepping. Two rows below 560 px, with 44 px targets on touch layouts. |
-| Top bar contents | Title; campaign and seat; turn and year; treasury with delta, cities, armies (with idle count), fleets; Report, Save, Menu; **End turn** (primary, shows idle count) |
+| Top bar contents | Title, campaign and seat, turn and year, treasury with change since the current turn began, cities, armies (with idle count), fleets, Report, Save, Menu, **End turn** (primary, shows idle count) |
 | Palette | Sea `#14222b`, shallows `#1b303b`, land `#46493c`, relief `#6a675b`, panel `#1c242b`, panel raised `#232d35`, line `#34424d`, text `#e8e4d8`, muted `#93a3ad`, accent bronze `#e0b45c`, good `#7fd18a`, bad `#e5675a` |
 | Nations | One hue each (fifteen playable plus independents) **and** a heraldic mark (shape or initial) on banners and chips; washes at 34 % over land, 2 px edge line |
 | Type | Serif (Georgia stack, authored fallback) for map names and panel titles; sans (Segoe UI/Inter/system stack) for data and controls; minimum 11 px; map labels 11-14 px, capitals bold |
