@@ -397,6 +397,64 @@ export async function checkClassicalCampaign(page, url) {
     await checkStackedEmbark(page, openingSave);
     await checkMercenaryHiring(page, openingSave);
     await checkRecruitmentQueue(page, openingSave);
+    await checkShipbuilding(page, openingSave);
+}
+
+async function checkShipbuilding(page, openingSave) {
+    const button = name => page.getByRole("button", { name, exact: true });
+    const opening = JSON.parse(openingSave).save.state;
+    const port = opening.cities.find(city => city.id === "rhegium");
+    await button("Menu").click();
+    await page.getByLabel("Import save file").setInputFiles({
+        name: "shipbuilding-quote.json", mimeType: "application/json", buffer: Buffer.from(openingSave)
+    });
+    await page.getByText("Saved game imported.", { exact: true }).waitFor();
+    await button(`Show ${port.name}`).click();
+    const section = page.getByRole("region", { name: "Shipbuilding" });
+    const slider = section.getByRole("slider", { name: "Ships", exact: true });
+    const build = section.getByRole("button", { name: "Build fleet", exact: true });
+    const quote = field => section.locator(`[data-shipbuilding="${field}"] dd`);
+    const ruleset = await page.evaluate(async () => (await fetch("data/rulesets/mediterranean-270bc.json")).json());
+    const { naval, economy } = ruleset;
+    assert.equal(await slider.getAttribute("min"), String(naval.orderMinShips));
+    assert.equal(await slider.getAttribute("max"), String(naval.orderMaxShips));
+    await slider.press("End");
+    assert.equal(await slider.inputValue(), String(naval.orderMaxShips));
+    await slider.press("Home");
+    await button("Increase Ships").click();
+    await button("Increase ships by 10").click();
+    await button("Decrease ships by 10").click();
+    const ships = naval.orderMinShips + 1;
+    assert.equal(await slider.inputValue(), String(ships));
+    const initialCost = ships * naval.buildCostPerShip;
+    const talents = amount => `${amount.toLocaleString("en-US")} talents`;
+    assert.equal(await quote("initial").textContent(), talents(initialCost));
+    assert.equal(await quote("upkeep").textContent(), talents(ships * economy.shipUpkeepPerQuarter));
+    assert.equal(await quote("capacity").textContent(), `${(ships * naval.transportTroopsPerShip).toLocaleString("en-US")} troops`);
+    assert.equal(await quote("duration").textContent(), `${naval.constructionTicks} weeks`);
+    const nation = state => state.nations.find(candidate => candidate.id === port.owner);
+    assert.equal(await quote("treasury").textContent(), talents(nation(opening).treasury - initialCost));
+    const save = async () => {
+        await button("Save").click();
+        await page.getByText("Saved in this browser.", { exact: true }).waitFor();
+        return page.evaluate(() => JSON.parse(window.ic2.saves.read("mediterranean-270bc", 1).text).save.state);
+    };
+    const before = await save();
+    assert.deepEqual(before, opening, "sizing and quoting a fleet doesn't change the campaign");
+    await build.click();
+    const result = page.locator("#result");
+    await result.filter({ hasText: "naval.order-fleet accepted." }).waitFor();
+    await section.getByText(`${ships} ships under construction · ${naval.constructionTicks} weeks remaining`, { exact: true }).waitFor();
+    assert.equal(await build.count(), 0, "a busy port can only show the active order");
+    const after = await save();
+    const fleet = after.fleets.find(candidate => !before.fleets.some(original => original.id === candidate.id));
+    assert.deepEqual([fleet.ships, fleet.buildCityId, fleet.constructionTicksRemaining],
+        [ships, port.id, naval.constructionTicks]);
+    assert.equal(nation(after).treasury, nation(before).treasury - initialCost);
+    await button("Undo").click();
+    await result.filter({ hasText: "Your last strategic action was undone." }).waitFor();
+    assert.deepEqual(await save(), before, "Undo restores the port and treasury");
+    console.log("Shipbuilding sizing, quoted costs, busy port, and Undo passed.");
 }
 
 async function checkRecruitmentQueue(page, openingSave) {
