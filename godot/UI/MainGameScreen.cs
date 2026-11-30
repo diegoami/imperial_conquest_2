@@ -806,9 +806,8 @@ public partial class MainGameScreen : Control
 
     /// <summary>
     /// T110: enables and wires the main toolbar's 17 nation swatches. <c>CommandToolbar</c> builds them
-    /// disabled and with no handler (T100 left them for this task); the screen enables them, makes them a
-    /// radio group and routes each press through the table, so a swatch and its menu entry run the same
-    /// handler.
+    /// disabled and with no handler. The screen enables them, makes them a radio group, and runs the
+    /// Nations menu handler before centring on the capital from toolbar presses.
     /// </summary>
     private void WireNationSwatches()
     {
@@ -840,10 +839,19 @@ public partial class MainGameScreen : Control
             }
 
             var commandId = row.Id;
-            button.Pressed += () => CommandTable.TryInvoke(commandId);
+            button.Pressed += () => ViewNationFromToolbar(commandId);
         }
 
         SyncNationChecksAndSwatches();
+    }
+
+    private void ViewNationFromToolbar(string commandId)
+    {
+        if (!CommandTable.TryInvoke(commandId) || _closing || !StrategicTravel.CommandsAllowed || commandId == "nations.all")
+            return;
+        var nationId = commandId["nations.".Length..];
+        if (Session.State.NationById(nationId)?.CapitalCityId is { } capitalId)
+            OnCityFound(capitalId);
     }
 
     /// <summary>The table row a viewed nation's swatch and menu item answer to.</summary>
