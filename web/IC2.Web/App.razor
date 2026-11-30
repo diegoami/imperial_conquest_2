@@ -289,10 +289,16 @@
                     {
                         var selectedArmy = selected.Kind == "army" ? _session.State.ArmyById(selected.Id) : null;
                         var selectedFleet = selected.Kind == "fleet" ? _session.State.FleetById(selected.Id) : null;
+                        var hiringArmy = selectedArmy ?? (selectedFleet?.CarriedArmyId is { } cargoId ? _session.State.ArmyById(cargoId) : null);
                         @if (selectedArmy is not null)
                         {
                             <ArmyUnitManagement @key="(typeof(ArmyUnitManagement), selected.Id)" Session="_session" Army="selectedArmy"
                                                 Commit="draft => CommitForceDraft(selected, draft)" />
+                        }
+                        @if (hiringArmy is not null && hiringArmy.Nation == selected.Nation)
+                        {
+                            <MercenaryRecruitment @key="(typeof(MercenaryRecruitment), hiringArmy.Id)" Session="_session" Army="hiringArmy"
+                                                  Submit="command => SubmitForceOrder(selected, command)" />
                         }
                         <ForceSupport @key="(selected.Kind, selected.Id, selected.X, selected.Y)" Session="_session"
                                       Army="selectedArmy" Fleet="selectedFleet"

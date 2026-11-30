@@ -395,6 +395,60 @@ export async function checkClassicalCampaign(page, url) {
     });
     console.log("Browser army disband, carried army disband, and fleet scuttle preserve previews, recover resources and support Undo.");
     await checkStackedEmbark(page, openingSave);
+    await checkMercenaryHiring(page, openingSave);
+}
+
+async function checkMercenaryHiring(page, openingSave) {
+    const button = name => page.getByRole("button", { name, exact: true });
+    const native = JSON.parse(openingSave);
+    const state = native.save.state;
+    const army = state.armies.find(piece => piece.id === "rome-army-1");
+    const rome = state.cities.find(city => city.id === "rome");
+    army.money = 30;
+    const offer = { slotIndex: 3, x: rome.x, y: rome.y, nameLabel: 1, unitTypeId: "heavy_cavalry", troops: 960, quality: 9 };
+    state.mercenaryPool = [offer, { ...offer, slotIndex: 4, nameLabel: 2, troops: 5000 }];
+    await button("Menu").click();
+    await page.getByLabel("Import save file").setInputFiles({
+        name: "mercenary-hire.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(native))
+    });
+    await page.getByText("Saved game imported.", { exact: true }).waitFor();
+    await button("Orders").click();
+    await page.locator("#force").selectOption(army.id);
+    await page.getByText("Recruit mercenaries", { exact: true }).click();
+    const offers = page.getByRole("group", { name: `Offers at ${rome.name}` });
+    const hire = button("Hire mercenary unit");
+    assert.equal(await hire.count(), 0, "hiring requires an explicit offer choice");
+    await offers.locator('[data-mercenary-slot="4"]').click();
+    await page.getByText("Your army has too little money to pay these mercenaries.", { exact: true }).waitFor();
+    assert.equal(await hire.count(), 0);
+    await offers.locator('[data-mercenary-slot="3"]').click();
+    const details = page.getByLabel("Mercenary offer details", { exact: true });
+    await details.getByText("34 talents", { exact: true }).waitFor();
+    await details.getByText("27 talents", { exact: true }).waitFor();
+    const save = async () => {
+        await button("Save").click();
+        await page.getByText("Saved in this browser.", { exact: true }).waitFor();
+        return page.evaluate(() => JSON.parse(window.ic2.saves.read("mediterranean-270bc", 1).text).save.state);
+    };
+    const before = await save();
+    assert.deepEqual(before.mercenaryPool, state.mercenaryPool, "choosing an offer leaves the pool intact");
+    await hire.click();
+    const result = page.locator("#result");
+    await result.filter({ hasText: "recruitment.hire-mercenary accepted." }).waitFor();
+    await offers.locator('[data-mercenary-slot="3"]').waitFor({ state: "detached" });
+    const after = await save();
+    const hiredArmy = after.armies.find(piece => piece.id === army.id);
+    assert.equal(hiredArmy.units.length, army.units.length + 1);
+    const hired = hiredArmy.units.at(-1);
+    assert.deepEqual([hired.unitTypeId, hired.troops, hired.quality, hired.mercenaryLabel],
+        [offer.unitTypeId, offer.troops, offer.quality, offer.nameLabel]);
+    assert.equal(hiredArmy.money, army.money, "hiring checks the purse without charging it");
+    assert.deepEqual(after.nations, before.nations, "hiring leaves the treasury and recruitment queues unchanged");
+    assert.deepEqual(after.mercenaryPool.map(slot => slot.slotIndex), [4]);
+    await button("Undo").click();
+    await result.filter({ hasText: "Your last strategic action was undone." }).waitFor();
+    assert.deepEqual(await save(), before, "one Undo restores both the offer and the army");
+    console.log("Mercenary offer costs, purse refusal, immediate hiring, and Undo passed.");
 }
 
 async function checkStackedEmbark(page, openingSave) {
@@ -402,6 +456,10 @@ async function checkStackedEmbark(page, openingSave) {
     const native = JSON.parse(openingSave);
     const fleet = native.save.state.fleets.find(piece => piece.id === "rome-strait-fleet");
     native.save.state.fleets.push({ ...fleet, id: "rome-small-transport", ships: 5 });
+    const port = native.save.state.cities.find(city => city.id === "rhegium");
+    native.save.state.mercenaryPool = [
+        { slotIndex: 9, x: port.x, y: port.y, nameLabel: 1, unitTypeId: "heavy_cavalry", troops: 960, quality: 9 }
+    ];
     await button("Menu").click();
     await page.getByLabel("Import save file").setInputFiles({
         name: "embark-stack.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(native))
@@ -426,6 +484,13 @@ async function checkStackedEmbark(page, openingSave) {
     await page.getByRole("heading", { name: "Army aboard", exact: true }).waitFor();
     assert.equal(await force.inputValue(), "rome-strait-fleet");
     console.log("Stacked transports remain selectable and use the scenario's fleet-capacity rule.");
+    await page.getByText("Recruit mercenaries for carried army", { exact: true }).click();
+    await page.locator('[data-mercenary-slot="9"]').click();
+    await button("Hire mercenary unit").click();
+    await page.locator("#result").filter({ hasText: "recruitment.hire-mercenary accepted." }).waitFor();
+    await page.getByLabel("Army aboard", { exact: true }).getByText("5,560", { exact: true }).waitFor();
+    assert.equal(await force.inputValue(), "rome-strait-fleet");
+    console.log("A selected fleet can hire for its carried army from an adjacent port.");
 }
 
 async function checkForceRemoval(page, { forceId, collection, title, cityId, confirm, kind, carrierId }) {
