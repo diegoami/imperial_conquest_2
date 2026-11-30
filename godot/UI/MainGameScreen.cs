@@ -224,6 +224,8 @@ public partial class MainGameScreen : Control
     private readonly SidePanelToggle _sidePanelToggle = new();
     private VBoxContainer _sideColumn = null!;
     private Button _sidePanelButton = null!;
+    private PanelResizeHandle _sideColumnResize = null!;
+    private float _sideColumnWidth = 348f;
 
     /// <summary>T132: the whole right-hand column (Area-map strip, mini-map, context panel) — exposed
     /// for <c>godot/Checks/SidePanelToggleCheck.cs</c>.</summary>
@@ -387,9 +389,7 @@ public partial class MainGameScreen : Control
         Toolbar.ExtraActions.AddChild(_rallyPointRow);
         BuildFleetRallyControls();
 
-        // A plain HBoxContainer, not HSplitContainer: SplitContainer's own split_offset sign convention
-        // left the context panel with no visible width at all (T24's first pass) -- simpler and
-        // predictable is the map taking whatever the panel's own fixed CustomMinimumSize does not.
+        // The map fills the remaining width after the toggle, resize handle and right-hand column.
         var body = new HBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
         root.AddChild(body);
 
@@ -403,13 +403,7 @@ public partial class MainGameScreen : Control
         body.AddChild(_mapView);
         _mapView.AddChild(_orderNotice);
 
-        // T102/T110: the right-hand column is the Area-map strip above the overview mini-map above the
-        // context panel. The mini-map's own 320 px width stays inside the context panel's 340 px floor, and
-        // the strip wraps into six columns, so the column -- and the screen -- is never widened. The panel
-        // keeps ExpandFill, so it takes the rest of the column below.
-        // T132: a narrow button in the body row, between the map and the column, so it stays on screen
-        // while the column is hidden. The column hides with Visible = false (not a zero width, which
-        // would leave its 340 px floor in the row).
+        // The toggle stays accessible when the column and its resize handle are hidden.
         _sidePanelButton = new Button
         {
             CustomMinimumSize = new Vector2(24, 0),
@@ -419,11 +413,18 @@ public partial class MainGameScreen : Control
         _sidePanelButton.Pressed += ToggleSidePanel;
         body.AddChild(_sidePanelButton);
 
+        _sideColumnResize = new PanelResizeHandle { Name = "SideColumnResize", Horizontal = true };
+        UiKit.SetHint(_sideColumnResize, "Drag to resize the right-hand panels.", true);
+        body.AddChild(_sideColumnResize);
         var sideColumn = new StrategicPanels { SizeFlagsVertical = SizeFlags.ExpandFill,
-            CustomMinimumSize = new Vector2(340, 0) };
+            CustomMinimumSize = new Vector2(_sideColumnWidth, 0) };
         Panels = sideColumn;
         _sideColumn = sideColumn;
         body.AddChild(sideColumn);
+        var dragStartWidth = _sideColumnWidth;
+        _sideColumnResize.DragStarted += () => dragStartWidth = sideColumn.Size.X;
+        _sideColumnResize.Dragged += offset => ResizeSideColumn(body, dragStartWidth - offset);
+        body.Resized += () => ResizeSideColumn(body);
         // Kept outside the hideable column so every panel can always be reopened.
         root.AddChild(sideColumn.Toggles);
         root.MoveChild(sideColumn.Toggles, root.GetChildren().IndexOf(body));
@@ -451,7 +452,7 @@ public partial class MainGameScreen : Control
             DisplayStateSource = () => DisplayState,
             Session = Session,
             MapView = _mapView,
-            CustomMinimumSize = new Vector2(340, 0),
+            CustomMinimumSize = new Vector2(320, 0),
             SizeFlagsVertical = SizeFlags.ExpandFill,
         };
         sideColumn.AddPanel("Object", "Selected object", _contextPanel, 1.6f);
@@ -3174,10 +3175,25 @@ public partial class MainGameScreen : Control
     private void ApplySidePanelState()
     {
         _sideColumn.Visible = _sidePanelToggle.IsShown && (Panels?.AnyOpen ?? true);
+        _sideColumnResize.Visible = _sideColumn.Visible;
         _sidePanelButton.Text = _sideColumn.Visible ? SidePanelToggle.HideCaption : SidePanelToggle.ShowCaption;
         _sidePanelButton.TooltipText = Panels is { AnyOpen: false }
             ? "Choose a panel from the toggle strip above the map."
             : _sidePanelToggle.Tooltip;
+    }
+
+    private void ResizeSideColumn(HBoxContainer body, float? proposedWidth = null)
+    {
+        if (body.Size.X <= 0)
+            return;
+        var minimum = Math.Max(328f, _sideColumn.GetMinimumSize().X);
+        var controls = _sidePanelButton.GetCombinedMinimumSize().X + _sideColumnResize.GetCombinedMinimumSize().X
+            + 3 * body.GetThemeConstant("separation");
+        var maximum = Math.Max(minimum, body.Size.X - controls - 320f);
+        var width = Math.Clamp(proposedWidth ?? _sideColumnWidth, minimum, maximum);
+        if (proposedWidth is not null)
+            _sideColumnWidth = width;
+        _sideColumn.CustomMinimumSize = new Vector2(width, 0);
     }
 
     private void ShowNextOverlay()
