@@ -44,6 +44,7 @@ public partial class App
     private void AttachSession(GameSession session)
     {
         _session = session;
+        _writeAutoOnDraw = false;
         _turnStart = session.State;
         _reports.Clear();
         _report = null;

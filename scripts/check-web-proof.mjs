@@ -292,6 +292,7 @@ try {
     const declined = JSON.parse(await readSave()).save.state;
     assert.equal(declined.pendingOffer ?? null, null);
     assert.deepEqual(declined.relations, withOffer.save.state.relations, "decline leaves relations unchanged");
+    await checkPeaceAutosave(openingBalance);
     await checkReferenceWorld(page, url);
     await checkClassicalCampaign(page, url);
     assert.deepEqual(errors, [], "no browser errors");
@@ -300,6 +301,67 @@ try {
     throw error;
 } finally {
     await browser.close();
+}
+
+async function checkPeaceAutosave(openingSave) {
+    const campaign = "italy-500bc";
+    const fixture = JSON.parse(openingSave);
+    const state = fixture.save.state;
+    const roman = state.armies.find(army => army.id === "army-rome");
+    const etruscan = state.armies.find(army => army.id === "army-etruria");
+    // The Etruscans win the field battle, but Rome still has the bigger army overall.
+    state.armies.push({ ...roman, id: "rome-reserve", morale: 100,
+        units: [{ ...roman.units[0], troops: 350000 }] });
+    Object.assign(roman, { x: 101, y: 105, units: [{ ...roman.units[0], troops: 1000 }] });
+    Object.assign(etruscan, { x: 102, y: 105, morale: 100 });
+    state.randomSeed = 42;
+    const rome = state.relations.nationIds.indexOf("rome");
+    const etruria = state.relations.nationIds.indexOf("etruria");
+    state.relations.matrix[rome][etruria] = state.relations.matrix[etruria][rome] = 3;
+
+    for (const [answer, relation] of [["Accept peace", -18], ["Decline peace", 3]]) {
+        const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+        try {
+            await page.route(`**/data/rulesets/${campaign}.json`, async route => {
+                const response = await route.fetch();
+                const ruleset = await response.json();
+                ruleset.combat.autoPeaceChanceNumerator = ruleset.combat.autoPeaceChanceDenominator;
+                await route.fulfill({ response, json: ruleset });
+            });
+            await page.goto(url);
+            await page.getByRole("button", { name: "Begin", exact: true }).click();
+            await page.getByRole("button", { name: "Menu", exact: true }).click();
+            await page.getByLabel("Import save file").setInputFiles({
+                name: "before-peace-offer.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(fixture))
+            });
+            await page.getByText("Saved game imported.", { exact: true }).waitFor();
+            await page.waitForFunction(id => JSON.parse(window.ic2.saves.read(id, 0).text)
+                .save.state.armies.some(army => army.id === "rome-reserve"), campaign);
+            const readAutosave = () => page.evaluate(id => window.ic2.saves.read(id, 0).text, campaign);
+            const beforeEnd = await readAutosave();
+            await page.getByRole("button", { name: /End turn/ }).click();
+            const reply = page.getByRole("button", { name: answer, exact: true });
+            await reply.waitFor({ timeout: 10000 });
+            await page.getByRole("button", { name: "Save", exact: true }).click();
+            await page.getByText(/Answer the pending peace treaty offer.*before saving/).waitFor();
+            assert.equal(await readAutosave(), beforeEnd, "an unanswered offer leaves the previous autosave intact");
+            await reply.click();
+            await reply.waitFor({ state: "hidden" });
+            await page.waitForFunction(id => window.ic2.saves.read(id, 0)?.summary.turn === 1, campaign, { timeout: 10000 });
+            const answered = await readAutosave();
+            assert.equal(JSON.parse(answered).save.state.relations.matrix[rome][etruria], relation);
+
+            await page.reload();
+            await page.getByRole("button", { name: /^Continue · Rome · Turn 1 / }).click();
+            await page.getByRole("button", { name: "Save", exact: true }).click();
+            await page.getByText("Saved in this browser.", { exact: true }).waitFor();
+            assert.equal(await page.evaluate(id => window.ic2.saves.read(id, 1).text, campaign), answered,
+                "Continue restores the exact state after answering the peace offer");
+        } finally {
+            await page.close();
+        }
+    }
+    console.log("Peace offers block saving until answered, then either reply autosaves and survives Continue.");
 }
 
 async function compareBalanceSheet(page, reference) {
