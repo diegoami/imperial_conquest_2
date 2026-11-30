@@ -342,5 +342,6 @@ async function checkTouchRecruitmentQueue(phone) {
     await panel.waitFor();
     await button(phone, "Undo").tap();
     await panel.waitFor({ state: "detached" });
+    await phone.locator("#force").selectOption("army-rome");
     await button(phone, "Realm").tap();
 }
