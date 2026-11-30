@@ -205,7 +205,7 @@ try {
     await phone.getByText("Manage units", { exact: true }).tap();
     const roster = phone.getByRole("group", { name: "Units to edit" }).locator("label");
     const originalCount = await roster.count();
-    await roster.nth(1).tap();
+    await roster.filter({ hasText: "1st Spearmen" }).tap();
     await button(phone, "Split unit").tap();
     await button(phone, "Increase Troops in new unit").tap();
     await button(phone, "Stage split").tap();
