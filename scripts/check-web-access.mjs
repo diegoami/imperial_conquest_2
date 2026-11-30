@@ -177,6 +177,7 @@ try {
             return bounds.left < 0 || bounds.right > innerWidth || bounds.width < 44 || bounds.height < 44;
         }).map(element => element.getAttribute("aria-label")));
     assert.deepEqual(clipped, [], "all command-strip actions fit at phone width");
+    await checkTaxation(phone);
     await button(phone, "Menu").tap();
     const dialog = phone.getByRole("dialog", { name: "Save and load" });
     await dialog.getByRole("button", { name: "Save slot 2" }).tap();
@@ -257,4 +258,47 @@ async function checkTouchEmbark() {
     } finally {
         await phone.close();
     }
+}
+
+async function checkTaxation(phone) {
+    const save = async () => {
+        await button(phone, "Save").tap();
+        await phone.getByText("Saved in this browser.", { exact: true }).waitFor();
+        return phone.evaluate(() => JSON.parse(window.ic2.saves.read("italy-500bc", 1).text).save.state);
+    };
+    const before = await save();
+    const rome = before.nations.find(nation => nation.id === "rome");
+    const { economy } = await phone.evaluate(async () => (await fetch("data/rulesets/italy-500bc.json")).json());
+    const tax = phone.getByText("Taxation", { exact: true });
+    await tax.tap();
+    const slider = phone.getByRole("slider", { name: "Tax rate (%)" });
+    const preview = phone.getByLabel("Projected quarterly tax income", { exact: true });
+    const apply = button(phone, "Apply tax rate");
+    const income = rate => `${Math.trunc(rome.taxBase * rate / economy.taxRateDivisor).toLocaleString("en-US")} talents`;
+    assert.equal(await slider.inputValue(), String(rome.taxRatePercent));
+    assert.equal(await slider.getAttribute("min"), String(economy.taxRateMinPercent));
+    assert.equal(await slider.getAttribute("max"), String(economy.taxRateMaxPercent));
+    assert.ok(await apply.isDisabled());
+    await slider.press("End");
+    await preview.filter({ hasText: income(economy.taxRateMaxPercent) }).waitFor();
+    assert.deepEqual(await save(), before, "previewing a tax rate leaves the campaign unchanged");
+    await button(phone, "Cancel tax change").tap();
+    assert.equal(await slider.inputValue(), String(rome.taxRatePercent));
+    const increase = button(phone, "Increase Tax rate (%)");
+    const bounds = await increase.boundingBox();
+    assert.ok(bounds.width >= 44 && bounds.height >= 44);
+    await increase.tap();
+    await preview.filter({ hasText: income(rome.taxRatePercent + 1) }).waitFor();
+    await scan(phone, "phone taxation");
+    await apply.tap();
+    const result = phone.locator("#result");
+    await result.filter({ hasText: "economy.set-tax accepted." }).waitFor();
+    const after = await save();
+    assert.deepEqual(after.nations, before.nations.map(nation =>
+        nation.id === rome.id ? { ...nation, taxRatePercent: rome.taxRatePercent + 1 } : nation));
+    await button(phone, "Undo").tap();
+    await result.filter({ hasText: "Your last strategic action was undone." }).waitFor();
+    assert.deepEqual(await save(), before, "Undo restores the original tax rate and campaign state");
+    await tax.tap();
+    console.log("Phone taxation preview, ruleset bounds, cancel, apply, and Undo passed.");
 }

@@ -11,7 +11,7 @@ This brief is the input to the implementation tasks under [#1905](https://github
 | --- | --- | --- |
 | S1 | Campaign start | Campaign cards (map thumbnail, three-line brief, seat count), seat chooser (default Rome), **Begin**, **Continue** when a save exists, and a prominent **Download desktop game** link to GitHub Releases |
 | S2 | Map screen | Top bar, map, minimap, zoom cluster, right dock (modes below), status bar |
-| S2a | Dock: Realm | What needs attention; nations and relations |
+| S2a | Dock: Realm | What needs attention, taxation with a quarterly income preview, nations and relations |
 | S2b | Dock: Army / Fleet | Moves meter, map-selected destination preview, units, orders |
 | S2c | Dock: City | Owner, garrison, revenue, production, nearby forces |
 | S2d | Dock: Nation / Diplomacy | Relations, typed offers: propose, accept, decline |
