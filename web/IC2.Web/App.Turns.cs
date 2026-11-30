@@ -17,7 +17,6 @@ public partial class App
     private string? _playingNation;
     private int _currentPin;
     private int _answeredOfferTurn = -1;
-    private GameState? _turnStart;
 
     private PendingDiplomaticOffer? UnansweredOffer
     {
@@ -81,7 +80,7 @@ public partial class App
             }
             AddReport(report);
             _message = output.GameOver ? string.Join('\n', output.Lines) : string.Empty;
-            _turnStart = _session.State;
+            _turnStartForces = TurnStartForces(_session.State);
             RefreshSelection();
             _writeAutoOnDraw = true;
         }

@@ -80,7 +80,7 @@ Each criterion is observable in Chromium (manual check, or a browser test where 
 - **AC-19** Decision events open their own panel (diplomacy offer, siege near your city); each battle appears as a card with forces, outcome, losses and a link to the place; accepting or declining an offer issues the engine's typed command and shows its result.
 
 ### Save and return
-- **AC-20** The game autosaves at each turn start; reloading the page and choosing **Continue** returns to the same turn with canonical save text identical to before reload (extends the existing proof), and restores camera and selection from UI preferences. *(browser test)*
+- **AC-20** The game autosaves at each turn start; reloading the page and choosing **Continue** returns to the same turn with canonical save text identical to before reload. Browser slots also restore the camera, selection and idle forces from their saved UI preferences. *(browser test)*
 - **AC-21** Three named slots per campaign; slots of different campaigns never collide; **Export** downloads a file in the engine's native save format; **Import** of that file restores identical state; a file from another campaign or version is refused with a plain-language reason.
 
 ### Layout, access, assets, performance

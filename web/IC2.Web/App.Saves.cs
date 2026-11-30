@@ -13,7 +13,8 @@ public partial class App
     private const long MaxImportBytes = 16 * 1024 * 1024;
 
     private sealed record CameraPreference(double X, double Y, double Scale);
-    private sealed record SavePreferences(CameraPreference? Camera, string? SelectedId, string? SelectedKind, bool Realm);
+    private sealed record SavePreferences(CameraPreference? Camera, string? SelectedId, string? SelectedKind, bool Realm,
+        HashSet<ForcePosition>? TurnStartForces = null);
     private sealed record SaveSummary(string Campaign, int Slot, string Name, string Nation, int Turn, int Year);
     private sealed record StoredSave(SaveSummary Summary, string Text, SavePreferences? Preferences);
 
@@ -61,8 +62,9 @@ public partial class App
         try
         {
             var text = NativeSave();
+            var turnStartForces = _turnStartForces;
             var camera = _mapReady ? await JS.InvokeAsync<CameraPreference?>("ic2Map.readCamera", _canvas) : null;
-            var preferences = new SavePreferences(camera, _selected?.Id, _selected?.Kind, _realm);
+            var preferences = new SavePreferences(camera, _selected?.Id, _selected?.Kind, _realm, turnStartForces);
             var state = _session.State;
             var name = slot == 0 ? "Autosave" : _slotNames[slot].Trim();
             var summary = new SaveSummary(_campaign.Id, slot, name.Length > 0 ? name : $"Slot {slot}",
@@ -130,7 +132,7 @@ public partial class App
         }
         _campaign = campaign;
         _seat = HumanNation = human[0].Id;
-        AttachSession(session);
+        AttachSession(session, preferences?.TurnStartForces);
         if (preferences is { } ui)
         {
             _selected = Pieces.FirstOrDefault(piece => piece.Id == ui.SelectedId &&

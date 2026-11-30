@@ -148,10 +148,16 @@ public partial class App
         _message = string.Empty;
     }
 
+    private readonly record struct ForcePosition(string Kind, string Id, int X, int Y, int Moves);
+    private HashSet<ForcePosition> _turnStartForces = [];
+
+    private static HashSet<ForcePosition> TurnStartForces(GameState state) =>
+        state.Armies.Select(army => new ForcePosition("army", army.Id, army.X, army.Y, army.Moves))
+            .Concat(state.Fleets.Select(fleet => new ForcePosition("fleet", fleet.Id, fleet.X, fleet.Y, fleet.Moves)))
+            .ToHashSet();
+
     private IEnumerable<MapPiece> AttentionForces => Forces.Where(piece => piece.Nation == HumanNation &&
-        piece.Moves > 0 && (piece.Kind == "army"
-            ? _turnStart?.ArmyById(piece.Id) is { } army && (army.X, army.Y, army.Moves) == (piece.X, piece.Y, piece.Moves)
-            : _turnStart?.FleetById(piece.Id) is { } fleet && (fleet.X, fleet.Y, fleet.Moves) == (piece.X, piece.Y, piece.Moves)));
+        piece.Moves > 0 && _turnStartForces.Contains(new(piece.Kind, piece.Id, piece.X, piece.Y, piece.Moves)));
 
     private IEnumerable<CityState> EmptyProduction => _session!.State.Cities.Where(city => city.Owner == HumanNation &&
         !(_session.State.NationById(HumanNation)?.RecruitmentSlots.Any(slot => slot.TargetCityId == city.Id) ?? false) &&
