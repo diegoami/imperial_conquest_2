@@ -150,6 +150,8 @@ public partial class App
 
     private readonly record struct ForcePosition(string Kind, string Id, int X, int Y, int Moves);
     private HashSet<ForcePosition> _turnStartForces = [];
+    private int _turnStartTreasury;
+    private int CurrentTreasury => _session!.State.NationById(HumanNation)!.Treasury;
 
     private static HashSet<ForcePosition> TurnStartForces(GameState state) =>
         state.Armies.Select(army => new ForcePosition("army", army.Id, army.X, army.Y, army.Moves))

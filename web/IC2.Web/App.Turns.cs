@@ -81,6 +81,8 @@ public partial class App
             AddReport(report);
             _message = output.GameOver ? string.Join('\n', output.Lines) : string.Empty;
             _turnStartForces = TurnStartForces(_session.State);
+            if (_session.State.Calendar.TurnIndex != before.Calendar.TurnIndex)
+                _turnStartTreasury = CurrentTreasury;
             RefreshSelection();
             _writeAutoOnDraw = true;
         }

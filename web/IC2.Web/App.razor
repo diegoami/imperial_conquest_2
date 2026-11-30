@@ -7,13 +7,17 @@
         <strong class="brand">Open Imperial Conquest</strong>
         @if (_session is not null)
         {
+            var treasury = CurrentTreasury;
+            var treasuryChange = (long)treasury - _turnStartTreasury;
             <span class="campaign" title="@_campaign.Title">
                 <span class="campaign-title">@_campaign.Title</span>
                 <span aria-hidden="true">·</span>
                 <strong class="campaign-seat">@NationName(HumanNation)</strong>
             </span>
             <span class="stat">Turn <strong id="turn">@_session.State.Calendar.TurnIndex</strong> · @_session.State.Calendar.YearBc BC</span>
-            <span class="stat compact-hide">Treasury <strong>@_session.State.NationById(HumanNation)?.Treasury</strong></span>
+            <span class="stat compact-hide">Treasury <strong>@treasury</strong>
+                <span class="treasury-change @(treasuryChange > 0 ? "gain" : treasuryChange < 0 ? "loss" : null)">@($"({treasuryChange:+0;-0;0} this turn)")</span>
+            </span>
             <span class="stat compact-hide">Cities <strong>@_session.State.Cities.Count(city => city.Owner == HumanNation)</strong></span>
             <span class="stat compact-hide">Armies <strong>@Armies.Count()</strong></span>
             <span class="stat compact-hide">Fleets <strong>@FleetCount</strong></span>

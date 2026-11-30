@@ -20,6 +20,8 @@ html, body { height: 100%; margin: 0; }
 .campaign-title { overflow: hidden; text-overflow: ellipsis; }
 .campaign-seat { flex-shrink: 0; }
 .stat strong, .campaign-seat { color: var(--text); }
+.treasury-change.gain { color: var(--good); }
+.treasury-change.loss { color: var(--bad); }
 .spacer { flex: 1; }
 .stage { display: grid; grid-template-columns: minmax(0, 1fr) var(--dock); min-height: 0; }
 .map { position: relative; min-width: 0; min-height: 0; background: #0d1519; }

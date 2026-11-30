@@ -14,7 +14,7 @@ public partial class App
 
     private sealed record CameraPreference(double X, double Y, double Scale);
     private sealed record SavePreferences(CameraPreference? Camera, string? SelectedId, string? SelectedKind, bool Realm,
-        HashSet<ForcePosition>? TurnStartForces = null);
+        HashSet<ForcePosition>? TurnStartForces = null, int? TurnStartTreasury = null);
     private sealed record SaveSummary(string Campaign, int Slot, string Name, string Nation, int Turn, int Year);
     private sealed record StoredSave(SaveSummary Summary, string Text, SavePreferences? Preferences);
 
@@ -62,14 +62,13 @@ public partial class App
         try
         {
             var text = NativeSave();
-            var turnStartForces = _turnStartForces;
-            var camera = _mapReady ? await JS.InvokeAsync<CameraPreference?>("ic2Map.readCamera", _canvas) : null;
-            var preferences = new SavePreferences(camera, _selected?.Id, _selected?.Kind, _realm, turnStartForces);
+            var preferences = new SavePreferences(null, _selected?.Id, _selected?.Kind, _realm, _turnStartForces, _turnStartTreasury);
             var state = _session.State;
             var name = slot == 0 ? "Autosave" : _slotNames[slot].Trim();
             var summary = new SaveSummary(_campaign.Id, slot, name.Length > 0 ? name : $"Slot {slot}",
                 NationName(HumanNation), state.Calendar.TurnIndex, state.Calendar.YearBc);
-            await JS.InvokeVoidAsync("ic2.saves.put", new StoredSave(summary, text, preferences));
+            var camera = _mapReady ? await JS.InvokeAsync<CameraPreference?>("ic2Map.readCamera", _canvas) : null;
+            await JS.InvokeVoidAsync("ic2.saves.put", new StoredSave(summary, text, preferences with { Camera = camera }));
             await RefreshSaves();
             if (announce)
                 _message = "Saved in this browser.";
@@ -132,7 +131,7 @@ public partial class App
         }
         _campaign = campaign;
         _seat = HumanNation = human[0].Id;
-        AttachSession(session, preferences?.TurnStartForces);
+        AttachSession(session, preferences);
         if (preferences is { } ui)
         {
             _selected = Pieces.FirstOrDefault(piece => piece.Id == ui.SelectedId &&
