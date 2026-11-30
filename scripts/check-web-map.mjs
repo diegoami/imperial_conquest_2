@@ -415,6 +415,11 @@ async function checkRecruitmentQueue(page, openingSave) {
         name: "recruitment-queue.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(native))
     });
     await page.getByText("Saved game imported.", { exact: true }).waitFor();
+    await button("Go to capital").click();
+    await page.waitForFunction(({ x, y }) => {
+        const camera = window.ic2Map.readCamera(document.querySelector(".map-viewport"));
+        return camera?.x === x + .5 && camera.y === y + .5;
+    }, city);
     const view = await readCamera(page);
     const box = await page.locator(".map-viewport").boundingBox();
     await page.mouse.click(box.x + box.width / 2 + (city.x + .5 - view.x) * view.scale,
