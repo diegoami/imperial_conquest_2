@@ -245,7 +245,13 @@
                     <ul class="force-stack">
                         @foreach (var piece in _stack)
                         {
-                            <li><button @onclick="() => InspectPiece(piece, true)">@PieceName(piece) (@NationName(piece.Nation))</button></li>
+                            <li>
+                                <button @onclick="() => InspectPiece(piece, true)">@PieceName(piece) (@NationName(piece.Nation))</button>
+                                @if (IsEmbarkTarget(piece))
+                                {
+                                    <button class="icon-action" @onclick="() => PreviewStackEmbark(piece)"><CommandIcon Name="fleet" /> Board @piece.Id</button>
+                                }
+                            </li>
                         }
                     </ul>
                 }
@@ -304,8 +310,17 @@
                 @if (TargetOrder is { } target)
                 {
                     <section class="report-decision" aria-label="Order confirmation">
-                        <p>@target.Explanation</p>
-                        <button class="icon-action" @onclick="() => ResolveTargetOrder(target.Command)"><CommandIcon Name="orders" /> @target.Action</button>
+                        <p>@(target.Refusal ?? target.Explanation)</p>
+                        <div class="support-steps">
+                            @if (target.Refusal is null)
+                            {
+                                <button class="icon-action" @onclick="() => ResolveTargetOrder(target.Command)"><CommandIcon Name="confirm" /> @target.Action</button>
+                            }
+                            @if (target.Carrier is { } carrier)
+                            {
+                                <button class="icon-action" @onclick="() => InspectPiece(carrier, true)"><CommandIcon Name="fleet" /> Select fleet</button>
+                            }
+                        </div>
                     </section>
                 }
                 @if (Inspected is { } inspected)

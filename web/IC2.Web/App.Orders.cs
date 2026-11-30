@@ -157,13 +157,17 @@ public partial class App
         _stack = pieces.Where(piece => piece.Kind != "city").ToArray();
         if (_stack.Length > 1)
         {
+            _realm = false;
+            _dockOpen = true;
+            _report = null;
+            _inspected = null;
             _inspectList = false;
             ClearDraft();
             _message = "Choose a force on this tile.";
         }
         else if ((clicked ?? pieces.FirstOrDefault()) is { } piece)
         {
-            InspectPiece(piece, true);
+            InspectPiece(piece, !IsEmbarkTarget(piece));
         }
         else if (_draft is { } draft && (draft.X, draft.Y) == (x, y))
         {
@@ -175,6 +179,22 @@ public partial class App
             _inspectList = false;
             PreviewMove(x, y);
         }
+    }
+
+    private bool IsEmbarkTarget(MapPiece target) =>
+        !_turnInProgress && !_session!.IsGameOver &&
+        _selected is { Kind: "army", Moves: > 0 } army && army.Nation == _session.State.ActiveNationId &&
+        target.Kind == "fleet" && target.Nation == army.Nation &&
+        _session.State.FleetById(target.Id) is { IsCarryingArmy: false, IsUnderConstruction: false } &&
+        LandingTile.ChebyshevDistance(new GridPoint(army.X, army.Y), new GridPoint(target.X, target.Y)) <=
+        _session.Ruleset.Economy.CommandAdjacencyRadiusTiles;
+
+    private void PreviewStackEmbark(MapPiece fleet)
+    {
+        if (!IsEmbarkTarget(fleet))
+            return;
+        _stack = [];
+        InspectPiece(fleet, false);
     }
 
     private async Task InspectTile(MouseEventArgs mouse)

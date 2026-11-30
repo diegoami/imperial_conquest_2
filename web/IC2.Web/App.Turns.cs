@@ -1,5 +1,6 @@
 using IC2.Engine.Core;
 using IC2.Engine.Model;
+using IC2.Engine.Naval;
 using IC2.Engine.Presentation;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
@@ -200,20 +201,27 @@ public partial class App
         RefreshSelection();
     }
 
-    private (string Command, string Action, string Explanation)? TargetOrder
+    private sealed record MapTargetOrder(string Command, string Action, string Explanation, MapPiece? Carrier = null, string? Refusal = null);
+
+    private MapTargetOrder? TargetOrder
     {
         get
         {
             if (_inspectList || _turnInProgress || _session!.IsGameOver || _selected is not { Kind: not "city", Moves: > 0 } force ||
-                _inspected is not { } target || _stack.Length > 1 ||
-                Math.Max(Math.Abs(force.X - target.X), Math.Abs(force.Y - target.Y)) > 1)
+                _inspected is not { } target || _stack.Length > 1)
                 return null;
-            if (target.Nation == HumanNation)
+            if (IsEmbarkTarget(target))
             {
-                return force.Kind == "army" && target.Kind == "fleet"
-                    ? ($"embark-army {force.Id} {target.Id}", "Embark army", "Board this fleet. The army travels with the fleet until it lands.")
+                var army = _session.State.ArmyById(force.Id)!;
+                var fleet = _session.State.FleetById(target.Id)!;
+                var refusal = ArmyTransportCapacity.Exceeds(army.TotalTroops, fleet.Ships, _session.Ruleset, SeatControl.Human)
+                    ? "The army is too large for this fleet."
                     : null;
+                return new($"embark-army {force.Id} {target.Id}", "Embark army",
+                    $"Board {target.Id}. The army and fleet will spend their remaining moves.", target, refusal);
             }
+            if (target.Nation == HumanNation || Math.Max(Math.Abs(force.X - target.X), Math.Abs(force.Y - target.Y)) > 1)
+                return null;
             var verb = (force.Kind, target.Kind) switch
             {
                 ("army", "army") => "attack-army",
@@ -228,19 +236,22 @@ public partial class App
             var action = target.Kind == "city" ? $"Besiege {PieceName(target)}" : $"Attack {enemy}";
             var consequence = atWar ? "The battle resolves immediately."
                 : $"This order declares war on {enemy} and breaks any trade or alliance.";
-            return ($"{verb} {force.Id} {target.Id}", action, consequence);
+            return new($"{verb} {force.Id} {target.Id}", action, consequence);
         }
     }
 
     private void ResolveTargetOrder(string command)
     {
-        if (TargetOrder?.Command != command)
+        if (TargetOrder is not { Refusal: null } target || target.Command != command)
             return;
         var before = _session!.State;
         var output = CaptureEvents(command, out var events);
         _message = string.Join('\n', output.Lines);
         if (output.Battles.Count > 0)
             AddReport(TurnReport.Build(_session, HumanNation, events, output.StrategicTimeline, before));
-        RefreshSelection(resetMeter: false);
+        var boarded = target.Carrier is { } carrier && _session.State.FleetById(carrier.Id)?.CarriedArmyId == _selected?.Id;
+        if (boarded)
+            _selected = target.Carrier;
+        RefreshSelection(resetMeter: boarded);
     }
 }

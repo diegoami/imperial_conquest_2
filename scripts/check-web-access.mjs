@@ -222,7 +222,39 @@ try {
     await scan(phone, "phone disband confirmation");
     await button(phone, "Cancel").tap();
     await confirm.waitFor({ state: "hidden" });
+    await phone.close();
+    await checkTouchEmbark();
     console.log("Responsive screenshots, keyboard, touch gestures, phone saves and axe checks passed.");
 } finally {
     await browser.close();
+}
+
+async function checkTouchEmbark() {
+    const phone = await browser.newPage({ viewport: { width: 360, height: 780 }, hasTouch: true, isMobile: true });
+    try {
+        await phone.goto(url);
+        await phone.getByRole("button", { name: /Classical Mediterranean, 270 BC/ }).tap({ timeout: 60000 });
+        await button(phone, "Begin").tap();
+        await button(phone, "Show rome-strait-army").tap();
+        await button(phone, "Close dock").tap();
+        await phone.locator("#campaign-dock").waitFor({ state: "hidden" });
+        const view = await camera(phone);
+        const box = await map(phone).boundingBox();
+        await phone.touchscreen.tap(box.x + box.width / 2 + (205.5 - view.x) * view.scale,
+            box.y + box.height / 2 + (78.5 - view.y) * view.scale);
+        const embark = button(phone, "Embark army");
+        await embark.waitFor();
+        assert.ok((await embark.boundingBox()).height >= 44);
+        assert.equal(await phone.locator("#force").inputValue(), "rome-strait-army");
+        await scan(phone, "phone embark confirmation");
+        await embark.tap();
+        await phone.getByRole("heading", { name: "Army aboard", exact: true }).waitFor();
+        assert.equal(await phone.locator("#force").inputValue(), "rome-strait-fleet");
+        assert.deepEqual(await camera(phone), view, "touch boarding preserves the map camera");
+        await button(phone, "Undo").tap();
+        await phone.getByRole("heading", { name: "Army aboard", exact: true }).waitFor({ state: "hidden" });
+        await phone.locator('#force option[value="rome-strait-army"]').waitFor({ state: "attached" });
+    } finally {
+        await phone.close();
+    }
 }
