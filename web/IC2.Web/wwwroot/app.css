@@ -173,6 +173,10 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; color: var(
 .turn-tools { padding-inline-start: 12px; border-inline-start: 1px solid var(--line); }
 .dock-toggle, .dock-dismiss { display: none; }
 
+@media (min-width: 800px) and (max-width: 1500px) {
+    .topbar .quick-reload .header-action-label { display: none; }
+}
+
 @media (min-width: 800px) and (max-width: 1350px) {
     .topbar { gap: 8px; padding-inline: 12px; }
     .topbar button { flex-shrink: 0; min-width: 38px; padding-inline: 10px; }

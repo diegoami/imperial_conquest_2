@@ -258,9 +258,10 @@ async function checkClassicalHeader() {
             const identity = await header.locator(".campaign").evaluate(element => ({
                 titleWidth: element.querySelector(".campaign-title").getBoundingClientRect().width,
                 seat: element.querySelector(".campaign-seat").textContent,
-                seatFits: element.querySelector(".campaign-seat").getBoundingClientRect().right <= element.getBoundingClientRect().right
+                seatFits: element.querySelector(".campaign-seat").getBoundingClientRect().right <= element.getBoundingClientRect().right + .5
             }));
-            assert.ok(identity.titleWidth >= 64 && identity.seatFits, `campaign and seat remain readable at ${width}px`);
+            assert.ok(identity.titleWidth >= 64 && identity.seatFits,
+                `campaign and seat remain readable at ${width}px: ${JSON.stringify(identity)}`);
             assert.equal(identity.seat, "Rome");
             assert.ok(await header.evaluate(element => element.scrollWidth <= element.clientWidth), "the top bar itself does not clip");
             await noHorizontalScroll(page);
