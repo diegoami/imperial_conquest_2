@@ -177,6 +177,18 @@ try {
             return bounds.left < 0 || bounds.right > innerWidth || bounds.width < 44 || bounds.height < 44;
         }).map(element => element.getAttribute("aria-label")));
     assert.deepEqual(clipped, [], "all command-strip actions fit at phone width");
+    const rival = phone.getByRole("button", { name: /^Etruscans ·/ });
+    await rival.tap();
+    const capital = button(phone, "Show capital of Etruscans");
+    const capitalTarget = await capital.boundingBox();
+    assert.ok(capitalTarget.height >= 44);
+    const beforeCapital = await camera(phone);
+    await capital.tap();
+    await phone.waitForFunction(view => window.ic2Map.readCamera(document.querySelector(".map-viewport")).x !== view.x, beforeCapital);
+    await scan(phone, "phone nation status");
+    await button(phone, "Previous view").tap();
+    assert.deepEqual(await camera(phone), beforeCapital);
+    await rival.tap();
     await checkTaxation(phone);
     await button(phone, "Menu").tap();
     const dialog = phone.getByRole("dialog", { name: "Save and load" });

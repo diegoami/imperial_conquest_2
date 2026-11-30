@@ -55,6 +55,10 @@ try {
     assert.equal(await readInitialSave(1), openingBalance, "inspecting the balance sheet leaves the save unchanged");
     assert.ok(await page.getByRole("button", { name: "Undo", exact: true }).isDisabled());
     await balance.click();
+    await checkNationStatus(page, JSON.parse(openingBalance).save.state, realmCamera);
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await page.getByText("Saved in this browser.", { exact: true }).waitFor();
+    assert.equal(await readInitialSave(1), openingBalance, "nation inspection and capital jumps leave the save unchanged");
     assert.ok(await page.getByRole("button", { name: "Army · 8 moves" }).isVisible());
     assert.ok(await page.getByRole("button", { name: "Roma · Empty production" }).isVisible());
     await page.getByRole("button", { name: "Army · 8 moves" }).click();
@@ -314,4 +318,44 @@ async function compareBalanceSheet(page, reference) {
         assert.equal(Number(displayed.replaceAll(",", "")), expected, `browser and desktop agree on ${label}`);
     }
     console.log("All 12 balance-sheet figures match the desktop reference.");
+}
+
+async function checkNationStatus(page, state, openingCamera) {
+    const button = name => page.getByRole("button", { name, exact: true });
+    const fact = (panel, key) => panel.locator(`[data-nation-fact="${key}"] dd`);
+    const nationStatus = page.getByText("Nation status", { exact: true });
+    await nationStatus.click();
+    const own = page.getByLabel("Rome status", { exact: true });
+    await own.waitFor();
+    const rome = state.nations.find(nation => nation.id === "rome");
+    assert.equal(await fact(own, "treasury").textContent(), `${rome.treasury.toLocaleString("en-US")} talents`);
+    assert.equal(await fact(own, "mobilized").textContent(), `${rome.mobilizedPercent}%`);
+    await button("Show capital of Rome").waitFor();
+    await page.getByText("Regiments in training", { exact: true }).waitFor();
+    await nationStatus.click();
+
+    const etruscans = page.getByRole("button", { name: /^Etruscans ·/ });
+    await etruscans.click();
+    const diplomacy = page.getByRole("region", { name: "Diplomacy" });
+    const rival = diplomacy.getByLabel("Etruscans status", { exact: true });
+    await rival.waitFor();
+    const etruria = state.nations.find(nation => nation.id === "etruria");
+    const capital = state.cities.find(city => city.id === etruria.capitalCityId);
+    assert.equal(await fact(rival, "capital").textContent(), capital.name);
+    assert.equal(await fact(rival, "tax_rate").textContent(), `${etruria.taxRatePercent}%`);
+    assert.equal(await fact(rival, "cities").textContent(), String(state.cities.filter(city => city.owner === etruria.id).length));
+    assert.equal(await fact(rival, "treasury").count() + await fact(rival, "mobilized").count(), 0);
+    assert.equal(await diplomacy.getByText("Regiments in training", { exact: true }).count(), 0);
+    assert.deepEqual(await readCamera(page), openingCamera, "opening a nation keeps the camera in place");
+    await button("Show capital of Etruscans").click();
+    await page.waitForFunction(({ x, y }) => {
+        const camera = window.ic2Map.readCamera(document.querySelector(".map-viewport"));
+        return camera.x === x + .5 && camera.y === y + .5;
+    }, capital);
+    await button("Previous view").click();
+    assert.deepEqual(await readCamera(page), openingCamera, "capital jumps are reversible using Previous view");
+    await etruscans.click();
+    await diplomacy.waitFor({ state: "detached" });
+    assert.ok(await button("Undo").isDisabled());
+    console.log("Nation facts preserve desktop visibility and capital links preserve camera history.");
 }

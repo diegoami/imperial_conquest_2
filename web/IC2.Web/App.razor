@@ -168,6 +168,10 @@
                     </div>
                     <h3>@NationName(HumanNation)</h3>
                     <p>@ForceCount(Armies.Count(), "army", "armies") · @ForceCount(Forces.Count(piece => piece.Kind == "fleet" && piece.Nation == HumanNation), "fleet", "fleets")</p>
+                    <details class="support-order">
+                        <summary><CommandIcon Name="realm" /> Nation status</summary>
+                        <NationStatus Session="_session" NationId="@HumanNation" Viewer="@HumanNation" ShowCapital="ShowNationCapital" />
+                    </details>
                     @if (!_turnInProgress && !_session.IsGameOver && _session.State.ActiveNationId == HumanNation)
                     {
                         <RealmTaxation Session="_session" Submit="SubmitTaxation" />
@@ -196,36 +200,40 @@
                         }
                     </ul>
                     <h3>Nations</h3>
-                    @if (_inspectingNation is { } inspectedNation)
-                    {
-                        <section class="report-decision" aria-label="Diplomacy">
-                            <h3>@NationName(inspectedNation)</h3>
-                            <p>@RelationTo(inspectedNation)</p>
-                            @if (_warTarget == inspectedNation)
-                            {
-                                <p>Declaring war breaks trade and alliance agreements. Your armies and fleets can attack each other.</p>
-                                <button class="icon-action" @onclick='() => Diplomacy("declare-war", inspectedNation)'><CommandIcon Name="confirm" /> Confirm war</button>
-                                <button class="icon-action" @onclick="() => _warTarget = null"><CommandIcon Name="close" /> Cancel</button>
-                            }
-                            else if (RelationTo(inspectedNation) == "At war")
-                            {
-                                <button class="icon-action" @onclick='() => Diplomacy("make-peace", inspectedNation)'><CommandIcon Name="alliance" /> Propose peace</button>
-                            }
-                            else
-                            {
-                                <button class="icon-action" @onclick='() => Diplomacy("propose-trade", inspectedNation)'><CommandIcon Name="trade" /> Propose trade</button>
-                                <button class="icon-action" @onclick='() => Diplomacy("propose-alliance", inspectedNation)'><CommandIcon Name="alliance" /> Propose alliance</button>
-                                <button class="icon-action" @onclick='() => Diplomacy("declare-war", inspectedNation)'><CommandIcon Name="orders" /> Declare war…</button>
-                            }
-                        </section>
-                    }
                     <ul class="realm-list nations">
                         @foreach (var nation in _session.State.Nations.Where(nation => !nation.Eliminated && nation.Id != HumanNation))
                         {
-                            <li><button @onclick="() => OpenNation(nation.Id)">
-                                <span class="nation-mark" data-nation-mark="@nation.Id" aria-hidden="true"></span>
-                                @nation.Name · @RelationTo(nation.Id)
-                            </button></li>
+                            var open = _inspectingNation == nation.Id;
+                            <li class="nation-choice" @key="nation.Id">
+                                <button type="button" aria-expanded="@(open ? "true" : "false")" @onclick="() => OpenNation(nation.Id)">
+                                    <span class="nation-mark" data-nation-mark="@nation.Id" aria-hidden="true"></span>
+                                    @nation.Name · @RelationTo(nation.Id)
+                                </button>
+                                @if (open)
+                                {
+                                    <section class="report-decision" aria-label="Diplomacy">
+                                        <NationStatus Session="_session" NationId="@nation.Id" Viewer="@HumanNation" ShowCapital="ShowNationCapital" />
+                                        <div class="support-steps">
+                                            @if (_warTarget == nation.Id)
+                                            {
+                                                <p>Declaring war breaks trade and alliance agreements. Your armies and fleets can attack each other.</p>
+                                                <button class="icon-action" @onclick='() => Diplomacy("declare-war", nation.Id)'><CommandIcon Name="confirm" /> Confirm war</button>
+                                                <button class="icon-action" @onclick="() => _warTarget = null"><CommandIcon Name="close" /> Cancel</button>
+                                            }
+                                            else if (RelationTo(nation.Id) == "At war")
+                                            {
+                                                <button class="icon-action" @onclick='() => Diplomacy("make-peace", nation.Id)'><CommandIcon Name="alliance" /> Propose peace</button>
+                                            }
+                                            else
+                                            {
+                                                <button class="icon-action" @onclick='() => Diplomacy("propose-trade", nation.Id)'><CommandIcon Name="trade" /> Propose trade</button>
+                                                <button class="icon-action" @onclick='() => Diplomacy("propose-alliance", nation.Id)'><CommandIcon Name="alliance" /> Propose alliance</button>
+                                                <button class="icon-action" @onclick='() => Diplomacy("declare-war", nation.Id)'><CommandIcon Name="orders" /> Declare war…</button>
+                                            }
+                                        </div>
+                                    </section>
+                                }
+                            </li>
                         }
                     </ul>
                     <pre role="status" id="result">@_message</pre>

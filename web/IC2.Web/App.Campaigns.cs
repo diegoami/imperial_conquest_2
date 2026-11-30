@@ -195,8 +195,17 @@ public partial class App
 
     private void OpenNation(string id)
     {
-        _inspectingNation = id;
+        _inspectingNation = _inspectingNation == id ? null : id;
         _warTarget = null;
+    }
+
+    private async Task ShowNationCapital(string nationId)
+    {
+        if (_turnInProgress || !_realm || _report is not null ||
+            _session!.State.NationById(nationId)?.CapitalCityId is not { } capitalId ||
+            _session.State.CityById(capitalId) is not { } capital)
+            return;
+        await JS.InvokeVoidAsync("ic2Map.jump", _canvas, capital.X, capital.Y);
     }
 
     private void ToggleDock() => _dockOpen = !_dockOpen;
