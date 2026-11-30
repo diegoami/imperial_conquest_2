@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { checkClassicalCampaign, checkMap, checkReferenceWorld, readCamera, traceMapDrawing } from "./check-web-map.mjs";
 
-const [url, desktopSavePath, modulesRoot, moveReferencePath] = process.argv.slice(2);
+const [url, desktopSavePath, modulesRoot, moveReferencePath, balanceReferencePath] = process.argv.slice(2);
 if (!url || !desktopSavePath || !modulesRoot) {
     throw new Error("Usage: node scripts/check-web-proof.mjs <url> <desktop-save> <playwright-root>");
 }
@@ -42,6 +42,19 @@ try {
     await page.getByRole("heading", { name: "Realm", exact: true }).waitFor();
     await page.getByText("L3 Local", { exact: true }).waitFor();
     const realmCamera = await readCamera(page);
+    const balance = page.getByText("Balance sheet", { exact: true });
+    await balance.click();
+    await page.getByRole("heading", { name: "Revenue", exact: true }).waitFor();
+    if (balanceReferencePath)
+        await compareBalanceSheet(page, readFileSync(balanceReferencePath, "utf8"));
+    await page.waitForFunction(() => window.ic2.saves.read("italy-500bc", 0)?.summary.turn === 0);
+    const readInitialSave = slot => page.evaluate(index => window.ic2.saves.read("italy-500bc", index).text, slot);
+    const openingBalance = await readInitialSave(0);
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await page.getByText("Saved in this browser.", { exact: true }).waitFor();
+    assert.equal(await readInitialSave(1), openingBalance, "inspecting the balance sheet leaves the save unchanged");
+    assert.ok(await page.getByRole("button", { name: "Undo", exact: true }).isDisabled());
+    await balance.click();
     assert.ok(await page.getByRole("button", { name: "Army · 8 moves" }).isVisible());
     assert.ok(await page.getByRole("button", { name: "Roma · Empty production" }).isVisible());
     await page.getByRole("button", { name: "Army · 8 moves" }).click();
@@ -283,4 +296,22 @@ try {
     throw error;
 } finally {
     await browser.close();
+}
+
+async function compareBalanceSheet(page, reference) {
+    const fields = [
+        ["taxes", "Tax income"], ["tribute", "Tax base quarter share"], ["trade", "Trade income"], ["income", "Income total"],
+        ["administration", "City and wealth upkeep"], ["fleets", "Ship upkeep"], ["recruits", "Recruitment slot upkeep"],
+        ["regulars", "Regulars' upkeep"], ["mercenaries", "Mercenaries' pay"], ["expenditure", "Expenditure total"],
+        ["treasury", "Treasury"], ["debt", "Debt limit"]
+    ];
+    const lines = normalizeLines(reference).split("\n");
+    for (const [key, label] of fields) {
+        const line = lines.find(line => line.startsWith(`  ${label}:`) || line.startsWith(`  ${label} (`));
+        assert.ok(line, `desktop reference contains ${label}`);
+        const expected = Number(line.slice(line.lastIndexOf(":") + 1));
+        const displayed = await page.locator(`[data-fact="balance.${key}"] dd`).textContent();
+        assert.equal(Number(displayed.replaceAll(",", "")), expected, `browser and desktop agree on ${label}`);
+    }
+    console.log("All 12 balance-sheet figures match the desktop reference.");
 }
