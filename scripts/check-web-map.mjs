@@ -289,6 +289,7 @@ export async function checkClassicalCampaign(page, url) {
     await page.getByText("L3 Local", { exact: true }).waitFor();
     assert.deepEqual(await readCamera(page), { x: 179.5, y: 41.5, scale: 32 });
     await page.waitForFunction(() => window.ic2.saves.read("mediterranean-270bc", 0)?.summary.year === 270);
+    const openingSave = await page.evaluate(() => window.ic2.saves.read("mediterranean-270bc", 0).text);
     const canvas = page.locator(".map-viewport");
     const box = await canvas.boundingBox();
     await page.getByRole("button", { name: "Show rome-strait-army", exact: true }).click();
@@ -309,10 +310,20 @@ export async function checkClassicalCampaign(page, url) {
     await page.keyboard.press("Backspace");
     assert.deepEqual(await readCamera(page), strait);
 
-    await page.mouse.click(box.x + box.width / 2 - strait.scale,
-        box.y + box.height / 2 + strait.scale, { button: "right" });
+    const clickCarrier = () => page.mouse.click(box.x + box.width / 2 - strait.scale,
+        box.y + box.height / 2 + strait.scale);
+    const selectedForce = page.locator("#force");
+    await clickCarrier();
+    const selectFleet = page.getByRole("button", { name: "Select fleet", exact: true });
+    await selectFleet.waitFor();
+    assert.equal(await selectedForce.inputValue(), "rome-strait-army", "the boarding preview preserves the army selection");
+    await selectFleet.click();
+    assert.equal(await selectedForce.inputValue(), "rome-strait-fleet", "the fleet remains selectable");
+    await selectedForce.selectOption("rome-strait-army");
+    await clickCarrier();
     await page.getByRole("button", { name: "Embark army", exact: true }).click();
     await page.getByText(/naval.embark-army accepted/).waitFor();
+    assert.equal(await selectedForce.inputValue(), "rome-strait-fleet", "boarding selects the carrier");
     await page.getByRole("button", { name: /End turn/ }).click();
     await page.locator("#report-count").waitFor();
     await page.getByRole("button", { name: "Close report", exact: true }).click();
@@ -383,6 +394,38 @@ export async function checkClassicalCampaign(page, url) {
         cityId: "rhegium", confirm: "Confirm scuttle", kind: "naval.scuttle-fleet"
     });
     console.log("Browser army disband, carried army disband, and fleet scuttle preserve previews, recover resources and support Undo.");
+    await checkStackedEmbark(page, openingSave);
+}
+
+async function checkStackedEmbark(page, openingSave) {
+    const button = name => page.getByRole("button", { name, exact: true });
+    const native = JSON.parse(openingSave);
+    const fleet = native.save.state.fleets.find(piece => piece.id === "rome-strait-fleet");
+    native.save.state.fleets.push({ ...fleet, id: "rome-small-transport", ships: 5 });
+    await button("Menu").click();
+    await page.getByLabel("Import save file").setInputFiles({
+        name: "embark-stack.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(native))
+    });
+    await page.getByText("Saved game imported.", { exact: true }).waitFor();
+    await button("Orders").click();
+    const force = page.locator("#force");
+    await force.selectOption("rome-strait-army");
+    await button("Centre selection").click();
+    const view = await readCamera(page);
+    const box = await page.locator(".map-viewport").boundingBox();
+    const clickStack = () => page.mouse.click(box.x + box.width / 2 + (fleet.x + .5 - view.x) * view.scale,
+        box.y + box.height / 2 + (fleet.y + .5 - view.y) * view.scale);
+    await clickStack();
+    await button("Board rome-small-transport").click();
+    await page.getByText("The army is too large for this fleet.", { exact: true }).waitFor();
+    assert.equal(await button("Embark army").count(), 0);
+    assert.equal(await force.inputValue(), "rome-strait-army");
+    await clickStack();
+    await button("Board rome-strait-fleet").click();
+    await button("Embark army").click();
+    await page.getByRole("heading", { name: "Army aboard", exact: true }).waitFor();
+    assert.equal(await force.inputValue(), "rome-strait-fleet");
+    console.log("Stacked transports remain selectable and use the scenario's fleet-capacity rule.");
 }
 
 async function checkForceRemoval(page, { forceId, collection, title, cityId, confirm, kind, carrierId }) {

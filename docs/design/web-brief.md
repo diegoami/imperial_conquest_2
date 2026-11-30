@@ -46,7 +46,7 @@ Authored art only: coastlines and terrain come from the project's own Mediterran
 5. **Report** ranks events: involving you, near you, the rest; minor events fold with a count; pins persist until the next End turn; the last ten reports stay reachable.
 6. **Battles** appear as report cards (forces, outcome, losses, place). A battle against the human that blocks play is a decision event.
 7. **Declaring war** and any order that triggers it are explicit and confirmed with consequences listed.
-8. **Destinations are selected on the map.** For a fleet with an army aboard, **Choose landing tile** highlights valid land tiles. Select one and choose it again or confirm **Land army** in the dock.
+8. **Destinations are selected on the map.** With an army selected, click or tap a nearby empty fleet to offer **Embark army** or **Select fleet**. For a fleet with an army aboard, **Choose landing tile** highlights valid land tiles. Select one and choose it again or confirm **Land army** in the dock.
 
 ## 4. Acceptance criteria
 
