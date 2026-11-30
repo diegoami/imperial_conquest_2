@@ -1,0 +1,64 @@
+@using IC2.Engine.Armies
+@using IC2.Slice.UI
+
+@if (Army is { } army)
+{
+    @DrawOrder(Disband(army))
+}
+else if (Fleet is { } fleet)
+{
+    @DrawOrder(Scuttle(fleet))
+    @if (fleet.CarriedArmyId is { } cargoId && Session.State.ArmyById(cargoId) is { } cargo && cargo.Nation == fleet.Nation)
+    {
+        @DrawOrder(Disband(cargo))
+    }
+}
+
+@code {
+    [Parameter, EditorRequired] public GameSession Session { get; set; } = null!;
+    [Parameter] public ArmyState? Army { get; set; }
+    [Parameter] public FleetState? Fleet { get; set; }
+    [Parameter, EditorRequired] public EventCallback<string> Submit { get; set; }
+
+    private int _cancelVersion;
+    private sealed record Removal(string Title, string Icon, string ConfirmLabel, string Command,
+        string ForceId, int Money, int Supplies, CityState? City, string? Refusal);
+
+    private Removal Disband(ArmyState army)
+    {
+        // The engine's army disband radius is one tile, including diagonals and the same tile.
+        var city = NearbyOwnCity.Find(Session.State, army.Nation, army.X, army.Y, 1);
+        return new(army.IsEmbarked ? "Disband carried army" : "Disband army", "disband", "Confirm disband",
+            ArmyDialogModels.DisbandArmyLine(army.Id), army.Id, army.Money, army.SupplyTons, city,
+            city is null ? "An army must be near its own city to disband." : null);
+    }
+
+    private Removal Scuttle(FleetState fleet)
+    {
+        var city = NearbyOwnCity.Find(Session.State, fleet.Nation, fleet.X, fleet.Y,
+            Session.Ruleset.Economy.CommandAdjacencyRadiusTiles);
+        var refusal = fleet.IsCarryingArmy ? "A fleet cannot be scuttled while it is carrying an army."
+            : city is null ? "To scuttle a fleet it must be near one of your cities." : null;
+        return new("Scuttle fleet", "scuttle", "Confirm scuttle", FleetCityDialogModels.ScuttleFleetLine(fleet.Id),
+            fleet.Id, fleet.Money, fleet.SupplyTons, city, refusal);
+    }
+
+    private RenderFragment DrawOrder(Removal order) => @<details class="support-order" @key="(Session.State, _cancelVersion, order.Command)">
+        <summary><CommandIcon Name="@order.Icon" /> @order.Title</summary>
+        @if (order.Refusal is { } refusal)
+        {
+            <p>@refusal</p>
+        }
+        else if (order.City is { } city)
+        {
+            <p>Remove <strong>@order.ForceId</strong> from the campaign.</p>
+            <p><strong>@order.Money talents</strong> go to your treasury and <strong>@order.Supplies tons</strong> go to <strong>@city.Name</strong>.</p>
+            <div class="support-steps">
+                <button type="button" class="danger icon-action" @onclick="() => Submit.InvokeAsync(order.Command)">
+                    <CommandIcon Name="confirm" /> @order.ConfirmLabel
+                </button>
+                <button type="button" class="icon-action" @onclick="() => _cancelVersion++"><CommandIcon Name="back" /> Cancel</button>
+            </div>
+        }
+    </details>;
+}

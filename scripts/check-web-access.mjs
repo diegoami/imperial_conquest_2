@@ -213,6 +213,15 @@ try {
     await scan(phone, "phone unit editor");
     await button(phone, "Discard unit changes").tap();
     await roster.nth(originalCount).waitFor({ state: "detached" });
+    await phone.getByText("Manage units", { exact: true }).tap();
+    const disband = phone.getByText("Disband army", { exact: true });
+    await disband.tap();
+    const confirm = button(phone, "Confirm disband");
+    await confirm.waitFor();
+    assert.ok((await confirm.boundingBox()).height >= 44);
+    await scan(phone, "phone disband confirmation");
+    await button(phone, "Cancel").tap();
+    await confirm.waitFor({ state: "hidden" });
     console.log("Responsive screenshots, keyboard, touch gestures, phone saves and axe checks passed.");
 } finally {
     await browser.close();
