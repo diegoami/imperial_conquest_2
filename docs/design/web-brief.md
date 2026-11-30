@@ -13,7 +13,7 @@ This brief is the input to the implementation tasks under [#1905](https://github
 | S2 | Map screen | Top bar, map, minimap, zoom cluster, right dock (modes below), status bar |
 | S2a | Dock: Realm | What needs attention, taxation with a quarterly income preview, the balance sheet, nations and relations |
 | S2b | Dock: Army / Fleet | Moves meter, map-selected destination preview, units, orders |
-| S2c | Dock: City | Owner, garrison, revenue, production, nearby forces |
+| S2c | Dock: City | Owner, garrison, revenue, production, recruitment queue with readiness and orders, nearby forces |
 | S2d | Dock: Nation / Diplomacy | Nation status, capital map links, relations, and typed offers to propose, accept or decline |
 | S2e | Dock: Report | Ranked events, battle result cards, decisions |
 | S3 | Menu overlay | Save (autosave + 3 slots), export/import file, settings, quit to start |

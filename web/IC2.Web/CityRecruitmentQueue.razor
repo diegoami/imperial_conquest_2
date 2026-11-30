@@ -1,0 +1,101 @@
+@using IC2.Slice.UI
+
+@if (_rows.Count > 0)
+{
+    <ul class="recruitment-queue" aria-label="@($"Regiments at {City.Name}")">
+        @foreach (var row in _rows)
+        {
+            <li @key="row.SlotIndex" data-recruitment-slot="@row.SlotIndex">
+                <strong>@Description(row)</strong>
+                <span>@(row.IsReady ? $"Ready · {row.QualityText}" : $"Training · {row.ReadinessText}")</span>
+                <div class="support-steps">
+                    @if (RecruitUnitDialogModel.MayMobilize(row))
+                    {
+                        <button type="button" class="icon-action" @onclick="() => PreviewMobilize(row)"><CommandIcon Name="units" /> Mobilize</button>
+                    }
+                    <button type="button" class="icon-action" @onclick="() => PreviewDisband(row)"><CommandIcon Name="disband" /> Disband recruit</button>
+                </div>
+            </li>
+        }
+    </ul>
+}
+@if (_refusal is not null)
+{
+    <p role="status">@_refusal</p>
+}
+@if (_pending is { } order)
+{
+    <section class="report-decision" aria-label="Recruitment order confirmation">
+        <p>@order.Description</p>
+        <div class="support-steps">
+            <button type="button" class="@(order.Disband ? "icon-action danger" : "icon-action")" @onclick="Confirm">
+                <CommandIcon Name="confirm" /> @(order.Disband ? "Confirm disband recruit" : "Confirm mobilize")
+            </button>
+            <button type="button" class="icon-action" @onclick="() => _pending = null"><CommandIcon Name="back" /> Cancel</button>
+        </div>
+    </section>
+}
+
+@code {
+    [Parameter, EditorRequired] public GameSession Session { get; set; } = null!;
+    [Parameter, EditorRequired] public CityState City { get; set; } = null!;
+    [Parameter, EditorRequired] public Func<string> NewArmyId { get; set; } = null!;
+    [Parameter, EditorRequired] public EventCallback<string> Submit { get; set; }
+
+    private sealed record PendingOrder(string Command, string Description, bool Disband);
+    private RecruitUnitDialogModel _model = null!;
+    private IReadOnlyList<TrainingRegimentView> _rows = [];
+    private GameState? _state;
+    private string? _cityId;
+    private PendingOrder? _pending;
+    private string? _refusal;
+
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(Session.State, _state) && City.Id == _cityId)
+            return;
+        _state = Session.State;
+        _cityId = City.Id;
+        _model = RecruitUnitDialogModel.ForActiveNation(Session.State, Session.Ruleset, Session.World);
+        _rows = _model.TrainingAtCity(City.Id);
+        _pending = null;
+        _refusal = null;
+    }
+
+    private string Description(TrainingRegimentView row) =>
+        $"{_model.UnitTypeName(row.UnitTypeId)} · {InformationWords.Grouped(row.Troops)} troops";
+
+    private void PreviewDisband(TrainingRegimentView row)
+    {
+        _refusal = null;
+        _pending = new(_model.DisbandSlotLine(row.SlotIndex),
+            $"Disband {Description(row)} at {City.Name}? The recruitment cost is forfeited.", Disband: true);
+    }
+
+    private void PreviewMobilize(TrainingRegimentView row)
+    {
+        _pending = null;
+        _refusal = null;
+        var target = _model.MobilizationTargetFor(row.SlotIndex, NewArmyId());
+        var command = _model.MobilizeLine(row.SlotIndex, target.NewArmyId);
+        var draft = Session.BeginDialogEdit(DialogEditKind.Recruitment);
+        var preview = draft.Stage(command);
+        if (!preview.Accepted)
+        {
+            _refusal = string.Join(" ", preview.Output.Lines.Where(line => !line.StartsWith("> ", StringComparison.Ordinal)));
+            return;
+        }
+        var destination = target.ReceivingArmyId is { } armyId
+            ? $"join {armyId}." : $"form {target.NewArmyId} beside {City.Name}.";
+        _pending = new(command, $"{Description(row)} will {destination}", Disband: false);
+    }
+
+    private Task Confirm()
+    {
+        var order = _pending;
+        _pending = null;
+        return order is not null && ReferenceEquals(_state, Session.State)
+            ? Submit.InvokeAsync(order.Command)
+            : Task.CompletedTask;
+    }
+}
