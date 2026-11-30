@@ -398,6 +398,76 @@ export async function checkClassicalCampaign(page, url) {
     await checkMercenaryHiring(page, openingSave);
     await checkRecruitmentQueue(page, openingSave);
     await checkShipbuilding(page, openingSave);
+    await checkFortification(page, openingSave);
+}
+
+async function checkFortification(page, openingSave) {
+    const button = name => page.getByRole("button", { name, exact: true });
+    const opening = JSON.parse(openingSave).save.state;
+    const city = opening.cities.find(candidate => candidate.id === "rome");
+    const nation = state => state.nations.find(candidate => candidate.id === city.owner);
+    await button("Menu").click();
+    await page.getByLabel("Import save file").setInputFiles({
+        name: "fortification-quote.json", mimeType: "application/json", buffer: Buffer.from(openingSave)
+    });
+    await page.getByText("Saved game imported.", { exact: true }).waitFor();
+    await button(`Show ${city.name}`).click();
+    const panel = page.getByRole("region", { name: "Fortification" });
+    const field = key => panel.locator(`[data-fortification="${key}"] dd`);
+    const size = panel.getByRole("slider", { name: "Fortification points", exact: true });
+    const order = button("Fortify city");
+    const { cityOrders } = await page.evaluate(async () => (await fetch("data/rulesets/mediterranean-270bc.json")).json());
+    const rule = cityOrders.orders.find(candidate => candidate.id === "fortify");
+    const cap = cityOrders.fortifyWeeklyPointCap;
+    assert.equal(await size.getAttribute("max"), String(rule.maxPercent - city.fortificationCode));
+    assert.ok(await order.isDisabled());
+    const stage = async () => {
+        await button("Increase fortification by 10").click();
+        await button("Increase Fortification points").click();
+        await button("Increase Fortification points").click();
+    };
+    await stage();
+    const points = Number(await size.inputValue());
+    assert.equal(points, 12);
+    const cost = points * city.populationThousands * rule.costPerPointPerPopulationThousand;
+    const talents = amount => `${amount.toLocaleString("en-US")} talents`;
+    assert.equal(await field("current").textContent(), `${city.fortificationCode}%`);
+    assert.equal(await field("target").textContent(), `${city.fortificationCode + points}%`);
+    assert.equal(await field("time").textContent(), `${Math.ceil(points / cap)} turns`);
+    assert.equal(await field("cost").textContent(), talents(cost));
+    assert.equal(await field("treasury").textContent(), talents(nation(opening).treasury - cost));
+    const save = async () => {
+        await button("Save").click();
+        await page.getByText("Saved in this browser.", { exact: true }).waitFor();
+        return page.evaluate(() => JSON.parse(window.ic2.saves.read("mediterranean-270bc", 1).text).save.state);
+    };
+    const before = await save();
+    assert.deepEqual(before, opening, "the fortification preview does not charge the city or treasury");
+    const accept = async () => {
+        await order.click();
+        await page.locator("#result").filter({ hasText: "city.order accepted." }).waitFor();
+        await field("pending").waitFor();
+    };
+    await accept();
+    assert.equal(await field("pending").textContent(), String(points));
+    assert.equal(await order.count(), 0, "a second order is unavailable while construction is active");
+    const ordered = await save();
+    assert.equal(ordered.cities.find(candidate => candidate.id === city.id).fortificationCode,
+        city.fortificationCode + points * rule.inProgressEncodingRadix);
+    assert.equal(nation(ordered).treasury, nation(before).treasury - cost);
+    await button("Undo").click();
+    await page.locator("#result").filter({ hasText: "Your last strategic action was undone." }).waitFor();
+    assert.deepEqual(await save(), before, "Undo restores the city and treasury");
+    await stage();
+    await accept();
+    await page.getByRole("button", { name: /End turn/ }).click();
+    await page.locator("#report-count").waitFor();
+    await button("Close report").click();
+    await field("pending").waitFor();
+    assert.equal(await field("pending").textContent(), String(points - cap));
+    assert.equal(await field("current").textContent(), `${city.fortificationCode + cap}%`);
+    assert.equal(await field("time").textContent(), "1 turn");
+    console.log("Fortification previews, exact cost, Undo, and remaining work after End turn passed.");
 }
 
 async function checkShipbuilding(page, openingSave) {
