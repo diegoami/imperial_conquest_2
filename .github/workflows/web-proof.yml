@@ -53,8 +53,8 @@ jobs:
         run: |
           dotnet publish web/IC2.Web/IC2.Web.csproj -c Release -o rendered/web-proof
           node scripts/check-web-publish.mjs rendered/web-proof/wwwroot
-          printf '%s\n' 'move army-rome 101 105' end 'save rendered/desktop-proof.json' > rendered/web-proof-orders.txt
-          dotnet run --project src/IC2.Cli -c Release -- --scenario italy-500bc --seat rome --seed 42 --script rendered/web-proof-orders.txt
+          printf '%s\n' balance 'move army-rome 101 105' end 'save rendered/desktop-proof.json' > rendered/web-proof-orders.txt
+          dotnet run --project src/IC2.Cli -c Release -- --scenario italy-500bc --seat rome --seed 42 --script rendered/web-proof-orders.txt > rendered/web-desktop-reference.txt
           {
             printf '%s\n' 'save rendered/move-baseline.json'
             for y in 98 100 103 104 105 107 112; do
@@ -72,7 +72,7 @@ jobs:
           server=$!
           trap 'kill "$server"' EXIT
           curl -fsS --retry 5 --retry-connrefused http://127.0.0.1:8765/wwwroot/ >/dev/null
-          node scripts/check-web-proof.mjs http://127.0.0.1:8765/wwwroot/ rendered/desktop-proof.json rendered/web-proof-tests rendered/web-move-reference.txt
+          node scripts/check-web-proof.mjs http://127.0.0.1:8765/wwwroot/ rendered/desktop-proof.json rendered/web-proof-tests rendered/web-move-reference.txt rendered/web-desktop-reference.txt
           node scripts/check-web-access.mjs http://127.0.0.1:8765/wwwroot/ rendered/web-proof-tests rendered/web-proof-screenshots
           node scripts/check-web-performance.mjs http://127.0.0.1:8765/wwwroot/ rendered/web-proof-tests rendered/web-proof-screenshots/performance.json
       - uses: actions/upload-artifact@v4

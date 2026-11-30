@@ -1,0 +1,55 @@
+@using IC2.Engine.Economy
+@using IC2.Slice.UI
+
+<details class="support-order balance-sheet">
+    <summary><CommandIcon Name="balance" /> Balance sheet</summary>
+    <p>Quarterly projection in talents</p>
+    <h4>Revenue</h4>
+    <dl class="inspection-facts" aria-label="Quarterly revenue">
+        @Row("taxes", "Taxes", _sheet.TaxIncome)
+        @Row("tribute", "Tribute", _sheet.TaxBaseQuarterShare)
+        @Row("trade", "Trade", _sheet.TradeIncome)
+        @Row("income", "Total revenue", _sheet.IncomeTotal, total: true)
+    </dl>
+    <h4>Expenditure</h4>
+    <dl class="inspection-facts" aria-label="Quarterly expenditure">
+        @Row("administration", "Administration", _sheet.CityAndWealthUpkeep)
+        @Row("fleets", "Fleets", _sheet.ShipUpkeep)
+        @Row("recruits", "Army recruits", _sheet.RecruitmentSlotUpkeep)
+        @Row("regulars", "Regular units", _sheet.RegularsUpkeep)
+        @Row("mercenaries", "Mercenaries (army purses)", _sheet.MercenariesPay)
+        @Row("expenditure", _sheet.TotalIncludesMercenaries ? "Total expenditure" : "Treasury expenditure", _sheet.ExpenditureTotal, total: true)
+    </dl>
+    @if (_sheet.TotalIncludesMercenaries)
+    {
+        <p>The displayed total includes mercenary pay and fleets under construction.</p>
+    }
+    <dl class="inspection-facts" aria-label="Treasury and debt">
+        @Row("treasury", "Current treasury", _sheet.Treasury, total: true)
+        @Row("debt", _sheet.TotalIncludesMercenaries ? "Debt limit (rounded)" : "Debt limit", _sheet.DebtLimit)
+    </dl>
+</details>
+
+@code {
+    [Parameter, EditorRequired] public GameSession Session { get; set; } = null!;
+    [Parameter, EditorRequired] public string NationId { get; set; } = "";
+
+    private GameState? _state;
+    private string? _nationId;
+    private BalanceSheet _sheet = null!;
+
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(_state, Session.State) && _nationId == NationId)
+            return;
+        _state = Session.State;
+        _nationId = NationId;
+        _sheet = BalanceSheet.For(Session.State, NationId, Session.Ruleset);
+    }
+
+    private static RenderFragment Row(string key, string label, int value, bool total = false) => @<div
+        data-fact="@($"balance.{key}")" class="@(total ? "balance-total" : null)">
+        <dt>@label</dt>
+        <dd>@InformationWords.Grouped(value)</dd>
+    </div>;
+}

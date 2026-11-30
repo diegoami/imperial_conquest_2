@@ -271,6 +271,9 @@ async function checkTaxation(phone) {
     const { economy } = await phone.evaluate(async () => (await fetch("data/rulesets/italy-500bc.json")).json());
     const tax = phone.getByText("Taxation", { exact: true });
     await tax.tap();
+    const sheet = phone.getByText("Balance sheet", { exact: true });
+    await sheet.tap();
+    const taxes = phone.locator('[data-fact="balance.taxes"] dd');
     const slider = phone.getByRole("slider", { name: "Tax rate (%)" });
     const preview = phone.getByLabel("Projected quarterly tax income", { exact: true });
     const apply = button(phone, "Apply tax rate");
@@ -281,6 +284,8 @@ async function checkTaxation(phone) {
     assert.ok(await apply.isDisabled());
     await slider.press("End");
     await preview.filter({ hasText: income(economy.taxRateMaxPercent) }).waitFor();
+    assert.equal(await taxes.textContent(), income(rome.taxRatePercent).replace(" talents", ""),
+        "the balance sheet uses the current rate while a tax change is staged");
     assert.deepEqual(await save(), before, "previewing a tax rate leaves the campaign unchanged");
     await button(phone, "Cancel tax change").tap();
     assert.equal(await slider.inputValue(), String(rome.taxRatePercent));
@@ -293,12 +298,15 @@ async function checkTaxation(phone) {
     await apply.tap();
     const result = phone.locator("#result");
     await result.filter({ hasText: "economy.set-tax accepted." }).waitFor();
+    assert.equal(await taxes.textContent(), income(rome.taxRatePercent + 1).replace(" talents", ""));
     const after = await save();
     assert.deepEqual(after.nations, before.nations.map(nation =>
         nation.id === rome.id ? { ...nation, taxRatePercent: rome.taxRatePercent + 1 } : nation));
     await button(phone, "Undo").tap();
     await result.filter({ hasText: "Your last strategic action was undone." }).waitFor();
+    assert.equal(await taxes.textContent(), income(rome.taxRatePercent).replace(" talents", ""));
     assert.deepEqual(await save(), before, "Undo restores the original tax rate and campaign state");
+    await sheet.tap();
     await tax.tap();
     console.log("Phone taxation preview, ruleset bounds, cancel, apply, and Undo passed.");
 }
