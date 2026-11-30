@@ -268,6 +268,18 @@ async function checkTouchEmbark() {
         await button(phone, "Undo").tap();
         await phone.getByRole("heading", { name: "Army aboard", exact: true }).waitFor({ state: "hidden" });
         await phone.locator('#force option[value="rome-strait-army"]').waitFor({ state: "attached" });
+        await button(phone, "Realm").tap();
+        await button(phone, "Show Rhegion").tap();
+        const shipbuilding = phone.getByRole("region", { name: "Shipbuilding" });
+        const increase = shipbuilding.getByRole("button", { name: "Increase ships by 10", exact: true });
+        await increase.waitFor();
+        assert.ok((await increase.boundingBox()).height >= 44);
+        await increase.tap();
+        await scan(phone, "phone shipbuilding");
+        await button(phone, "Build fleet").tap();
+        await shipbuilding.getByText(/20 ships under construction/).waitFor();
+        await button(phone, "Undo").tap();
+        await button(phone, "Build fleet").waitFor();
     } finally {
         await phone.close();
     }

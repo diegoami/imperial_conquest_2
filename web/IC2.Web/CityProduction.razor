@@ -21,14 +21,7 @@
 
 @if (CoastalCity.IsCoastal(City, Session.World))
 {
-    <h3>Shipbuilding</h3>
-    @foreach (var fleet in Session.State.Fleets.Where(fleet => fleet.BuildCityId == City.Id && fleet.IsUnderConstruction))
-    {
-        <p>@fleet.Ships ships under construction</p>
-    }
-    <label for="fleet-size">Ships</label>
-    <input id="fleet-size" type="number" min="10" max="100" step="10" @bind="_ships" />
-    <button class="icon-action" @onclick="BuildFleet"><CommandIcon Name="fleet" /> Build fleet</button>
+    <CityShipbuilding Session="Session" City="City" Submit="Submit" NewFleetId='() => NewId("fleet")' />
 }
 
 @code {
@@ -37,10 +30,8 @@
     [Parameter, EditorRequired] public EventCallback<string> Submit { get; set; }
 
     private int _points = 1;
-    private int _ships = 10;
     private CityOrderRule? Fortification => Session.Ruleset.CityOrders.Orders.FirstOrDefault(rule => rule.Id == "fortify");
     private Task Fortify() => Submit.InvokeAsync($"order-city {City.Id} fortify {_points}");
-    private Task BuildFleet() => Submit.InvokeAsync($"order-fleet {City.Id} {_ships} {NewId("fleet")}");
     private string NewId(string kind)
     {
         var counter = 1;

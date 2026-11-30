@@ -1,0 +1,72 @@
+@using IC2.Engine.Economy
+@using IC2.Slice.UI
+
+<section aria-label="Shipbuilding">
+    <h3>Shipbuilding</h3>
+    @foreach (var fleet in _construction)
+    {
+        <p>@fleet.Ships ships under construction · @Weeks(fleet.ConstructionTicksRemaining!.Value) remaining</p>
+    }
+    @if (!PortBusy)
+    {
+        @if (FleetLimitReached)
+        {
+            <p>@StrategyDialogModels.CannotBuildFleetRefusal</p>
+        }
+        else
+        {
+            <AllocationAmount Label="Ships" Amount="_ships" Minimum="_model.MinShips" Maximum="_model.MaxShips"
+                              Adjust="AdjustShips" />
+            <div class="support-steps">
+                <button type="button" disabled="@(_ships == _model.MinShips)" aria-label="Decrease ships by @BuildFleetDialogModel.ShipPageStep"
+                        @onclick="() => AdjustShips(-BuildFleetDialogModel.ShipPageStep)">−@BuildFleetDialogModel.ShipPageStep</button>
+                <button type="button" disabled="@(_ships == _model.MaxShips)" aria-label="Increase ships by @BuildFleetDialogModel.ShipPageStep"
+                        @onclick="() => AdjustShips(BuildFleetDialogModel.ShipPageStep)">+@BuildFleetDialogModel.ShipPageStep</button>
+            </div>
+            <dl class="inspection-facts" aria-label="Shipbuilding costs">
+                <div><dt>Shipyard</dt><dd>@City.Name</dd></div>
+                <div data-shipbuilding="initial"><dt>Initial cost</dt><dd>@Talents(InitialCost)</dd></div>
+                <div data-shipbuilding="upkeep"><dt>Quarterly upkeep after launch</dt><dd>@Talents(ShipUpkeep.Compute(_ships, Session.Ruleset))</dd></div>
+                <div data-shipbuilding="capacity"><dt>Troop capacity</dt><dd>@InformationWords.Grouped((long)_ships * Session.Ruleset.Naval.TransportTroopsPerShip) troops</dd></div>
+                <div data-shipbuilding="duration"><dt>Construction time</dt><dd>@Weeks(Session.Ruleset.Naval.ConstructionTicks)</dd></div>
+                <div data-shipbuilding="treasury"><dt>Treasury after ordering</dt><dd>@Talents(_model.Nation.Treasury - InitialCost)</dd></div>
+            </dl>
+            <button type="button" class="icon-action" @onclick="Build"><CommandIcon Name="fleet" /> Build fleet</button>
+        }
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public GameSession Session { get; set; } = null!;
+    [Parameter, EditorRequired] public CityState City { get; set; } = null!;
+    [Parameter, EditorRequired] public Func<string> NewFleetId { get; set; } = null!;
+    [Parameter, EditorRequired] public EventCallback<string> Submit { get; set; }
+
+    private GameState? _state;
+    private BuildFleetDialogModel _model = null!;
+    private FleetState[] _construction = [];
+    private int _ships;
+    private bool PortBusy => _construction.Any(fleet => fleet.Nation == City.Owner);
+    private bool FleetLimitReached => Session.State.Fleets.Count >= StrategyDialogModels.FleetTableCapacity;
+    private int InitialCost => _model.InitialCostFor(_ships);
+
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(_state, Session.State))
+            return;
+        _state = Session.State;
+        _model = BuildFleetDialogModel.ForActiveNation(Session.State, Session.Ruleset, Session.World);
+        _construction = Session.State.Fleets.Where(fleet => fleet.BuildCityId == City.Id && fleet.IsUnderConstruction).ToArray();
+        _ships = Math.Clamp(_ships, _model.MinShips, _model.MaxShips);
+    }
+
+    private void AdjustShips(int delta) => _ships = Math.Clamp(_ships + delta, _model.MinShips, _model.MaxShips);
+
+    private Task Build() =>
+        ReferenceEquals(_state, Session.State) && !PortBusy && !FleetLimitReached
+            ? Submit.InvokeAsync(_model.OrderFleetLine(_ships, City.Id, NewFleetId()))
+            : Task.CompletedTask;
+
+    private static string Talents(int amount) => $"{InformationWords.Grouped(amount)} talents";
+    private static string Weeks(int count) => $"{count} {(count == 1 ? "week" : "weeks")}";
+}
