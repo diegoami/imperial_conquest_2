@@ -16,6 +16,9 @@
     <!-- Share the Godot-free desktop inspection models, as the engine tests do. -->
     <Compile Include="../../godot/UI/InformationPanelModel.cs" Link="Desktop/InformationPanelModel.cs" />
     <Compile Include="../../godot/UI/InformationWords.cs" Link="Desktop/InformationWords.cs" />
+    <Compile Include="../../godot/UI/NationStatusModel.cs" Link="Desktop/NationStatusModel.cs" />
+    <Compile Include="../../godot/UI/RecruitmentPanelViewModel.cs" Link="Desktop/RecruitmentPanelViewModel.cs" />
+    <Compile Include="../../godot/UI/RecruitTroopBounds.cs" Link="Desktop/RecruitTroopBounds.cs" />
     <Compile Include="../../godot/UI/Dialogs/ArmyDialogModels.cs" Link="Desktop/ArmyDialogModels.cs" />
     <Compile Include="../../godot/UI/Dialogs/MercenaryDialogModel.cs" Link="Desktop/MercenaryDialogModel.cs" />
     <Compile Include="../../godot/UI/Dialogs/SupplyDialogModel.cs" Link="Desktop/SupplyDialogModel.cs" />
