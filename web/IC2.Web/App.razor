@@ -296,6 +296,9 @@
                                            Submit="command => SubmitForceOrder(selected, command)" />
                         <ForceTransfer @key="selected.Id" Session="_session" Army="selectedArmy" Fleet="selectedFleet"
                                        Submit="commands => SubmitForceTransfer(selected, commands)" />
+                        <ForceRetirement @key="(typeof(ForceRetirement), selected.Id)" Session="_session"
+                                         Army="selectedArmy" Fleet="selectedFleet"
+                                         Submit="command => SubmitForceOrder(selected, command)" />
                     }
                 }
                 @if (TargetOrder is { } target)

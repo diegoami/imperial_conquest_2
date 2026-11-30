@@ -321,6 +321,16 @@ export async function checkClassicalCampaign(page, url) {
     assert.match(await page.locator('[data-fact="fleet.supply"]').textContent(), /tons.*%/);
     await page.getByRole("heading", { name: "Army aboard", exact: true }).waitFor();
     assert.match(await page.getByLabel("Army aboard", { exact: true }).textContent(), /4,600/);
+    const scuttle = page.getByText("Scuttle fleet", { exact: true });
+    await scuttle.click();
+    await page.getByText("A fleet cannot be scuttled while it is carrying an army.", { exact: true }).waitFor();
+    assert.equal(await page.getByRole("button", { name: "Confirm scuttle", exact: true }).count(), 0);
+    await scuttle.click();
+    await checkForceRemoval(page, {
+        forceId: "rome-strait-army", collection: "armies", title: "Disband carried army",
+        cityId: "rhegium", confirm: "Confirm disband", kind: "armies.disband-army", carrierId: "rome-strait-fleet"
+    });
+    await page.getByRole("heading", { name: "Army aboard", exact: true }).waitFor();
     const fleetCamera = await readCamera(page);
     const click = (x, y) => page.mouse.click(
         box.x + box.width / 2 + (x + .5 - fleetCamera.x) * fleetCamera.scale,
@@ -358,6 +368,57 @@ export async function checkClassicalCampaign(page, url) {
     await checkForceSupport(page);
     await checkForceOrganization(page);
     await checkUnitManagement(page);
+    await page.locator("#force").selectOption("rome-strait-army");
+    await page.getByText("Disband army", { exact: true }).click();
+    await page.getByText("An army must be near its own city to disband.", { exact: true }).waitFor();
+    assert.equal(await page.getByRole("button", { name: "Confirm disband", exact: true }).count(), 0);
+    await page.locator("#force").selectOption("rome-army-1");
+    await checkForceRemoval(page, {
+        forceId: "rome-army-1", collection: "armies", title: "Disband army",
+        cityId: "rome", confirm: "Confirm disband", kind: "armies.disband-army"
+    });
+    await page.locator("#force").selectOption("rome-strait-fleet");
+    await checkForceRemoval(page, {
+        forceId: "rome-strait-fleet", collection: "fleets", title: "Scuttle fleet",
+        cityId: "rhegium", confirm: "Confirm scuttle", kind: "naval.scuttle-fleet"
+    });
+    console.log("Browser army disband, carried army disband, and fleet scuttle preserve previews, recover resources and support Undo.");
+}
+
+async function checkForceRemoval(page, { forceId, collection, title, cityId, confirm, kind, carrierId }) {
+    const button = name => page.getByRole("button", { name, exact: true });
+    const save = async () => {
+        await button("Save").click();
+        await page.getByText("Saved in this browser.", { exact: true }).waitFor();
+        return page.evaluate(() => JSON.parse(window.ic2.saves.read("mediterranean-270bc", 1).text).save.state);
+    };
+    const before = await save();
+    const force = before[collection].find(piece => piece.id === forceId);
+    const city = before.cities.find(piece => piece.id === cityId);
+    assert.ok(force && city, `expected the removal fixture to contain ${forceId} and ${cityId}`);
+    const nation = state => state.nations.find(piece => piece.id === force.nation);
+    const summary = page.getByText(title, { exact: true });
+    const panel = page.locator("details").filter({ has: summary });
+    await summary.click();
+    const preview = panel.getByText(city.name, { exact: true });
+    await preview.waitFor();
+    assert.deepEqual(await save(), before, "opening the confirmation leaves the save unchanged");
+    await panel.getByRole("button", { name: "Cancel", exact: true }).click();
+    await preview.waitFor({ state: "hidden" });
+    assert.deepEqual(await save(), before, "cancel leaves the force and resources intact");
+    await summary.click();
+    await panel.getByRole("button", { name: confirm, exact: true }).click();
+    const result = page.locator("#result");
+    await result.filter({ hasText: `${kind} accepted.` }).waitFor();
+    const after = await save();
+    assert.equal(after[collection].some(piece => piece.id === forceId), false);
+    assert.equal(nation(after).treasury, nation(before).treasury + force.money);
+    assert.equal(after.cities.find(piece => piece.id === cityId).supplyTons, city.supplyTons + force.supplyTons);
+    if (carrierId)
+        assert.ok(after.fleets.find(piece => piece.id === carrierId).carriedArmyId == null, "the carrier survives without cargo");
+    await button("Undo").click();
+    await result.filter({ hasText: "Your last strategic action was undone." }).waitFor();
+    assert.deepEqual(await save(), before, "Undo restores the force and both resource balances");
 }
 
 async function checkForceSupport(page) {
