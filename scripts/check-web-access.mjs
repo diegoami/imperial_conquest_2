@@ -201,6 +201,18 @@ try {
     await scan(phone, "phone army split");
     await button(phone, "Reset allocation").tap();
     assert.ok(await button(phone, "Confirm split").isDisabled());
+    await phone.getByText("Split army", { exact: true }).tap();
+    await phone.getByText("Manage units", { exact: true }).tap();
+    const roster = phone.getByRole("group", { name: "Units to edit" }).locator("label");
+    const originalCount = await roster.count();
+    await roster.filter({ hasText: "1st Spearmen" }).tap();
+    await button(phone, "Split unit").tap();
+    await button(phone, "Increase Troops in new unit").tap();
+    await button(phone, "Stage split").tap();
+    await roster.nth(originalCount).waitFor();
+    await scan(phone, "phone unit editor");
+    await button(phone, "Discard unit changes").tap();
+    await roster.nth(originalCount).waitFor({ state: "detached" });
     console.log("Responsive screenshots, keyboard, touch gestures, phone saves and axe checks passed.");
 } finally {
     await browser.close();

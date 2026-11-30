@@ -1,0 +1,153 @@
+@using IC2.Slice.UI
+
+<details class="support-order" @key="_state">
+    <summary><CommandIcon Name="units" /> Manage units</summary>
+    <fieldset class="split-units">
+        <legend>Units to edit</legend>
+        @for (var index = 0; index < _model.Units.Count; index++)
+        {
+            var slot = index;
+            var unit = _model.Units[index];
+            <label>
+                <input type="checkbox" checked="@_selected.Contains(slot)" @onchange="() => SelectUnit(slot)" />
+                @ArmyDialogModels.UnitLine(Session.Ruleset, unit.Troops, unit.UnitTypeId, unit.Quality, unit.Name)
+            </label>
+        }
+    </fieldset>
+    <div class="support-steps">
+        <button type="button" class="icon-action" disabled="@(_selected.Count != 1)" @onclick="BeginRename"><CommandIcon Name="rename" /> Rename unit</button>
+        <button type="button" class="icon-action" disabled="@(_selected.Count != 1)" @onclick="BeginSplit"><CommandIcon Name="split" /> Split unit</button>
+        <button type="button" class="icon-action" disabled="@(_selected.Count < 2)" @onclick="Join"><CommandIcon Name="join" /> Stage join</button>
+        <button type="button" class="icon-action" disabled="@(_selected.Count == 0)" @onclick="() => Begin(Edit.Disband)"><CommandIcon Name="close" /> Disband units</button>
+    </div>
+    @if (_edit != Edit.None)
+    {
+        <div class="report-decision">
+            @if (_edit == Edit.Rename)
+            {
+                <label for="new-unit-name">New unit name</label>
+                <input id="new-unit-name" @bind="_name" @bind:event="oninput" />
+                <button type="button" class="icon-action" disabled="@string.IsNullOrWhiteSpace(_name)" @onclick="Rename">
+                    <CommandIcon Name="confirm" /> Stage rename
+                </button>
+            }
+            else if (_edit == Edit.Split && _bounds is { } bounds)
+            {
+                <AllocationAmount Label="Troops in new unit" Amount="_splitTroops" Minimum="bounds.Minimum"
+                                  Maximum="bounds.Maximum" Step="100" Adjust="delta => _splitTroops += delta" />
+                <p>@(_model.Units[_selected.Min].Troops - _splitTroops) troops remain in the current unit.</p>
+                <button type="button" class="icon-action" @onclick="Split"><CommandIcon Name="confirm" /> Stage split</button>
+            }
+            else if (_edit == Edit.Disband)
+            {
+                <p>@ChangeUnitsModel.DisbandPromptText(_selected.Count)</p>
+                <button type="button" class="icon-action" @onclick="Disband"><CommandIcon Name="confirm" /> Stage disband</button>
+            }
+            <button type="button" class="icon-action" @onclick="() => Begin(Edit.None)"><CommandIcon Name="back" /> Cancel action</button>
+        </div>
+    }
+    @if (_notice is { } notice)
+    {
+        <p role="status">@notice</p>
+    }
+    @if (_draft?.HasChanges == true)
+    {
+        <div class="support-steps">
+            <button type="button" class="primary icon-action" @onclick="Apply"><CommandIcon Name="confirm" /> Apply unit changes</button>
+            <button type="button" class="icon-action" @onclick="Discard"><CommandIcon Name="undo" /> Discard unit changes</button>
+        </div>
+    }
+</details>
+
+@code {
+    [Parameter, EditorRequired] public GameSession Session { get; set; } = null!;
+    [Parameter, EditorRequired] public ArmyState Army { get; set; } = null!;
+    [Parameter, EditorRequired] public EventCallback<DialogCommandDraft> Commit { get; set; }
+
+    private enum Edit { None, Rename, Split, Disband }
+    private Edit _edit;
+    private readonly SortedSet<int> _selected = new();
+    private GameState? _state;
+    private ChangeUnitsModel _model = null!;
+    private DialogCommandDraft? _draft;
+    private UnitSplitBounds? _bounds;
+    private string _name = "";
+    private int _splitTroops;
+    private string? _notice;
+
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(_state, Session.State))
+            return;
+        _state = Session.State;
+        Discard();
+    }
+
+    private void Discard()
+    {
+        _draft = null;
+        _model = ChangeUnitsModel.ForArmy(Army);
+        _selected.Clear();
+        Begin(Edit.None);
+    }
+
+    private void SelectUnit(int index)
+    {
+        if (!_selected.Remove(index))
+            _selected.Add(index);
+        Begin(Edit.None);
+    }
+
+    private void Begin(Edit edit)
+    {
+        _edit = edit;
+        _notice = null;
+    }
+
+    private void BeginRename()
+    {
+        Begin(Edit.None);
+        var unit = _model.Units[_selected.Min];
+        if (!unit.IsRegular)
+        {
+            _notice = "You can only rename regular units.";
+            return;
+        }
+        _name = unit.Name;
+        _edit = Edit.Rename;
+    }
+
+    private void BeginSplit()
+    {
+        Begin(Edit.None);
+        _bounds = _model.SplitBounds(_selected.Min, Session.Ruleset);
+        if (!_bounds.CanSplit)
+        {
+            _notice = _bounds.Refusal;
+            return;
+        }
+        _splitTroops = _bounds.DefaultTroops;
+        _edit = Edit.Split;
+    }
+
+    private void Rename() => Stage([_model.RenameLine(_selected.Min, _name.Trim())]);
+    private void Split() => Stage([_model.SplitUnitLine(_selected.Min, _splitTroops)]);
+    private void Join() => Stage([_model.JoinUnitsLine(_selected.ToArray())]);
+    private void Disband() => Stage(_model.DisbandOrders(_selected.ToArray(), confirmed: true));
+
+    private void Stage(IReadOnlyList<string> commands)
+    {
+        _draft ??= Session.BeginDialogEdit(DialogEditKind.Army);
+        var result = _draft.StageMany(commands);
+        if (!result.Accepted)
+        {
+            _notice = string.Join(' ', result.Output.Lines.Where(line => !line.StartsWith("> ", StringComparison.Ordinal)));
+            return;
+        }
+        _model = ChangeUnitsModel.ForArmy(_draft.WorkingState.ArmyById(Army.Id)!);
+        _selected.Clear();
+        Begin(Edit.None);
+    }
+
+    private Task Apply() => _draft is { HasChanges: true } draft ? Commit.InvokeAsync(draft) : Task.CompletedTask;
+}
