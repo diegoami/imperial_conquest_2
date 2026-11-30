@@ -1,0 +1,101 @@
+@using IC2.Slice.UI
+
+@if (OrderRefusal is { } refusal)
+{
+    <p>@refusal</p>
+}
+else
+{
+    <label for="unit-type">Unit type</label>
+    <select id="unit-type" value="@_unit" @onchange="ChooseUnit">
+        <option value="">Choose a unit type</option>
+        @foreach (var type in _model.UnitTypes)
+        {
+            <option value="@type.Id">@type.Name</option>
+        }
+    </select>
+    @if (_bounds is { } bounds)
+    {
+        <AllocationAmount Label="Troops" Amount="_troops" Minimum="bounds.Minimum" Maximum="bounds.Maximum"
+                          Step="bounds.Step" Adjust="AdjustTroops" />
+        <div class="support-steps">
+            <button type="button" disabled="@(_troops == bounds.Minimum)" aria-label="Decrease troops by @bounds.PageStep"
+                    @onclick="() => AdjustTroops(-bounds.PageStep)">−@bounds.PageStep</button>
+            <button type="button" disabled="@(_troops == bounds.Maximum)" aria-label="Increase troops by @bounds.PageStep"
+                    @onclick="() => AdjustTroops(bounds.PageStep)">+@bounds.PageStep</button>
+            <button type="button" @onclick="SelectMaximum">Max troops</button>
+        </div>
+        <dl class="inspection-facts" aria-label="Recruitment costs">
+            <div data-recruitment-cost="initial"><dt>Initial cost</dt><dd>@Talents(InitialCost)</dd></div>
+            <div data-recruitment-cost="quarterly"><dt>Quarterly upkeep</dt><dd>@Talents(_model.QuarterlyCostFor(_troops, _unit))</dd></div>
+            <div data-recruitment-cost="treasury"><dt>Treasury after recruitment</dt><dd>@Talents(_model.Nation.Treasury - InitialCost)</dd></div>
+        </dl>
+        @if (Unaffordable)
+        {
+            <p>The treasury must cover the initial cost to place this order.</p>
+        }
+        <button type="button" class="icon-action" disabled="@Unaffordable" @onclick="Recruit">
+            <CommandIcon Name="recruit" /> Recruit unit
+        </button>
+    }
+}
+
+@code {
+    [Parameter, EditorRequired] public GameSession Session { get; set; } = null!;
+    [Parameter, EditorRequired] public CityState City { get; set; } = null!;
+    [Parameter, EditorRequired] public EventCallback<string> Submit { get; set; }
+
+    private GameState? _state;
+    private RecruitUnitDialogModel _model = null!;
+    private string _unit = "";
+    private RecruitTroopBounds? _bounds;
+    private int _troops;
+
+    private string? OrderRefusal
+    {
+        get
+        {
+            var rules = Session.Ruleset.Recruitment;
+            if (_model.Slots.Count >= rules.MaxSlots)
+                return $"The recruitment queue is full ({rules.MaxSlots} regiments).";
+            if (_model.Nation.MobilizedPercent >= rules.MobilizationCapPercent)
+                return $"Your mobilisation rate is already {rules.MobilizationCapPercent}%.";
+            return _model.RecruitRefusalReasonAt(City.Id);
+        }
+    }
+
+    private int InitialCost => _model.InitialCostFor(_troops, _unit);
+    private bool Unaffordable =>
+        Session.Ruleset.Flags.UnaffordableRecruitAndFortify == UnaffordableOrderPolicy.Refuse
+        && _model.Nation.Treasury < InitialCost;
+
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(_state, Session.State))
+            return;
+        _state = Session.State;
+        _model = RecruitUnitDialogModel.ForActiveNation(Session.State, Session.Ruleset, Session.World);
+    }
+
+    private void ChooseUnit(ChangeEventArgs args)
+    {
+        _unit = args.Value?.ToString() ?? "";
+        _bounds = Session.Ruleset.UnitTypeById(_unit) is null ? null : _model.TroopBoundsFor(_unit);
+        _troops = _bounds?.DefaultValue ?? 0;
+    }
+
+    private void AdjustTroops(int delta)
+    {
+        if (_bounds is { } bounds)
+            _troops = Math.Clamp(_troops + delta, bounds.Minimum, bounds.Maximum);
+    }
+
+    private void SelectMaximum() => _troops = _model.MaximumRecruitmentTroopsFor(_unit);
+
+    private Task Recruit() =>
+        ReferenceEquals(_state, Session.State) && _bounds is not null && OrderRefusal is null && !Unaffordable
+            ? Submit.InvokeAsync(_model.RecruitStandingLine(City.Id, _unit, _troops))
+            : Task.CompletedTask;
+
+    private static string Talents(int amount) => $"{InformationWords.Grouped(amount)} talents";
+}

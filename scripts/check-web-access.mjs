@@ -326,11 +326,44 @@ async function checkTaxation(phone) {
 
 async function checkTouchRecruitmentQueue(phone) {
     await button(phone, "Roma · Empty production").tap();
+    const save = async () => {
+        await button(phone, "Save").tap();
+        await phone.getByText("Saved in this browser.", { exact: true }).waitFor();
+        return phone.evaluate(() => JSON.parse(window.ic2.saves.read("italy-500bc", 1).text).save.state);
+    };
+    const before = await save();
+    const nation = state => state.nations.find(candidate => candidate.id === "rome");
+    const size = phone.getByRole("slider", { name: "Troops", exact: true });
+    const cost = key => phone.locator(`[data-recruitment-cost="${key}"] dd`);
+    await phone.locator("#unit-type").selectOption("archers");
+    assert.equal(await size.inputValue(), "700");
     await phone.locator("#unit-type").selectOption("heavy_infantry");
-    await phone.locator("#recruit-troops").fill("1200");
-    await phone.locator("#recruit-troops").press("Tab");
+    assert.equal(await size.inputValue(), "1200");
+    assert.equal(await size.getAttribute("max"), "6000");
+    await button(phone, "Max troops").tap();
+    assert.equal(await size.inputValue(), "6000");
+    await size.press("Home");
+    assert.equal(await size.inputValue(), "1200");
+    await button(phone, "Increase troops by 1000").tap();
+    await button(phone, "Decrease troops by 1000").tap();
+    const plus = button(phone, "Increase Troops");
+    assert.ok((await plus.boundingBox()).height >= 44);
+    await plus.tap();
+    assert.equal(await size.inputValue(), "1300");
+    const ruleset = await phone.evaluate(async () => (await fetch("data/rulesets/italy-500bc.json")).json());
+    const unit = ruleset.unitTypes.find(entry => entry.id === "heavy_infantry");
+    const costUnits = Math.trunc(1300 / ruleset.recruitment.troopsPerCostUnit);
+    const initialCost = costUnits * unit.recruitCost;
+    assert.equal(await cost("initial").textContent(), `${initialCost} talents`);
+    assert.equal(await cost("quarterly").textContent(), `${costUnits * unit.quarterlyPrice} talents`);
+    assert.equal(await cost("treasury").textContent(), `${nation(before).treasury - initialCost} talents`);
+    assert.deepEqual(await save(), before, "changing troop numbers only updates the quote");
     await button(phone, "Recruit unit").tap();
     const panel = phone.getByRole("list", { name: "Regiments at Roma" });
+    await panel.getByText(/1,300 troops/).waitFor();
+    const recruited = nation(await save());
+    assert.equal(recruited.treasury, nation(before).treasury - initialCost);
+    assert.equal(recruited.recruitmentSlots.at(-1).troops, 1300);
     const disband = panel.getByRole("button", { name: "Disband recruit", exact: true });
     await disband.tap();
     const confirm = button(phone, "Confirm disband recruit");
@@ -342,6 +375,7 @@ async function checkTouchRecruitmentQueue(phone) {
     await panel.waitFor();
     await button(phone, "Undo").tap();
     await panel.waitFor({ state: "detached" });
+    assert.deepEqual(await save(), before, "undo restores the recruitment and treasury");
     await phone.locator("#force").selectOption("army-rome");
     await button(phone, "Realm").tap();
 }
