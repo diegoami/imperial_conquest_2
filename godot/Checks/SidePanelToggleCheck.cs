@@ -41,6 +41,9 @@ public partial class SidePanelToggleCheck : Control
     private string _panelText = string.Empty;
     private MainGameScreen _clickScreen = null!;
     private bool _shownBeforeOverlay;
+    private float _overviewHeight;
+    private float _objectHeight;
+    private float _logHeight;
 
     public override void _Ready()
     {
@@ -59,6 +62,10 @@ public partial class SidePanelToggleCheck : Control
         _steps.Add(CheckHidden);
         _steps.Add(PressF12);
         _steps.Add(CheckShownAgain);
+        _steps.Add(WidenColumn);
+        _steps.Add(CheckWiderColumn);
+        _steps.Add(ResizeOverview);
+        _steps.Add(CheckResizedOverview);
         _steps.Add(SelectArmy);
         _steps.Add(CheckArmySelected);
         _steps.Add(ClickButton);
@@ -181,6 +188,55 @@ public partial class SidePanelToggleCheck : Control
         Check(_mainGame.ContextPanel.Size.X == _panelWidth0, $"the panel's width equals the start's ({_panelWidth0} vs {_mainGame.ContextPanel.Size.X})");
         Check(_mainGame.SidePanelButton.Text == "»", "the button reads » again");
         CheckNoCommands("after the show");
+    }
+
+    private void WidenColumn() =>
+        Drag((Control)_mainGame.SideColumn.GetParent().GetNode("SideColumnResize"), new Vector2(-80, 0));
+
+    private void CheckWiderColumn()
+    {
+        Check(Mathf.IsEqualApprox(_mainGame.ContextPanel.Size.X, _panelWidth0 + 80f), "dragging the left grip widens the column");
+        Check(Mathf.IsEqualApprox(_mainGame.MapView.Size.X, _mapWidth0 - 80f), "the map gives the column the requested width");
+        Check(Mathf.IsEqualApprox(_mainGame.MapView.ZoomFactor, _zoom0)
+            && _mainGame.MapView.VisibleTileRect.Position.IsEqualApprox(_pan0), "resizing the column preserves the map view");
+        Drag((Control)_mainGame.SideColumn.GetParent().GetNode("SideColumnResize"), new Vector2(80, 0));
+    }
+
+    private void ResizeOverview()
+    {
+        var panels = _mainGame.Panels;
+        _overviewHeight = panels.Frame("Overview").Size.Y;
+        _objectHeight = panels.Frame("Object").Size.Y;
+        _logHeight = panels.Frame("Log").Size.Y;
+        Drag(panels.GetNode<Control>("ObjectResize"), new Vector2(0, 50));
+    }
+
+    private void CheckResizedOverview()
+    {
+        var panels = _mainGame.Panels;
+        Check(Math.Abs(panels.Frame("Overview").Size.Y - (_overviewHeight + 50)) < 3,
+            "dragging a divider grows the preceding panel");
+        Check(Math.Abs(panels.Frame("Object").Size.Y - (_objectHeight - 50)) < 3,
+            "dragging a divider shrinks the following panel");
+        Check(Math.Abs(panels.Frame("Log").Size.Y - _logHeight) < 3, "the other panel holds its height");
+        CheckNoCommands("after resizing");
+        panels.SetOpen("Object", false);
+        Check(!panels.GetNode<Control>("ObjectResize").Visible, "closing a panel hides its divider");
+        panels.SetOpen("Object", true);
+        Check(panels.GetNode<Control>("ObjectResize").Visible, "reopening a panel restores its divider");
+    }
+
+    private void Drag(Control grip, Vector2 offset)
+    {
+        var start = grip.GetGlobalRect().GetCenter();
+        var end = start + offset;
+        var viewport = GetViewport();
+        viewport.PushInput(new InputEventMouseButton { Position = start, GlobalPosition = start,
+            ButtonIndex = MouseButton.Left, ButtonMask = MouseButtonMask.Left, Pressed = true }, true);
+        viewport.PushInput(new InputEventMouseMotion { Position = end, GlobalPosition = end,
+            Relative = offset, ButtonMask = MouseButtonMask.Left }, true);
+        viewport.PushInput(new InputEventMouseButton { Position = end, GlobalPosition = end,
+            ButtonIndex = MouseButton.Left, Pressed = false }, true);
     }
 
     private void SelectArmy()

@@ -557,6 +557,7 @@ Screen/flow:
    - **Toolbars**:
      - the **main toolbar** has Open, Save, End turn, the six Strategy entries, and the nation buttons plus All nations. Each nation button shows a distinct set of initials inside a shield and centres the Unit map on that nation's capital when available.
      - the **Area-map strip** sits over the mini-map, with its Show entries and Find a city;
+     - drag the right-hand column's left edge to change its width. Drag the dividers between open panels to change their heights.
      - the **unit command strip** shows only the selected unit's orders: 7 for an army, 6 for a fleet, 1 for a city. A fleet carrying an army shows both groups, and a foreign unit shows none [derived: code, audit §3.3]. The original's fleet strip also carries Cancel selection **[Wine candidate: [`2026-10-02-fleet-orders-live.md`](https://github.com/diegoami/imperial-conquest-2-research/blob/main/docs/reports/2026-10-02-fleet-orders-live.md)]**.
 
      Icons are asset-pack keys, `ui.command.<id>.icon` ([asset-specification.md §4.7](asset-specification.md#47-chrome-with-no-key-today--the-main-screen-dialog-and-battle-result-gaps)).
