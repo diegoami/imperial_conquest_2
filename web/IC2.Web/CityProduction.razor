@@ -17,17 +17,7 @@
 
 <h3>Recruitment</h3>
 <CityRecruitmentQueue Session="Session" City="City" Submit="Submit" NewArmyId='() => NewId("army")' />
-<label for="unit-type">Unit type</label>
-<select id="unit-type" @bind="_unit">
-    <option value="">Choose a unit type</option>
-    @foreach (var type in Session.Ruleset.UnitTypes)
-    {
-        <option value="@type.Id">@type.Name</option>
-    }
-</select>
-<label for="recruit-troops">Troops</label>
-<input id="recruit-troops" type="number" min="100" step="100" max="@Session.Ruleset.UnitTypeById(_unit)?.StandardBattalionSize" @bind="_troops" />
-<button class="icon-action" disabled="@string.IsNullOrEmpty(_unit)" @onclick="Recruit"><CommandIcon Name="recruit" /> Recruit unit</button>
+<CityRecruitmentOrder Session="Session" City="City" Submit="Submit" />
 
 @if (CoastalCity.IsCoastal(City, Session.World))
 {
@@ -46,13 +36,10 @@
     [Parameter, EditorRequired] public CityState City { get; set; } = null!;
     [Parameter, EditorRequired] public EventCallback<string> Submit { get; set; }
 
-    private string _unit = string.Empty;
-    private int _troops = 1000;
     private int _points = 1;
     private int _ships = 10;
     private CityOrderRule? Fortification => Session.Ruleset.CityOrders.Orders.FirstOrDefault(rule => rule.Id == "fortify");
     private Task Fortify() => Submit.InvokeAsync($"order-city {City.Id} fortify {_points}");
-    private Task Recruit() => Submit.InvokeAsync($"recruit-standing {City.Id} {_unit} {_troops}");
     private Task BuildFleet() => Submit.InvokeAsync($"order-fleet {City.Id} {_ships} {NewId("fleet")}");
     private string NewId(string kind)
     {
