@@ -1,6 +1,7 @@
 @inject HttpClient Http
 @inject IJSRuntime JS
 @using Microsoft.AspNetCore.Components.Forms
+@using IC2.Engine.Battle
 
 <div class="frame">
     <header class="topbar" inert="@_saveMenu">
@@ -458,7 +459,19 @@
         @if (entry.Battle is { } battle)
         {
             <p>Attacker strength @battle.AttackerPower · Defender strength @battle.DefenderPower</p>
-            <p>Winner lost @battle.WinnerCasualties · Loser lost @battle.LoserCasualties</p>
+            @if (battle.Kind == BattleKind.Naval)
+            {
+                var winner = NationName(battle.WinnerNationId);
+                <p>@winner lost @ForceCount(battle.WinnerShipsLost, "ship", "ships") · @NationName(battle.LoserNationId) lost @ForceCount(battle.LoserCasualties, "ship", "ships")</p>
+                @if (battle.WinnerCasualties > 0)
+                {
+                    <p>@winner lost @ForceCount(battle.WinnerCasualties, "troop", "troops") aboard</p>
+                }
+            }
+            else
+            {
+                <p>Winner lost @battle.WinnerCasualties · Loser lost @battle.LoserCasualties</p>
+            }
         }
         @if (entry.Decision == "siege")
         {
