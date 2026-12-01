@@ -468,6 +468,11 @@
                     <p>@winner lost @ForceCount(battle.WinnerCasualties, "troop", "troops") aboard</p>
                 }
             }
+            else if (battle.Kind == BattleKind.Siege)
+            {
+                var attackerLosses = battle.AttackerWon ? battle.WinnerCasualties : battle.LoserCasualties;
+                <p>@NationName(battle.AttackerNationId) lost @ForceCount(attackerLosses, "troop", "troops")</p>
+            }
             else
             {
                 <p>Winner lost @battle.WinnerCasualties · Loser lost @battle.LoserCasualties</p>

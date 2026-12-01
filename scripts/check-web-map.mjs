@@ -400,6 +400,47 @@ export async function checkClassicalCampaign(page, url) {
     await checkShipbuilding(page, openingSave);
     await checkFortification(page, openingSave);
     await checkNavalBattleReport(page, openingSave);
+    await checkSiegeReport(page, openingSave);
+}
+
+async function checkSiegeReport(page, openingSave) {
+    const button = name => page.getByRole("button", { name, exact: true });
+    for (const [troops, captured] of [[900, false], [50000, true]]) {
+        const fixture = JSON.parse(openingSave);
+        const state = fixture.save.state;
+        const attacker = state.armies.find(army => army.id === "rome-strait-army");
+        const city = state.cities.find(candidate => candidate.id === "messana");
+        Object.assign(attacker, { x: city.x - 1, y: city.y, coveredTileCode: 2, morale: 100,
+            units: [{ ...attacker.units[0], troops }] });
+        await button("Menu").click();
+        await page.getByLabel("Import save file").setInputFiles({
+            name: "siege-report.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(fixture))
+        });
+        await page.getByText("Saved game imported.", { exact: true }).waitFor();
+        await button(`Show ${attacker.id}`).click();
+        const camera = await readCamera(page);
+        const box = await page.locator(".map-viewport").boundingBox();
+        await page.mouse.click(box.x + box.width / 2 + camera.scale, box.y + box.height / 2);
+        await button("Besiege Messana").click();
+        const card = page.locator("[data-report-entry]").filter({ hasText: /Siege at Messana/ });
+        await card.waitFor();
+        await button("Save").click();
+        await page.getByText("Saved in this browser.", { exact: true }).waitFor();
+        const after = await page.evaluate(() => JSON.parse(window.ic2.saves.read("mediterranean-270bc", 1).text).save.state);
+        assert.equal(after.cities.find(candidate => candidate.id === city.id).owner, captured ? attacker.nation : city.owner);
+        const surviving = after.armies.find(army => army.id === attacker.id)?.units.reduce((total, unit) => total + unit.troops, 0) ?? 0;
+        const losses = troops - surviving;
+        assert.ok(losses > 0);
+        const report = await card.textContent();
+        assert.ok(report.includes(captured ? "Rome captured Messana." : "Messana held."), report);
+        assert.ok(report.includes(`Rome lost ${losses} ${losses === 1 ? "troop" : "troops"}`), report);
+        await card.getByRole("button", { name: /Show event \d+ on map/ }).click();
+        await page.waitForFunction(({ x, y }) => {
+            const view = window.ic2Map.readCamera(document.querySelector(".map-viewport"));
+            return view.x === x + .5 && view.y === y + .5;
+        }, { x: city.x, y: city.y });
+    }
+    console.log("Siege reports match captures, holds, attacker losses, and city map locations.");
 }
 
 async function checkNavalBattleReport(page, openingSave) {
