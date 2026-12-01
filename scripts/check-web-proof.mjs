@@ -59,7 +59,8 @@ try {
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await page.getByText("Saved in this browser.", { exact: true }).waitFor();
     assert.equal(await readInitialSave(1), openingBalance, "nation inspection and capital jumps leave the save unchanged");
-    assert.ok(await page.getByRole("button", { name: "Army · 8 moves" }).isVisible());
+    const openingArmy = page.getByRole("button", { name: "Army near Roma · 8 moves", exact: true });
+    assert.ok(await openingArmy.isVisible());
     assert.ok(await page.getByRole("button", { name: "Roma · Capital" }).isVisible());
     const towns = page.locator(".realm-towns");
     const townSummary = towns.locator("summary");
@@ -69,7 +70,7 @@ try {
     assert.equal(await towns.getByRole("listitem").count(), 20);
     await townSummary.press("Escape");
     assert.equal(await towns.getByRole("listitem").count(), 0);
-    await page.getByRole("button", { name: "Army · 8 moves" }).click();
+    await openingArmy.click();
     assert.deepEqual(await readCamera(page), realmCamera, "selecting an idle force from Realm preserves the camera");
     console.log(`Cold navigation through an interactive Republic opening took ${Date.now() - coldStart} ms.`);
     await page.locator("#moves-left").waitFor({ timeout: 60000 });
@@ -323,7 +324,7 @@ async function checkIdleForcesAfterReload(openingSave) {
     const fixture = JSON.parse(openingSave);
     const armies = fixture.save.state.armies;
     const roman = armies.find(army => army.id === "army-rome");
-    armies.push({ ...roman, id: "rome-reserve", x: 104, moves: 6 });
+    armies.push({ ...roman, id: "rome-reserve", x: 104, y: 103, moves: 6 });
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     try {
         await page.goto(url);
@@ -335,6 +336,7 @@ async function checkIdleForcesAfterReload(openingSave) {
         await page.getByText("Saved game imported.", { exact: true }).waitFor();
         const end = page.getByRole("button", { name: /End turn/ });
         assert.match(await end.textContent(), /\(2 idle\)/);
+        assert.ok(await page.getByRole("button", { name: "Army at (104, 103) · 6 moves", exact: true }).isVisible());
         await page.getByRole("button", { name: "Show army-rome", exact: true }).click();
         const canvas = page.locator(".map-viewport");
         const box = await canvas.boundingBox();

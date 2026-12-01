@@ -254,6 +254,10 @@ async function checkClassicalHeader() {
         await page.getByText("L3 Local", { exact: true }).waitFor();
         const header = page.locator(".topbar");
         assert.match(await header.textContent(), /Fleets\s+2/, "the header counts Rome's two active fleets");
+        assert.deepEqual(await page.locator(".realm-force").allTextContents(), [
+            "Army near Roma · 8 moves", "Army near Rhegion · 8 moves",
+            "Fleet near Neapolis · 25 moves", "Fleet near Rhegion · 25 moves"
+        ]);
         for (const width of [1440, 1100]) {
             await page.setViewportSize({ width, height: 900 });
             const identity = await header.locator(".campaign").evaluate(element => ({
