@@ -2,7 +2,6 @@
 @using IC2.Slice.UI
 
 <section aria-label="Shipbuilding">
-    <h3>Shipbuilding</h3>
     @foreach (var fleet in _construction)
     {
         <p>@fleet.Ships ships under construction · @Weeks(fleet.ConstructionTicksRemaining!.Value) remaining</p>

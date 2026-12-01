@@ -13,7 +13,7 @@ This brief is the input to the implementation tasks under [#1905](https://github
 | S2 | Map screen | Top bar, map, minimap, zoom cluster, right dock (modes below), status bar |
 | S2a | Dock: Realm | What needs attention, taxation with a quarterly income preview, the balance sheet, nations and relations |
 | S2b | Dock: Army / Fleet | Moves meter, map-selected destination preview, units, orders |
-| S2c | Dock: City | Owner, garrison, revenue, fortification quotes and progress, recruitment costs and queue, shipbuilding quotes and countdowns, nearby forces |
+| S2c | Dock: City | City facts first, including owner, garrison, revenue and fortification. **Town orders** opens one editor at a time for fortification, eligible recruitment or an existing queue, and shipbuilding at ports. Active work is visible in the overview. |
 | S2d | Dock: Nation / Diplomacy | Nation status, capital map links, relations, and typed offers to propose, accept or decline |
 | S2e | Dock: Report | Ranked events, battle result cards, decisions |
 | S3 | Menu overlay | Save (autosave + 3 slots), export/import file, settings, quit to start |

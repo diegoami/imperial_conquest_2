@@ -356,11 +356,18 @@
                 {
                     @if (inspected.Kind == "city" && _session.State.CityById(inspected.Id) is { } city)
                     {
-                        <button type="button" class="icon-action" @onclick="() => _inspectList = !_inspectList"><CommandIcon Name="@(_inspectList ? "report" : "units")" /> @(_inspectList ? "City details" : "Mercenaries")</button>
-                        <PieceInspection Session="_session" Viewer="@HumanNation" City="city" ShowList="_inspectList" />
-                        @if (!_inspectList && city.Owner == HumanNation && _selected == inspected && !_session.IsGameOver)
+                        @if (_inspectList)
                         {
-                            <CityProduction @key="city.Id" City="city" Session="_session" Submit="SubmitProduction" />
+                            <button type="button" class="icon-action" @onclick="() => _inspectList = false"><CommandIcon Name="report" /> City details</button>
+                        }
+                        <PieceInspection Session="_session" Viewer="@HumanNation" City="city" ShowList="_inspectList" />
+                        @if (!_inspectList)
+                        {
+                            @if (city.Owner == HumanNation && _selected == inspected && !_session.IsGameOver)
+                            {
+                                <CityProduction @key="city.Id" City="city" Session="_session" Submit="SubmitProduction" />
+                            }
+                            <button type="button" class="icon-action" @onclick="() => _inspectList = true"><CommandIcon Name="units" /> Mercenaries</button>
                         }
                     }
                     else if (inspected.Kind == "army" && _session.State.ArmyById(inspected.Id) is { } army)

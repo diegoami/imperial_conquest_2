@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
+import { openTownOrder } from "./check-web-map.mjs";
 
 const [url, modulesRoot, screenshots] = process.argv.slice(2);
 if (!url || !modulesRoot || !screenshots)
@@ -301,6 +302,7 @@ async function checkTouchEmbark() {
         await phone.locator('#force option[value="rome-strait-army"]').waitFor({ state: "attached" });
         await button(phone, "Realm").tap();
         await button(phone, "Show Rhegion").tap();
+        await openTownOrder(phone, "Shipbuilding", true);
         const shipbuilding = phone.getByRole("region", { name: "Shipbuilding" });
         const increase = shipbuilding.getByRole("button", { name: "Increase ships by 10", exact: true });
         await increase.waitFor();
@@ -368,7 +370,19 @@ async function checkTaxation(phone) {
 }
 
 async function checkTouchRecruitmentQueue(phone) {
+    await button(phone, "Tibur · Empty production").tap();
+    const orders = phone.locator(".town-orders > summary");
+    const townBounds = await orders.boundingBox();
+    assert.ok(townBounds.width >= 44 && townBounds.height >= 44);
+    await phone.locator('[data-fact="city.controlled_by"]').waitFor();
+    assert.ok(!(await phone.getByRole("region", { name: "Fortification" }).isVisible()));
+    await phone.screenshot({ path: resolve(screenshots, "phone-town-dock.png") });
+    await orders.tap();
+    assert.equal(await phone.locator(".town-orders details > summary").allTextContents().then(labels => labels.map(label => label.trim()).join(", ")), "Fortification");
+    await button(phone, "Realm").tap();
     await button(phone, "Roma · Empty production").tap();
+    assert.ok(!(await orders.evaluate(element => element.parentElement.open)), "another town opens with orders collapsed");
+    await openTownOrder(phone, "Fortification", true);
     const fort = phone.getByRole("region", { name: "Fortification" });
     const fortStep = fort.getByRole("button", { name: "Increase Fortification points", exact: true });
     await fortStep.waitFor();
@@ -379,6 +393,8 @@ async function checkTouchRecruitmentQueue(phone) {
     await fort.getByText("Fortification under construction", { exact: true }).waitFor();
     await button(phone, "Undo").tap();
     await fortStep.waitFor();
+    await openTownOrder(phone, "Recruitment", true);
+    assert.ok(!(await fort.isVisible()), "opening recruitment closes the fortification editor");
     const save = async () => {
         await button(phone, "Save").tap();
         await phone.getByText("Saved in this browser.", { exact: true }).waitFor();
