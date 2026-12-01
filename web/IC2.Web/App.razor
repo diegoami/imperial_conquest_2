@@ -254,14 +254,10 @@
                     <h2>@(Inspected?.Kind switch { "army" => "Army", "fleet" => "Fleet", "city" => "City", _ => "Orders" })</h2>
                     <button class="icon-action" @onclick="OpenRealm"><CommandIcon Name="realm" /> Realm</button>
                 </div>
-                <label for="force">Your forces</label>
-                <select id="force" value="@_selected?.Id" @onchange="ChooseForce">
-                    <option value="">Choose a force</option>
-                    @foreach (var piece in Forces.Where(piece => piece.Nation == HumanNation))
-                    {
-                        <option value="@piece.Id">@piece.Id (@piece.X, @piece.Y) · @piece.Moves moves</option>
-                    }
-                </select>
+                @if (Inspected is not { Kind: "city" })
+                {
+                    @RenderForcePicker()
+                }
                 @if (_stack.Length > 1)
                 {
                     <h3>Forces on this tile</h3>
@@ -356,12 +352,20 @@
                 {
                     @if (inspected.Kind == "city" && _session.State.CityById(inspected.Id) is { } city)
                     {
-                        <button type="button" class="icon-action" @onclick="() => _inspectList = !_inspectList"><CommandIcon Name="@(_inspectList ? "report" : "units")" /> @(_inspectList ? "City details" : "Mercenaries")</button>
-                        <PieceInspection Session="_session" Viewer="@HumanNation" City="city" ShowList="_inspectList" />
-                        @if (!_inspectList && city.Owner == HumanNation && _selected == inspected && !_session.IsGameOver)
+                        @if (_inspectList)
                         {
-                            <CityProduction @key="city.Id" City="city" Session="_session" Submit="SubmitProduction" />
+                            <button type="button" class="icon-action" @onclick="() => _inspectList = false"><CommandIcon Name="report" /> City details</button>
                         }
+                        <PieceInspection Session="_session" Viewer="@HumanNation" City="city" ShowList="_inspectList" />
+                        @if (!_inspectList)
+                        {
+                            @if (city.Owner == HumanNation && _selected == inspected && !_session.IsGameOver)
+                            {
+                                <CityProduction @key="city.Id" City="city" Session="_session" Submit="SubmitProduction" />
+                            }
+                            <button type="button" class="icon-action" @onclick="() => _inspectList = true"><CommandIcon Name="units" /> Mercenaries</button>
+                        }
+                        @RenderForcePicker("city-force-picker")
                     }
                     else if (inspected.Kind == "army" && _session.State.ArmyById(inspected.Id) is { } army)
                     {
@@ -449,6 +453,17 @@
 </div>
 
 @code {
+    private RenderFragment RenderForcePicker(string? cssClass = null) => @<div class="@cssClass">
+        <label for="force">Your forces</label>
+        <select id="force" value="@(_selected is { Kind: not "city" } force ? force.Id : string.Empty)" @onchange="ChooseForce">
+            <option value="">Choose a force</option>
+            @foreach (var piece in Forces.Where(piece => piece.Nation == HumanNation))
+            {
+                <option value="@piece.Id">@piece.Id (@piece.X, @piece.Y) · @piece.Moves moves</option>
+            }
+        </select>
+    </div>;
+
     private RenderFragment OfferCard(PendingDiplomaticOffer offer) => @<section class="report-decision" aria-label="Diplomatic offer">
         <h3>@NationName(offer.ProposingNationId) offers @(offer.ProposedRelationCode == _session!.Ruleset.Diplomacy.StateCodes.Alliance ? "an alliance" : "trade")</h3>
         <button class="icon-action" @onclick="() => AnswerOffer(true)"><CommandIcon Name="confirm" /> Accept offer</button>

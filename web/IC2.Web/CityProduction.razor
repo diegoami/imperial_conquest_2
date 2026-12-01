@@ -1,19 +1,44 @@
 @using IC2.Engine.Naval
+@using IC2.Engine.Recruitment
 
-<h3>Production</h3>
-@if (Fortification is { } rule)
-{
-    <CityFortification Session="Session" City="City" Rule="rule" Submit="Submit" />
-}
-
-<h3>Recruitment</h3>
-<CityRecruitmentQueue Session="Session" City="City" Submit="Submit" NewArmyId='() => NewId("army")' />
-<CityRecruitmentOrder Session="Session" City="City" Submit="Submit" />
-
-@if (CoastalCity.IsCoastal(City, Session.World))
-{
-    <CityShipbuilding Session="Session" City="City" Submit="Submit" NewFleetId='() => NewId("fleet")' />
-}
+<details class="support-order town-orders">
+    <summary>
+        Town orders
+        @if (QueuedRegiments > 0)
+        {
+            <small> · @QueuedRegiments @(QueuedRegiments == 1 ? "regiment queued" : "regiments queued")</small>
+        }
+        @if (BuildingFleet)
+        {
+            <small> · Fleet under construction</small>
+        }
+    </summary>
+    @if (MayRecruit || QueuedRegiments > 0)
+    {
+        <details class="support-order" name="town-order">
+            <summary><CommandIcon Name="units" /> Recruitment</summary>
+            <CityRecruitmentQueue Session="Session" City="City" Submit="Submit" NewArmyId='() => NewId("army")' />
+            @if (MayRecruit)
+            {
+                <CityRecruitmentOrder Session="Session" City="City" Submit="Submit" />
+            }
+        </details>
+    }
+    @if (Fortification is { } rule)
+    {
+        <details class="support-order" name="town-order">
+            <summary><CommandIcon Name="fortify" /> Fortification</summary>
+            <CityFortification Session="Session" City="City" Rule="rule" Submit="Submit" />
+        </details>
+    }
+    @if (CoastalCity.IsCoastal(City, Session.World))
+    {
+        <details class="support-order" name="town-order">
+            <summary><CommandIcon Name="fleet" /> Shipbuilding</summary>
+            <CityShipbuilding Session="Session" City="City" Submit="Submit" NewFleetId='() => NewId("fleet")' />
+        </details>
+    }
+</details>
 
 @code {
     [Parameter, EditorRequired] public GameSession Session { get; set; } = null!;
@@ -21,6 +46,10 @@
     [Parameter, EditorRequired] public EventCallback<string> Submit { get; set; }
 
     private CityOrderRule? Fortification => Session.Ruleset.CityOrders.Orders.FirstOrDefault(rule => rule.Id == "fortify");
+    private NationState Nation => Session.State.NationById(City.Owner)!;
+    private bool MayRecruit => RecruitmentEligibility.MayTakeOrder(City, Nation, Session.Ruleset);
+    private int QueuedRegiments => Nation.RecruitmentSlots.Count(slot => slot.TargetCityId == City.Id);
+    private bool BuildingFleet => Session.State.Fleets.Any(fleet => fleet.BuildCityId == City.Id && fleet.IsUnderConstruction);
     private string NewId(string kind)
     {
         var counter = 1;

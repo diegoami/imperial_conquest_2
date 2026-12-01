@@ -60,6 +60,19 @@ export function readCamera(page) {
     return page.locator(".map-viewport").evaluate(canvas => window.ic2Map.readCamera(canvas));
 }
 
+export async function openTownOrder(page, name, touch = false) {
+    const orders = page.locator(".town-orders");
+    const summaries = [orders.locator(":scope > summary"), orders.locator("details > summary").filter({ hasText: name })];
+    for (const summary of summaries) {
+        if (!(await summary.evaluate(element => element.parentElement.open))) {
+            if (touch)
+                await summary.tap();
+            else
+                await summary.click();
+        }
+    }
+}
+
 const afterFrame = page => page.evaluate(() =>
     new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 const drawing = page => page.evaluate(() => window.mapDrawing);
@@ -501,6 +514,8 @@ async function checkFortification(page, openingSave) {
     assert.equal(await treasuryChange(), "(0 this turn)", "a native import starts the comparison at its loaded balance");
     await button(`Show ${city.name}`).click();
     const panel = page.getByRole("region", { name: "Fortification" });
+    assert.ok(!(await panel.isVisible()), "fortification controls are hidden on first selecting a city");
+    await openTownOrder(page, "Fortification");
     const field = key => panel.locator(`[data-fortification="${key}"] dd`);
     const size = panel.getByRole("slider", { name: "Fortification points", exact: true });
     const order = button("Fortify city");
@@ -558,6 +573,8 @@ async function checkFortification(page, openingSave) {
     await page.locator("#report-count").waitFor();
     assert.equal(await treasuryChange(), "(0 this turn)", "a new turn starts a new treasury comparison");
     await button("Close report").click();
+    assert.match(await page.locator('[data-fact="city.fortification"] dd').textContent(), /under construction/);
+    await openTownOrder(page, "Fortification");
     await field("pending").waitFor();
     assert.equal(await field("pending").textContent(), String(points - cap));
     assert.equal(await field("current").textContent(), `${city.fortificationCode + cap}%`);
@@ -575,6 +592,7 @@ async function checkShipbuilding(page, openingSave) {
     });
     await page.getByText("Saved game imported.", { exact: true }).waitFor();
     await button(`Show ${port.name}`).click();
+    await openTownOrder(page, "Shipbuilding");
     const section = page.getByRole("region", { name: "Shipbuilding" });
     const slider = section.getByRole("slider", { name: "Ships", exact: true });
     const build = section.getByRole("button", { name: "Build fleet", exact: true });
@@ -610,6 +628,7 @@ async function checkShipbuilding(page, openingSave) {
     const result = page.locator("#result");
     await result.filter({ hasText: "naval.order-fleet accepted." }).waitFor();
     await section.getByText(`${ships} ships under construction · ${naval.constructionTicks} weeks remaining`, { exact: true }).waitFor();
+    assert.match(await page.locator(".town-orders > summary").textContent(), /Fleet under construction/);
     assert.equal(await build.count(), 0, "a busy port can only show the active order");
     const after = await save();
     const fleet = after.fleets.find(candidate => !before.fleets.some(original => original.id === candidate.id));
@@ -644,6 +663,8 @@ async function checkRecruitmentQueue(page, openingSave) {
     await canvas.press("ArrowRight");
     await canvas.press("ArrowDown");
     await canvas.press("Enter");
+    assert.match(await page.locator(".town-orders > summary").textContent(), /2 regiments queued/);
+    await openTownOrder(page, "Recruitment");
     const panel = page.getByRole("list", { name: `Regiments at ${city.name}` });
     const row = index => panel.locator(`[data-recruitment-slot="${index}"]`);
     await panel.waitFor();
