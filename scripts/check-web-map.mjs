@@ -415,6 +415,43 @@ export async function checkClassicalCampaign(page, url) {
     await checkNavalBattleReport(page, openingSave);
     await checkSiegeReport(page, openingSave);
     await checkStormReport(page, openingSave);
+    await checkFleetLaunchReport(page, openingSave);
+}
+
+async function checkFleetLaunchReport(page, openingSave) {
+    const button = name => page.getByRole("button", { name, exact: true });
+    const fixture = JSON.parse(openingSave);
+    const state = fixture.save.state;
+    const port = state.cities.find(city => city.id === "rhegium");
+    const fleetId = "rome-launch-report";
+    state.fleets.push({ id: fleetId, nation: port.owner, x: 0, y: 0, moves: 0, ships: 12, conditionPercent: 0,
+        money: 0, supplyTons: 0, constructionTicksRemaining: 1, buildCityId: port.id, carriedArmyId: null, coveredTileCode: null });
+    await button("Menu").click();
+    await page.getByLabel("Import save file").setInputFiles({
+        name: "launch-report.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(fixture))
+    });
+    await page.getByText("Saved game imported.", { exact: true }).waitFor();
+    await page.getByRole("button", { name: /End turn/ }).click();
+    const announcement = page.locator("[data-report-entry]").filter({ hasText: `Rome finishes a new fleet at ${port.name}.` });
+    await announcement.waitFor();
+    await page.waitForFunction(() => window.ic2.saves.read("mediterranean-270bc", 0)?.summary.turn === 1);
+    const bookkeeping = page.locator("[data-report-entry]").filter({ hasText: `Fleet launched · Fleet Id ${fleetId}` });
+    const bookkeepingNumber = Number(await bookkeeping.getAttribute("data-report-entry"));
+    const number = Number(await announcement.getAttribute("data-report-entry"));
+    const pins = await page.locator(".map-viewport").evaluate(canvas => window.ic2Map.readPins(canvas));
+    assert.ok(!pins.some(pin => pin.number === bookkeepingNumber), "the bookkeeping row never pins the unlaunched position");
+    assert.ok(await bookkeeping.evaluate(row => row.closest("details")?.open === false), "the bookkeeping row is folded");
+    assert.deepEqual(pins.find(pin => pin.number === number), { number, x: port.x, y: port.y });
+    await announcement.getByRole("button", { name: `Show event ${number} on map`, exact: true }).click();
+    await page.waitForFunction(({ x, y }) => {
+        const view = window.ic2Map.readCamera(document.querySelector(".map-viewport"));
+        return view.x === x + .5 && view.y === y + .5;
+    }, { x: port.x, y: port.y });
+    const launched = await page.evaluate(id => JSON.parse(window.ic2.saves.read("mediterranean-270bc", 0).text)
+        .save.state.fleets.find(fleet => fleet.id === id), fleetId);
+    assert.ok(launched && launched.constructionTicksRemaining == null &&
+        Math.max(Math.abs(launched.x - port.x), Math.abs(launched.y - port.y)) === 1);
+    console.log("Fleet launch announcements link to the port while the bookkeeping entry stays folded and unpinned.");
 }
 
 async function checkStormReport(page, openingSave) {

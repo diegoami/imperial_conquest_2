@@ -30,7 +30,7 @@ internal static class TurnReport
             var context = timeline.Steps.FirstOrDefault(step => step.Events.Any(candidate => ReferenceEquals(candidate, item)))?.Before ?? before;
             var properties = item.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
                 .ToDictionary(property => property.Name, property => property.GetValue(item), StringComparer.OrdinalIgnoreCase);
-            if (item is AiTurnDecided or SeatHandoffRequested)
+            if (item is AiTurnDecided or SeatHandoffRequested or FleetLaunched)
                 return new ReportEntry(0, Describe(context, item, properties, null), null, 2, null, null);
             var battle = (item as BattleResolved)?.Result;
             var candidates = properties.Values.OfType<string>().ToArray();
