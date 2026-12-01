@@ -141,10 +141,14 @@
                     {
                         @OfferCard(offer)
                     }
-                    @if (_session.PendingPeaceOfferFor(HumanNation) is { })
+                    @if (_session.PendingPeaceOfferFor(HumanNation) is { } peaceOffer)
                     {
                         <section class="report-decision" aria-label="Peace treaty">
                             <h3>Peace treaty</h3>
+                            @foreach (var line in peaceOffer.Lines.Take(2))
+                            {
+                                <p>@line</p>
+                            }
                             <button class="icon-action" @onclick="() => AnswerPeace(true)"><CommandIcon Name="confirm" /> Accept peace</button>
                             <button class="icon-action" @onclick="() => AnswerPeace(false)"><CommandIcon Name="close" /> Decline peace</button>
                         </section>

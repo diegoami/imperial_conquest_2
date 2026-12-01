@@ -596,8 +596,11 @@ async function checkPeaceAutosave(openingSave) {
             const readAutosave = () => page.evaluate(id => window.ic2.saves.read(id, 0).text, campaign);
             const beforeEnd = await readAutosave();
             await page.getByRole("button", { name: /End turn/ }).click();
-            const reply = page.getByRole("button", { name: answer, exact: true });
+            const treaty = page.getByRole("region", { name: "Peace treaty", exact: true });
+            const reply = treaty.getByRole("button", { name: answer, exact: true });
             await reply.waitFor({ timeout: 10000 });
+            assert.ok(await treaty.getByText(/^After defeating you in battle Etruscans /).isVisible());
+            assert.ok(await treaty.getByText("An honourable peace with no reparations or penalties", { exact: true }).isVisible());
             await page.getByRole("button", { name: "Save", exact: true }).click();
             await page.getByText(/Answer the pending peace treaty offer.*before saving/).waitFor();
             assert.equal(await readAutosave(), beforeEnd, "an unanswered offer leaves the previous autosave intact");
