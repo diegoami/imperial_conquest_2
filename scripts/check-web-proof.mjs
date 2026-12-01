@@ -411,8 +411,8 @@ async function checkReportHistory(page, beforeEnd) {
     await firstReport.waitFor();
     assert.deepEqual(await readPins(), firstPins, "the map redraws with the selected report's pins");
     for (const pin of firstPins)
-        assert.equal(await page.locator(`[data-report-entry="${pin.number}"]`)
-            .getByRole("button", { name: `Show event ${pin.number} on map`, exact: true }).count(), 1);
+        assert.equal(await page.locator(`[data-report-entry="${pin.number}"] button`)
+            .filter({ hasText: `Show event ${pin.number} on map` }).count(), 1);
 
     const waitForPin = pin => page.waitForFunction(({ x, y }) => {
         const camera = window.ic2Map.readCamera(document.querySelector(".map-viewport"));
