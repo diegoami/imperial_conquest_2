@@ -418,6 +418,7 @@ export async function checkClassicalCampaign(page, url) {
 
 async function checkSiegeReport(page, openingSave) {
     const button = name => page.getByRole("button", { name, exact: true });
+    const readSave = () => page.evaluate(() => window.ic2.saves.read("mediterranean-270bc", 1).text);
     for (const [troops, captured] of [[900, false], [50000, true]]) {
         const fixture = JSON.parse(openingSave);
         const state = fixture.save.state;
@@ -439,7 +440,8 @@ async function checkSiegeReport(page, openingSave) {
         await card.waitFor();
         await button("Save").click();
         await page.getByText("Saved in this browser.", { exact: true }).waitFor();
-        const after = await page.evaluate(() => JSON.parse(window.ic2.saves.read("mediterranean-270bc", 1).text).save.state);
+        const afterSiege = await readSave();
+        const after = JSON.parse(afterSiege).save.state;
         assert.equal(after.cities.find(candidate => candidate.id === city.id).owner, captured ? attacker.nation : city.owner);
         const surviving = after.armies.find(army => army.id === attacker.id)?.units.reduce((total, unit) => total + unit.troops, 0) ?? 0;
         const losses = troops - surviving;
@@ -452,8 +454,21 @@ async function checkSiegeReport(page, openingSave) {
             const view = window.ic2Map.readCamera(document.querySelector(".map-viewport"));
             return view.x === x + .5 && view.y === y + .5;
         }, { x: city.x, y: city.y });
+        await page.keyboard.press("Backspace");
+        assert.deepEqual(await readCamera(page), camera);
+        const owner = captured ? "Rome" : "Mamertines";
+        await card.getByRole("button", { name: "Inspect Messana", exact: true }).press("Enter");
+        await page.getByRole("heading", { name: `Messana · ${owner}`, exact: true }).waitFor();
+        assert.equal(await page.locator('[data-fact="city.controlled_by"] dd').textContent(), owner);
+        assert.equal(await page.locator(".town-orders").count(), captured ? 1 : 0);
+        assert.deepEqual(await readCamera(page), { ...camera, x: city.x + .5, y: city.y + .5 });
+        await button("Save").click();
+        await page.getByText("Saved in this browser.", { exact: true }).waitFor();
+        assert.equal(await readSave(), afterSiege, "inspecting the besieged city leaves the saved campaign unchanged");
+        await button("Report").click();
+        await card.waitFor();
     }
-    console.log("Siege reports match captures, holds, attacker losses, and city map locations.");
+    console.log("Siege reports match the outcome and losses, and open the city dock without changing campaign state.");
 }
 
 async function checkNavalBattleReport(page, openingSave) {

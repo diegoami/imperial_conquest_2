@@ -516,9 +516,18 @@
         {
             <p>Your city was besieged.</p>
         }
-        @if (entry.Place is not null)
+        @if (entry.Place is not null || entry.Battle?.Kind == BattleKind.Siege)
         {
-            <button class="icon-action" @onclick="() => JumpTo(entry)"><CommandIcon Name="centre" /> Show event @entry.Number on map</button>
+            <div class="support-steps">
+                @if (entry.Battle is { Kind: BattleKind.Siege } siege && _session!.State.CityById(siege.DefenderId) is { } city)
+                {
+                    <button type="button" class="icon-action" @onclick="() => ShowCity(city)"><CommandIcon Name="realm" /> Inspect @city.Name</button>
+                }
+                @if (entry.Place is not null)
+                {
+                    <button class="icon-action" @onclick="() => JumpTo(entry)"><CommandIcon Name="centre" /> Show event @entry.Number on map</button>
+                }
+            </div>
         }
     </li>;
     private const ulong Seed = 42;
