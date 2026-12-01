@@ -234,25 +234,34 @@ public partial class App
             }
             if (target.Nation == HumanNation || Math.Max(Math.Abs(force.X - target.X), Math.Abs(force.Y - target.Y)) > 1)
                 return null;
-            var verb = (force.Kind, target.Kind) switch
+            var state = _session.State;
+            var rules = _session.Ruleset;
+            var war = rules.Diplomacy.StateCodes.War;
+            var atWar = state.Relations.Get(HumanNation, target.Nation) == war;
+            // Probe the attack after the proposed declaration without changing the session.
+            var battleState = !atWar && state.Relations.IndexOf(HumanNation) >= 0 && state.Relations.IndexOf(target.Nation) >= 0
+                ? state with { Relations = state.Relations.WithRelation(HumanNation, target.Nation, war) }
+                : state;
+            (string? verb, CommandRejection? rejection) = (force.Kind, target.Kind) switch
             {
-                ("army", "army") => "attack-army",
-                ("army", "city") => "besiege-city",
-                ("fleet", "fleet") => "attack-fleet",
-                _ => null
+                ("army", "army") => ("attack-army", AttackLegality.Check(battleState, rules,
+                    new AttackArmyCommand(HumanNation, force.Id, target.Id))),
+                ("army", "city") => ("besiege-city", AttackLegality.Check(battleState, rules,
+                    new BesiegeCityCommand(HumanNation, force.Id, target.Id))),
+                ("fleet", "fleet") => ("attack-fleet", AttackLegality.Check(battleState, rules,
+                    new AttackFleetCommand(HumanNation, force.Id, target.Id))),
+                _ => (null, null)
             };
             if (verb is null)
                 return null;
             var enemy = NationName(target.Nation);
-            var atWar = _session.State.Relations.Get(HumanNation, target.Nation) == _session.Ruleset.Diplomacy.StateCodes.War;
             var action = target.Kind == "city" ? $"Besiege {PieceName(target)}" : $"Attack {enemy}";
             var consequence = atWar ? "The battle resolves immediately."
                 : $"This order declares war on {enemy} and breaks any trade or alliance.";
-            var fleetRefusal = verb == "attack-fleet"
-                ? AttackLegality.Check(_session.State, _session.Ruleset, new AttackFleetCommand(HumanNation, force.Id, target.Id))
-                : null;
-            return new($"{verb} {force.Id} {target.Id}", action, consequence,
-                Refusal: fleetRefusal?.Code == AttackFleetRejections.NotAtWar ? null : fleetRefusal?.Message);
+            var combatRefusal = rejection?.Code == BesiegeCityRejections.AttackerHasNoStrength
+                ? "This army has no siege strength."
+                : rejection?.Message;
+            return new($"{verb} {force.Id} {target.Id}", action, consequence, Refusal: combatRefusal);
         }
     }
 
