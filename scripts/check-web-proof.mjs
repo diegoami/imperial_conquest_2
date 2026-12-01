@@ -198,6 +198,14 @@ try {
     assert.equal(await page.locator("[data-report-entry]").count(), count, "listed plus folded events match the engine event count");
     const pins = await canvas.evaluate(element => window.ic2Map.readPins(element));
     assert.ok(pins.length > 0);
+    for (const [description, x, y] of [
+        ["Etruscans moved an army to (92, 101).", 92, 101],
+        ["Etruscans moved an army near Caere.", 91, 102]
+    ]) {
+        const row = page.locator("[data-report-entry]").filter({ hasText: description });
+        const number = Number(await row.getAttribute("data-report-entry"));
+        assert.deepEqual(pins.find(pin => pin.number === number), { number, x, y }, description);
+    }
     const otherEvents = page.getByText(/^\d+ other events$/);
     for (const event of ["Turn decided", "Seat handoff requested"]) {
         const rows = page.locator("[data-report-entry]").filter({ hasText: event });

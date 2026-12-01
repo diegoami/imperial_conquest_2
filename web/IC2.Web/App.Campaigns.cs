@@ -1,4 +1,5 @@
 using IC2.Engine.Model;
+using IC2.Engine.Movement;
 using IC2.Engine.Presentation;
 using IC2.Engine.Serialization;
 using Microsoft.AspNetCore.Components;
@@ -163,12 +164,7 @@ public partial class App
 
     private string AttentionForceLabel(MapPiece piece)
     {
-        var site = _session!.State.Cities
-            .Where(city => Math.Abs(city.X - piece.X) <= 1 && Math.Abs(city.Y - piece.Y) <= 1)
-            .OrderByDescending(city => (city.X, city.Y) == (piece.X, piece.Y))
-            .ThenByDescending(city => city.Owner == piece.Nation)
-            .ThenBy(city => city.Id, StringComparer.Ordinal)
-            .FirstOrDefault();
+        var site = MapLocations.NearbyCity(_session!.State, piece.Nation, new GridPoint(piece.X, piece.Y));
         var location = site is null
             ? $"at ({piece.X}, {piece.Y})"
             : $"{((site.X, site.Y) == (piece.X, piece.Y) ? "at" : "near")} {site.Name}";
