@@ -60,6 +60,7 @@ dl.inspection-facts > div { display: grid; grid-template-columns: minmax(90px, 1
 .town-orders { margin-bottom: 8px; }
 .town-orders summary .command-icon { vertical-align: middle; }
 .town-orders summary small { color: var(--muted); }
+.city-force-picker { margin-top: 12px; }
 .balance-sheet h4 { margin: 12px 0 4px; }
 .balance-sheet .inspection-facts > div { grid-template-columns: minmax(0, 1fr) auto; }
 .balance-sheet dd { font-variant-numeric: tabular-nums; text-align: right; }

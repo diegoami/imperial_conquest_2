@@ -375,6 +375,8 @@ async function checkTouchRecruitmentQueue(phone) {
     const townBounds = await orders.boundingBox();
     assert.ok(townBounds.width >= 44 && townBounds.height >= 44);
     await phone.locator('[data-fact="city.controlled_by"]').waitFor();
+    assert.ok(await orders.evaluate(summary => summary.compareDocumentPosition(document.querySelector("#force")) & Node.DOCUMENT_POSITION_FOLLOWING),
+        "force selection follows the town information and orders");
     assert.ok(!(await phone.getByRole("region", { name: "Fortification" }).isVisible()));
     await phone.screenshot({ path: resolve(screenshots, "phone-town-dock.png") });
     await orders.tap();
