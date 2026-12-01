@@ -25,6 +25,12 @@ The local i9-14900HX workstation recorded 4.32 seconds from cold navigation, 2.5
 
 Linux Chromium in CI recorded 4.29 seconds from cold navigation, 2.35 seconds from Begin and 60 frames per second, with a 16.8 ms 95th-percentile frame time. [Linux browser run](https://github.com/diegoami/imperial_conquest_2/actions/runs/46222204172/job/141219221395)
 
+## End turn progress
+
+Browser proof checks the full AI seat order and the camera while the progress strip plays. It compares the canonical save after skipping the display with the save after letting it finish.
+
+On the Windows development workstation, Edge showed the first progress frame in 9–11 ms after activating End turn in the Italy and Classical openings at 1440 × 900. The full strip matched all 11 Italy and 15 Classical AI seats in the engine's recorded order. With Escape, the display stopped after its first nation and each campaign wrote the same canonical save. The camera stayed still in all four runs. [Measured build](https://github.com/diegoami/imperial_conquest_2/commit/d60eea3e988a01d050de380d523dc4dbf0b24035)
+
 ## First-time play sessions
 
 Run three independent ten-minute sessions on clean browser profiles. Give each participant only the instruction **Play Rome**. Keep the observer silent and record elapsed time from launch, the step reached, where the participant hesitated, and whether the step required help. Do not reuse a participant who has seen the build.
