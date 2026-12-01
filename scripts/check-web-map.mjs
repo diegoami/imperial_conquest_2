@@ -414,9 +414,41 @@ export async function checkClassicalCampaign(page, url) {
     await checkFortification(page, openingSave);
     await checkDockedFleetRefusal(page, openingSave);
     await checkNavalBattleReport(page, openingSave);
+    await checkPowerlessSiegeRefusal(page, openingSave);
     await checkSiegeReport(page, openingSave);
     await checkStormReport(page, openingSave);
     await checkFleetLaunchReport(page, openingSave);
+}
+
+async function checkPowerlessSiegeRefusal(page, openingSave) {
+    const button = name => page.getByRole("button", { name, exact: true });
+    const fixture = JSON.parse(openingSave);
+    const state = fixture.save.state;
+    const city = state.cities.find(candidate => candidate.id === "messana");
+    const army = state.armies.find(candidate => candidate.id === "rome-strait-army");
+    Object.assign(army, { x: city.x - 1, y: city.y, coveredTileCode: 2, morale: 100,
+        units: [{ ...army.units[0], unitTypeId: "heavy_infantry", troops: 79 }] });
+    const rome = state.relations.nationIds.indexOf(army.nation);
+    const defender = state.relations.nationIds.indexOf(city.owner);
+    state.relations.matrix[rome][defender] = state.relations.matrix[defender][rome] = 0;
+    await button("Menu").click();
+    await page.getByLabel("Import save file").setInputFiles({
+        name: "powerless-siege.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(fixture))
+    });
+    await page.getByText("Saved game imported.", { exact: true }).waitFor();
+    await button(`Show ${army.id}`).click();
+    const camera = await readCamera(page);
+    const box = await page.locator(".map-viewport").boundingBox();
+    await page.mouse.click(box.x + box.width / 2 + camera.scale, box.y + box.height / 2);
+    const target = page.getByRole("region", { name: "Order confirmation" });
+    await target.waitFor();
+    assert.equal(await target.getByRole("button", { name: "Besiege Messana" }).count(), 0);
+    assert.match(await target.textContent(), /This army has no siege strength/);
+    await button("Save").click();
+    await page.getByText("Saved in this browser.", { exact: true }).waitFor();
+    const saved = await page.evaluate(() => JSON.parse(window.ic2.saves.read("mediterranean-270bc", 1).text).save.state);
+    assert.deepEqual(saved, state, "a refused siege changes neither diplomacy nor the campaign");
+    console.log("A powerless siege at peace shows the refusal before any declaration or order.");
 }
 
 async function checkDockedFleetRefusal(page, openingSave) {
