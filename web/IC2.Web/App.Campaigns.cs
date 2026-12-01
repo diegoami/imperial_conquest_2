@@ -1,3 +1,4 @@
+using IC2.Engine.Diplomacy;
 using IC2.Engine.Model;
 using IC2.Engine.Movement;
 using IC2.Engine.Presentation;
@@ -240,6 +241,31 @@ public partial class App
             return "Alliance";
         return relation == codes.Trade ? "Trade" : "Peace";
     }
+
+    private GameState PreviewDeclaration(GameState state, string target) =>
+        state.Relations.IndexOf(HumanNation) >= 0 && state.Relations.IndexOf(target) >= 0 &&
+        state.NationById(target) is { Eliminated: false }
+            ? RelationTransitions.DeclareWar(state, _session!.Ruleset, HumanNation, target)
+            : state;
+
+    private string DescribeDeclaration(GameState before, GameState after, string target)
+    {
+        var codes = _session!.Ruleset.Diplomacy.StateCodes;
+        var enemies = after.Relations.NationIds
+            .Where(id => before.Relations.Get(HumanNation, id) != codes.War && after.Relations.Get(HumanNation, id) == codes.War)
+            .OrderByDescending(id => id == target).ToArray();
+        if (enemies.Length == 0)
+            return "War declaration is unavailable.";
+
+        var treaties = enemies.Select(id => (Id: id, Relation: before.Relations.Get(HumanNation, id)))
+            .Where(entry => entry.Relation == codes.Trade || entry.Relation == codes.Alliance)
+            .Select(entry => $"{(entry.Relation == codes.Trade ? "trade" : "the alliance")} with {NationName(entry.Id)}").ToArray();
+        var declaration = $"This declares war on {JoinWithAnd(enemies.Select(NationName).ToArray())}.";
+        return treaties.Length == 0 ? declaration : $"{declaration} It ends {JoinWithAnd(treaties)}.";
+    }
+
+    private static string JoinWithAnd(string[] items) => items.Length == 1 ? items[0]
+        : $"{string.Join(", ", items[..^1])} and {items[^1]}";
 
     private void Diplomacy(string verb, string target)
     {
