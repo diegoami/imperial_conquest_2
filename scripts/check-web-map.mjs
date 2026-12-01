@@ -545,6 +545,9 @@ async function checkNavalBattleReport(page, openingSave) {
     const attacker = state.fleets.find(fleet => fleet.id === "rome-strait-fleet");
     const defender = state.fleets.find(fleet => fleet.nation === "carthage" && !fleet.carriedArmyId);
     const cargo = state.armies.find(army => army.id === "rome-strait-army");
+    const siegeArmies = ["rome-siege-report", "rome-second-siege-report"];
+    for (const id of siegeArmies)
+        state.armies.push({ ...cargo, id, x: 203, y: 78, coveredTileCode: 2 });
     Object.assign(attacker, { x: 204, y: 79, ships: 50, conditionPercent: 100, carriedArmyId: cargo.id });
     Object.assign(defender, { x: 205, y: 79, ships: 32, conditionPercent: 100 });
     Object.assign(cargo, { x: attacker.x, y: attacker.y, moves: 0, coveredTileCode: null, aboardFleetId: attacker.id });
@@ -579,7 +582,23 @@ async function checkNavalBattleReport(page, openingSave) {
         const view = window.ic2Map.readCamera(document.querySelector(".map-viewport"));
         return view.x === x + .5 && view.y === y + .5;
     }, { x: defender.x, y: defender.y });
-    console.log("Naval battle reports match the two sides' ship losses, embarked losses, and map location.");
+    const siege = page.locator("[data-report-entry]").filter({ hasText: /Siege at Messana/ });
+    for (const id of siegeArmies) {
+        await button("Close report").click();
+        await button("Realm").click();
+        await button(`Show ${id}`).click();
+        await page.mouse.click(box.x + box.width / 2 + camera.scale, box.y + box.height / 2);
+        await button("Besiege Messana").click();
+        await siege.waitFor();
+    }
+    const history = page.getByLabel("Report history");
+    assert.deepEqual(await history.locator("option").allTextContents(), [
+        "Turn 0 · Besiege Messana (2)", "Turn 0 · Besiege Messana (1)", "Turn 0 · Attack Carthage"
+    ]);
+    await history.selectOption({ label: "Turn 0 · Attack Carthage" });
+    await card.waitFor();
+    assert.equal(await siege.count(), 0);
+    console.log("Naval battle results and same-turn history labels passed.");
 }
 
 async function checkFortification(page, openingSave) {

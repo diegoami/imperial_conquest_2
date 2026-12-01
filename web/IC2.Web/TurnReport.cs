@@ -15,7 +15,7 @@ using IC2.Engine.Presentation;
 namespace IC2.Web;
 
 internal sealed record ReportEntry(int Number, string Text, GridPoint? Place, int Rank, BattleResult? Battle, string? Decision);
-internal sealed record CampaignReport(int Turn, ReportEntry[] Entries);
+internal sealed record CampaignReport(int Turn, string Action, ReportEntry[] Entries);
 
 internal static class TurnReport
 {
@@ -23,7 +23,7 @@ internal static class TurnReport
     private static readonly Regex Words = new("(?<=[a-z0-9])(?=[A-Z])");
 
     public static CampaignReport Build(GameSession session, string human, IReadOnlyList<DomainEvent> events,
-        StrategicTravelBatch timeline, GameState before)
+        StrategicTravelBatch timeline, GameState before, string action = "End turn")
     {
         var entries = events.Select(item =>
         {
@@ -47,7 +47,7 @@ internal static class TurnReport
             return new ReportEntry(0, Describe(context, item, properties, battle), place,
                 involvesHuman ? 0 : nearHome ? 1 : 2, battle, decision);
         }).OrderBy(entry => entry.Rank).Select((entry, index) => entry with { Number = index + 1 }).ToArray();
-        return new(session.State.Calendar.TurnIndex, entries);
+        return new(session.State.Calendar.TurnIndex, action, entries);
     }
 
     private static GridPoint? Location(GameState state, DomainEvent item, BattleResult? battle, string[] values)

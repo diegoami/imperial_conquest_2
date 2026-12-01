@@ -448,6 +448,7 @@ async function checkReportHistory(page, beforeEnd) {
     await end.click();
     const secondReport = page.getByRole("heading", { name: "Turn 2 report" });
     await secondReport.waitFor();
+    assert.deepEqual(await history.locator("option").allTextContents(), ["Turn 2 · End turn", "Turn 1 · End turn"]);
     await page.waitForFunction(() => window.ic2.saves.read("italy-500bc", 0)?.summary.turn === 2);
     const secondPins = await readPins();
     assert.ok(secondPins.length > 0);
