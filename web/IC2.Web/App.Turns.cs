@@ -185,9 +185,9 @@ public partial class App
         });
     }
 
-    private void AnswerOffer(bool accept)
+    private void AnswerOffer(bool accept, GameState shownState)
     {
-        if (_session!.State.PendingOffer is not { } offer)
+        if (_turnInProgress || !ReferenceEquals(_session!.State, shownState) || _session.State.PendingOffer is not { } offer)
             return;
         if (accept)
         {

@@ -55,6 +55,7 @@ public partial class App
         _realm = true;
         _dockOpen = true;
         _inspectingNation = null;
+        _diplomacyConfirmation = null;
         _session.StrategicUndoEnabled = true;
         _orderPreview = new OrderPreview(_session);
         _selected = null;

@@ -347,6 +347,7 @@ try {
     const declined = JSON.parse(await readSave()).save.state;
     assert.equal(declined.pendingOffer ?? null, null);
     assert.deepEqual(declined.relations, withOffer.save.state.relations, "decline leaves relations unchanged");
+    await checkAllianceWarWarnings(page, openingBalance);
     await checkIdleForcesAfterReload(openingBalance);
     const historyPage = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     try {
@@ -363,6 +364,54 @@ try {
     throw error;
 } finally {
     await browser.close();
+}
+
+async function checkAllianceWarWarnings(page, openingSave) {
+    const button = name => page.getByRole("button", { name, exact: true });
+    const fixture = JSON.parse(openingSave);
+    const state = fixture.save.state;
+    const index = id => state.relations.nationIds.indexOf(id);
+    const relate = (a, b, code) => {
+        state.relations.matrix[index(a)][index(b)] = state.relations.matrix[index(b)][index(a)] = code;
+    };
+    for (const id of state.relations.nationIds.filter(id => id !== "rome")) relate("rome", id, 0);
+    for (const id of state.relations.nationIds.filter(id => id !== "carthage")) {
+        if (state.relations.matrix[index("carthage")][index(id)] === 3) relate("carthage", id, 0);
+    }
+    relate("rome", "syracuse", 1);
+    relate("carthage", "syracuse", 3);
+    const warning = "This declares war on Syracuse. It ends trade with Syracuse.";
+    const save = async () => {
+        await button("Save").click();
+        await page.getByText("Saved in this browser.", { exact: true }).waitFor();
+        return page.evaluate(() => JSON.parse(window.ic2.saves.read("italy-500bc", 1).text).save.state);
+    };
+    for (const incoming of [false, true]) {
+        state.pendingOffer = incoming ? { proposingNationId: "carthage", proposedRelationCode: 2 } : null;
+        await button("Menu").click();
+        await page.getByLabel("Import save file").setInputFiles({
+            name: "alliance-warning.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(fixture))
+        });
+        await page.getByText("Saved game imported.", { exact: true }).waitFor();
+        if (!incoming) {
+            await page.getByRole("button", { name: /Carthage · Peace/ }).click();
+            await button("Propose alliance").click();
+        }
+        const panel = page.getByRole("region", { name: incoming ? "Diplomatic offer" : "Diplomacy" });
+        assert.ok(await panel.getByText(warning, { exact: true }).isVisible(), "the alliance warning names Syracuse and the trade that ends");
+        assert.deepEqual(await save(), state, "previewing the alliance leaves the campaign unchanged");
+        if (!incoming) {
+            await panel.getByRole("button", { name: "Cancel", exact: true }).click();
+            assert.deepEqual(await save(), state, "cancelling the preview leaves the campaign unchanged");
+            await button("Propose alliance").click();
+        }
+        await button(incoming ? "Accept alliance and enter war" : "Confirm alliance and enter war").click();
+        const command = incoming ? "accept-pending-offer" : "propose-alliance";
+        await page.locator("#result").filter({ hasText: `diplomacy.${command} accepted` }).waitFor();
+        const relations = (await save()).relations.matrix[index("rome")];
+        assert.deepEqual([relations[index("carthage")], relations[index("syracuse")]], [2, 3]);
+    }
+    console.log("Incoming and outgoing alliances warn about inherited wars and ended trade before applying them.");
 }
 
 async function checkIdleForcesAfterReload(openingSave) {
