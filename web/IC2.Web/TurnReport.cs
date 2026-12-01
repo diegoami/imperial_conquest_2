@@ -8,6 +8,7 @@ using IC2.Engine.Diplomacy;
 using IC2.Engine.Model;
 using IC2.Engine.Movement;
 using IC2.Engine.Movement.Commands;
+using IC2.Engine.Naval;
 using IC2.Engine.News;
 using IC2.Engine.Presentation;
 
@@ -53,7 +54,7 @@ internal static class TurnReport
     {
         if (item is ArmyMoved moved)
             return new(moved.ToX, moved.ToY);
-        if (item is IC2.Engine.Naval.FleetMoved fleetMoved)
+        if (item is FleetMoved fleetMoved)
             return new(fleetMoved.ToX, fleetMoved.ToY);
         foreach (var id in battle is null ? values : [battle.DefenderId, battle.AttackerId])
         {
@@ -72,6 +73,10 @@ internal static class TurnReport
     {
         if (item is PendingDiplomaticOfferAnnounced offer)
             return offer.DialogText;
+        if (item is ArmyMoved army)
+            return DescribeMove(state, army.NationId, "an army", new GridPoint(army.ToX, army.ToY));
+        if (item is FleetMoved fleet)
+            return DescribeMove(state, fleet.NationId, "a fleet", new GridPoint(fleet.ToX, fleet.ToY));
         if (battle is not null)
         {
             string Name(string id) => state.NationById(id)?.Name ?? id;
@@ -96,5 +101,14 @@ internal static class TurnReport
             .Select(pair => $"{Words.Replace(pair.Key, " ")} {pair.Value}");
         var detail = string.Join(" · ", fields);
         return detail.Length == 0 ? title : $"{title} · {detail}";
+    }
+
+    private static string DescribeMove(GameState state, string nation, string force, GridPoint destination)
+    {
+        var name = state.NationById(nation)?.Name ?? nation;
+        var city = MapLocations.NearbyCity(state, nation, destination);
+        var place = city is null ? $"to ({destination.X}, {destination.Y})"
+            : $"{((city.X, city.Y) == (destination.X, destination.Y) ? "to" : "near")} {city.Name}";
+        return $"{name} moved {force} {place}.";
     }
 }
