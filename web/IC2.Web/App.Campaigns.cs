@@ -31,7 +31,7 @@ public partial class App
     private bool _realm;
     private bool _dockOpen = true;
     private string? _inspectingNation;
-    private string? _warTarget;
+    private (GameState State, string Verb, string Target, string Warning)? _diplomacyConfirmation;
     private bool _thumbnailPending;
 
     private ResolvedScenario? ChosenOpening => _openings.GetValueOrDefault(_campaign.Id);
@@ -184,7 +184,7 @@ public partial class App
         _realm = true;
         _dockOpen = true;
         _inspectingNation = null;
-        _warTarget = null;
+        _diplomacyConfirmation = null;
     }
 
     private void OpenOrders()
@@ -215,7 +215,7 @@ public partial class App
     private void OpenNation(string id)
     {
         _inspectingNation = _inspectingNation == id ? null : id;
-        _warTarget = null;
+        _diplomacyConfirmation = null;
     }
 
     private async Task ShowNationCapital(string nationId)
@@ -248,14 +248,24 @@ public partial class App
             ? RelationTransitions.DeclareWar(state, _session!.Ruleset, HumanNation, target)
             : state;
 
-    private string DescribeDeclaration(GameState before, GameState after, string target)
+    private string DescribeDeclaration(GameState before, GameState after, string target) =>
+        DescribeNewWars(before, after, target) ?? "War declaration is unavailable.";
+
+    private string? AllianceWarWarning(string command)
+    {
+        var session = _session!;
+        var draft = session.BeginDialogEdit(DialogEditKind.Diplomacy);
+        return draft.Stage(command).Accepted ? DescribeNewWars(session.State, draft.WorkingState) : null;
+    }
+
+    private string? DescribeNewWars(GameState before, GameState after, string? target = null)
     {
         var codes = _session!.Ruleset.Diplomacy.StateCodes;
         var enemies = after.Relations.NationIds
             .Where(id => before.Relations.Get(HumanNation, id) != codes.War && after.Relations.Get(HumanNation, id) == codes.War)
             .OrderByDescending(id => id == target).ToArray();
         if (enemies.Length == 0)
-            return "War declaration is unavailable.";
+            return null;
 
         var treaties = enemies.Select(id => (Id: id, Relation: before.Relations.Get(HumanNation, id)))
             .Where(entry => entry.Relation == codes.Trade || entry.Relation == codes.Alliance)
@@ -272,13 +282,24 @@ public partial class App
         if (_turnInProgress || _session!.IsGameOver || target != _inspectingNation ||
             _session.State.NationById(target) is not { Eliminated: false } || target == HumanNation)
             return;
-        if (verb == "declare-war" && _warTarget != target)
+        var state = _session.State;
+        if (_diplomacyConfirmation is not { } choice || choice.Verb != verb || choice.Target != target ||
+            !ReferenceEquals(choice.State, state))
         {
-            _warTarget = target;
-            return;
+            var warning = verb switch
+            {
+                "declare-war" => DescribeDeclaration(state, PreviewDeclaration(state, target), target),
+                "propose-alliance" => AllianceWarWarning($"{verb} {target}"),
+                _ => null
+            };
+            if (warning is not null)
+            {
+                _diplomacyConfirmation = (state, verb, target, warning);
+                return;
+            }
         }
         var output = _session.Submit($"{verb} {target}");
         _message = string.Join('\n', output.Lines);
-        _warTarget = null;
+        _diplomacyConfirmation = null;
     }
 }

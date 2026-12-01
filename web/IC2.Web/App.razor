@@ -238,11 +238,12 @@
                                     <section class="report-decision" aria-label="Diplomacy">
                                         <NationStatus Session="_session" NationId="@nation.Id" Viewer="@HumanNation" ShowCapital="ShowNationCapital" />
                                         <div class="support-steps">
-                                            @if (_warTarget == nation.Id)
+                                            @if (_diplomacyConfirmation is { } choice && choice.Target == nation.Id &&
+                                                ReferenceEquals(choice.State, _session.State))
                                             {
-                                                <p>@DescribeDeclaration(_session.State, PreviewDeclaration(_session.State, nation.Id), nation.Id)</p>
-                                                <button class="icon-action" @onclick='() => Diplomacy("declare-war", nation.Id)'><CommandIcon Name="confirm" /> Confirm war</button>
-                                                <button class="icon-action" @onclick="() => _warTarget = null"><CommandIcon Name="close" /> Cancel</button>
+                                                <p>@choice.Warning</p>
+                                                <button class="icon-action" @onclick="() => Diplomacy(choice.Verb, nation.Id)"><CommandIcon Name="confirm" /> @(choice.Verb == "declare-war" ? "Confirm war" : "Confirm alliance and enter war")</button>
+                                                <button class="icon-action" @onclick="() => _diplomacyConfirmation = null"><CommandIcon Name="close" /> Cancel</button>
                                             }
                                             else if (RelationTo(nation.Id) == "At war")
                                             {
@@ -484,9 +485,18 @@
     </div>;
 
     private RenderFragment OfferCard(PendingDiplomaticOffer offer) => @<section class="report-decision" aria-label="Diplomatic offer">
-        <h3>@NationName(offer.ProposingNationId) offers @(offer.ProposedRelationCode == _session!.Ruleset.Diplomacy.StateCodes.Alliance ? "an alliance" : "trade")</h3>
-        <button class="icon-action" @onclick="() => AnswerOffer(true)"><CommandIcon Name="confirm" /> Accept offer</button>
-        <button class="icon-action" @onclick="() => AnswerOffer(false)"><CommandIcon Name="close" /> Decline offer</button>
+        @{
+            var state = _session!.State;
+            var alliance = offer.ProposedRelationCode == _session.Ruleset.Diplomacy.StateCodes.Alliance;
+            var warning = alliance ? AllianceWarWarning("accept-offer") : null;
+        }
+        <h3>@NationName(offer.ProposingNationId) offers @(alliance ? "an alliance" : "trade")</h3>
+        @if (warning is not null)
+        {
+            <p>@warning</p>
+        }
+        <button class="icon-action" @onclick="() => AnswerOffer(true, state)" disabled="@_turnInProgress"><CommandIcon Name="confirm" /> @(warning is null ? "Accept offer" : "Accept alliance and enter war")</button>
+        <button class="icon-action" @onclick="() => AnswerOffer(false, state)" disabled="@_turnInProgress"><CommandIcon Name="close" /> Decline offer</button>
     </section>;
     private RenderFragment ReportItem(ReportEntry entry) => @<li value="@entry.Number" data-report-entry="@entry.Number"
         aria-current="@(entry.Number == _currentPin ? "true" : null)">
