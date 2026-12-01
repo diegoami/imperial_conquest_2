@@ -71,9 +71,16 @@ internal static class TurnReport
         if (battle is not null)
         {
             string Name(string id) => state.NationById(id)?.Name ?? id;
-            var location = state.CityById(battle.DefenderId)?.Name;
-            var type = battle.Kind switch { BattleKind.Siege => "Siege", BattleKind.Naval => "Naval battle", _ => "Battle" };
-            return $"{type}{(location is null ? "" : $" at {location}")} · {Name(battle.AttackerNationId)} and {Name(battle.DefenderNationId)} · {Name(battle.WinnerNationId)} won.";
+            var attacker = Name(battle.AttackerNationId);
+            var defender = Name(battle.DefenderNationId);
+            if (battle.Kind == BattleKind.Siege)
+            {
+                var city = state.CityById(battle.DefenderId)?.Name ?? battle.DefenderId;
+                var outcome = battle.AttackerWon ? $"{attacker} captured {city}." : $"{city} held.";
+                return $"Siege at {city} · {attacker} attacked {defender} · {outcome}";
+            }
+            var type = battle.Kind == BattleKind.Naval ? "Naval battle" : "Battle";
+            return $"{type} · {attacker} and {defender} · {Name(battle.WinnerNationId)} won.";
         }
         if (item.IsNewsWorthy)
             return Placeholder.Replace(NewsMessageCatalog.GetTemplate(item.Kind), match =>
