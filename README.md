@@ -6,7 +6,14 @@ A modern, moddable reimplementation of *Imperial Conquest 2* (1996) — the game
 
 ## Quick start
 
-### 1. Install
+### Play on Windows
+
+Open the [v0.12.0 prerelease](https://github.com/diegoami/imperial_conquest_2/releases/tag/v0.12.0)
+and choose the x64 installer (`-setup.exe`) or the portable x64 ZIP. For the ZIP,
+extract the archive before launching the game. Check [Releases](https://github.com/diegoami/imperial_conquest_2/releases)
+for subsequent builds.
+
+### 1. Install the source-build tools
 
 - The **.NET 10 SDK**.
 - **Godot 4.7.2, .NET edition**: the download named `Godot_v4.7.2-stable_mono_win64.zip`, not the standard build, which cannot run C#. Unzip it anywhere. It contains two executables: `Godot_v4.7.2-stable_mono_win64.exe` and `..._console.exe`. Use the `_console` one from a terminal, because it prints errors there.
@@ -67,7 +74,7 @@ An unknown id is rejected with the list of valid ids. Type `help` for the comman
 
 ## Current state
 
-**[`v0.6.2`](https://github.com/diegoami/imperial_conquest_2/releases/tag/v0.6.2)** is the latest release (a pre-release; see the [releases](https://github.com/diegoami/imperial_conquest_2/releases) for the Windows build). The Godot project plays a game with the map, the context panel, the news log and the battle-result, diplomacy and hotseat-handoff screens, and saves and resumes it. `IC2.Cli` plays the same engine headless. What each release adds is in [release-plan.md §2](docs/release-plan.md#2-the-release-ladder).
+The Godot project plays a game with the map, the context panel, the news log and the battle-result, diplomacy and hotseat-handoff screens, and saves and resumes it. `IC2.Cli` plays the same engine headless. What each release adds is in [release-plan.md §2](docs/release-plan.md#2-the-release-ladder).
 
 Progress lives on GitHub, not in this file: each [task issue](https://github.com/diegoami/imperial_conquest_2/issues?q=label%3Atask)'s `status:*` label, and the [pull requests](https://github.com/diegoami/imperial_conquest_2/pulls). What is next is in the [task catalogue](docs/task-catalogue.md) (open tasks only). How to query the board: [Where the build stands](https://github.com/diegoami/imperial_conquest_2/wiki/Where-the-build-stands) on the wiki.
 
