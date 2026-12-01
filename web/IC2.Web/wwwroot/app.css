@@ -92,6 +92,7 @@ dl.inspection-facts > div { display: grid; grid-template-columns: minmax(90px, 1
 .dock-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .report-events { padding-left: 26px; }
 .report-events li { margin-bottom: 12px; padding: 6px; border-bottom: 1px solid var(--line); }
+.report-events li[aria-current="true"] { background: var(--panel-raised); box-shadow: inset 2px 0 var(--accent); }
 .report-events p { margin: 5px 0; }
 .report-decision { border: 1px solid var(--accent); padding: 8px; margin: 8px 0; }
 .start-screen {

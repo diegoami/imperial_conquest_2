@@ -464,15 +464,22 @@ async function checkReportHistory(page, beforeEnd) {
         const camera = window.ic2Map.readCamera(document.querySelector(".map-viewport"));
         return camera.x === x + .5 && camera.y === y + .5;
     }, pin);
+    const activeRow = pin => page.locator(`[data-report-entry="${pin.number}"]`);
     await canvas.focus();
     await page.keyboard.press("n");
     await waitForPin(firstPins[0]);
+    assert.equal(await activeRow(firstPins[0]).getAttribute("aria-current"), "true");
     await page.keyboard.press("p");
     await waitForPin(firstPins.at(-1));
+    assert.equal(await activeRow(firstPins.at(-1)).getAttribute("aria-current"), "true");
+    assert.ok(await canvas.evaluate(element => document.activeElement === element), "event stepping keeps keyboard focus on the map");
 
-    const historicalPin = firstPins.find(pin => firstPins.every(other => other === pin || other.x !== pin.x || other.y !== pin.y) &&
+    const foldedNumbers = await page.locator("#campaign-dock details [data-report-entry]")
+        .evaluateAll(rows => rows.map(row => Number(row.dataset.reportEntry)));
+    const historicalPin = firstPins.find(pin => foldedNumbers.includes(pin.number) &&
+        firstPins.every(other => other === pin || other.x !== pin.x || other.y !== pin.y) &&
         !secondPins.some(other => other.number === pin.number && other.x === pin.x && other.y === pin.y));
-    assert.ok(historicalPin, "the historical report has a distinct pin that can be clicked");
+    assert.ok(historicalPin, "a folded event has a distinct historical pin that can be clicked");
     await page.getByRole("button", { name: "Close report" }).click();
     await firstReport.waitFor({ state: "hidden" });
     assert.deepEqual(await readPins(), firstPins, "closing the history panel keeps its map pins");
@@ -485,6 +492,14 @@ async function checkReportHistory(page, beforeEnd) {
         box.y + box.height / 2 + (historicalPin.y + .5 - camera.y) * camera.scale - 11);
     await firstReport.waitFor();
     await waitForPin(historicalPin);
+    const revealed = activeRow(historicalPin);
+    assert.equal(await revealed.getAttribute("aria-current"), "true");
+    assert.ok(await revealed.evaluate(row => {
+        const dock = row.closest(".dock");
+        const top = dock.getBoundingClientRect().top + dock.clientTop;
+        const bounds = row.getBoundingClientRect();
+        return row.closest("details").open && bounds.top >= top - .5 && bounds.bottom <= top + dock.clientHeight + .5;
+    }), "clicking the folded event's map pin opens and scrolls to its report row");
 
     await end.click();
     await page.getByRole("status", { name: "AI turn progress" }).waitFor();

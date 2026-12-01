@@ -34,6 +34,20 @@
 
     window.ic2 = {
         nextPaint: () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+        revealReportEntry() {
+            const dock = document.getElementById("campaign-dock");
+            const entry = dock?.querySelector('[data-report-entry][aria-current="true"]');
+            if (!entry) return;
+            const group = entry.closest("details");
+            if (group) group.open = true;
+            const top = dock.getBoundingClientRect().top + dock.clientTop;
+            const bounds = entry.getBoundingClientRect();
+            const bottom = top + dock.clientHeight;
+            if (bounds.top < top || bounds.height > dock.clientHeight)
+                dock.scrollTop += bounds.top - top;
+            else if (bounds.bottom > bottom)
+                dock.scrollTop += bounds.bottom - bottom;
+        },
         saves: {
             read,
             list: campaign => savesFor(campaign).map(entry => entry.summary),
