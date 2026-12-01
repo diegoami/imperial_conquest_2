@@ -243,10 +243,36 @@ try {
     }, beforeEnd);
     await page.getByRole("button", { name: "Reload save" }).click();
     await page.getByText("Saved campaign reloaded.", { exact: true }).waitFor();
+    const restoredCamera = await readCamera(page);
+    const turnStart = JSON.parse(beforeEnd).save.state;
+    const nextSeats = [...turnStart.turnOrder.slice(turnStart.activeSeatIndex + 1),
+        ...turnStart.turnOrder.slice(0, turnStart.activeSeatIndex)];
+    const expectedProgress = nextSeats.map(id => turnStart.nations.find(nation => nation.id === id))
+        .filter(nation => nation?.control === "ai" && !nation.eliminated)
+        .map(nation => `${nation.name} is playing`);
+    await page.evaluate(() => {
+        const frames = [];
+        const observer = new MutationObserver(() => {
+            const label = document.querySelector(".turn-progress span")?.textContent;
+            if (label && label !== frames.at(-1)?.label) {
+                const canvas = document.querySelector(".map-viewport");
+                frames.push({ label, camera: window.ic2Map.readCamera(canvas) });
+            }
+        });
+        observer.observe(document.querySelector("#app"), { childList: true, subtree: true, characterData: true });
+        window.readTurnProgress = () => {
+            observer.disconnect();
+            return frames;
+        };
+    });
     await end.focus();
     await page.keyboard.press("e");
     await progress.waitFor();
     await progress.waitFor({ state: "hidden" });
+    const frames = await page.evaluate(() => window.readTurnProgress());
+    assert.deepEqual(frames.map(frame => frame.label), expectedProgress, "progress follows the AI seat order");
+    for (const frame of frames)
+        assert.deepEqual(frame.camera, restoredCamera, `the map camera stays still while ${frame.label}`);
     await saveButton.click();
     await page.getByText("Saved in this browser.", { exact: true }).waitFor();
     assert.equal(await readSave(), desktop, "skipping the progress display leaves the resulting save unchanged");
