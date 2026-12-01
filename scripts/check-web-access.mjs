@@ -301,6 +301,7 @@ async function checkTouchEmbark() {
         await phone.getByRole("heading", { name: "Army aboard", exact: true }).waitFor({ state: "hidden" });
         await phone.locator('#force option[value="rome-strait-army"]').waitFor({ state: "attached" });
         await button(phone, "Realm").tap();
+        await phone.locator(".realm-towns > summary").tap();
         await button(phone, "Show Rhegion").tap();
         await openTownOrder(phone, "Shipbuilding", true);
         const shipbuilding = phone.getByRole("region", { name: "Shipbuilding" });
@@ -370,7 +371,12 @@ async function checkTaxation(phone) {
 }
 
 async function checkTouchRecruitmentQueue(phone) {
+    const towns = phone.locator(".realm-towns > summary");
+    assert.ok((await towns.boundingBox()).height >= 44);
+    const beforeTown = await camera(phone);
+    await towns.tap();
     await button(phone, "Tibur · Empty production").tap();
+    assert.deepEqual(await camera(phone), beforeTown, "selecting Tibur from Realm preserves the map view");
     const orders = phone.locator(".town-orders > summary");
     const townBounds = await orders.boundingBox();
     assert.ok(townBounds.width >= 44 && townBounds.height >= 44);
@@ -382,7 +388,7 @@ async function checkTouchRecruitmentQueue(phone) {
     await orders.tap();
     assert.equal(await phone.locator(".town-orders details > summary").allTextContents().then(labels => labels.map(label => label.trim()).join(", ")), "Fortification");
     await button(phone, "Realm").tap();
-    await button(phone, "Roma · Empty production").tap();
+    await button(phone, "Roma · Capital").tap();
     assert.ok(!(await orders.evaluate(element => element.parentElement.open)), "another town opens with orders collapsed");
     await openTownOrder(phone, "Fortification", true);
     const fort = phone.getByRole("region", { name: "Fortification" });

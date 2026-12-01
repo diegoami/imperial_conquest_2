@@ -591,6 +591,7 @@ async function checkShipbuilding(page, openingSave) {
         name: "shipbuilding-quote.json", mimeType: "application/json", buffer: Buffer.from(openingSave)
     });
     await page.getByText("Saved game imported.", { exact: true }).waitFor();
+    await page.locator(".realm-towns > summary").click();
     await button(`Show ${port.name}`).click();
     await openTownOrder(page, "Shipbuilding");
     const section = page.getByRole("region", { name: "Shipbuilding" });
