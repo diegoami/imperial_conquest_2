@@ -240,7 +240,7 @@
                                         <div class="support-steps">
                                             @if (_warTarget == nation.Id)
                                             {
-                                                <p>Declaring war breaks trade and alliance agreements. Your armies and fleets can attack each other.</p>
+                                                <p>@DescribeDeclaration(_session.State, PreviewDeclaration(_session.State, nation.Id), nation.Id)</p>
                                                 <button class="icon-action" @onclick='() => Diplomacy("declare-war", nation.Id)'><CommandIcon Name="confirm" /> Confirm war</button>
                                                 <button class="icon-action" @onclick="() => _warTarget = null"><CommandIcon Name="close" /> Cancel</button>
                                             }

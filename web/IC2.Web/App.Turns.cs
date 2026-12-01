@@ -239,9 +239,7 @@ public partial class App
             var war = rules.Diplomacy.StateCodes.War;
             var atWar = state.Relations.Get(HumanNation, target.Nation) == war;
             // Probe the attack after the proposed declaration without changing the session.
-            var battleState = !atWar && state.Relations.IndexOf(HumanNation) >= 0 && state.Relations.IndexOf(target.Nation) >= 0
-                ? state with { Relations = state.Relations.WithRelation(HumanNation, target.Nation, war) }
-                : state;
+            var battleState = atWar ? state : PreviewDeclaration(state, target.Nation);
             (string? verb, CommandRejection? rejection) = (force.Kind, target.Kind) switch
             {
                 ("army", "army") => ("attack-army", AttackLegality.Check(battleState, rules,
@@ -257,7 +255,7 @@ public partial class App
             var enemy = NationName(target.Nation);
             var action = target.Kind == "city" ? $"Besiege {PieceName(target)}" : $"Attack {enemy}";
             var consequence = atWar ? "The battle resolves immediately."
-                : $"This order declares war on {enemy} and breaks any trade or alliance.";
+                : DescribeDeclaration(state, battleState, target.Nation);
             var combatRefusal = rejection?.Code == BesiegeCityRejections.AttackerHasNoStrength
                 ? "This army has no siege strength."
                 : rejection?.Message;

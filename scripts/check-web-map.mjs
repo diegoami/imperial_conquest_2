@@ -614,22 +614,48 @@ async function checkNavalBattleReport(page, openingSave) {
     Object.assign(attacker, { x: 204, y: 79, ships: 50, conditionPercent: 100, carriedArmyId: cargo.id });
     Object.assign(defender, { x: 205, y: 79, ships: 32, conditionPercent: 100 });
     Object.assign(cargo, { x: attacker.x, y: attacker.y, moves: 0, coveredTileCode: null, aboardFleetId: attacker.id });
+    const nationIndex = id => state.relations.nationIds.indexOf(id);
+    const setRelation = (a, b, code) => {
+        state.relations.matrix[nationIndex(a)][nationIndex(b)] = state.relations.matrix[nationIndex(b)][nationIndex(a)] = code;
+    };
+    for (const id of state.relations.nationIds.filter(id => id !== "carthage")) {
+        if (state.relations.matrix[nationIndex("carthage")][nationIndex(id)] === 2)
+            setRelation("carthage", id, 0);
+    }
+    setRelation("rome", "carthage", 0);
+    setRelation("rome", "syracuse", 1);
+    setRelation("rome", "mamertines", 0);
+    setRelation("carthage", "syracuse", 2);
+    setRelation("syracuse", "mamertines", 2);
     await button("Menu").click();
     await page.getByLabel("Import save file").setInputFiles({
         name: "naval-battle-report.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(fixture))
     });
     await page.getByText("Saved game imported.", { exact: true }).waitFor();
+    const warning = "This declares war on Carthage and Syracuse. It ends trade with Syracuse.";
+    await page.getByRole("button", { name: /Carthage · Peace/ }).click();
+    const diplomacy = page.getByRole("region", { name: "Diplomacy" });
+    await diplomacy.getByRole("button", { name: "Declare war…", exact: true }).click();
+    assert.ok(await diplomacy.getByText(warning, { exact: true }).isVisible(), "the diplomacy warning names the new wars and ended trade");
+    await button("Save").click();
+    await page.getByText("Saved in this browser.", { exact: true }).waitFor();
+    const readSave = () => page.evaluate(() => JSON.parse(window.ic2.saves.read("mediterranean-270bc", 1).text).save.state);
+    assert.deepEqual(await readSave(), state, "previewing the declaration changes no campaign state");
+    await diplomacy.getByRole("button", { name: "Cancel", exact: true }).click();
     await button(`Show ${attacker.id}`).click();
     const camera = await readCamera(page);
     const box = await page.locator(".map-viewport").boundingBox();
     await page.mouse.click(box.x + box.width / 2 + camera.scale, box.y + box.height / 2);
-    await page.getByText("This order declares war on Carthage and breaks any trade or alliance.", { exact: true }).waitFor();
+    await page.getByRole("region", { name: "Order confirmation" }).getByText(warning, { exact: true }).waitFor();
     await button("Attack Carthage").click();
     const card = page.locator("[data-report-entry]").filter({ hasText: /Naval battle · Rome and Carthage · Rome won/ });
     await card.waitFor();
     await button("Save").click();
     await page.getByText("Saved in this browser.", { exact: true }).waitFor();
-    const after = await page.evaluate(() => JSON.parse(window.ic2.saves.read("mediterranean-270bc", 1).text).save.state);
+    const after = await readSave();
+    const romeRelations = after.relations.matrix[nationIndex("rome")];
+    assert.deepEqual(["carthage", "syracuse", "mamertines"].map(id => romeRelations[nationIndex(id)]), [3, 3, 0],
+        "the target and its direct ally enter the war, and the second-hop ally stays at peace");
     const remainingShips = id => after.fleets.find(fleet => fleet.id === id)?.ships ?? 0;
     const countTroops = army => army?.units.reduce((total, unit) => total + unit.troops, 0) ?? 0;
     const romanShipsLost = attacker.ships - remainingShips(attacker.id);
