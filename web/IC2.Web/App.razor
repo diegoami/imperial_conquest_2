@@ -134,7 +134,7 @@
                     <select id="report-turn" value="@_reports.IndexOf(report)" @onchange="SelectReport">
                         @for (var index = _reports.Count - 1; index >= 0; index--)
                         {
-                            <option value="@index">Turn @_reports[index].Turn</option>
+                            <option value="@index">@ReportHistoryLabel(index)</option>
                         }
                     </select>
                     @if (UnansweredOffer is { } offer)

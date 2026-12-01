@@ -131,6 +131,14 @@ public partial class App
     private void CloseReport() => _reportOpen = false;
     private void SkipProgress() => _skipProgress = true;
 
+    private string ReportHistoryLabel(int index)
+    {
+        var report = _reports[index];
+        var label = $"Turn {report.Turn} · {report.Action}";
+        bool SameAction(CampaignReport candidate) => candidate.Turn == report.Turn && candidate.Action == report.Action;
+        return _reports.Count(SameAction) > 1 ? $"{label} ({_reports.Take(index + 1).Count(SameAction)})" : label;
+    }
+
     private void SelectReport(ChangeEventArgs args)
     {
         if (int.TryParse(args.Value?.ToString(), out var index) && index >= 0 && index < _reports.Count)
@@ -251,7 +259,7 @@ public partial class App
         var output = CaptureEvents(command, out var events);
         _message = string.Join('\n', output.Lines);
         if (output.Battles.Count > 0)
-            AddReport(TurnReport.Build(_session, HumanNation, events, output.StrategicTimeline, before));
+            AddReport(TurnReport.Build(_session, HumanNation, events, output.StrategicTimeline, before, target.Action));
         var boarded = target.Carrier is { } carrier && _session.State.FleetById(carrier.Id)?.CarriedArmyId == _selected?.Id;
         if (boarded)
             _selected = target.Carrier;
