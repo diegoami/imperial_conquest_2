@@ -15,13 +15,39 @@ const viewport = { width: 1440, height: 900 };
 
 try {
     const page = await browser.newPage({ viewport });
-    const navigation = Date.now();
     await page.goto(url);
     await page.getByRole("button", { name: /Classical Mediterranean, 270 BC/ }).click({ timeout: 60000 });
-    const begin = Date.now();
-    await page.getByRole("button", { name: "Begin", exact: true }).click();
+    const begin = page.getByRole("button", { name: "Begin", exact: true });
+    await begin.evaluate(button => {
+        window.ic2StartupMeasurement = new Promise(resolve => {
+            button.addEventListener("click", () => {
+                const clicked = performance.now();
+                let beginToProgressMs = null;
+                function sample() {
+                    const now = performance.now();
+                    const status = document.querySelector(".start-screen [role='status']");
+                    if (beginToProgressMs === null && status?.textContent.trim() === "Preparing the campaign…" &&
+                        status.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }))
+                        beginToProgressMs = Math.round(now - clicked);
+
+                    // The renderer writes this label at the end of its first map draw.
+                    if (document.querySelector(".map-controls output")?.textContent === "L3 Local") {
+                        resolve({
+                            coldNavigationMs: Math.round(now),
+                            beginToInteractiveMs: Math.round(now - clicked),
+                            beginToProgressMs
+                        });
+                    } else {
+                        requestAnimationFrame(sample);
+                    }
+                }
+                requestAnimationFrame(sample);
+            }, { capture: true, once: true });
+        });
+    });
+    await begin.click();
     await page.getByText("L3 Local", { exact: true }).waitFor();
-    const interactive = Date.now();
+    const startup = await page.evaluate(() => window.ic2StartupMeasurement);
 
     const fixture = new URL("map-performance-test.html", url).href;
     await page.route(fixture, route => route.fulfill({
@@ -96,13 +122,15 @@ try {
     });
     const receipt = {
         browser: browser.version(), platform: platform(), processor: cpus()[0]?.model,
-        viewport, coldNavigationMs: interactive - navigation, beginToInteractiveMs: interactive - begin,
-        ...measurements
+        viewport, ...startup, ...measurements
     };
     mkdirSync(dirname(resolve(output)), { recursive: true });
     writeFileSync(output, JSON.stringify(receipt, null, 2) + "\n");
     console.log(JSON.stringify(receipt));
-    assert.equal(receipt.forces, 300);
+    assert.deepEqual([receipt.width, receipt.height, receipt.forces], [400, 220, 300]);
+    if (receipt.beginToInteractiveMs > 1000)
+        assert.ok(receipt.beginToProgressMs !== null && receipt.beginToProgressMs <= 1000,
+            "Slow startup shows the campaign progress line within one second of Begin");
     if (mode === "--gate") {
         assert.ok(receipt.beginToInteractiveMs <= 10000, "Begin reaches the first interactive map within 10 seconds");
         assert.ok(receipt.meanFps >= 30, "300-force Classical map sustains at least 30 fps");

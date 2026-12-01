@@ -19,7 +19,7 @@ Use a cold Chromium browser context and a Release build served under a subpath. 
 node scripts/check-web-performance.mjs http://127.0.0.1:8765/wwwroot/ rendered/web-proof-tests rendered/performance.json --gate
 ```
 
-The receipt records cold navigation, time from Begin to the first interactive map, and frame timing while panning and zooming a 400 × 220 Classical map with 300 test forces. Pass targets are at most 10 seconds from Begin and at least 30 frames per second. The CI artifact includes a browser receipt and screenshots at the three target layout sizes.
+The receipt records cold navigation, time from Begin to the first interactive map, time from Begin to the visible preparation line, and frame timing while panning and zooming a 400 × 220 Classical map with 300 test forces. If startup takes more than one second, the check requires the preparation line to appear within that first second. The performance targets are at most 10 seconds from Begin and at least 30 frames per second. The CI artifact includes a browser receipt and screenshots at the three target layout sizes.
 
 The local i9-14900HX workstation recorded 4.32 seconds from cold navigation, 2.52 seconds from Begin and 144 frames per second, with a 7.4 ms 95th-percentile frame time. Run the same check on the representative release laptop. [Local browser receipt](../artifacts/browser/v0.13.0/local-performance.json)
 
