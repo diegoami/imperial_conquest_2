@@ -175,6 +175,9 @@
                     var capital = _session.State.NationById(HumanNation)?.CapitalCityId is { } capitalId
                         ? _session.State.CityById(capitalId) : null;
                     var towns = EmptyProduction.Where(city => city.Id != capital?.Id).ToArray();
+                    var forceRows = AttentionForces.Select(piece => (Piece: piece, Label: AttentionForceLabel(piece))).ToArray();
+                    var sharedLabels = forceRows.GroupBy(row => row.Label).Where(group => group.Count() > 1)
+                        .Select(group => group.Key).ToHashSet();
                     <div class="dock-heading">
                         <h2>Realm</h2>
                         <button class="icon-action" @onclick="OpenOrders"><CommandIcon Name="orders" /> Orders</button>
@@ -196,10 +199,10 @@
                         @OfferCard(offer)
                     }
                     <ul class="realm-list">
-                        @foreach (var piece in AttentionForces)
+                        @foreach (var (piece, label) in forceRows)
                         {
                             <li>
-                                <button @onclick="() => InspectPiece(piece, true)">@PieceName(piece) · @piece.Moves moves</button>
+                                <button class="realm-force" @onclick="() => InspectPiece(piece, true)">@label@(sharedLabels.Contains(label) ? $" · {piece.Id}" : "")</button>
                                 <button class="icon-action" @onclick="() => ShowPiece(piece)" aria-label="@($"Show {piece.Id}")"><CommandIcon Name="centre" /> Show</button>
                             </li>
                         }

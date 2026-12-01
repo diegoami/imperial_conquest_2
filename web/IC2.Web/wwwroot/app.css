@@ -122,6 +122,7 @@ dl.inspection-facts > div { display: grid; grid-template-columns: minmax(90px, 1
 .realm-list { list-style: none; margin: 10px 0; padding: 0; }
 .realm-list li { display: flex; gap: 4px; margin: 4px 0; }
 .realm-list li button:first-child { flex: 1; height: auto; min-height: 36px; text-align: left; }
+.realm-list .realm-force { min-width: 44px; padding-inline: 8px; overflow-wrap: anywhere; font-size: 13px; }
 .realm-list .nation-choice { display: grid; grid-template-columns: minmax(0, 1fr); }
 .nation-choice .report-decision { margin: 0 0 4px; }
 .nation-choice .support-steps { margin-top: 10px; }

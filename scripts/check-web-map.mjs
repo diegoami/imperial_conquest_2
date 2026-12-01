@@ -781,6 +781,8 @@ async function checkStackedEmbark(page, openingSave) {
         name: "embark-stack.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(native))
     });
     await page.getByText("Saved game imported.", { exact: true }).waitFor();
+    for (const id of ["rome-strait-fleet", "rome-small-transport"])
+        assert.ok(await button(`Fleet near Rhegion · 25 moves · ${id}`).isVisible());
     await button("Orders").click();
     const force = page.locator("#force");
     await force.selectOption("rome-strait-army");

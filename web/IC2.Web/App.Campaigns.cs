@@ -161,6 +161,20 @@ public partial class App
     private IEnumerable<MapPiece> AttentionForces => Forces.Where(piece => piece.Nation == HumanNation &&
         piece.Moves > 0 && _turnStartForces.Contains(new(piece.Kind, piece.Id, piece.X, piece.Y, piece.Moves)));
 
+    private string AttentionForceLabel(MapPiece piece)
+    {
+        var site = _session!.State.Cities
+            .Where(city => Math.Abs(city.X - piece.X) <= 1 && Math.Abs(city.Y - piece.Y) <= 1)
+            .OrderByDescending(city => (city.X, city.Y) == (piece.X, piece.Y))
+            .ThenByDescending(city => city.Owner == piece.Nation)
+            .ThenBy(city => city.Id, StringComparer.Ordinal)
+            .FirstOrDefault();
+        var location = site is null
+            ? $"at ({piece.X}, {piece.Y})"
+            : $"{((site.X, site.Y) == (piece.X, piece.Y) ? "at" : "near")} {site.Name}";
+        return $"{PieceName(piece)} {location} · {piece.Moves} moves";
+    }
+
     private IEnumerable<CityState> EmptyProduction => _session!.State.Cities.Where(city => city.Owner == HumanNation &&
         !(_session.State.NationById(HumanNation)?.RecruitmentSlots.Any(slot => slot.TargetCityId == city.Id) ?? false) &&
         !_session.State.Fleets.Any(fleet => fleet.BuildCityId == city.Id && fleet.IsUnderConstruction) &&
