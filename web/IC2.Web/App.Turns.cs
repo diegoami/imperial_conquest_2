@@ -1,3 +1,4 @@
+using IC2.Engine.Battle.Commands;
 using IC2.Engine.Core;
 using IC2.Engine.Model;
 using IC2.Engine.Naval;
@@ -247,7 +248,11 @@ public partial class App
             var action = target.Kind == "city" ? $"Besiege {PieceName(target)}" : $"Attack {enemy}";
             var consequence = atWar ? "The battle resolves immediately."
                 : $"This order declares war on {enemy} and breaks any trade or alliance.";
-            return new($"{verb} {force.Id} {target.Id}", action, consequence);
+            var fleetRefusal = verb == "attack-fleet"
+                ? AttackLegality.Check(_session.State, _session.Ruleset, new AttackFleetCommand(HumanNation, force.Id, target.Id))
+                : null;
+            return new($"{verb} {force.Id} {target.Id}", action, consequence,
+                Refusal: fleetRefusal?.Code == AttackFleetRejections.NotAtWar ? null : fleetRefusal?.Message);
         }
     }
 
