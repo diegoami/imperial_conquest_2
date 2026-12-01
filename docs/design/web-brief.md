@@ -56,7 +56,7 @@ Each criterion is observable in Chromium (manual check, or a browser test where 
 - **AC-01** S1 lists every shipped campaign as a card with map thumbnail, brief of at most three lines and seat count; the seat chooser defaults to Rome; **Continue** appears if and only if an autosave or slot exists for some campaign and shows nation, turn and year.
 - **AC-02** After **Begin**, the map screen is interactive, from a cold load, within 10 seconds on a mid-range laptop (target; measure and record), with a progress line visible after 1 second.
 - **AC-03** On the first interactive frame the camera is at Local zoom centred on the player's capital; the capital's name and the idle army are visible and no text is under 11 px, with no user input.
-- **AC-04** The Realm dock lists every idle army and fleet and every city with empty production; clicking an item selects it and does not move the camera; **Show** or `C` centres.
+- **AC-04** The Realm dock shows idle armies, idle fleets and the capital. Other towns with empty production are available in a collapsed list with a count. Selecting a list entry preserves the camera. **Show** or `C` centres it.
 
 ### Map
 - **AC-05** Wheel zoom keeps the world point under the pointer within 2 px of its pre-zoom position; layer visibility at L1-L4 matches the table in [web-interface.md 3.2](web-interface.md#32-what-appears-at-each-zoom-level). *(browser test)*

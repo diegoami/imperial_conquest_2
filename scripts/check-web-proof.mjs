@@ -60,7 +60,15 @@ try {
     await page.getByText("Saved in this browser.", { exact: true }).waitFor();
     assert.equal(await readInitialSave(1), openingBalance, "nation inspection and capital jumps leave the save unchanged");
     assert.ok(await page.getByRole("button", { name: "Army · 8 moves" }).isVisible());
-    assert.ok(await page.getByRole("button", { name: "Roma · Empty production" }).isVisible());
+    assert.ok(await page.getByRole("button", { name: "Roma · Capital" }).isVisible());
+    const towns = page.locator(".realm-towns");
+    const townSummary = towns.locator("summary");
+    assert.match(await townSummary.textContent(), /20 towns without orders/);
+    assert.equal(await towns.getByRole("listitem").count(), 0, "routine towns are folded by default");
+    await townSummary.press("Enter");
+    assert.equal(await towns.getByRole("listitem").count(), 20);
+    await townSummary.press("Escape");
+    assert.equal(await towns.getByRole("listitem").count(), 0);
     await page.getByRole("button", { name: "Army · 8 moves" }).click();
     assert.deepEqual(await readCamera(page), realmCamera, "selecting an idle force from Realm preserves the camera");
     console.log(`Cold navigation through an interactive Republic opening took ${Date.now() - coldStart} ms.`);
@@ -233,7 +241,7 @@ try {
     const openRealm = page.getByRole("button", { name: "Realm", exact: true });
     if (await openRealm.isVisible())
         await openRealm.click();
-    await page.getByRole("button", { name: "Roma · Empty production" }).click();
+    await page.getByRole("button", { name: "Roma · Capital" }).click();
     await page.getByRole("button", { name: "Fit map" }).click();
     await page.getByText("L1 Whole", { exact: true }).waitFor();
     const savedCamera = await readCamera(page);

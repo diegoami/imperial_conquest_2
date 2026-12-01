@@ -172,6 +172,9 @@
                 }
                 else if (_realm)
                 {
+                    var capital = _session.State.NationById(HumanNation)?.CapitalCityId is { } capitalId
+                        ? _session.State.CityById(capitalId) : null;
+                    var towns = EmptyProduction.Where(city => city.Id != capital?.Id).ToArray();
                     <div class="dock-heading">
                         <h2>Realm</h2>
                         <button class="icon-action" @onclick="OpenOrders"><CommandIcon Name="orders" /> Orders</button>
@@ -200,15 +203,23 @@
                                 <button class="icon-action" @onclick="() => ShowPiece(piece)" aria-label="@($"Show {piece.Id}")"><CommandIcon Name="centre" /> Show</button>
                             </li>
                         }
-                        @foreach (var city in EmptyProduction)
+                        @if (capital is { } ownedCapital && ownedCapital.Owner == HumanNation)
                         {
-                            <li>
-                                <button @onclick="() => ChooseCity(city)">@city.Name · Empty production</button>
-                                <button class="icon-action" @onclick="() => ShowCity(city)"
-                                        aria-label="@($"Show {city.Name}")"><CommandIcon Name="centre" /> Show</button>
-                            </li>
+                            @RealmCity(ownedCapital, "Capital")
                         }
                     </ul>
+                    @if (towns.Length > 0)
+                    {
+                        <details class="support-order realm-towns">
+                            <summary>@ForceCount(towns.Length, "town", "towns") without orders</summary>
+                            <ul class="realm-list">
+                                @foreach (var city in towns)
+                                {
+                                    @RealmCity(city, "Empty production")
+                                }
+                            </ul>
+                        </details>
+                    }
                     <h3>Nations</h3>
                     <ul class="realm-list nations">
                         @foreach (var nation in _session.State.Nations.Where(nation => !nation.Eliminated && nation.Id != HumanNation))
@@ -453,6 +464,11 @@
 </div>
 
 @code {
+    private RenderFragment RealmCity(CityState city, string status) => @<li @key="city.Id">
+        <button @onclick="() => ChooseCity(city)">@city.Name · @status</button>
+        <button class="icon-action" @onclick="() => ShowCity(city)" aria-label="@($"Show {city.Name}")"><CommandIcon Name="centre" /> Show</button>
+    </li>;
+
     private RenderFragment RenderForcePicker(string? cssClass = null) => @<div class="@cssClass">
         <label for="force">Your forces</label>
         <select id="force" value="@(_selected is { Kind: not "city" } force ? force.Id : string.Empty)" @onchange="ChooseForce">
