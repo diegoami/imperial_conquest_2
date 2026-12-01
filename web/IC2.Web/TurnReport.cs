@@ -56,6 +56,10 @@ internal static class TurnReport
             return new(moved.ToX, moved.ToY);
         if (item is FleetMoved fleetMoved)
             return new(fleetMoved.ToX, fleetMoved.ToY);
+        if (item is FleetLostAtSea lost)
+            return lost.Position;
+        if (item is FleetDamagedInStorm damaged)
+            return damaged.Position;
         foreach (var id in battle is null ? values : [battle.DefenderId, battle.AttackerId])
         {
             var city = state.CityById(id) ?? state.Cities.FirstOrDefault(city => city.Name == id);

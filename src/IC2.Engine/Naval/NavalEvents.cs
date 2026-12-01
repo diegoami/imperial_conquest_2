@@ -1,4 +1,5 @@
 using IC2.Engine.Core;
+using IC2.Engine.Movement;
 
 namespace IC2.Engine.Naval;
 
@@ -26,7 +27,10 @@ public sealed record FleetLaunched(string FleetId, string NationId) : DomainEven
 /// </summary>
 /// <param name="Nation">The fleet's owning nation's display name (as the city events carry), not its id.</param>
 [DomainEvent("fleet.lost-at-sea", NewsWorthy = true)]
-public sealed record FleetLostAtSea(string Nation) : DomainEvent;
+public sealed record FleetLostAtSea(string Nation) : DomainEvent
+{
+    public GridPoint? Position { get; init; }
+}
 
 /// <summary>
 /// A launched fleet took the storm pass's heavy-damage branch and survived —
@@ -35,7 +39,10 @@ public sealed record FleetLostAtSea(string Nation) : DomainEvent;
 /// </summary>
 /// <param name="Nation">The fleet's owning nation's display name (as the city events carry), not its id.</param>
 [DomainEvent("fleet.damaged-in-storm", NewsWorthy = true)]
-public sealed record FleetDamagedInStorm(string Nation) : DomainEvent;
+public sealed record FleetDamagedInStorm(string Nation) : DomainEvent
+{
+    public GridPoint? Position { get; init; }
+}
 
 /// <summary>
 /// T149: a fleet's accepted move order placed it on a new tile. The starting tile is the fleet's
