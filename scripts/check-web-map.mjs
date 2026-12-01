@@ -412,10 +412,41 @@ export async function checkClassicalCampaign(page, url) {
     await checkRecruitmentQueue(page, openingSave);
     await checkShipbuilding(page, openingSave);
     await checkFortification(page, openingSave);
+    await checkDockedFleetRefusal(page, openingSave);
     await checkNavalBattleReport(page, openingSave);
     await checkSiegeReport(page, openingSave);
     await checkStormReport(page, openingSave);
     await checkFleetLaunchReport(page, openingSave);
+}
+
+async function checkDockedFleetRefusal(page, openingSave) {
+    const button = name => page.getByRole("button", { name, exact: true });
+    const fixture = JSON.parse(openingSave);
+    const state = fixture.save.state;
+    const attacker = state.fleets.find(fleet => fleet.id === "rome-strait-fleet");
+    const defender = state.fleets.find(fleet => fleet.id === "carthage-fleet-1");
+    Object.assign(attacker, { x: defender.x - 1, y: defender.y, coveredTileCode: 0 });
+    const rome = state.relations.nationIds.indexOf(attacker.nation);
+    const carthage = state.relations.nationIds.indexOf(defender.nation);
+    state.relations.matrix[rome][carthage] = state.relations.matrix[carthage][rome] = 0;
+    await button("Menu").click();
+    await page.getByLabel("Import save file").setInputFiles({
+        name: "docked-fleet-refusal.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(fixture))
+    });
+    await page.getByText("Saved game imported.", { exact: true }).waitFor();
+    await button(`Show ${attacker.id}`).click();
+    const camera = await readCamera(page);
+    const box = await page.locator(".map-viewport").boundingBox();
+    await page.mouse.click(box.x + box.width / 2 + camera.scale, box.y + box.height / 2);
+    const target = page.getByRole("region", { name: "Order confirmation" });
+    await target.waitFor();
+    assert.equal(await target.getByRole("button", { name: "Attack Carthage" }).count(), 0);
+    assert.match(await target.textContent(), /cannot attack a fleet docked at its own city/i);
+    await button("Save").click();
+    await page.getByText("Saved in this browser.", { exact: true }).waitFor();
+    const saved = await page.evaluate(() => JSON.parse(window.ic2.saves.read("mediterranean-270bc", 1).text).save.state);
+    assert.deepEqual(saved, state, "a protected fleet changes neither diplomacy nor the campaign");
+    console.log("A docked neutral fleet shows the port refusal before any attack or war confirmation.");
 }
 
 async function checkFleetLaunchReport(page, openingSave) {
@@ -560,6 +591,7 @@ async function checkNavalBattleReport(page, openingSave) {
     const camera = await readCamera(page);
     const box = await page.locator(".map-viewport").boundingBox();
     await page.mouse.click(box.x + box.width / 2 + camera.scale, box.y + box.height / 2);
+    await page.getByText("This order declares war on Carthage and breaks any trade or alliance.", { exact: true }).waitFor();
     await button("Attack Carthage").click();
     const card = page.locator("[data-report-entry]").filter({ hasText: /Naval battle · Rome and Carthage · Rome won/ });
     await card.waitFor();
