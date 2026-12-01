@@ -198,6 +198,18 @@ try {
     assert.equal(await page.locator("[data-report-entry]").count(), count, "listed plus folded events match the engine event count");
     const pins = await canvas.evaluate(element => window.ic2Map.readPins(element));
     assert.ok(pins.length > 0);
+    const otherEvents = page.getByText(/^\d+ other events$/);
+    for (const event of ["Turn decided", "Seat handoff requested"]) {
+        const rows = page.locator("[data-report-entry]").filter({ hasText: event });
+        const records = await rows.evaluateAll(items => items.map(item => ({
+            number: Number(item.dataset.reportEntry), folded: item.closest("details")?.open === false
+        })));
+        assert.ok(records.length > 0 && records.every(record => record.folded), `${event} is present under Other events`);
+        assert.ok(records.every(record => !pins.some(pin => pin.number === record.number)), `${event} has no map pin`);
+    }
+    await otherEvents.click();
+    await page.getByText(/^Seat handoff requested/).waitFor();
+    await otherEvents.click();
     for (const pin of pins)
         assert.equal(await page.locator(`[data-report-entry="${pin.number}"]`).count(), 1);
     await canvas.focus();

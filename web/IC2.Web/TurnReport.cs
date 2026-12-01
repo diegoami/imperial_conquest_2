@@ -1,6 +1,8 @@
 using System.Reflection;
 using System.Text.RegularExpressions;
+using IC2.Engine.Ai;
 using IC2.Engine.Battle;
+using IC2.Engine.Calendar;
 using IC2.Engine.Core;
 using IC2.Engine.Diplomacy;
 using IC2.Engine.Model;
@@ -27,6 +29,8 @@ internal static class TurnReport
             var context = timeline.Steps.FirstOrDefault(step => step.Events.Any(candidate => ReferenceEquals(candidate, item)))?.Before ?? before;
             var properties = item.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
                 .ToDictionary(property => property.Name, property => property.GetValue(item), StringComparer.OrdinalIgnoreCase);
+            if (item is AiTurnDecided or SeatHandoffRequested)
+                return new ReportEntry(0, Describe(context, item, properties, null), null, 2, null, null);
             var battle = (item as BattleResolved)?.Result;
             var candidates = properties.Values.OfType<string>().ToArray();
             var place = Location(context, item, battle, candidates);
