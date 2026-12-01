@@ -76,7 +76,7 @@ Each criterion is observable in Chromium (manual check, or a browser test where 
 ### Turn and report
 - **AC-16** **End turn** shows the number of idle armies; `E` and the button end the turn with no dialog; the progress strip appears within 300 ms and lists nations in play order; `Esc` skips the strip and the save text is identical to not skipping. *(browser test)*
 - **AC-17** The report lists every event the engine produced for the turn: the count of listed plus folded events equals the engine's event count for that turn; pin numbers match list numbers. *(browser test)*
-- **AC-18** `N` and `P` step events; the camera eases in at most 500 ms; `Backspace` returns; pins remain after the report closes and are cleared by the next End turn. *(browser test)*
+- **AC-18** `N` and `P` step events, and the camera eases in at most 500 ms. The open report reveals and highlights the selected event, including folded events. `Backspace` restores the previous camera. Pins remain after the report closes and clear on the next End turn. *(browser test)*
 - **AC-19** Decision events open their own panel for diplomacy or city inspection. Each battle card shows the forces, outcome and losses and links to the location. **Inspect** on a siege card opens the city dock. Accepting or declining an offer issues the engine's typed command and shows its result.
 
 ### Save and return

@@ -158,7 +158,7 @@
                     </ol>
                     @if (report.Entries.Any(entry => entry.Rank == 2 && entry.Decision is null))
                     {
-                        <details>
+                        <details @key="report">
                             <summary>@report.Entries.Count(entry => entry.Rank == 2 && entry.Decision is null) other events</summary>
                             <ol class="report-events">
                                 @foreach (var entry in report.Entries.Where(entry => entry.Rank == 2 && entry.Decision is null))
@@ -488,7 +488,8 @@
         <button class="icon-action" @onclick="() => AnswerOffer(true)"><CommandIcon Name="confirm" /> Accept offer</button>
         <button class="icon-action" @onclick="() => AnswerOffer(false)"><CommandIcon Name="close" /> Decline offer</button>
     </section>;
-    private RenderFragment ReportItem(ReportEntry entry) => @<li value="@entry.Number" data-report-entry="@entry.Number">
+    private RenderFragment ReportItem(ReportEntry entry) => @<li value="@entry.Number" data-report-entry="@entry.Number"
+        aria-current="@(entry.Number == _currentPin ? "true" : null)">
         <p>@entry.Text</p>
         @if (entry.Battle is { } battle)
         {
@@ -549,6 +550,12 @@
         }
         if (_turnInProgress)
             return;
+
+        if (_revealReportEntry && _reportOpen && _dockOpen)
+        {
+            _revealReportEntry = false;
+            await JS.InvokeVoidAsync("ic2.revealReportEntry");
+        }
 
         if (!_mapReady)
         {

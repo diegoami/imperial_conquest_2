@@ -16,6 +16,7 @@ public partial class App
     private bool _skipProgress;
     private string? _playingNation;
     private int _currentPin;
+    private bool _revealReportEntry;
     private int _answeredOfferTurn = -1;
 
     private PendingDiplomaticOffer? UnansweredOffer
@@ -124,6 +125,7 @@ public partial class App
         CancelLanding();
         _reportOpen = true;
         _dockOpen = true;
+        _revealReportEntry = _currentPin != 0;
     }
 
     private void CloseReport() => _reportOpen = false;
@@ -135,6 +137,7 @@ public partial class App
         {
             _selectedReport = _reports[index];
             _currentPin = 0;
+            _revealReportEntry = false;
         }
     }
 
@@ -143,6 +146,7 @@ public partial class App
         if (entry.Place is { } place)
         {
             _currentPin = entry.Number;
+            _revealReportEntry = _reportOpen;
             await JS.InvokeVoidAsync("ic2Map.jump", _canvas, place.X, place.Y, true);
         }
     }
