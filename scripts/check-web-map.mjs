@@ -414,6 +414,36 @@ export async function checkClassicalCampaign(page, url) {
     await checkFortification(page, openingSave);
     await checkNavalBattleReport(page, openingSave);
     await checkSiegeReport(page, openingSave);
+    await checkStormReport(page, openingSave);
+}
+
+async function checkStormReport(page, openingSave) {
+    const button = name => page.getByRole("button", { name, exact: true });
+    const fixture = JSON.parse(openingSave);
+    const fleet = fixture.save.state.fleets.find(piece => piece.id === "rome-strait-fleet");
+    fleet.conditionPercent = 39;
+    await button("Menu").click();
+    await page.getByLabel("Import save file").setInputFiles({
+        name: "storm-report.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(fixture))
+    });
+    await page.getByText("Saved game imported.", { exact: true }).waitFor();
+    await page.getByRole("button", { name: /End turn/ }).click();
+    const card = page.locator("[data-report-entry]").filter({ hasText: "A fleet belonging to Rome is lost at sea." });
+    await card.waitFor();
+    await page.waitForFunction(() => window.ic2.saves.read("mediterranean-270bc", 0)?.summary.turn === 1);
+    const number = Number(await card.getAttribute("data-report-entry"));
+    const pins = await page.locator(".map-viewport").evaluate(canvas => window.ic2Map.readPins(canvas));
+    assert.deepEqual(pins.find(pin => pin.number === number), { number, x: fleet.x, y: fleet.y });
+    await card.getByRole("button", { name: `Show event ${number} on map`, exact: true }).click();
+    await page.waitForFunction(({ x, y }) => {
+        const view = window.ic2Map.readCamera(document.querySelector(".map-viewport"));
+        return view.x === x + .5 && view.y === y + .5;
+    }, { x: fleet.x, y: fleet.y });
+    await button("Save").click();
+    await page.getByText("Saved in this browser.", { exact: true }).waitFor();
+    const remaining = await page.evaluate(() => JSON.parse(window.ic2.saves.read("mediterranean-270bc", 1).text).save.state.fleets);
+    assert.ok(!remaining.some(piece => piece.id === fleet.id), "the pin marks the site after the fleet disappears");
+    console.log("Storm loss reports retain the exact sea tile and link to it after the fleet is removed.");
 }
 
 async function checkSiegeReport(page, openingSave) {
