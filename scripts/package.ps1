@@ -60,6 +60,9 @@
 .PARAMETER KeepSolution
     Leave a generated godot/IC2.MapViewer.sln in place (diagnostics only; the default removes it).
 
+.PARAMETER StagedPackage
+    Validate and prune an existing staging directory without building an export.
+
 .EXAMPLE
     pwsh scripts/package.ps1
     pwsh scripts/package.ps1 -Verify
@@ -68,7 +71,8 @@
 param(
     [string]$Godot,
     [switch]$Verify,
-    [switch]$KeepSolution
+    [switch]$KeepSolution,
+    [string]$StagedPackage
 )
 
 $ErrorActionPreference = 'Stop'
@@ -296,6 +300,11 @@ function Assert-NoOriginalGameFiles {
 # ---------------------------------------------------------------------------------------------------
 # Build and export
 # ---------------------------------------------------------------------------------------------------
+
+if ($StagedPackage) {
+    Complete-PackageContents -Root $StagedPackage
+    return
+}
 
 $GodotExe = Resolve-Godot -Requested $Godot
 Write-Step "using Godot at $GodotExe"

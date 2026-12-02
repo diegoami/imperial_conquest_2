@@ -90,6 +90,11 @@ installation directory, including `%LOCALAPPDATA%\Programs\Imperial Conquest 2` 
 that used that default. A different `AppId` would install a
 second copy beside the first.
 
+The **Package contents** CI check stages the candidate's data and asset manifests and runs the
+release packager's validation and terrain pruning. Run it locally with
+`pwsh -NoProfile -File scripts/check-package-contents.ps1`. On Windows it also verifies that a
+required terrain file survives when its on-disk capitalization differs from the world reference.
+
 ### Building them locally
 
 ```powershell
