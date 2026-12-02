@@ -32,6 +32,8 @@
     exports, and removes it again in a finally block, so the tree is unchanged afterwards. A
     solution that was already there (for example, one the Godot editor generated) is left alone.
 
+    Only terrain sidecars referenced by staged worlds are included in the exported package.
+
     The script exits non-zero on any failure: a missing tool, a failed build, a failed export, a
     world whose terrain sidecar (*.terrain.b64, T62) is not carried, or a missing asset pack.
 
@@ -222,8 +224,8 @@ function Complete-PackageContents {
 
     $worldRoot = Join-Path $dataRoot 'worlds'
     $worlds = @(Get-ChildItem -LiteralPath $worldRoot -Filter '*.json' -File)
-    $pathComparer = if ($IsWindows) { [StringComparer]::OrdinalIgnoreCase } else { [StringComparer]::Ordinal }
-    $requiredSidecars = [System.Collections.Generic.HashSet[string]]::new($pathComparer)
+    # Use Windows filename casing rules even when staging the package on another host.
+    $requiredSidecars = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
     foreach ($world in $worlds) {
         $document = Get-Content -LiteralPath $world.FullName -Raw | ConvertFrom-Json
         $terrain = $document.terrain
