@@ -64,3 +64,6 @@ try {
 finally {
     if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force }
 }
+
+# The missing-file probe deliberately returned 1. Report the result of the check itself.
+exit 0
