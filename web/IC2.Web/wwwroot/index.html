@@ -6,6 +6,10 @@
     <base href="./">
     <title>Open Imperial Conquest</title>
     <link rel="stylesheet" href="app.css">
+    <script>
+        document.documentElement.dataset.scheme = localStorage.getItem("ic2.web.scheme") ??
+            (matchMedia("(prefers-color-scheme: light)").matches ? "parchment" : "dark");
+    </script>
     <script type="importmap"></script>
 </head>
 <body>

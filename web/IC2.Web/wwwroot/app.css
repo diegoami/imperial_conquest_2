@@ -1,7 +1,7 @@
-/* Direction B "War Room" chrome in the desktop's Bronze Night scheme.
-   Palette: docs/design/web-brief.md section 2, the desktop Dark scheme
-   (godot/UI/UserSettings.cs ColorSchemes) and AppTheme.tres. Every colour is a
-   named token below: #2041 (scheme switch) repaints from this block alone. */
+/* Direction B "War Room" chrome in the desktop's colour schemes (godot/UI/UserSettings.cs
+   ColorSchemes): Dark "Bronze Night" is the default and no-JS fallback; Parchment, High
+   contrast and Slate blue follow the html[data-scheme] attribute (#2041). Every colour is a
+   named token; a scheme block repaints the whole chrome. */
 @font-face {
     font-family: Cinzel;
     src: url(fonts/Cinzel.ttf) format("truetype");
@@ -14,22 +14,52 @@
     font-weight: 200 900;
     font-display: swap;
 }
+/* Terrain-adjacent colours stay constant: only the chrome reskins (#2041). */
 :root {
-    color-scheme: dark;
-    --sea: #14110d; --panel: #1e1912; --panel-raised: #2c251b; --line: #4a3f2e;
-    --text: #ede3cc; --muted: #b8ab8e; --accent: #d9a55b; --accent-ink: #1b1608;
-    --accent-edge: #826337; --good: #7fd18a; --bad: #e5675a;
-    --scrim: #14110db8; --shadow: #0000002e;
-    /* Map chrome read by map.js by these names: letterbox, halos, glyphs, orders. */
     --map-ink: #14110d; --map-ink-soft: #14110d6b; --map-grid: #14110d87;
     --map-paper: #f3ead3; --map-pin: #2c251b;
     --rough-sea: #1a335e90; --forest-glyph: #1d3a22c0; --mountain-glyph: #3f3b44c0;
-    --reach-fill: #d9a55b33; --accent-halo: #d9a55b66; --minimap-viewport: #d9a55b20;
-    --invalid-fill: #e5675a66; --destination-edge: #ede6cbac;
+    --destination-edge: #ede6cbac; --shadow: #0000002e;
     --serif: Cinzel, Georgia, "Times New Roman", serif;
     --sans: "Source Sans 3", "Segoe UI", Inter, system-ui, -apple-system, sans-serif;
     --topbar: 48px; --statusbar: 50px; --dock: 340px;
     font-family: var(--sans); font-size: 15px; background: var(--sea); color: var(--text);
+}
+/* Dark — "Bronze Night", the desktop Dark scheme. */
+:root {
+    color-scheme: dark;
+    --sea: #14110d; --panel: #1e1912; --panel-raised: #2c251b; --line: #4a3f2e;
+    --text: #ede3cc; --muted: #b8ab8e; --accent: #d9a55b; --accent-ink: #1b1608;
+    --accent-edge: #826337; --good: #7fd18a; --bad: #e5675a; --scrim: #14110db8;
+    --reach-fill: #d9a55b33; --accent-halo: #d9a55b66; --minimap-viewport: #d9a55b20;
+    --invalid-fill: #e5675a66;
+}
+/* Parchment — the desktop default. */
+:root[data-scheme="parchment"] {
+    color-scheme: light;
+    --sea: #e8dcc0; --panel: #f3ead3; --panel-raised: #dccba6; --line: #c9b990;
+    --text: #2a2016; --muted: #433728; --accent: #8a4b12; --accent-ink: #f3ead3;
+    --accent-edge: #532d0b; --good: #1f6b33; --bad: #a6271d; --scrim: #2a2016b8;
+    --reach-fill: #8a4b1233; --accent-halo: #8a4b1266; --minimap-viewport: #8a4b1220;
+    --invalid-fill: #a6271d66;
+}
+/* High contrast. */
+:root[data-scheme="high-contrast"] {
+    color-scheme: dark;
+    --sea: #000000; --panel: #101010; --panel-raised: #262626; --line: #666666;
+    --text: #ffffff; --muted: #e0e0e0; --accent: #ffd23f; --accent-ink: #101010;
+    --accent-edge: #997e26; --good: #00d26a; --bad: #ff7a70; --scrim: #000000e0;
+    --reach-fill: #ffd23f33; --accent-halo: #ffd23f66; --minimap-viewport: #ffd23f20;
+    --invalid-fill: #ff7a7066;
+}
+/* Slate blue. */
+:root[data-scheme="slate"] {
+    color-scheme: dark;
+    --sea: #11161f; --panel: #1a2230; --panel-raised: #263247; --line: #3d4c6e;
+    --text: #e3e9f2; --muted: #a5b2c6; --accent: #6fb3e8; --accent-ink: #0e1826;
+    --accent-edge: #436b8b; --good: #7fd18a; --bad: #e5675a; --scrim: #11161fb8;
+    --reach-fill: #6fb3e833; --accent-halo: #6fb3e866; --minimap-viewport: #6fb3e820;
+    --invalid-fill: #e5675a66;
 }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
@@ -185,6 +215,8 @@ dl.inspection-facts > div { display: grid; grid-template-columns: minmax(90px, 1
 .save-slot button { padding-inline: 8px; }
 .save-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 18px; }
 .save-actions input { width: min(230px, 100%); padding: 5px; }
+.scheme-choice { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: center; margin-top: 18px; }
+.scheme-choice select { margin: 0; }
 /* The dock sits on the dark ground; its fold-outs become titled desktop panels. */
 .dock { padding: 14px; background: var(--sea); border-left: 1px solid var(--line); overflow: auto; }
 h2 { margin: 0 0 12px; font-family: var(--serif); font-size: 20px; font-weight: 500; letter-spacing: .02em; color: var(--accent); }

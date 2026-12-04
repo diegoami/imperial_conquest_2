@@ -1,5 +1,6 @@
 (() => {
     const views = new WeakMap();
+    const liveViews = new Set();
     const frame = 16;
     const levels = ["Whole", "Region", "Local", "Tile"];
     // The desktop's world-preview terrain colours (godot/UI/WorldPreview.cs), issue #2040.
@@ -9,10 +10,13 @@
         river: "#5482b5", paper: "#f3ead3"
     };
     // Chrome colours come from the app.css tokens so a scheme repaint reaches the map (#2041).
+    // Terrain-adjacent colours (ink, glyphs, paper, pin) are constant across schemes; the
+    // letterbox and the order overlays follow the scheme.
     const chromeTokens = {
         accent: ["--accent", "#d9a55b"], ink: ["--map-ink", "#14110d"],
         inkSoft: ["--map-ink-soft", "#14110d6b"], grid: ["--map-grid", "#14110d87"],
         paper: ["--map-paper", "#f3ead3"], pin: ["--map-pin", "#2c251b"],
+        letterbox: ["--sea", "#14110d"],
         roughSea: ["--rough-sea", "#1a335e90"], forestGlyph: ["--forest-glyph", "#1d3a22c0"],
         mountainGlyph: ["--mountain-glyph", "#3f3b44c0"], reach: ["--reach-fill", "#d9a55b33"],
         halo: ["--accent-halo", "#d9a55b66"], viewport: ["--minimap-viewport", "#d9a55b20"],
@@ -445,7 +449,7 @@
         const { left, top, scale, w, h } = main;
         const width = view.width * scale;
         const height = view.height * scale;
-        ctx.fillStyle = chrome.ink;
+        ctx.fillStyle = chrome.letterbox;
         ctx.fillRect(0, 0, w, h);
         ctx.drawImage(view.backgrounds[Math.min(level, 2)], left, top, width, height);
 
@@ -923,6 +927,7 @@
                 history: []
             };
             views.set(canvas, view);
+            liveViews.add(view);
             view.backgrounds = terrainTextures(view);
             view.stops = stops(view);
             connectInput(view);
@@ -945,7 +950,14 @@
                 view.resize.disconnect();
                 view.motion = null;
                 views.delete(canvas);
+                liveViews.delete(view);
             }
+        },
+        // A scheme switch re-reads the chrome tokens and redraws every live map (#2041).
+        retheme() {
+            readChrome();
+            for (const view of liveViews)
+                requestDraw(view);
         },
         thumbnail(id, width, height, terrain, waterCodes) {
             const canvas = [...document.querySelectorAll("[data-campaign-thumbnail]")]

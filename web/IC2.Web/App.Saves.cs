@@ -2,6 +2,7 @@ using System.Text.Json;
 using IC2.Engine.Model;
 using IC2.Engine.Persistence;
 using IC2.Engine.Presentation;
+using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.JSInterop;
 
@@ -40,6 +41,13 @@ public partial class App
     private void OpenSaveMenu() => _saveMenu = true;
 
     private void CloseSaveMenu() => _saveMenu = false;
+
+    private async Task ChooseScheme(ChangeEventArgs arguments)
+    {
+        _scheme = arguments.Value?.ToString() ?? "";
+        await JS.InvokeVoidAsync("ic2.scheme.put", _scheme);
+    }
+
     private async Task QuitToStart()
     {
         CloseSaveMenu();

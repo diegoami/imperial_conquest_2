@@ -60,6 +60,7 @@ async function gesture(cdp, startPoints, endPoints) {
 }
 
 try {
+    await checkSchemes();
     await checkClassicalHeader();
     for (const [width, height] of [[1280, 720], [1024, 640], [768, 1024]]) {
         const page = await browser.newPage({ viewport: { width, height }, hasTouch: width === 768 });
@@ -245,8 +246,46 @@ try {
     await browser.close();
 }
 
-async function checkClassicalHeader() {
-    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+// #2041: the four desktop schemes pass axe with no serious or critical violation, a
+// first-time visitor follows prefers-color-scheme, and an explicit choice survives reload.
+async function checkSchemes() {
+    for (const scheme of ["parchment", "dark", "high-contrast", "slate"]) {
+        const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+        await page.addInitScript(value => localStorage.setItem("ic2.web.scheme", value), scheme);
+        await page.goto(url);
+        await button(page, "Begin").click({ timeout: 60000 });
+        await page.getByText("L3 Local", { exact: true }).waitFor();
+        assert.equal(await page.locator("html").getAttribute("data-scheme"), scheme, `${scheme} applies`);
+        await scan(page, `${scheme} scheme`);
+        await page.close();
+    }
+    for (const [scheme, preference] of [["parchment", "light"], ["dark", "dark"]]) {
+        const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, colorScheme: preference });
+        await page.goto(url);
+        assert.equal(await page.locator("html").getAttribute("data-scheme"), scheme,
+            `a first-time visitor on a ${preference} system sees ${scheme}`);
+        await page.close();
+    }
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, colorScheme: "light" });
+    await page.goto(url);
+    await button(page, "Begin").click({ timeout: 60000 });
+    await page.getByText("L3 Local", { exact: true }).waitFor();
+    await button(page, "Menu").click();
+    const menu = page.getByRole("dialog", { name: "Save and load" });
+    await menu.waitFor();
+    await menu.getByLabel("Colour scheme").selectOption("parchment");
+    assert.equal(await page.locator("html").getAttribute("data-scheme"), "parchment", "the choice applies at once");
+    await page.keyboard.press("Escape");
+    await menu.waitFor({ state: "hidden" });
+    await page.reload();
+    await page.getByRole("button", { name: /^Continue/ }).click({ timeout: 60000 });
+    await page.getByRole("heading", { name: "Realm", exact: true }).waitFor();
+    assert.equal(await page.locator("html").getAttribute("data-scheme"), "parchment", "the choice survives reload");
+    await page.close();
+    console.log("Colour schemes follow the system default, pass axe in all four schemes and survive reload.");
+}
+
+async function checkClassicalHeader() {    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     try {
         await page.goto(url);
         await page.getByRole("button", { name: /Classical Mediterranean, 270 BC/ }).click({ timeout: 60000 });
