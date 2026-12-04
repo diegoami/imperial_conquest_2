@@ -350,6 +350,22 @@ export async function checkReferenceWorld(page, url) {
         const drift = Math.max(...actual.map((c, i) => Math.abs(c - expected[i])));
         assert.ok(drift <= 5, `the ${name} town piece is filled with its nation's colour (drift ${drift})`);
     }
+    // The map terrain does not change with the scheme (#2041): the same plain tile samples
+    // identically after switching to Parchment and re-reading the chrome tokens.
+    const groundUnderScheme = await page.locator(".map-viewport").evaluate(canvas => {
+        document.documentElement.dataset.scheme = "parchment";
+        window.ic2Map.retheme();
+        const frame = canvas.getBoundingClientRect();
+        const camera = window.ic2Map.readCamera(canvas);
+        const data = canvas.getContext("2d").getImageData(
+            Math.round(frame.left + frame.width / 2 + (204.5 - camera.x) * camera.scale),
+            Math.round(frame.top + frame.height / 2 + (111.5 - camera.y) * camera.scale), 1, 1).data;
+        document.documentElement.dataset.scheme = "dark";
+        window.ic2Map.retheme();
+        return [data[0], data[1], data[2]];
+    });
+    assert.deepEqual(groundUnderScheme, samples.plain,
+        "the plain ground keeps its terrain colour under another scheme");
     // The minimap carries one dot per city in its owner's colour, capitals larger.
     const cities = [
         { id: "a", x: 202, y: 110, capital: true, fill: "#dc654f" },

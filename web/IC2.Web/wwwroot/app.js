@@ -1,6 +1,20 @@
 (() => {
     const legacyKey = "ic2.web.proof.italy-500bc";
     const key = (campaign, slot) => `ic2.web.v1.${campaign}.${slot}`;
+    const schemeKey = "ic2.web.scheme";
+
+    // The scheme follows prefers-color-scheme until an explicit choice is stored (#2041).
+    function applyScheme() {
+        const stored = localStorage.getItem(schemeKey);
+        document.documentElement.dataset.scheme = stored ??
+            (matchMedia("(prefers-color-scheme: light)").matches ? "parchment" : "dark");
+        window.ic2Map?.retheme?.();
+    }
+    matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => {
+        if (!localStorage.getItem(schemeKey))
+            applyScheme();
+    });
+    applyScheme();
 
     function read(campaign, slot) {
         try {
@@ -34,6 +48,16 @@
 
     window.ic2 = {
         nextPaint: () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+        scheme: {
+            read: () => localStorage.getItem(schemeKey) ?? "",
+            put(value) {
+                if (value)
+                    localStorage.setItem(schemeKey, value);
+                else
+                    localStorage.removeItem(schemeKey);
+                applyScheme();
+            }
+        },
         revealReportEntry() {
             const dock = document.getElementById("campaign-dock");
             const entry = dock?.querySelector('[data-report-entry][aria-current="true"]');

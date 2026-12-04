@@ -465,6 +465,16 @@
                     <InputFile OnChange="ImportSave" id="save-import" accept=".json,application/json" />
                     <button class="icon-action" @onclick="QuitToStart"><CommandIcon Name="back" /> Quit to campaign start</button>
                 </div>
+                <div class="scheme-choice">
+                    <label for="scheme">Colour scheme</label>
+                    <select id="scheme" value="@_scheme" @onchange="ChooseScheme">
+                        <option value="">Automatic (follows the system)</option>
+                        @foreach (var scheme in Schemes)
+                        {
+                            <option value="@scheme.Id">@scheme.Name</option>
+                        }
+                    </select>
+                </div>
                 <p role="status">@_message</p>
             </section>
         </div>
@@ -552,11 +562,20 @@
     private ElementReference _cameraControls;
     private bool _mapReady;
     private string _message = "Loading the campaign…";
+    private string _scheme = "";
+    // The desktop's four schemes, under the names of godot/UI/UserSettings.cs ColorSchemes (#2041).
+    private static readonly (string Id, string Name)[] Schemes =
+    {
+        ("parchment", "Parchment (desktop default)"), ("dark", "Dark"),
+        ("high-contrast", "High contrast"), ("slate", "Slate blue")
+    };
     private IEnumerable<ArmyState> Armies => _session!.State.Armies.Where(army => army.Nation == HumanNation);
     private int FleetCount => _session!.State.Fleets.Count(fleet => fleet.Nation == HumanNation && !fleet.IsUnderConstruction);
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (firstRender)
+            _scheme = await JS.InvokeAsync<string>("ic2.scheme.read");
         if (_session is null)
         {
             await RenderThumbnails();
