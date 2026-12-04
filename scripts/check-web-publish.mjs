@@ -16,7 +16,9 @@ const campaignSources = new Set(["italy-500bc", "mediterranean-270bc"].flatMap(i
     `data/scenarios/${id}.json`, `data/rulesets/${id}.json`
 ]));
 const appSources = new Set([
-    "index.html", "app.css", "app.js", "map.js", "nation-marks.js"
+    "index.html", "app.css", "app.js", "map.js", "nation-marks.js",
+    // The desktop interface fonts, shipped with their licence and provenance (#2040, AC-25).
+    "fonts/Cinzel.ttf", "fonts/SourceSans3.ttf", "fonts/OFL.txt"
 ]);
 const wasm = /^_framework\/[a-z0-9_.-]+\.wasm$/i;
 const runtimeScripts = /^_framework\/(blazor\.webassembly|dotnet(?:\.(?:runtime|native))?)(?:\.[a-z0-9]+)?\.js$/;

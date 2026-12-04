@@ -15,7 +15,9 @@ export async function traceMapDrawing(page) {
         const main = ctx => ctx.canvas.matches(".map-viewport");
         record("fillRect", (ctx, [x, y, w, h]) => {
             if (main(ctx) && x === 0 && y === 0 && w === ctx.canvas.clientWidth && h === ctx.canvas.clientHeight)
-                Object.assign(trace, { labels: [], strokes: [], selection: null, icons: [] });
+                Object.assign(trace, { labels: [], strokes: [], selection: null, icons: [], minimapDots: [] });
+            if (ctx.canvas.matches(".minimap canvas") && w <= 8)
+                trace.minimapDots?.push({ x, y, w, h, fill: ctx.fillStyle });
         });
         record("beginPath", ctx => {
             if (main(ctx))
@@ -164,7 +166,7 @@ export async function checkMap(page) {
     });
     await assertMinimap(page, world);
     const whole = await drawing(page);
-    assert.ok(!whole.strokes.some(stroke => stroke.path), "L1 hides ownership boundaries");
+    assert.ok(!whole.strokes.some(stroke => stroke.path), "L1 draws no ownership boundaries");
     assert.ok(!whole.labels.some(label => label.text === "Rhegium"), "L1 hides non-capital names");
     assert.ok(whole.labels.some(label => label.text === "Roma"), "L1 keeps the player's capital readable");
 
@@ -180,7 +182,7 @@ export async function checkMap(page) {
         `minimap centres within one pixel of the chosen location: ${JSON.stringify(region)}`);
     await assertMinimap(page, world);
     const regionDrawing = await drawing(page);
-    assert.ok(regionDrawing.strokes.some(stroke => stroke.path), "L2 shows ownership boundaries");
+    assert.ok(!regionDrawing.strokes.some(stroke => stroke.path), "L2 draws no ownership boundaries");
     assert.ok(!regionDrawing.labels.some(label => label.text === "Mylae"), "L2 omits minor city names");
     await button("Centre selection").click();
     assert.deepEqual(await readCamera(page), { x: 100.5, y: 105.5, scale: region.scale });
@@ -192,6 +194,7 @@ export async function checkMap(page) {
             await button("Zoom in").click();
         await page.getByText(level).waitFor();
         const view = await drawing(page);
+        assert.ok(!view.strokes.some(stroke => stroke.path), `${level} draws no ownership boundaries`);
         assert.ok(view.labels.some(label => label.text === "Rhegium"), "Rhegium is labelled");
         assert.ok(view.labels.some(label => label.text === "Locri"), "a nearby city is labelled");
         if (level === "L3 Local")
@@ -251,10 +254,15 @@ export async function checkReferenceWorld(page, url) {
             capital: { x: 202, y: 110 },
             selectedId: "army-test",
             destination: { x: 201, y: 109 },
-            nations: [{ id: "rome", name: "Rome", colorHex: "#B71C1C" }],
+            nations: [
+                { id: "rome", name: "Rome", colorHex: "#B71C1C" },
+                { id: "carthage", name: "Carthage", colorHex: "#00479d" }
+            ],
             cities: [
                 city("a", "Capital", 202, 110, true), city("b", "Eastern City", 204, 110, false),
-                city("c", "Port", 205, 114, false), city("d", "Western City", 196, 109, false)
+                city("c", "Port", 205, 114, false), city("d", "Western City", 196, 109, false),
+                { id: "e", name: "Northern Town", x: 200, y: 106, owner: "carthage", capital: false,
+                    populationThousands: 12, garrison: 0 }
             ],
             armies: [{ id: "army-test", x: 201, y: 109, nation: "rome", strength: 3000 }],
             fleets: [{ id: "fleet-test", x: 205, y: 114, nation: "rome", strength: 20 }]
@@ -278,11 +286,82 @@ export async function checkReferenceWorld(page, url) {
         if (control)
             await page.getByRole("button", { name: control }).click();
         await page.getByText(level).waitFor();
-        const { labels, selection, icons } = await drawing(page);
+        const { labels, selection, icons, strokes } = await drawing(page);
+        assert.ok(!strokes.some(stroke => stroke.path), `${level} draws no ownership boundaries`);
         assert.equal(new Set(icons).size, 4, `town, capital, army and fleet have distinct silhouettes at ${level}`);
         assert.ok(labels.length >= 3 && selection, "dense test scene draws names and a selected force");
         assert.ok(labels.every(label => !overlaps(label, selection)), `labels avoid the selected force at ${level}`);
     }
+    // Terrain only, no nation tint (#2040): two plain tiles owned by different nations sample
+    // the same pixel; the town piece is filled with its owner's colour over it.
+    await page.getByRole("button", { name: "Zoom in" }).click();
+    await page.getByText("L3 Local").waitFor();
+    const samples = await page.locator(".map-viewport").evaluate(canvas => {
+        const frame = canvas.getBoundingClientRect();
+        const camera = window.ic2Map.readCamera(canvas);
+        const ctx = canvas.getContext("2d");
+        const tilePixel = (x, y, dx = 0, dy = 0) => {
+            const px = Math.round(frame.left + frame.width / 2 + (x + .5 - camera.x) * camera.scale + dx);
+            const py = Math.round(frame.top + frame.height / 2 + (y + .5 - camera.y) * camera.scale + dy);
+            const data = ctx.getImageData(px, py, 1, 1).data;
+            return [data[0], data[1], data[2]];
+        };
+        const channels = hex => [0, 2, 4].map(i => parseInt(hex.replace("#", "").slice(i, i + 2), 16));
+        const shade = (hex, target, amount) => channels(hex)
+            .map((c, i) => Math.round(c + (channels(target)[i] - c) * amount));
+        const field = (hex, t) => {
+            const top = shade(hex, "#ffffff", .3), bottom = shade(hex, "#000000", .3);
+            return top.map((c, i) => Math.round(c + (bottom[i] - c) * t));
+        };
+        // City markers lift 16 px, so their box top sits 30 px above the tile centre; the tile
+        // field spans boxTop - 4..boxTop + 20. Sample beside the figure near the tile's top edge.
+        const markerField = (x, y, dx, dy) => tilePixel(x, y, dx, dy - 4 - 30);
+        return {
+            plain: tilePixel(204, 111),
+            rivalPlain: tilePixel(200, 107),
+            romeTown: markerField(204, 110, 10, 2.5),
+            carthageTown: markerField(200, 106, -10, 2.5),
+            romeExpected: field("#dc654f", 2.5 / 24),
+            carthageExpected: field("#a848f8", 2.5 / 24)
+        };
+    });
+    assert.deepEqual(samples.plain, samples.rivalPlain,
+        "two plain tiles owned by different nations sample the same colour");
+    assert.deepEqual(samples.plain, [0x70, 0x99, 0x5c], "plain ground is the terrain colour, not a nation tint");
+    for (const [name, actual, expected] of [
+        ["Rome", samples.romeTown, samples.romeExpected],
+        ["Carthage", samples.carthageTown, samples.carthageExpected]
+    ]) {
+        const drift = Math.max(...actual.map((c, i) => Math.abs(c - expected[i])));
+        assert.ok(drift <= 5, `the ${name} town piece is filled with its nation's colour (drift ${drift})`);
+    }
+    // The minimap carries one dot per city in its owner's colour, capitals larger.
+    const cities = [
+        { id: "a", x: 202, y: 110, capital: true, fill: "#dc654f" },
+        { id: "b", x: 204, y: 110, capital: false, fill: "#dc654f" },
+        { id: "c", x: 205, y: 114, capital: false, fill: "#dc654f" },
+        { id: "d", x: 196, y: 109, capital: false, fill: "#dc654f" },
+        { id: "e", x: 200, y: 106, capital: false, fill: "#a848f8" }
+    ];
+    const dotProbe = await page.locator(".minimap canvas").evaluate(canvas => {
+        const box = canvas.getBoundingClientRect();
+        const scale = Math.min(box.width / 400, box.height / 220);
+        const left = (box.width - 400 * scale) / 2;
+        const top = (box.height - 220 * scale) / 2;
+        const dots = (window.mapDrawing.minimapDots ?? []).map(dot => ({
+            ...dot, centreX: dot.x + dot.w / 2, centreY: dot.y + dot.h / 2
+        }));
+        return { scale, left, top, dots };
+    });
+    const dotAt = city => {
+        const x = dotProbe.left + (city.x + .5) * dotProbe.scale;
+        const y = dotProbe.top + (city.y + .5) * dotProbe.scale;
+        return dotProbe.dots.find(dot => dot.fill === city.fill &&
+            Math.hypot(dot.centreX - x, dot.centreY - y) <= 1.2);
+    };
+    for (const city of cities)
+        assert.ok(dotAt(city), `city ${city.id} has a minimap dot in its nation's colour`);
+    assert.ok(dotAt(cities[0]).w > dotAt(cities[1]).w, "the capital's minimap dot is larger than a town's");
     await page.getByRole("button", { name: "Fit map" }).click();
     await page.getByText("L1 Whole").waitFor();
     assert.equal(new Set((await drawing(page)).icons).size, 3, "overview chips distinguish capitals, armies and fleets");
