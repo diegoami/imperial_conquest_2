@@ -1,17 +1,18 @@
 {
-  "browser": "158.0.4370.45",
+  "browser": "141.0.7390.37",
   "platform": "win32",
   "processor": "Intel(R) Core(TM) i9-14900HX",
   "viewport": {
     "width": 1440,
     "height": 900
   },
-  "coldNavigationMs": 4315,
-  "beginToInteractiveMs": 2516,
+  "coldNavigationMs": 6837,
+  "beginToInteractiveMs": 3382,
+  "beginToProgressMs": 13,
   "width": 400,
   "height": 220,
   "forces": 300,
   "frames": 180,
-  "meanFps": 144,
-  "p95FrameMs": 7.4
+  "meanFps": 59,
+  "p95FrameMs": 16.8
 }
