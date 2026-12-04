@@ -1,0 +1,88 @@
+@using IC2.Slice.UI
+
+<dl class="inspection-facts" aria-label="@($"{_nation.Name} status")">
+    @foreach (var fact in _facts)
+    {
+        <div data-nation-fact="@fact.Key">
+            <dt>@fact.Label</dt>
+            <dd>@fact.Value</dd>
+        </div>
+    }
+</dl>
+@if (_nation.CapitalCityId is { } capitalId && Session.State.CityById(capitalId) is not null)
+{
+    <button type="button" class="icon-action" aria-label="@($"Show capital of {_nation.Name}")"
+            @onclick="() => ShowCapital.InvokeAsync(NationId)"><CommandIcon Name="capital" /> Show capital</button>
+}
+@if (_cities is not null)
+{
+    <details class="support-order">
+        <summary>Cities held</summary>
+        <p>@_cities</p>
+    </details>
+}
+@if (_relations.Length > 0)
+{
+    <details class="support-order">
+        <summary>International relations</summary>
+        <ul class="nation-status-list">
+            @foreach (var relation in _relations)
+            {
+                <li>@relation.Text.Trim()</li>
+            }
+        </ul>
+    </details>
+}
+@if (_training.Length > 0)
+{
+    <details class="support-order">
+        <summary>Regiments in training</summary>
+        <ul class="nation-status-list">
+            @foreach (var regiment in _training)
+            {
+                <li>@regiment.Text</li>
+            }
+        </ul>
+    </details>
+}
+
+@code {
+    [Parameter, EditorRequired] public GameSession Session { get; set; } = null!;
+    [Parameter, EditorRequired] public string NationId { get; set; } = "";
+    [Parameter, EditorRequired] public string Viewer { get; set; } = "";
+    [Parameter, EditorRequired] public EventCallback<string> ShowCapital { get; set; }
+
+    private readonly List<(string Key, string Label, string Value)> _facts = new();
+    private GameState? _state;
+    private string? _viewer;
+    private NationState _nation = null!;
+    private string? _cities;
+    private NationStatusLine[] _relations = [];
+    private NationStatusLine[] _training = [];
+
+    protected override void OnParametersSet()
+    {
+        var state = Session.State;
+        if (ReferenceEquals(state, _state) && _nation.Id == NationId && _viewer == Viewer)
+            return;
+        _state = state;
+        _viewer = Viewer;
+        _nation = state.NationById(NationId)!;
+        var lines = NationStatusModel.Build(state, Session.Ruleset, NationId, Viewer);
+        _facts.Clear();
+        foreach (var line in lines.TakeWhile(line => line.Key != NationStatusModel.RelationsSpacerKey))
+        {
+            if (line.Key == NationStatusModel.CityNamesKey)
+                continue;
+            var separator = line.Text.IndexOf(':');
+            if (separator < 0)
+                continue;
+            var value = line.Text[(separator + 1)..].Trim();
+            if (value.Length != 0)
+                _facts.Add((line.Key, line.Text[..separator], value));
+        }
+        _cities = lines.FirstOrDefault(line => line.Key == NationStatusModel.CityNamesKey)?.Text;
+        _relations = lines.Where(line => line.Key.StartsWith(NationStatusModel.RelationKeyPrefix, StringComparison.Ordinal)).ToArray();
+        _training = lines.SkipWhile(line => line.Key != NationStatusModel.TrainingHeaderKey).Skip(1).ToArray();
+    }
+}

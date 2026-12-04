@@ -1,0 +1,93 @@
+@using IC2.Slice.UI
+
+<section aria-label="Fortification">
+    @if (UnderConstruction)
+    {
+        <p>Fortification under construction</p>
+        <dl class="inspection-facts" aria-label="Fortification progress">
+            <div data-fortification="current"><dt>Current defence</dt><dd>@_model.CurrentPercent%</dd></div>
+            <div data-fortification="target"><dt>Target defence</dt><dd>@TargetPercent(City.FortificationCode)%</dd></div>
+            <div data-fortification="pending"><dt>Points remaining</dt><dd>@PendingPoints</dd></div>
+            <div data-fortification="time"><dt>Estimated time remaining</dt><dd>@EstimatedTime(PendingPoints)</dd></div>
+        </dl>
+        @if (_model.UnderSiege && _model.RefusalMessage is { } siege)
+        {
+            <p>@siege</p>
+        }
+    }
+    else if (_model.RefusalMessage is { } refusal)
+    {
+        <p>@refusal</p>
+    }
+    else
+    {
+        <AllocationAmount Label="Fortification points" Amount="_points" Minimum="_model.MinPoints"
+                          Maximum="_model.MaxPoints" Adjust="Adjust" />
+        <div class="support-steps">
+            <button type="button" disabled="@(_points == _model.MinPoints)" aria-label="Decrease fortification by 10"
+                    @onclick="() => Adjust(-10)">−10</button>
+            <button type="button" disabled="@(_points == _model.MaxPoints)" aria-label="Increase fortification by 10"
+                    @onclick="() => Adjust(10)">+10</button>
+        </div>
+        <dl class="inspection-facts" aria-label="Fortification quote">
+            <div data-fortification="current"><dt>Current defence</dt><dd>@_model.CurrentPercent%</dd></div>
+            <div data-fortification="target"><dt>Projected defence</dt><dd>@TargetPercent(ProjectedCode)%</dd></div>
+            <div data-fortification="cost"><dt>Upfront cost</dt><dd>@Talents(Cost)</dd></div>
+            <div data-fortification="treasury"><dt>Treasury after ordering</dt><dd>@Talents(Treasury - Cost)</dd></div>
+            <div data-fortification="time"><dt>Estimated build time</dt><dd>@EstimatedTime(FortificationCode.PendingPoints(ProjectedCode, Rule))</dd></div>
+        </dl>
+        @if (Unaffordable)
+        {
+            <p>The treasury must cover the upfront cost to place this order.</p>
+        }
+        <button type="button" class="icon-action" disabled="@(_points == 0 || Unaffordable)" @onclick="PlaceOrder">
+            <CommandIcon Name="fortify" /> Fortify city
+        </button>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public GameSession Session { get; set; } = null!;
+    [Parameter, EditorRequired] public CityState City { get; set; } = null!;
+    [Parameter, EditorRequired] public CityOrderRule Rule { get; set; } = null!;
+    [Parameter, EditorRequired] public EventCallback<string> Submit { get; set; }
+
+    private GameState? _state;
+    private FortifyCityModel _model = null!;
+    private int _points;
+
+    private bool UnderConstruction => FortificationCode.IsOrderInProgress(City.FortificationCode, Rule);
+    private int PendingPoints => FortificationCode.PendingPoints(City.FortificationCode, Rule);
+    private int ProjectedCode => FortificationCode.WithOrder(City.FortificationCode, _points, Rule);
+    private int Treasury => Session.State.NationById(City.Owner)!.Treasury;
+    private int Cost => _model.CostFor(_points);
+    private bool Unaffordable => _points > 0 && Session.Ruleset.Flags.UnaffordableRecruitAndFortify == UnaffordableOrderPolicy.Refuse
+        && Treasury < Cost;
+
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(_state, Session.State))
+            return;
+        _state = Session.State;
+        _model = FortifyCityModel.ForCity(Session.State, City, Session.Ruleset);
+        _points = 0;
+    }
+
+    private void Adjust(int delta) => _points = Math.Clamp(_points + delta, _model.MinPoints, _model.MaxPoints);
+
+    private int TargetPercent(int code) => Math.Min(Rule.MaxPercent,
+        FortificationCode.FinishedPercent(code, Rule) + FortificationCode.PendingPoints(code, Rule));
+
+    private string EstimatedTime(int points)
+    {
+        var turns = (int)Math.Ceiling((double)points / Session.Ruleset.CityOrders.FortifyWeeklyPointCap);
+        return $"{turns} {(turns == 1 ? "turn" : "turns")}";
+    }
+
+    private Task PlaceOrder() =>
+        ReferenceEquals(_state, Session.State) && !Unaffordable && _model.ComposeOk(_points) is { } command
+            ? Submit.InvokeAsync(command)
+            : Task.CompletedTask;
+
+    private static string Talents(int amount) => $"{InformationWords.Grouped(amount)} talents";
+}

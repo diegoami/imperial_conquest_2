@@ -14,12 +14,7 @@ namespace IC2.Engine.Tests.Presentation;
 /// they can only be proven by actually running the built executable.
 /// </summary>
 /// <remarks>
-/// Spawns the real <c>IC2.Cli.dll</c> the solution build already produced, rather than adding a new
-/// test project (which would mean editing <c>IC2.sln</c>, outside every task's Owns list) or a new
-/// NuGet package (an escalation, <c>docs/build-process.md</c> §4.5 item 7). The canonical DoD command,
-/// <c>dotnet test IC2.sln</c>, always builds every project first, so the dll is present whenever this
-/// runs as part of that; a narrower test invocation that never built <c>IC2.Cli</c> skips rather than
-/// failing on something outside this test's own contract to prove.
+/// A build-only project reference builds <c>IC2.Cli.dll</c> in the same configuration as the test project.
 /// </remarks>
 public sealed class CliProcessTests
 {
@@ -28,13 +23,12 @@ public sealed class CliProcessTests
     [InlineData("tactical")]
     public void Observer_battle_policy_is_explicit_in_the_real_headless_CLI(string mode)
     {
-        var cli = FindCliDll();
-        Assert.NotNull(cli);
+        var cli = RequireCliDll();
         var path = Path.Combine(Path.GetTempPath(), "ic2-observer-cli-" + Guid.NewGuid().ToString("N") + ".txt");
         try
         {
             File.WriteAllText(path, "observe\nstatus\nquit\n");
-            using var process = StartCli(cli!, $"--observer-battles {mode} --script \"{path}\"");
+            using var process = StartCli(cli, $"--observer-battles {mode} --script \"{path}\"");
             var output = process.StandardOutput.ReadToEnd(); var errors = process.StandardError.ReadToEnd(); process.WaitForExit();
             Assert.Equal(0, process.ExitCode);
             Assert.Contains($"Observer battle policy: {mode}", errors, StringComparison.Ordinal);
@@ -48,8 +42,7 @@ public sealed class CliProcessTests
     [InlineData("invalid")]
     public void Observer_battle_policy_refuses_a_missing_or_unknown_value(string value)
     {
-        var cli = FindCliDll(); Assert.NotNull(cli);
-        using var process = StartCli(cli!, "--observer-battles " + value);
+        using var process = StartCli(RequireCliDll(), "--observer-battles " + value);
         var output = process.StandardOutput.ReadToEnd(); var errors = process.StandardError.ReadToEnd(); process.WaitForExit();
         Assert.NotEqual(0, process.ExitCode);
         Assert.Contains("--observer-battles requires instant or tactical.", errors, StringComparison.Ordinal);
@@ -58,11 +51,7 @@ public sealed class CliProcessTests
     [Fact]
     public void A_missing_script_file_prints_a_friendly_message_and_exits_non_zero()
     {
-        var cliDll = FindCliDll();
-        if (cliDll is null)
-        {
-            return;
-        }
+        var cliDll = RequireCliDll();
 
         var missingPath = $"does-not-exist-{Guid.NewGuid():N}.txt";
         var startInfo = new ProcessStartInfo("dotnet", $"\"{cliDll}\" --script \"{missingPath}\"")
@@ -96,11 +85,7 @@ public sealed class CliProcessTests
     [Fact]
     public void An_unknown_scenario_id_names_it_and_lists_whats_available_instead_of_a_stack_trace()
     {
-        var cliDll = FindCliDll();
-        if (cliDll is null)
-        {
-            return;
-        }
+        var cliDll = RequireCliDll();
 
         using var process = StartCli(cliDll, "--scenario no-such-scenario");
         var stdout = process.StandardOutput.ReadToEnd();
@@ -120,11 +105,7 @@ public sealed class CliProcessTests
     [Fact]
     public void An_unknown_ruleset_id_names_it_and_lists_whats_available_instead_of_a_stack_trace()
     {
-        var cliDll = FindCliDll();
-        if (cliDll is null)
-        {
-            return;
-        }
+        var cliDll = RequireCliDll();
 
         using var process = StartCli(cliDll, "--ruleset no-such-ruleset");
         var stdout = process.StandardOutput.ReadToEnd();
@@ -152,11 +133,7 @@ public sealed class CliProcessTests
     [Fact]
     public void An_unknown_seat_nation_id_names_it_and_lists_whats_available_instead_of_a_stack_trace()
     {
-        var cliDll = FindCliDll();
-        if (cliDll is null)
-        {
-            return;
-        }
+        var cliDll = RequireCliDll();
 
         using var process = StartCli(cliDll, "--seat atlantis");
         var stdout = process.StandardOutput.ReadToEnd();
@@ -182,11 +159,7 @@ public sealed class CliProcessTests
     [Fact]
     public void The_default_invocation_states_the_loaded_pair_on_stderr_and_writes_nothing_extra_to_stdout()
     {
-        var cliDll = FindCliDll();
-        if (cliDll is null)
-        {
-            return;
-        }
+        var cliDll = RequireCliDll();
 
         var scriptPath = Path.Combine(Path.GetTempPath(), $"ic2-cli-quit-{Guid.NewGuid():N}.txt");
         File.WriteAllText(scriptPath, "quit\n");
@@ -217,11 +190,7 @@ public sealed class CliProcessTests
     [Fact]
     public void A_ruleset_override_replaces_the_scenarios_own_ruleset_and_is_reflected_at_startup()
     {
-        var cliDll = FindCliDll();
-        if (cliDll is null)
-        {
-            return;
-        }
+        var cliDll = RequireCliDll();
 
         var scriptPath = Path.Combine(Path.GetTempPath(), $"ic2-cli-quit-{Guid.NewGuid():N}.txt");
         File.WriteAllText(scriptPath, "quit\n");
@@ -254,11 +223,7 @@ public sealed class CliProcessTests
     [Fact]
     public void The_big_classical_mediterranean_scenario_loads_and_runs_under_an_overridden_ruleset()
     {
-        var cliDll = FindCliDll();
-        if (cliDll is null)
-        {
-            return;
-        }
+        var cliDll = RequireCliDll();
 
         var scriptPath = Path.Combine(Path.GetTempPath(), $"ic2-cli-status-quit-{Guid.NewGuid():N}.txt");
         File.WriteAllText(scriptPath, "status\nquit\n");
@@ -290,12 +255,11 @@ public sealed class CliProcessTests
     [InlineData("success-treaty-load")]
     public async Task The_success_case_process_matches_its_complete_golden(string fixture)
     {
-        var cliDll = FindCliDll();
-        Assert.True(cliDll is not null, "Build IC2.sln before testing: the real CLI DLL is required.");
+        var cliDll = RequireCliDll();
         var context = fixture == "success-treaty-load"
             ? "--load tests/fixtures/saves/success-treaty-before-attack.json"
             : "--scenario classical-mediterranean --seat macedonia --seed 3 --turn-order fixed";
-        using var process = StartCli(cliDll!, $"{context} --script tests/fixtures/cli/{fixture}.txt");
+        using var process = StartCli(cliDll, $"{context} --script tests/fixtures/cli/{fixture}.txt");
         var stdoutTask = process.StandardOutput.ReadToEndAsync();
         var stderrTask = process.StandardError.ReadToEndAsync();
         await process.WaitForExitAsync();
@@ -323,23 +287,18 @@ public sealed class CliProcessTests
     }
 
     /// <summary>
-    /// Finds the built <c>IC2.Cli.dll</c> next to this test assembly's own build output — same
-    /// repository root, same configuration, same target framework — or <see langword="null"/> if this
-    /// test run never built it.
+    /// Finds the CLI output for the test assembly's build configuration and target framework.
     /// </summary>
-    private static string? FindCliDll()
+    private static string RequireCliDll()
     {
         var testOutputDir = new DirectoryInfo(AppContext.BaseDirectory.TrimEnd(
             Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
         var targetFramework = testOutputDir.Name;
-        var configuration = testOutputDir.Parent?.Name;
-        if (configuration is null)
-        {
-            return null;
-        }
+        var configuration = testOutputDir.Parent!.Name;
 
         var candidate = Path.Combine(
             ModelTestPaths.RepositoryRoot, "src", "IC2.Cli", "bin", configuration, targetFramework, "IC2.Cli.dll");
-        return File.Exists(candidate) ? candidate : null;
+        Assert.True(File.Exists(candidate), $"CLI executable was not built at {candidate}. Run the tests without --no-build.");
+        return candidate;
     }
 }

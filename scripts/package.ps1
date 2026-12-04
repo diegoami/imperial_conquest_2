@@ -32,6 +32,8 @@
     exports, and removes it again in a finally block, so the tree is unchanged afterwards. A
     solution that was already there (for example, one the Godot editor generated) is left alone.
 
+    Only terrain sidecars referenced by staged worlds are included in the exported package.
+
     The script exits non-zero on any failure: a missing tool, a failed build, a failed export, a
     world whose terrain sidecar (*.terrain.b64, T62) is not carried, or a missing asset pack.
 
@@ -58,6 +60,9 @@
 .PARAMETER KeepSolution
     Leave a generated godot/IC2.MapViewer.sln in place (diagnostics only; the default removes it).
 
+.PARAMETER StagedPackage
+    Validate and prune an existing staging directory without building an export.
+
 .EXAMPLE
     pwsh scripts/package.ps1
     pwsh scripts/package.ps1 -Verify
@@ -66,7 +71,8 @@
 param(
     [string]$Godot,
     [switch]$Verify,
-    [switch]$KeepSolution
+    [switch]$KeepSolution,
+    [string]$StagedPackage
 )
 
 $ErrorActionPreference = 'Stop'
@@ -205,10 +211,10 @@ function Copy-Tree {
     Copy-Item -LiteralPath $Source -Destination $Destination -Recurse -Force
 }
 
-# Confirms the package carries everything the game loads at run time, and fails loudly when a world
+# Validates the staged package and removes terrain used only by authoring tools. Fails when a world
 # names a terrain sidecar (*.terrain.b64, T62) that is not there. A world is two files; a missing
 # sidecar makes GameDataRepository.Load throw for every scenario, so it must never ship.
-function Assert-PackageContents {
+function Complete-PackageContents {
     param([string]$Root)
 
     $dataRoot = Join-Path $Root 'data'
@@ -220,7 +226,10 @@ function Assert-PackageContents {
         }
     }
 
-    $worlds = @(Get-ChildItem -LiteralPath (Join-Path $dataRoot 'worlds') -Filter '*.json' -File)
+    $worldRoot = Join-Path $dataRoot 'worlds'
+    $worlds = @(Get-ChildItem -LiteralPath $worldRoot -Filter '*.json' -File)
+    # Use Windows filename casing rules even when staging the package on another host.
+    $requiredSidecars = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
     foreach ($world in $worlds) {
         $document = Get-Content -LiteralPath $world.FullName -Raw | ConvertFrom-Json
         $terrain = $document.terrain
@@ -232,9 +241,10 @@ function Assert-PackageContents {
         }
 
         $sidecar = Join-Path $world.DirectoryName $dataFile
-        if (-not (Test-Path -LiteralPath $sidecar)) {
+        if (-not (Test-Path -LiteralPath $sidecar -PathType Leaf)) {
             Fail "world '$($world.Name)' names terrain sidecar '$dataFile', which the package does not carry."
         }
+        [void]$requiredSidecars.Add([IO.Path]::GetFullPath($sidecar))
     }
 
     $packsRoot = Join-Path $Root 'assets/packs'
@@ -248,6 +258,12 @@ function Assert-PackageContents {
     }
 
     Assert-NoOriginalGameFiles -Root $Root
+
+    foreach ($sidecar in Get-ChildItem -LiteralPath $worldRoot -Filter '*.terrain.b64' -File) {
+        if (-not $requiredSidecars.Contains($sidecar.FullName)) {
+            Remove-Item -LiteralPath $sidecar.FullName
+        }
+    }
 
     Write-Step ("carried {0} world(s), {1} ruleset(s), {2} scenario(s), {3} asset pack(s)" -f `
         $worlds.Count,
@@ -284,6 +300,11 @@ function Assert-NoOriginalGameFiles {
 # ---------------------------------------------------------------------------------------------------
 # Build and export
 # ---------------------------------------------------------------------------------------------------
+
+if ($StagedPackage) {
+    Complete-PackageContents -Root $StagedPackage
+    return
+}
 
 $GodotExe = Resolve-Godot -Requested $Godot
 Write-Step "using Godot at $GodotExe"
@@ -331,7 +352,7 @@ try {
     Copy-Tree -Source (Join-Path $RepoRoot 'data') -Destination (Join-Path $ExportRoot 'data')
     Copy-Tree -Source (Join-Path $RepoRoot 'assets/packs') -Destination (Join-Path $ExportRoot 'assets/packs')
 
-    Assert-PackageContents -Root $ExportRoot
+    Complete-PackageContents -Root $ExportRoot
     Write-Step "package OK: $ExportRoot"
 }
 finally {

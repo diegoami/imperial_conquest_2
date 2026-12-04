@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
+    <!-- The engine's JSON converters have not been audited for trimming. -->
+    <PublishTrimmed>false</PublishTrimmed>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(EnableLocalClassical)' == 'true'">
+    <DefineConstants>$(DefineConstants);LOCAL_CLASSICAL</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.15" />
+    <ProjectReference Include="../../src/IC2.Engine/IC2.Engine.csproj" />
+    <!-- Share the Godot-free desktop inspection models, as the engine tests do. -->
+    <Compile Include="../../godot/UI/InformationPanelModel.cs" Link="Desktop/InformationPanelModel.cs" />
+    <Compile Include="../../godot/UI/InformationWords.cs" Link="Desktop/InformationWords.cs" />
+    <Compile Include="../../godot/UI/NationStatusModel.cs" Link="Desktop/NationStatusModel.cs" />
+    <Compile Include="../../godot/UI/RecruitmentPanelViewModel.cs" Link="Desktop/RecruitmentPanelViewModel.cs" />
+    <Compile Include="../../godot/UI/RecruitTroopBounds.cs" Link="Desktop/RecruitTroopBounds.cs" />
+    <Compile Include="../../godot/UI/Dialogs/ArmyDialogModels.cs" Link="Desktop/ArmyDialogModels.cs" />
+    <Compile Include="../../godot/UI/Dialogs/MercenaryDialogModel.cs" Link="Desktop/MercenaryDialogModel.cs" />
+    <Compile Include="../../godot/UI/Dialogs/SupplyDialogModel.cs" Link="Desktop/SupplyDialogModel.cs" />
+    <Compile Include="../../godot/UI/Dialogs/FleetCityDialogModels.cs" Link="Desktop/FleetCityDialogModels.cs" />
+    <Compile Include="../../godot/UI/Dialogs/TaxationDialogModel.cs" Link="Desktop/TaxationDialogModel.cs" />
+    <Compile Include="../../godot/UI/Dialogs/StrategyDialogModels.cs" Link="Desktop/StrategyDialogModels.cs" />
+    <Content Include="../../data/scenarios/italy-500bc.json" Link="wwwroot/data/scenarios/italy-500bc.json" />
+    <Content Include="../../data/worlds/italy-500bc.json;../../data/worlds/italy-500bc.terrain.b64" Link="wwwroot/data/worlds/%(Filename)%(Extension)" />
+    <Content Include="../../data/rulesets/italy-500bc.json" Link="wwwroot/data/rulesets/italy-500bc.json" />
+    <Content Include="../../data/scenarios/mediterranean-270bc.json" Link="wwwroot/data/scenarios/mediterranean-270bc.json" />
+    <Content Include="../../data/worlds/mediterranean-270bc.json;../../data/worlds/mediterranean-270bc.terrain.b64" Link="wwwroot/data/worlds/%(Filename)%(Extension)" />
+    <Content Include="../../data/rulesets/mediterranean-270bc.json" Link="wwwroot/data/rulesets/mediterranean-270bc.json" />
+  </ItemGroup>
+</Project>

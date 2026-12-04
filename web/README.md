@@ -1,0 +1,55 @@
+# Open Imperial Conquest in the browser
+
+The Blazor WebAssembly app calls the production `GameSession` in the browser. Choose a campaign and a nation, then select **Begin** or **Continue**. The campaign picker defaults to Rome. The Realm dock shows idle forces and the capital. Open **Towns without orders** to browse the other towns with empty production. Select an entry to inspect it, or choose **Show** to centre the map. Use the wheel to zoom under the pointer, drag to pan, or click the minimap to centre on a location. **F** fits the map, **C** centres the selection, **Home** centres the capital, and **Backspace** returns to the previous view. Click a destination once to preview it, then click it again or press **Enter** to move. **Ctrl+Z** undoes the last action in the current turn. Select one of your cities and open **Town orders** to recruit troops, fortify, or build a fleet in port.
+
+The browser autosaves at each turn start. **Save** writes the first named slot. **Menu** shows the autosave, all three slots, and file import and export. Continue restores the saved camera and selection. Export downloads the native engine save text. Slot names, camera and selection are stored separately in the browser.
+
+Below 1100 px, use **Dock** to open the panel over the map. Below 800 px, it opens as a bottom sheet. On a touch screen, tap to select or preview, tap the destination again to issue the order, and use two fingers to pinch or drag. With keyboard focus on the map, use the arrow keys to place the cursor and **Enter** to select or order at that tile.
+
+The command strip below the map has buttons for zoom, fit, centring, capital, previous view, the next idle army, Undo and report navigation. The top bar and selection dock use labelled icons for campaign and unit orders.
+
+## Run locally
+
+From the repository root:
+
+```text
+dotnet publish web/IC2.Web/IC2.Web.csproj -c Release -o rendered/web-proof
+python -m http.server 8765 --bind 127.0.0.1 --directory rendered/web-proof
+```
+
+Open `http://127.0.0.1:8765/wwwroot/`. The publish output is a static site. Keep the trailing slash when testing under a hosting subpath.
+
+The **Browser proof** workflow publishes the static files and checks map zoom, pan, minimap, camera history and label layout in Chromium. It runs the native CLI with the same scenario, seed and orders, then compares the full canonical save text before and after reload. It uses an authored campaign and requires no private fixtures.
+
+### Play Desktop Classical locally
+
+Build the opt-in preview and start its loopback server from the repository root.
+
+```text
+dotnet publish web/IC2.Web/IC2.Web.csproj -c Release -p:EnableLocalClassical=true -o rendered/web-classical-local
+python scripts/serve-local-classical.py rendered/web-classical-local/wwwroot
+```
+
+Open [Desktop Classical on this PC](http://127.0.0.1:8818/). **Desktop Classical Faithful** is selected by default. **Desktop Classical Improved** uses the same desktop map and its own desktop rules. Both use their scenario seeds and have separate save slots. The server reads the desktop campaign files directly from the existing checkout. The public build continues to package the authored campaigns.
+
+## Map data and art
+
+The browser's chrome uses the desktop game's colour schemes — Parchment (the desktop default), Dark "Bronze Night", High contrast and Slate blue, selectable under **Menu → Colour scheme**; a first-time visitor follows the system's light or dark preference, the choice persists, and the map terrain keeps its colours in every scheme. The lettering is the desktop's (Cinzel and Source Sans 3, shipped from `wwwroot/fonts` under their OFL licence) with its bevelled buttons. Pieces follow the desktop game's Unit map conventions: a house on a square plate marks a town, a temple marks a capital, a soldier with spear and shield on a round token marks an army — so an army never reads as a town — and a galley in a hull with a keel marks a fleet. Each field is filled with its nation's colour — top lightened, bottom shaded, dark edge and drop shadow, like the desktop markers — with the figure in the nation's contrast ink and the nation's initials kept in a separate coloured badge at every zoom.
+
+Click a piece to inspect it. The dock uses the desktop information model for city, army and fleet details, including cargo and the visibility rules for foreign forces. Right-click your army for its unit list, or right-click a city for its available mercenaries. The **Units** and **Mercenaries** buttons open the same views on touch or keyboard.
+
+Select **Supply army** or **Supply fleet** to choose a nearby provider and transfer supplies or purse funds. Paid supplies show a cost before you buy. **Repair fleet** shows the cost and resulting condition before confirmation and uses the fleet's remaining moves.
+
+The terrain and rivers come from [the authored Italy world](../data/worlds/italy-500bc.json) and its companion terrain grid. [The browser renderer](IC2.Web/wwwroot/map.js) draws the map symbols and relief in Canvas with the desktop game's world-preview terrain colours. Territories are not coloured: land keeps its terrain colour at every zoom, with no nation wash and no border lines, on the map or the minimap. City influence still shows in the tile details, assigned to the nearest city by land distance. City and force markers display their actual nations, and the minimap shows one dot per city in its owner's colour. This world has no road layer.
+
+## Publish the preview
+
+The manual **Publish GitHub Pages** workflow packages the spectator page at the site root and the browser game at [`/play/`](https://diegoami.github.io/imperial_conquest_2/play/) in one Pages artifact. Supply the generation from the live spectator manifest to retain the same recording. Pages deploys those files to the repository's existing site.
+
+The [browser design brief](../docs/design/web-brief.md) and [War Room mockups](../docs/design/web/08-annotated-screen-flow.svg) describe the playable release.
+
+The [release checklist](../docs/web-release-checklist.md) covers published-file provenance, the performance receipt and the three first-time play sessions.
+
+Movement reach and costs come from the engine on the current campaign snapshot. The **Browser proof** workflow compares the Rome opening's reachable tiles and costs with native CLI movement trials. End turn shows the nations in play order. **Esc** skips the display or closes the latest report. **N** and **P** step through report locations.
+
+The browser uses sixteen map swatches and a unique initials mark for every nation in a campaign. The palette check simulates complete red- and green-cone absence with the Machado model, then measures the closest swatch pair in Oklab. The test requires a minimum ΔOK of 8 on a 0–100 scale. [Machado, Oliveira and Fernandes](https://pubmed.ncbi.nlm.nih.gov/19834201/) · [Oklab](https://bottosson.github.io/posts/oklab/)

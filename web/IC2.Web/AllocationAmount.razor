@@ -1,0 +1,25 @@
+<div class="allocation-amount">
+    <div class="allocation-amount-label">@Label <strong>@Amount</strong></div>
+    <button type="button" aria-label="Decrease @Label" disabled="@(Amount == Minimum)" @onclick="() => Set(Amount - Step)">
+        <CommandIcon Name="minus" />
+    </button>
+    <input type="range" min="@Minimum" max="@Maximum" value="@Amount" aria-label="@Label"
+           disabled="@(Maximum == Minimum)" @oninput="Slide" />
+    <button type="button" aria-label="Increase @Label" disabled="@(Amount == Maximum)" @onclick="() => Set(Amount + Step)">
+        <CommandIcon Name="plus" />
+    </button>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter] public int Amount { get; set; }
+    [Parameter] public int Minimum { get; set; }
+    [Parameter] public int Maximum { get; set; }
+    [Parameter] public int Step { get; set; } = 1;
+    [Parameter, EditorRequired] public EventCallback<int> Adjust { get; set; }
+
+    private Task Slide(ChangeEventArgs args) =>
+        int.TryParse(args.Value?.ToString(), out var amount) ? Set(amount) : Task.CompletedTask;
+
+    private Task Set(int amount) => Adjust.InvokeAsync(Math.Clamp(amount, Minimum, Maximum) - Amount);
+}

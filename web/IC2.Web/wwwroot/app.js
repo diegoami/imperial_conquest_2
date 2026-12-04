@@ -1,0 +1,155 @@
+(() => {
+    const legacyKey = "ic2.web.proof.italy-500bc";
+    const key = (campaign, slot) => `ic2.web.v1.${campaign}.${slot}`;
+    const schemeKey = "ic2.web.scheme";
+
+    // The scheme follows prefers-color-scheme until an explicit choice is stored (#2041).
+    function applyScheme() {
+        const stored = localStorage.getItem(schemeKey);
+        document.documentElement.dataset.scheme = stored ??
+            (matchMedia("(prefers-color-scheme: light)").matches ? "parchment" : "dark");
+        window.ic2Map?.retheme?.();
+    }
+    matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => {
+        if (!localStorage.getItem(schemeKey))
+            applyScheme();
+    });
+    applyScheme();
+
+    function read(campaign, slot) {
+        try {
+            if (slot === -1 && campaign === "italy-500bc") {
+                const text = localStorage.getItem(legacyKey);
+                const state = JSON.parse(text)?.save?.state;
+                if (!state)
+                    return null;
+                const seat = state.nations.find(nation => nation.control === "human") ??
+                    state.nations.find(nation => nation.id === state.turnOrder[state.activeSeatIndex]);
+                return { summary: { campaign, slot, name: "Earlier save", nation: seat?.name ?? "",
+                    turn: state.calendar.turnIndex, year: state.calendar.yearBc }, text, preferences: null, savedAt: 0 };
+            }
+            const entry = JSON.parse(localStorage.getItem(key(campaign, slot)));
+            return entry?.summary?.campaign === campaign && entry.summary.slot === slot && typeof entry.text === "string"
+                ? entry : null;
+        } catch {
+            return null;
+        }
+    }
+
+    function savesFor(campaign) {
+        const slots = [0, 1, 2, 3].map(slot => read(campaign, slot)).filter(Boolean);
+        if (!slots.length) {
+            const legacy = read(campaign, -1);
+            if (legacy)
+                return [legacy];
+        }
+        return slots.sort((a, b) => b.savedAt - a.savedAt || b.summary.slot - a.summary.slot);
+    }
+
+    window.ic2 = {
+        nextPaint: () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+        scheme: {
+            read: () => localStorage.getItem(schemeKey) ?? "",
+            put(value) {
+                if (value)
+                    localStorage.setItem(schemeKey, value);
+                else
+                    localStorage.removeItem(schemeKey);
+                applyScheme();
+            }
+        },
+        revealReportEntry() {
+            const dock = document.getElementById("campaign-dock");
+            const entry = dock?.querySelector('[data-report-entry][aria-current="true"]');
+            if (!entry) return;
+            const group = entry.closest("details");
+            if (group) group.open = true;
+            const top = dock.getBoundingClientRect().top + dock.clientTop;
+            const bounds = entry.getBoundingClientRect();
+            const bottom = top + dock.clientHeight;
+            if (bounds.top < top || bounds.height > dock.clientHeight)
+                dock.scrollTop += bounds.top - top;
+            else if (bounds.bottom > bottom)
+                dock.scrollTop += bounds.bottom - bottom;
+        },
+        saves: {
+            read,
+            list: campaign => savesFor(campaign).map(entry => entry.summary),
+            latest: campaigns => campaigns.flatMap(savesFor)
+                .sort((a, b) => b.savedAt - a.savedAt)[0]?.summary ?? null,
+            put(entry) {
+                localStorage.setItem(key(entry.summary.campaign, entry.summary.slot),
+                    JSON.stringify({ ...entry, savedAt: Date.now() }));
+            },
+            download(name, text) {
+                const url = URL.createObjectURL(new Blob([text], { type: "application/json;charset=utf-8" }));
+                const link = document.createElement("a");
+                link.href = url;
+                link.download = name;
+                link.click();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+            }
+        }
+    };
+})();
+
+let focusedMenu;
+new MutationObserver(() => {
+    const menu = document.querySelector(".save-menu");
+    if (menu === focusedMenu)
+        return;
+    const wasOpen = focusedMenu !== undefined && focusedMenu !== null;
+    focusedMenu = menu;
+    if (menu)
+        menu.querySelector('[data-save="close"]').focus();
+    else if (wasOpen)
+        document.querySelector('[data-save="open"]')?.focus();
+}).observe(document.querySelector("#app"), { childList: true, subtree: true });
+
+document.addEventListener("keydown", event => {
+    const key = event.key.toLowerCase();
+    if (focusedMenu) {
+        if (key === "escape") {
+            event.preventDefault();
+            focusedMenu.querySelector('[data-save="close"]').click();
+        } else if (key === "tab") {
+            const controls = [...focusedMenu.querySelectorAll("button:not(:disabled), input:not(:disabled)")];
+            const boundary = event.shiftKey ? controls[0] : controls.at(-1);
+            if (document.activeElement === boundary) {
+                event.preventDefault();
+                (event.shiftKey ? controls.at(-1) : controls[0]).focus();
+            }
+        }
+        return;
+    }
+    if (event.defaultPrevented || event.altKey ||
+        (key !== "escape" && event.target.closest("input, select, textarea, [contenteditable]")))
+        return;
+    const support = event.target.closest(".support-order[open]");
+    if (key === "escape" && !event.ctrlKey && !event.metaKey && support) {
+        event.preventDefault();
+        support.open = false;
+        support.querySelector("summary")?.focus();
+        return;
+    }
+    let button;
+    if ((event.ctrlKey || event.metaKey) && !event.shiftKey && key === "z")
+        button = document.querySelector('[data-order="undo"]');
+    else if (!event.ctrlKey && !event.metaKey && key === "enter" &&
+        !event.target.closest("button, a, summary, .keyboard-map-cursor"))
+        button = document.querySelector('[data-order="issue"]');
+    else if (!event.ctrlKey && !event.metaKey && key === "e")
+        button = document.querySelector(".topbar button.primary");
+    else if (!event.ctrlKey && !event.metaKey && key === " " && !event.target.closest("button, a, summary"))
+        button = document.querySelector('[data-order="idle"]');
+    else if (!event.ctrlKey && !event.metaKey && key === "escape")
+        button = document.querySelector('[data-turn="skip"], [data-turn="close"]') ??
+            document.querySelector('[data-order="cancel-landing"]') ??
+            document.querySelector('.dock-open [data-dock="close"]');
+    else if (!event.ctrlKey && !event.metaKey && (key === "n" || key === "p"))
+        button = document.querySelector(`[data-turn="${key === "n" ? "next" : "previous"}"]`);
+    if (button && !button.disabled) {
+        event.preventDefault();
+        button.click();
+    }
+});

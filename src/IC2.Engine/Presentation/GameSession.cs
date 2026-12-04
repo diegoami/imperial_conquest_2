@@ -1696,6 +1696,9 @@ public sealed partial class GameSession
             case "accept-offer":
                 lines.AddRange(HandleAcceptOffer(tokens));
                 break;
+            case "decline-offer":
+                lines.AddRange(HandleDeclineOffer(tokens));
+                break;
             case "peace-yes":
                 lines.AddRange(HandlePeaceTreatyAnswer(tokens, accept: true));
                 break;

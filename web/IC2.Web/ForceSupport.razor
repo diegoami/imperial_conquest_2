@@ -1,0 +1,159 @@
+@using IC2.Slice.UI
+
+@if (_supply is { } supply)
+{
+    <details class="support-order">
+        <summary><CommandIcon Name="supply" /> @(supply.IsFleet ? "Supply fleet" : "Supply army")</summary>
+        @if (supply.Providers.Count == 0)
+        {
+            <p>No supply provider within reach.</p>
+        }
+        else
+        {
+            <label for="supply-provider">Supply provider</label>
+            <select id="supply-provider" @bind="Provider">
+                @for (var i = 0; i < supply.Providers.Count; i++)
+                {
+                    <option value="@i">@supply.Providers[i].Label</option>
+                }
+            </select>
+            @if (supply.SelectedProvider is { } provider)
+            {
+                <p>Provider stock <strong>@provider.StockTons tons</strong> · Current supplies <strong>@supply.UnitSupplyTons tons</strong></p>
+                @if (provider.IsFree)
+                {
+                    <div class="support-steps">
+                        @if (supply.UnitRoomTons < 0)
+                        {
+                            <button type="button" class="icon-action" @onclick="() => Supply(SupplyDialogModel.SupplyStepTons)"><CommandIcon Name="back" /> Return excess supplies</button>
+                        }
+                        else
+                        {
+                            var unavailable = supply.UnitRoomTons == 0 || provider.StockTons <= 0;
+                            <button type="button" class="icon-action" disabled="@unavailable" @onclick="() => Supply(SupplyDialogModel.SupplyStepTons)"><CommandIcon Name="down" /> Take 10 tons</button>
+                            <button type="button" class="icon-action" disabled="@unavailable" @onclick="() => Supply(SupplyDialogModel.SupplyLargeStepTons)"><CommandIcon Name="down" /> Take 100 tons</button>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="support-steps">
+                        <button type="button" class="icon-action" @onclick="() => Supply(-SupplyDialogModel.SupplyStepTons)"><CommandIcon Name="down" /> Remove 10 tons</button>
+                        <button type="button" class="icon-action" @onclick="() => Supply(SupplyDialogModel.SupplyStepTons)"><CommandIcon Name="up" /> Add 10 tons</button>
+                        <button type="button" class="icon-action" @onclick="() => Supply(-SupplyDialogModel.SupplyLargeStepTons)"><CommandIcon Name="down" /> Remove 100 tons</button>
+                        <button type="button" class="icon-action" @onclick="() => Supply(SupplyDialogModel.SupplyLargeStepTons)"><CommandIcon Name="up" /> Add 100 tons</button>
+                    </div>
+                    <p aria-live="polite">
+                        @if (supply.StagedTons < 0)
+                        {
+                            <span>Return @(-supply.StagedTons) tons · Refund @(-supply.StagedCostTalents) talents</span>
+                        }
+                        else
+                        {
+                            <span>@supply.StagedTons tons · Cost @supply.StagedCostTalents talents</span>
+                        }
+                    </p>
+                    <button type="button" class="icon-action" disabled="@(supply.StagedTons == 0)"
+                            @onclick="() => Send(supply.TransferStaged())"><CommandIcon Name="trade" /> @(supply.StagedTons < 0 ? "Return supplies" : "Buy supplies")</button>
+                }
+            }
+            <h4><CommandIcon Name="purse" /> Purse</h4>
+            <p>Purse <strong>@supply.UnitMoney talents</strong> · Treasury <strong>@supply.NationalTreasury talents</strong></p>
+            <label for="purse-source">Transfer via</label>
+            <select id="purse-source" @bind="MoneySource">
+                @for (var i = 0; i < supply.MoneyViaChoices.Count; i++)
+                {
+                    var source = supply.MoneyViaChoices[i];
+                    <option value="@i">@source.Label · @source.Balance talents</option>
+                }
+            </select>
+            <div class="support-steps">
+                <button type="button" class="icon-action" @onclick="() => Transfer(10)"><CommandIcon Name="down" /> Fund 10</button>
+                <button type="button" class="icon-action" @onclick="() => Transfer(100)"><CommandIcon Name="down" /> Fund 100</button>
+                <button type="button" class="icon-action" @onclick="() => Transfer(-10)"><CommandIcon Name="up" /> Return 10</button>
+                <button type="button" class="icon-action" @onclick="() => Transfer(-100)"><CommandIcon Name="up" /> Return 100</button>
+            </div>
+        }
+    </details>
+}
+@if (_repair is { } repair)
+{
+    <details class="support-order">
+        <summary><CommandIcon Name="repair" /> Repair fleet</summary>
+        @if (repair.RefusalMessage is { } refusal)
+        {
+            <p>@refusal</p>
+        }
+        else if (repair.MaxPoints == 0)
+        {
+            <p>The fleet is at full condition.</p>
+        }
+        else
+        {
+            <label for="repair-points">Repair points</label>
+            <input type="number" id="repair-points" min="0" max="@repair.MaxPoints" @bind="_repairPoints" />
+            <p aria-live="polite">Condition @repair.ConditionPercent% → @repair.NewConditionFor(_repairPoints)% · Cost @repair.CostFor(_repairPoints) talents</p>
+            <p>Repairs use the fleet’s remaining moves this turn.</p>
+            <button type="button" class="icon-action" disabled="@(_repairPoints <= 0)" @onclick="() => Send(repair.ComposeOk(_repairPoints))"><CommandIcon Name="confirm" /> Confirm repair</button>
+        }
+    </details>
+}
+
+@code {
+    [Parameter, EditorRequired] public GameSession Session { get; set; } = null!;
+    [Parameter] public ArmyState? Army { get; set; }
+    [Parameter] public FleetState? Fleet { get; set; }
+    [Parameter, EditorRequired] public EventCallback<string> Submit { get; set; }
+
+    private GameState? _state;
+    private SupplyDialogModel? _supply;
+    private RepairFleetModel? _repair;
+    private int _repairPoints;
+    private int _moneySource;
+
+    private int Provider
+    {
+        get => _supply!.SelectedProviderIndex;
+        set => _supply!.SelectProvider(value);
+    }
+
+    private int MoneySource
+    {
+        get => _moneySource;
+        set
+        {
+            _moneySource = value;
+            _supply!.SelectMoneySource(value);
+        }
+    }
+
+    protected override void OnParametersSet()
+    {
+        var state = Session.State;
+        if (ReferenceEquals(state, _state))
+            return;
+        _state = state;
+        if (Army is { } army)
+        {
+            if (_supply is null)
+                _supply = SupplyDialogModel.ForArmy(state, army, Session.Ruleset);
+            else
+                _supply.Refresh(state, army);
+        }
+        else if (Fleet is { } fleet)
+        {
+            if (_supply is null)
+                _supply = SupplyDialogModel.ForFleet(state, fleet, Session.Ruleset);
+            else
+                _supply.Refresh(state, fleet);
+            _repair = RepairFleetModel.ForFleet(state, fleet, Session.Ruleset);
+        }
+        if (_supply is { } supply)
+            MoneySource = _moneySource < supply.MoneyViaChoices.Count ? _moneySource : 0;
+        _repairPoints = 0;
+    }
+
+    private Task Supply(int step) => Send(_supply!.PressSupply(step));
+    private Task Transfer(int amount) => Send(_supply!.PressSelectedMoney(amount));
+    private Task Send(string? command) => command is null ? Task.CompletedTask : Submit.InvokeAsync(command);
+}

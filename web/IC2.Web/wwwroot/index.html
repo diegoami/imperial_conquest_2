@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <base href="./">
+    <title>Open Imperial Conquest</title>
+    <link rel="stylesheet" href="app.css">
+    <script>
+        document.documentElement.dataset.scheme = localStorage.getItem("ic2.web.scheme") ??
+            (matchMedia("(prefers-color-scheme: light)").matches ? "parchment" : "dark");
+    </script>
+    <script type="importmap"></script>
+</head>
+<body>
+    <div id="app"><main><p role="status">Starting the game engine…</p></main></div>
+    <script src="nation-marks.js"></script>
+    <script src="map.js"></script>
+    <script src="app.js"></script>
+    <script src="_framework/blazor.webassembly#[.{fingerprint}].js"></script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+name: Package contents
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/package-contents.yml'
+      - 'scripts/package.ps1'
+      - 'scripts/check-package-contents.ps1'
+      - 'data/**'
+      - 'assets/packs/**'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/package-contents.yml'
+      - 'scripts/package.ps1'
+      - 'scripts/check-package-contents.ps1'
+      - 'data/**'
+      - 'assets/packs/**'
+
+permissions:
+  contents: read
+
+jobs:
+  staged-package:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./scripts/check-package-contents.ps1
+        shell: pwsh

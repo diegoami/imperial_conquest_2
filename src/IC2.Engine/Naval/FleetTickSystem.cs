@@ -143,7 +143,8 @@ public sealed class FleetTickSystem : IGameSystem
 
             if (outcome.Destroyed)
             {
-                context.Events.Publish(new FleetLostAtSea(NationDisplayName(state, fleet.Nation)));
+                context.Events.Publish(new FleetLostAtSea(NationDisplayName(state, fleet.Nation))
+                    { Position = new GridPoint(fleet.X, fleet.Y) });
                 if (carriedArmy is not null)
                 {
                     destroyedArmyIds.Add(carriedArmy.Id);
@@ -154,7 +155,8 @@ public sealed class FleetTickSystem : IGameSystem
 
             if (outcome.DamagedInStorm)
             {
-                context.Events.Publish(new FleetDamagedInStorm(NationDisplayName(state, fleet.Nation)));
+                context.Events.Publish(new FleetDamagedInStorm(NationDisplayName(state, fleet.Nation))
+                    { Position = new GridPoint(fleet.X, fleet.Y) });
             }
 
             // The delete sweep: an emptied carried army is deleted and the fleet's own link to it

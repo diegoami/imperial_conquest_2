@@ -7,8 +7,8 @@ namespace IC2.Slice.UI;
 /// <summary>
 /// The main game screen's shortcut toolbar — the original's main toolbar (audit §3.1): Open, Save and
 /// End turn; the six Strategy entries; and the 16 nation buttons plus All nations. Every pictorial
-/// button is one <see cref="GameCommandRow"/> and runs the same table handler its menu entry runs
-/// (<c>docs/game-design.md</c> "User interface" item 2).
+/// button is one <see cref="GameCommandRow"/> and runs its menu handler. The nation buttons also
+/// centre the Unit map on the nation's capital.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -18,7 +18,7 @@ namespace IC2.Slice.UI;
 /// so here rather than inventing a geometry claim.
 /// </para>
 /// <para>
-/// The nation buttons are colour swatches, not new art: each one fills with its nation's T97 background
+/// The nation buttons show distinct initials inside shields on their nation's background
 /// (<see cref="NationDefinition.ColorHex"/>) and outlines with its foreground
 /// (<see cref="NationDefinition.GlyphColorHex"/>) through the same <see cref="MarkerTint.ForOwner"/>
 /// the map's markers use, so the toolbar and the map cannot drift apart. All nations gets the neutral
@@ -81,9 +81,10 @@ public partial class CommandToolbar : PanelContainer
 
         row.AddChild(new VSeparator());
 
+        var nationMarks = new HashSet<string>(StringComparer.Ordinal);
         foreach (var nationRow in Table.MenuRows.Where(r => string.Equals(r.Menu, "Nations", StringComparison.Ordinal)))
         {
-            row.AddChild(nationRow.Id == "nations.all" ? BuildAllNationsButton(nationRow) : BuildNationSwatch(nationRow));
+            row.AddChild(nationRow.Id == "nations.all" ? BuildAllNationsButton(nationRow) : BuildNationSwatch(nationRow, nationMarks));
         }
 
         row.AddChild(new VSeparator());
@@ -151,7 +152,7 @@ public partial class CommandToolbar : PanelContainer
         return button;
     }
 
-    private Button BuildNationSwatch(GameCommandRow row)
+    private Button BuildNationSwatch(GameCommandRow row, HashSet<string> usedMarks)
     {
         var nationId = row.Id["nations.".Length..];
         var colors = MarkerTint.ForOwner(World, nationId);
@@ -163,15 +164,73 @@ public partial class CommandToolbar : PanelContainer
             Name = NameFor(row.Id),
             Disabled = true,
             CustomMinimumSize = new Vector2(30, 30),
-            TooltipText = _hintsEnabled ? row.Caption : string.Empty,
         };
         button.AddThemeStyleboxOverride("normal", Swatch(background, foreground));
         button.AddThemeStyleboxOverride("hover", Swatch(background, foreground));
         button.AddThemeStyleboxOverride("pressed", Swatch(background, foreground));
         button.AddThemeStyleboxOverride("disabled", Swatch(background, foreground));
 
-        Register(row.Id, row.Caption, button);
+        AddNationShield(button, NationMark(row.Caption, usedMarks));
+        Register(row.Id, $"{row.Caption}\nCentre on its capital when available.", button);
         return button;
+    }
+
+    private static string NationMark(string name, HashSet<string> used)
+    {
+        var words = name.Split([' ', '-'], StringSplitOptions.RemoveEmptyEntries)
+            .Select(word => new string(word.Where(char.IsLetter).Select(char.ToUpperInvariant).ToArray()))
+            .Where(word => word.Length > 0).ToArray();
+        var letters = string.Concat(words);
+        var initials = words.Length > 1 ? $"{words[0][0]}{words[1][0]}" : letters[..Math.Min(2, letters.Length)];
+        if (initials.Length > 0 && used.Add(initials))
+            return initials;
+        if (letters.Length > 1)
+        {
+            foreach (var letter in letters.Skip(1))
+            {
+                var mark = $"{letters[0]}{letter}";
+                if (used.Add(mark))
+                    return mark;
+            }
+        }
+        for (var number = 1; ; number++)
+        {
+            var mark = $"{letters.FirstOrDefault('N')}{number}";
+            if (used.Add(mark))
+                return mark;
+        }
+    }
+
+    private static void AddNationShield(Button button, string mark)
+    {
+        var shield = new Control { MouseFilter = MouseFilterEnum.Ignore };
+        button.AddChild(shield);
+        shield.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        shield.Draw += () =>
+        {
+            var center = shield.Size / 2f;
+            Vector2[] points =
+            [
+                center + new Vector2(-11, -10),
+                center + new Vector2(11, -10),
+                center + new Vector2(11, 4),
+                center + new Vector2(0, 11),
+                center + new Vector2(-11, 4)
+            ];
+            shield.DrawColoredPolygon(points, UiKit.PanelColor);
+            shield.DrawPolyline([.. points, points[0]], UiKit.TextColor, 1f, antialiased: true);
+        };
+        shield.Resized += shield.QueueRedraw;
+
+        var label = UiKit.MakeLabel(mark, fontSize: 13);
+        label.Name = "NationMark";
+        label.MouseFilter = MouseFilterEnum.Ignore;
+        label.HorizontalAlignment = HorizontalAlignment.Center;
+        label.VerticalAlignment = VerticalAlignment.Center;
+        shield.Name = "NationShield";
+        shield.AddChild(label);
+        label.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        label.OffsetBottom = -3;
     }
 
     private Button BuildAllNationsButton(GameCommandRow row)

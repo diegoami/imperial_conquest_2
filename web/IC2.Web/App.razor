@@ -1,0 +1,655 @@
+@inject HttpClient Http
+@inject IJSRuntime JS
+@using Microsoft.AspNetCore.Components.Forms
+@using IC2.Engine.Battle
+
+<div class="frame">
+    <header class="topbar" inert="@_saveMenu">
+        <strong class="brand">Open Imperial Conquest</strong>
+        @if (_session is not null)
+        {
+            var treasury = CurrentTreasury;
+            var treasuryChange = (long)treasury - _turnStartTreasury;
+            <span class="campaign" title="@_campaign.Title">
+                <span class="campaign-title">@_campaign.Title</span>
+                <span aria-hidden="true">·</span>
+                <strong class="campaign-seat">@NationName(HumanNation)</strong>
+            </span>
+            <span class="stat">Turn <strong id="turn">@_session.State.Calendar.TurnIndex</strong> · @_session.State.Calendar.YearBc BC</span>
+            <span class="stat compact-hide">Treasury <strong>@treasury</strong>
+                <span class="treasury-change @(treasuryChange > 0 ? "gain" : treasuryChange < 0 ? "loss" : null)">@($"({treasuryChange:+0;-0;0} this turn)")</span>
+            </span>
+            <span class="stat compact-hide">Cities <strong>@_session.State.Cities.Count(city => city.Owner == HumanNation)</strong></span>
+            <span class="stat compact-hide">Armies <strong>@Armies.Count()</strong></span>
+            <span class="stat compact-hide">Fleets <strong>@FleetCount</strong></span>
+            <span class="spacer"></span>
+            <button class="icon-action" @onclick="OpenReport" aria-label="Report" title="Report" disabled="@(_turnInProgress || _selectedReport is null)">
+                <CommandIcon Name="report" /><span class="header-action-label">Report</span>
+            </button>
+            <button class="icon-action quick-save" @onclick="Save" aria-label="Save" title="Save" disabled="@(_session.IsGameOver || _turnInProgress)">
+                <CommandIcon Name="save" /><span class="header-action-label">Save</span>
+            </button>
+            <button class="icon-action quick-reload" @onclick="Reload" aria-label="Reload save" title="Reload save" disabled="@(!_hasSave || _turnInProgress)">
+                <CommandIcon Name="load" /><span class="header-action-label">Reload save</span>
+            </button>
+            <button class="icon-action" @onclick="OpenSaveMenu" data-save="open" aria-label="Menu" title="Save and load menu" disabled="@_turnInProgress">
+                <CommandIcon Name="menu" /><span class="header-action-label">Menu</span>
+            </button>
+            <button class="icon-action dock-toggle" @onclick="ToggleDock" aria-controls="campaign-dock"
+                    aria-expanded="@(_dockOpen ? "true" : "false")" aria-label="Dock" title="Show or hide campaign dock">
+                <CommandIcon Name="dock" /><span class="header-action-label">Dock</span>
+            </button>
+            <button class="primary icon-action" @onclick="EndTurn" title="End turn (E)" disabled="@(_session.IsGameOver || _turnInProgress)">
+                <CommandIcon Name="end" />
+                End turn <span class="idle-count">(@IdleArmies idle)</span>
+            </button>
+        }
+    </header>
+    @if (_session is null)
+    {
+        <main class="start-screen" aria-label="Campaign start">
+            <div class="start-heading">
+                <h1>Choose a campaign</h1>
+                <a class="desktop-download icon-action" href="https://github.com/diegoami/imperial_conquest_2/releases">
+                    <CommandIcon Name="download" /> Download desktop game
+                </a>
+            </div>
+            @if (_loadingCampaigns || _starting || !string.IsNullOrEmpty(_message))
+            {
+                <p role="status">@(_loadingCampaigns ? "Loading campaigns…" : _message)</p>
+            }
+            @if (_resume is { } resume)
+            {
+                <button class="icon-action" @onclick="ContinueOpening" disabled="@_starting"><CommandIcon Name="load" /> Continue · @resume.Nation · Turn @resume.Turn · @resume.Year BC</button>
+            }
+            <div class="campaign-cards">
+                @foreach (var campaign in Campaigns)
+                {
+                    if (_openings.TryGetValue(campaign.Id, out var opening))
+                    {
+                        <button class="campaign-card" aria-pressed="@(campaign == _campaign ? "true" : "false")"
+                                @onclick="() => ChooseCampaign(campaign)" disabled="@_starting">
+                            <canvas data-campaign-thumbnail="@campaign.Id" aria-hidden="true"></canvas>
+                            <span>
+                                <strong>@campaign.Title</strong>
+                                <span class="campaign-brief">@campaign.Brief</span>
+                                <small>@(opening.World.Nations.Count - (opening.Scenario.Barbarians is null ? 0 : 1)) seats</small>
+                            </span>
+                        </button>
+                    }
+                }
+            </div>
+            @if (ChosenOpening is not null)
+            {
+                <div class="new-game-actions">
+                    <label for="seat">Nation</label>
+                    <select id="seat" @bind="_seat" disabled="@_starting">
+                        @foreach (var nation in Seats)
+                        {
+                            <option value="@nation.Id">@nation.Name</option>
+                        }
+                    </select>
+                    <button class="primary icon-action" @onclick="Begin" disabled="@_starting"><CommandIcon Name="end" /> Begin</button>
+                </div>
+            }
+        </main>
+    }
+    else
+    {
+        <main class="stage" inert="@_saveMenu">
+            <section class="map" aria-label="Strategic map" @ref="_map">
+                <canvas class="map-viewport" tabindex="0"
+                        aria-label="Strategic map. Drag to pan. Use arrow keys to place the map cursor and Enter to select or order."
+                        @ref="_canvas" @onclick="PickTile" @oncontextmenu="InspectTile" @oncontextmenu:preventDefault></canvas>
+                <button type="button" class="minimap" aria-label="Minimap. Click to centre on a tile or press Enter to fit the map.">
+                    <canvas aria-hidden="true"></canvas>
+                </button>
+                <output class="map-tile" aria-label="Tile details" hidden></output>
+                <output class="map-order" aria-label="Order preview" hidden></output>
+                @if (_turnInProgress)
+                {
+                    <div class="turn-progress" role="status" aria-label="AI turn progress">
+                        <span>@(_playingNation is null ? "Resolving turn" : $"{_playingNation} is playing")</span>
+                        <button class="icon-action" @onclick="SkipProgress" data-turn="skip"><CommandIcon Name="next" /> Skip display</button>
+                    </div>
+                }
+                @if (_session.IsGameOver)
+                {
+                    <section class="game-end" aria-label="Game result">
+                        <h2>Campaign ended</h2>
+                        <p>@_message</p>
+                        <button class="icon-action" @onclick="ReturnToCampaigns"><CommandIcon Name="load" /> Replay from start</button>
+                    </section>
+                }
+            </section>
+            <aside class="dock @(_dockOpen ? "dock-open" : "")" id="campaign-dock" aria-label="Campaign dock">
+                <button class="dock-dismiss" @onclick="CloseDock" data-dock="close"><CommandIcon Name="close" /> Close dock</button>
+                @if (_reportOpen && _selectedReport is { } report)
+                {
+                    <div class="dock-heading">
+                        <h2>Turn @report.Turn report</h2>
+                        <button class="icon-action" @onclick="CloseReport" data-turn="close"><CommandIcon Name="close" /> Close report</button>
+                    </div>
+                    <label for="report-turn">Report history</label>
+                    <select id="report-turn" value="@_reports.IndexOf(report)" @onchange="SelectReport">
+                        @for (var index = _reports.Count - 1; index >= 0; index--)
+                        {
+                            <option value="@index">@ReportHistoryLabel(index)</option>
+                        }
+                    </select>
+                    @if (UnansweredOffer is { } offer)
+                    {
+                        @OfferCard(offer)
+                    }
+                    @if (_session.PendingPeaceOfferFor(HumanNation) is { } peaceOffer)
+                    {
+                        <section class="report-decision" aria-label="Peace treaty">
+                            <h3>Peace treaty</h3>
+                            @foreach (var line in peaceOffer.Lines.Take(2))
+                            {
+                                <p>@line</p>
+                            }
+                            <button class="icon-action" @onclick="() => AnswerPeace(true)"><CommandIcon Name="confirm" /> Accept peace</button>
+                            <button class="icon-action" @onclick="() => AnswerPeace(false)"><CommandIcon Name="close" /> Decline peace</button>
+                        </section>
+                    }
+                    <p id="report-count">@report.Entries.Length events</p>
+                    <ol class="report-events">
+                        @foreach (var entry in report.Entries.Where(entry => entry.Rank < 2 || entry.Decision is not null))
+                        {
+                            @ReportItem(entry)
+                        }
+                    </ol>
+                    @if (report.Entries.Any(entry => entry.Rank == 2 && entry.Decision is null))
+                    {
+                        <details @key="report">
+                            <summary>@report.Entries.Count(entry => entry.Rank == 2 && entry.Decision is null) other events</summary>
+                            <ol class="report-events">
+                                @foreach (var entry in report.Entries.Where(entry => entry.Rank == 2 && entry.Decision is null))
+                                {
+                                    @ReportItem(entry)
+                                }
+                            </ol>
+                        </details>
+                    }
+                    <pre role="status" id="result">@_message</pre>
+                }
+                else if (_realm)
+                {
+                    var capital = _session.State.NationById(HumanNation)?.CapitalCityId is { } capitalId
+                        ? _session.State.CityById(capitalId) : null;
+                    var towns = EmptyProduction.Where(city => city.Id != capital?.Id).ToArray();
+                    var forceRows = AttentionForces.Select(piece => (Piece: piece, Label: AttentionForceLabel(piece))).ToArray();
+                    var sharedLabels = forceRows.GroupBy(row => row.Label).Where(group => group.Count() > 1)
+                        .Select(group => group.Key).ToHashSet();
+                    <div class="dock-heading">
+                        <h2>Realm</h2>
+                        <button class="icon-action" @onclick="OpenOrders"><CommandIcon Name="orders" /> Orders</button>
+                    </div>
+                    <h3>@NationName(HumanNation)</h3>
+                    <p>@ForceCount(Armies.Count(), "army", "armies") · @ForceCount(FleetCount, "fleet", "fleets")</p>
+                    <details class="support-order">
+                        <summary><CommandIcon Name="realm" /> Nation status</summary>
+                        <NationStatus Session="_session" NationId="@HumanNation" Viewer="@HumanNation" ShowCapital="ShowNationCapital" />
+                    </details>
+                    @if (!_turnInProgress && !_session.IsGameOver && _session.State.ActiveNationId == HumanNation)
+                    {
+                        <RealmTaxation Session="_session" Submit="SubmitTaxation" />
+                    }
+                    <RealmBalanceSheet Session="_session" NationId="@HumanNation" />
+                    <h3>Needs your attention</h3>
+                    @if (UnansweredOffer is { } offer)
+                    {
+                        @OfferCard(offer)
+                    }
+                    <ul class="realm-list">
+                        @foreach (var (piece, label) in forceRows)
+                        {
+                            <li>
+                                <button class="realm-force" @onclick="() => InspectPiece(piece, true)">@label@(sharedLabels.Contains(label) ? $" · {piece.Id}" : "")</button>
+                                <button class="icon-action" @onclick="() => ShowPiece(piece)" aria-label="@($"Show {piece.Id}")"><CommandIcon Name="centre" /> Show</button>
+                            </li>
+                        }
+                        @if (capital is { } ownedCapital && ownedCapital.Owner == HumanNation)
+                        {
+                            @RealmCity(ownedCapital, "Capital")
+                        }
+                    </ul>
+                    @if (towns.Length > 0)
+                    {
+                        <details class="support-order realm-towns">
+                            <summary>@ForceCount(towns.Length, "town", "towns") without orders</summary>
+                            <ul class="realm-list">
+                                @foreach (var city in towns)
+                                {
+                                    @RealmCity(city, "Empty production")
+                                }
+                            </ul>
+                        </details>
+                    }
+                    <h3>Nations</h3>
+                    <ul class="realm-list nations">
+                        @foreach (var nation in _session.State.Nations.Where(nation => !nation.Eliminated && nation.Id != HumanNation))
+                        {
+                            var open = _inspectingNation == nation.Id;
+                            <li class="nation-choice" @key="nation.Id">
+                                <button type="button" aria-expanded="@(open ? "true" : "false")" @onclick="() => OpenNation(nation.Id)">
+                                    <span class="nation-mark" data-nation-mark="@nation.Id" aria-hidden="true"></span>
+                                    @nation.Name · @RelationTo(nation.Id)
+                                </button>
+                                @if (open)
+                                {
+                                    <section class="report-decision" aria-label="Diplomacy">
+                                        <NationStatus Session="_session" NationId="@nation.Id" Viewer="@HumanNation" ShowCapital="ShowNationCapital" />
+                                        <div class="support-steps">
+                                            @if (_diplomacyConfirmation is { } choice && choice.Target == nation.Id &&
+                                                ReferenceEquals(choice.State, _session.State))
+                                            {
+                                                <p>@choice.Warning</p>
+                                                <button class="icon-action" @onclick="() => Diplomacy(choice.Verb, nation.Id)"><CommandIcon Name="confirm" /> @(choice.Verb == "declare-war" ? "Confirm war" : "Confirm alliance and enter war")</button>
+                                                <button class="icon-action" @onclick="() => _diplomacyConfirmation = null"><CommandIcon Name="close" /> Cancel</button>
+                                            }
+                                            else if (RelationTo(nation.Id) == "At war")
+                                            {
+                                                <button class="icon-action" @onclick='() => Diplomacy("make-peace", nation.Id)'><CommandIcon Name="alliance" /> Propose peace</button>
+                                            }
+                                            else
+                                            {
+                                                <button class="icon-action" @onclick='() => Diplomacy("propose-trade", nation.Id)'><CommandIcon Name="trade" /> Propose trade</button>
+                                                <button class="icon-action" @onclick='() => Diplomacy("propose-alliance", nation.Id)'><CommandIcon Name="alliance" /> Propose alliance</button>
+                                                <button class="icon-action" @onclick='() => Diplomacy("declare-war", nation.Id)'><CommandIcon Name="orders" /> Declare war…</button>
+                                            }
+                                        </div>
+                                    </section>
+                                }
+                            </li>
+                        }
+                    </ul>
+                    <pre role="status" id="result">@_message</pre>
+                }
+                else
+                {
+                <div class="dock-heading">
+                    <h2>@(Inspected?.Kind switch { "army" => "Army", "fleet" => "Fleet", "city" => "City", _ => "Orders" })</h2>
+                    <button class="icon-action" @onclick="OpenRealm"><CommandIcon Name="realm" /> Realm</button>
+                </div>
+                @if (Inspected is not { Kind: "city" })
+                {
+                    @RenderForcePicker()
+                }
+                @if (_stack.Length > 1)
+                {
+                    <h3>Forces on this tile</h3>
+                    <ul class="force-stack">
+                        @foreach (var piece in _stack)
+                        {
+                            <li>
+                                <button @onclick="() => InspectPiece(piece, true)">@PieceName(piece) (@NationName(piece.Nation))</button>
+                                @if (IsEmbarkTarget(piece))
+                                {
+                                    <button class="icon-action" @onclick="() => PreviewStackEmbark(piece)"><CommandIcon Name="fleet" /> Board @piece.Id</button>
+                                }
+                            </li>
+                        }
+                    </ul>
+                }
+                @if (Inspected is { } inspectedHeading)
+                {
+                    <h3>@PieceName(inspectedHeading) · @NationName(inspectedHeading.Nation)</h3>
+                }
+                @if (!_inspectList && _selected is { Kind: not "city" } selected && (Inspected is null || Inspected == selected))
+                {
+                    <label for="moves">Moves remaining <strong id="moves-left">@selected.Moves</strong></label>
+                    <meter id="moves" min="0" max="@Math.Max(_moveMaximum, 1)" value="@Math.Max(selected.Moves, 0)"></meter>
+                    @if (_draft is { } draft)
+                    {
+                        <p id="order-cost">@draft.Cost of @selected.Moves moves to (@draft.X, @draft.Y)</p>
+                        <button class="icon-action" @onclick="Issue" data-order="issue" disabled="@_session.IsGameOver"><CommandIcon Name="confirm" /> Issue move</button>
+                    }
+                    @if (LandingArmyId is not null)
+                    {
+                        @if (_landingTiles is null)
+                        {
+                            <button class="icon-action" @onclick="BeginLanding"><CommandIcon Name="fleet" /> Choose landing tile</button>
+                        }
+                        else
+                        {
+                            <div class="support-steps">
+                                @if (_landingTarget is not null)
+                                {
+                                    <button class="icon-action" data-order="issue" @onclick="LandArmy"><CommandIcon Name="confirm" /> Land army</button>
+                                }
+                                <button class="icon-action" data-order="cancel-landing" @onclick="CancelLanding"><CommandIcon Name="close" /> Cancel landing</button>
+                            </div>
+                        }
+                    }
+                    @if (!_session.IsGameOver && !_turnInProgress && selected.Nation == _session.State.ActiveNationId)
+                    {
+                        var selectedArmy = selected.Kind == "army" ? _session.State.ArmyById(selected.Id) : null;
+                        var selectedFleet = selected.Kind == "fleet" ? _session.State.FleetById(selected.Id) : null;
+                        var hiringArmy = selectedArmy ?? (selectedFleet?.CarriedArmyId is { } cargoId ? _session.State.ArmyById(cargoId) : null);
+                        @if (selectedArmy is not null)
+                        {
+                            <ArmyUnitManagement @key="(typeof(ArmyUnitManagement), selected.Id)" Session="_session" Army="selectedArmy"
+                                                Commit="draft => CommitForceDraft(selected, draft)" />
+                        }
+                        @if (hiringArmy is not null && hiringArmy.Nation == selected.Nation)
+                        {
+                            <MercenaryRecruitment @key="(typeof(MercenaryRecruitment), hiringArmy.Id)" Session="_session" Army="hiringArmy"
+                                                  Submit="command => SubmitForceOrder(selected, command)" />
+                        }
+                        <ForceSupport @key="(selected.Kind, selected.Id, selected.X, selected.Y)" Session="_session"
+                                      Army="selectedArmy" Fleet="selectedFleet"
+                                      Submit="command => SubmitForceOrder(selected, command)" />
+                        <ForceOrganization @key="(selected.Kind, selected.Id)" Session="_session"
+                                           Army="selectedArmy" Fleet="selectedFleet"
+                                           Submit="command => SubmitForceOrder(selected, command)" />
+                        <ForceTransfer @key="selected.Id" Session="_session" Army="selectedArmy" Fleet="selectedFleet"
+                                       Submit="commands => SubmitForceTransfer(selected, commands)" />
+                        <ForceRetirement @key="(typeof(ForceRetirement), selected.Id)" Session="_session"
+                                         Army="selectedArmy" Fleet="selectedFleet"
+                                         Submit="command => SubmitForceOrder(selected, command)" />
+                    }
+                }
+                @if (TargetOrder is { } target)
+                {
+                    <section class="report-decision" aria-label="Order confirmation">
+                        <p>@(target.Refusal ?? target.Explanation)</p>
+                        <div class="support-steps">
+                            @if (target.Refusal is null)
+                            {
+                                <button class="icon-action" @onclick="() => ResolveTargetOrder(target.Command)"><CommandIcon Name="confirm" /> @target.Action</button>
+                            }
+                            @if (target.Carrier is { } carrier)
+                            {
+                                <button class="icon-action" @onclick="() => InspectPiece(carrier, true)"><CommandIcon Name="fleet" /> Select fleet</button>
+                            }
+                        </div>
+                    </section>
+                }
+                @if (Inspected is { } inspected)
+                {
+                    @if (inspected.Kind == "city" && _session.State.CityById(inspected.Id) is { } city)
+                    {
+                        @if (_inspectList)
+                        {
+                            <button type="button" class="icon-action" @onclick="() => _inspectList = false"><CommandIcon Name="report" /> City details</button>
+                        }
+                        <PieceInspection Session="_session" Viewer="@HumanNation" City="city" ShowList="_inspectList" />
+                        @if (!_inspectList)
+                        {
+                            @if (city.Owner == HumanNation && _selected == inspected && !_session.IsGameOver)
+                            {
+                                <CityProduction @key="city.Id" City="city" Session="_session" Submit="SubmitProduction" />
+                            }
+                            <button type="button" class="icon-action" @onclick="() => _inspectList = true"><CommandIcon Name="units" /> Mercenaries</button>
+                        }
+                        @RenderForcePicker("city-force-picker")
+                    }
+                    else if (inspected.Kind == "army" && _session.State.ArmyById(inspected.Id) is { } army)
+                    {
+                        @if (army.Nation == HumanNation)
+                        {
+                            <button type="button" class="icon-action" @onclick="() => _inspectList = !_inspectList"><CommandIcon Name="@(_inspectList ? "report" : "units")" /> @(_inspectList ? "Army details" : "Units")</button>
+                        }
+                        <PieceInspection Session="_session" Viewer="@HumanNation" Army="army" ShowList="_inspectList"
+                                         HasMovesMeter="@(_selected == inspected)" />
+                    }
+                    else if (inspected.Kind == "fleet" && _session.State.FleetById(inspected.Id) is { } fleet)
+                    {
+                        <PieceInspection Session="_session" Viewer="@HumanNation" Fleet="fleet"
+                                         HasMovesMeter="@(_selected == inspected)" />
+                    }
+                }
+                <pre role="status" id="result">@_message</pre>
+                }
+            </aside>
+        </main>
+    }
+    <footer class="statusbar" aria-label="Campaign commands" inert="@_saveMenu">
+        @if (_session is not null)
+        {
+            <div class="map-controls command-tools" role="group" aria-label="Map camera" @ref="_cameraControls">
+                <button type="button" data-camera="in" aria-label="Zoom in" title="Zoom in" disabled><CommandIcon Name="zoom-in" /></button>
+                <button type="button" data-camera="out" aria-label="Zoom out" title="Zoom out" disabled><CommandIcon Name="zoom-out" /></button>
+                <output aria-label="Map zoom"></output>
+                <button type="button" data-camera="fit" aria-label="Fit map" title="Fit map (F)" disabled><CommandIcon Name="fit" /><span>Fit</span></button>
+                <button type="button" data-camera="selection" aria-label="Centre selection" title="Centre selection (C)" disabled><CommandIcon Name="centre" /><span>Centre</span></button>
+                <button type="button" data-camera="capital" aria-label="Go to capital" title="Go to capital (Home)" disabled><CommandIcon Name="capital" /><span>Capital</span></button>
+                <button type="button" data-camera="back" aria-label="Previous view" title="Previous view (Backspace)" disabled><CommandIcon Name="back" /><span>Back</span></button>
+            </div>
+            <div class="command-tools turn-tools" role="group" aria-label="Turn controls">
+                <button type="button" @onclick="NextIdleArmy" data-order="idle" aria-label="Next idle army" title="Next idle army (Space)"
+                        disabled="@(_turnInProgress || _session.IsGameOver || IdleArmies == 0)"><CommandIcon Name="idle" /><span>Idle</span></button>
+                <button type="button" @onclick="Undo" data-order="undo" aria-label="Undo" title="Undo (Ctrl+Z)"
+                        disabled="@(_turnInProgress || !_session.CanUndoStrategic)"><CommandIcon Name="undo" /><span>Undo</span></button>
+                <button type="button" @onclick="() => ChangePin(-1)" data-turn="previous" aria-label="Previous event" title="Previous event (P)"
+                        disabled="@(_turnInProgress || !HasReportLocations)"><CommandIcon Name="previous" /><span>Prev</span></button>
+                <button type="button" @onclick="() => ChangePin(1)" data-turn="next" aria-label="Next event" title="Next event (N)"
+                        disabled="@(_turnInProgress || !HasReportLocations)"><CommandIcon Name="next" /><span>Next</span></button>
+            </div>
+        }
+    </footer>
+    @if (_saveMenu && _session is not null)
+    {
+        <div class="menu-backdrop">
+            <section class="save-menu" role="dialog" aria-modal="true" aria-labelledby="save-title">
+                <div class="dock-heading">
+                    <h2 id="save-title">Save and load</h2>
+                    <button class="icon-action" @onclick="CloseSaveMenu" data-save="close"><CommandIcon Name="close" /> Close menu</button>
+                </div>
+                @foreach (var index in Enumerable.Range(0, 4))
+                {
+                    var saved = _slots.FirstOrDefault(slot => slot.Slot == index);
+                    <div class="save-slot">
+                        @if (index == 0)
+                        {
+                            <strong>Autosave</strong>
+                        }
+                        else
+                        {
+                            <label for="@($"slot-name-{index}")">Slot @index name</label>
+                            <input id="@($"slot-name-{index}")" @bind="_slotNames[index]" maxlength="55"/>
+                        }
+                        <span>@(saved is null ? "Empty" : $"{saved.Nation} · Turn {saved.Turn} · {saved.Year} BC")</span>
+                        @if (index != 0)
+                        {
+                            <button class="icon-action" @onclick="() => StoreSave(index, true)" disabled="@(_saveBusy || _session.IsGameOver)"><CommandIcon Name="save" /> Save slot @index</button>
+                        }
+                        <button class="icon-action" @onclick="() => LoadSlot(index, _campaign.Id)" disabled="@(saved is null || _saveBusy)"><CommandIcon Name="load" /> Load @(index == 0 ? "autosave" : $"slot {index}")</button>
+                    </div>
+                }
+                <div class="save-actions">
+                    <button class="icon-action" @onclick="ExportSave" disabled="@_session.IsGameOver"><CommandIcon Name="down" /> Export save</button>
+                    <label for="save-import" class="icon-action"><CommandIcon Name="up" /> Import save file</label>
+                    <InputFile OnChange="ImportSave" id="save-import" accept=".json,application/json" />
+                    <button class="icon-action" @onclick="QuitToStart"><CommandIcon Name="back" /> Quit to campaign start</button>
+                </div>
+                <div class="scheme-choice">
+                    <label for="scheme">Colour scheme</label>
+                    <select id="scheme" value="@_scheme" @onchange="ChooseScheme">
+                        <option value="">Automatic (follows the system)</option>
+                        @foreach (var scheme in Schemes)
+                        {
+                            <option value="@scheme.Id">@scheme.Name</option>
+                        }
+                    </select>
+                </div>
+                <p role="status">@_message</p>
+            </section>
+        </div>
+    }
+</div>
+
+@code {
+    private RenderFragment RealmCity(CityState city, string status) => @<li @key="city.Id">
+        <button @onclick="() => ChooseCity(city)">@city.Name · @status</button>
+        <button class="icon-action" @onclick="() => ShowCity(city)" aria-label="@($"Show {city.Name}")"><CommandIcon Name="centre" /> Show</button>
+    </li>;
+
+    private RenderFragment RenderForcePicker(string? cssClass = null) => @<div class="@cssClass">
+        <label for="force">Your forces</label>
+        <select id="force" value="@(_selected is { Kind: not "city" } force ? force.Id : string.Empty)" @onchange="ChooseForce">
+            <option value="">Choose a force</option>
+            @foreach (var piece in Forces.Where(piece => piece.Nation == HumanNation))
+            {
+                <option value="@piece.Id">@piece.Id (@piece.X, @piece.Y) · @piece.Moves moves</option>
+            }
+        </select>
+    </div>;
+
+    private RenderFragment OfferCard(PendingDiplomaticOffer offer) => @<section class="report-decision" aria-label="Diplomatic offer">
+        @{
+            var state = _session!.State;
+            var alliance = offer.ProposedRelationCode == _session.Ruleset.Diplomacy.StateCodes.Alliance;
+            var warning = alliance ? AllianceWarWarning("accept-offer") : null;
+        }
+        <h3>@NationName(offer.ProposingNationId) offers @(alliance ? "an alliance" : "trade")</h3>
+        @if (warning is not null)
+        {
+            <p>@warning</p>
+        }
+        <button class="icon-action" @onclick="() => AnswerOffer(true, state)" disabled="@_turnInProgress"><CommandIcon Name="confirm" /> @(warning is null ? "Accept offer" : "Accept alliance and enter war")</button>
+        <button class="icon-action" @onclick="() => AnswerOffer(false, state)" disabled="@_turnInProgress"><CommandIcon Name="close" /> Decline offer</button>
+    </section>;
+    private RenderFragment ReportItem(ReportEntry entry) => @<li value="@entry.Number" data-report-entry="@entry.Number"
+        aria-current="@(entry.Number == _currentPin ? "true" : null)">
+        <p>@entry.Text</p>
+        @if (entry.Battle is { } battle)
+        {
+            <p>Attacker strength @battle.AttackerPower · Defender strength @battle.DefenderPower</p>
+            @if (battle.Kind == BattleKind.Naval)
+            {
+                var winner = NationName(battle.WinnerNationId);
+                <p>@winner lost @ForceCount(battle.WinnerShipsLost, "ship", "ships") · @NationName(battle.LoserNationId) lost @ForceCount(battle.LoserCasualties, "ship", "ships")</p>
+                @if (battle.WinnerCasualties > 0)
+                {
+                    <p>@winner lost @ForceCount(battle.WinnerCasualties, "troop", "troops") aboard</p>
+                }
+            }
+            else if (battle.Kind == BattleKind.Siege)
+            {
+                var attackerLosses = battle.AttackerWon ? battle.WinnerCasualties : battle.LoserCasualties;
+                <p>@NationName(battle.AttackerNationId) lost @ForceCount(attackerLosses, "troop", "troops")</p>
+            }
+            else
+            {
+                <p>Winner lost @battle.WinnerCasualties · Loser lost @battle.LoserCasualties</p>
+            }
+        }
+        @if (entry.Decision == "siege")
+        {
+            <p>Your city was besieged.</p>
+        }
+        @if (entry.Place is not null || entry.Battle?.Kind == BattleKind.Siege)
+        {
+            <div class="support-steps">
+                @if (entry.Battle is { Kind: BattleKind.Siege } siege && _session!.State.CityById(siege.DefenderId) is { } city)
+                {
+                    <button type="button" class="icon-action" @onclick="() => ShowCity(city)"><CommandIcon Name="realm" /> Inspect @city.Name</button>
+                }
+                @if (entry.Place is not null)
+                {
+                    <button class="icon-action" @onclick="() => JumpTo(entry)"><CommandIcon Name="centre" /> Show event @entry.Number on map</button>
+                }
+            </div>
+        }
+    </li>;
+    private const ulong Seed = 42;
+    private GameSession? _session;
+    private ElementReference _canvas;
+    private ElementReference _map;
+    private ElementReference _cameraControls;
+    private bool _mapReady;
+    private string _message = "Loading the campaign…";
+    private string _scheme = "";
+    // The desktop's four schemes, under the names of godot/UI/UserSettings.cs ColorSchemes (#2041).
+    private static readonly (string Id, string Name)[] Schemes =
+    {
+        ("parchment", "Parchment (desktop default)"), ("dark", "Dark"),
+        ("high-contrast", "High contrast"), ("slate", "Slate blue")
+    };
+    private IEnumerable<ArmyState> Armies => _session!.State.Armies.Where(army => army.Nation == HumanNation);
+    private int FleetCount => _session!.State.Fleets.Count(fleet => fleet.Nation == HumanNation && !fleet.IsUnderConstruction);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+            _scheme = await JS.InvokeAsync<string>("ic2.scheme.read");
+        if (_session is null)
+        {
+            await RenderThumbnails();
+            return;
+        }
+        if (_turnInProgress)
+            return;
+
+        if (_revealReportEntry && _reportOpen && _dockOpen)
+        {
+            _revealReportEntry = false;
+            await JS.InvokeVoidAsync("ic2.revealReportEntry");
+        }
+
+        if (!_mapReady)
+        {
+            var world = _session.World;
+            var terrain = world.Terrain.Decode(world.Width, world.Height).Select(code => checked((byte)code)).ToArray();
+            var tiles = world.TileTypes.Select(tile => new
+            {
+                tile.Code, tile.Id, tile.Name, Water = tile.PassableByFleets && !tile.PassableByArmies,
+                Cost = tile.Id == "sea_rough" ? _session.Ruleset.Economy.Weather.RoughSeaMoveCost : _session.Ruleset.MoveCostFor(tile.Id)
+            }).ToArray();
+            _mapInterop ??= DotNetObjectReference.Create(this);
+            await JS.InvokeVoidAsync("ic2Map.init", _map, _canvas, world.Width, world.Height, terrain, tiles, _mapInterop, _cameraControls);
+            _mapReady = true;
+        }
+
+        var state = _session.State;
+        var capitalIds = state.Nations.Select(nation => nation.CapitalCityId).ToHashSet();
+        var capitalId = state.Nations.First(nation => nation.Id == HumanNation).CapitalCityId;
+        var capital = state.Cities.FirstOrDefault(city => city.Id == capitalId);
+        await JS.InvokeVoidAsync("ic2Map.update", _canvas, new
+        {
+            Capital = capital is null ? null : new { capital.X, capital.Y },
+            SelectedId = _selected?.Id,
+            SelectedKind = _selected?.Kind,
+            Draft = _draft,
+            Path = _draftPath,
+            LandingTiles = _landingTiles,
+            LandingTarget = _landingTarget,
+            Reach = _orderPreview!.Reachable(_selected),
+            Pins = _selectedReport?.Entries.Where(entry => entry.Place is not null)
+                .Select(entry => new { entry.Number, X = entry.Place!.Value.X, Y = entry.Place.Value.Y }).ToArray(),
+            CurrentPin = _currentPin,
+            Nations = state.Nations.Select(nation => new { nation.Id, nation.Name, nation.ColorHex }).ToArray(),
+            Cities = state.Cities.Select(city => new
+            {
+                city.Id, city.X, city.Y, city.Name, city.Owner, city.PopulationThousands,
+                Capital = capitalIds.Contains(city.Id),
+                Garrison = city.Garrison.Sum(unit => unit.Troops)
+            }).ToArray(),
+            Armies = state.Armies.Where(army => !army.IsEmbarked).Select(army => new
+            {
+                army.Id, army.X, army.Y, army.Nation, army.Moves, Strength = army.TotalTroops
+            }).ToArray(),
+            Fleets = state.Fleets.Where(fleet => !fleet.IsUnderConstruction).Select(fleet => new
+            {
+                fleet.Id, fleet.X, fleet.Y, fleet.Nation, fleet.Moves, Strength = fleet.Ships
+            }).ToArray(),
+            RoughSeaCells = state.RoughSeaCells?.ToArray()
+        });
+        if (_pendingCamera is { } camera)
+        {
+            _pendingCamera = null;
+            await JS.InvokeVoidAsync("ic2Map.restoreCamera", _canvas, camera);
+        }
+        // A peace reply triggers another render. Keep the turn-start save queued until then.
+        if (_writeAutoOnDraw && !_session.HasPendingPeaceOffers && !_saveBusy)
+        {
+            _writeAutoOnDraw = false;
+            await StoreSave(0, false);
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+}

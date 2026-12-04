@@ -1172,6 +1172,10 @@ public sealed partial class GameSession
         return IssueCommand(new AcceptPendingOfferCommand(State.ActiveNationId));
     }
 
+    private IReadOnlyList<string> HandleDeclineOffer(string[] tokens) => tokens.Length == 1
+        ? IssueCommand(new DeclinePendingOfferCommand(State.ActiveNationId))
+        : new[] { "Usage: decline-offer" };
+
     // ---- recruitment ----
 
     private IReadOnlyList<string> HandleMobilize(string[] tokens)

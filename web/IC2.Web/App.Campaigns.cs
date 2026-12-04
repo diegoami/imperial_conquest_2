@@ -1,0 +1,305 @@
+using IC2.Engine.Diplomacy;
+using IC2.Engine.Model;
+using IC2.Engine.Movement;
+using IC2.Engine.Presentation;
+using IC2.Engine.Serialization;
+using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
+
+namespace IC2.Web;
+
+public partial class App
+{
+    private sealed record Campaign(string Id, string Title, string Brief,
+        string? WorldId = null, string? RulesetId = null, bool LocalDesktop = false);
+
+    private static readonly Campaign[] PublicCampaigns =
+    [
+        new("italy-500bc", "Italy, 500 BC",
+            "Unite Italy as Rome or hold the peninsula against it. The Greek cities and Carthage contest the southern coast."),
+        new("mediterranean-270bc", "Classical Mediterranean, 270 BC",
+            "Rome has taken Tarentum. Carthage and Syracuse watch the Strait of Messina, where the Mamertines hold a foothold.")
+    ];
+
+    private readonly Dictionary<string, ResolvedScenario> _openings = new(StringComparer.Ordinal);
+    private Campaign[] Campaigns { get; set; } = PublicCampaigns;
+    private Campaign _campaign = PublicCampaigns[0];
+    private string _seat = "rome";
+    private string HumanNation { get; set; } = "rome";
+    private bool _loadingCampaigns = true;
+    private bool _starting;
+    private bool _realm;
+    private bool _dockOpen = true;
+    private string? _inspectingNation;
+    private (GameState State, string Verb, string Target, string Warning)? _diplomacyConfirmation;
+    private bool _thumbnailPending;
+
+    private ResolvedScenario? ChosenOpening => _openings.GetValueOrDefault(_campaign.Id);
+    private IEnumerable<NationDefinition> Seats => ChosenOpening?.World.Nations.Where(nation =>
+        nation.Id != ChosenOpening.Scenario.Barbarians?.NationId) ?? [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        const string root = "/ic2-data";
+        try
+        {
+            #if LOCAL_CLASSICAL
+            if (Http.BaseAddress?.IsLoopback == true)
+            {
+                Campaigns =
+                [
+                    new("classical-mediterranean", "Desktop Classical Faithful",
+                        "The desktop map and Faithful rules, with 334 cities and a total-conquest victory.",
+                        RulesetId: "classical-faithful", LocalDesktop: true),
+                    new("example-classical-improved", "Desktop Classical Improved",
+                        "The desktop map with the Improved rules and a domination victory.",
+                        WorldId: "classical-mediterranean", RulesetId: "improved", LocalDesktop: true),
+                    .. PublicCampaigns
+                ];
+            }
+            #endif
+            var files = Campaigns.SelectMany(campaign => new[]
+            {
+                $"worlds/{campaign.WorldId ?? campaign.Id}.json", $"worlds/{campaign.WorldId ?? campaign.Id}.terrain.b64",
+                $"rulesets/{campaign.RulesetId ?? campaign.Id}.json", $"scenarios/{campaign.Id}.json"
+            }.Select(document => (Document: document, campaign.LocalDesktop))).Distinct();
+            await Task.WhenAll(files.Select(async document =>
+            {
+                var directory = document.LocalDesktop ? "local-classical" : "data";
+                var data = await Http.GetByteArrayAsync($"{directory}/{document.Document}");
+                var path = Path.Combine(root, document.Document);
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                File.WriteAllBytes(path, data);
+            }));
+            var repository = GameDataRepository.Load(root);
+            foreach (var campaign in Campaigns)
+                _openings[campaign.Id] = repository.Resolve(campaign.Id);
+            ChooseCampaign(Campaigns[0]);
+            await RefreshSaves();
+            _message = string.Empty;
+        }
+        catch (Exception error)
+        {
+            _message = $"Could not load the campaigns. {error.Message}";
+        }
+        finally
+        {
+            _loadingCampaigns = false;
+        }
+    }
+
+    private void ChooseCampaign(Campaign campaign)
+    {
+        _campaign = campaign;
+        _seat = Seats.FirstOrDefault(nation => nation.Id == "rome")?.Id ?? Seats.FirstOrDefault()?.Id ?? string.Empty;
+        _thumbnailPending = true;
+    }
+
+    private async Task RenderThumbnails()
+    {
+        if (!_thumbnailPending)
+            return;
+        _thumbnailPending = false;
+        foreach (var campaign in Campaigns)
+        {
+            if (!_openings.TryGetValue(campaign.Id, out var opening))
+                continue;
+            var world = opening.World;
+            var terrain = world.Terrain.Decode(world.Width, world.Height).Select(code => checked((byte)code)).ToArray();
+            var water = world.TileTypes.Where(tile => tile.PassableByFleets && !tile.PassableByArmies)
+                .Select(tile => tile.Code).ToArray();
+            await JS.InvokeVoidAsync("ic2Map.thumbnail", campaign.Id, world.Width, world.Height, terrain, water);
+        }
+    }
+
+    private async Task Begin()
+    {
+        if (_starting || ChosenOpening is not { } opening || string.IsNullOrEmpty(_seat))
+            return;
+
+        _starting = true;
+        _message = "Preparing the campaign…";
+        try
+        {
+            StateHasChanged();
+            await JS.InvokeVoidAsync("ic2.nextPaint");
+            HumanNation = _seat;
+            ulong? seed = _campaign.LocalDesktop ? null : Seed;
+            AttachSession(new GameSession(opening.World, opening.Ruleset, opening.Scenario, seed, _seat));
+            _writeAutoOnDraw = true;
+            _message = string.Empty;
+        }
+        catch (Exception error)
+        {
+            _message = $"Could not start the campaign. {error.Message}";
+        }
+        finally
+        {
+            _starting = false;
+        }
+    }
+
+    private async Task ReturnToCampaigns()
+    {
+        if (_mapReady)
+            await JS.InvokeVoidAsync("ic2Map.destroy", _canvas);
+        _session = null;
+        _mapReady = false;
+        _thumbnailPending = true;
+        await RefreshSaves();
+        _message = string.Empty;
+    }
+
+    private readonly record struct ForcePosition(string Kind, string Id, int X, int Y, int Moves);
+    private HashSet<ForcePosition> _turnStartForces = [];
+    private int _turnStartTreasury;
+    private int CurrentTreasury => _session!.State.NationById(HumanNation)!.Treasury;
+
+    private static HashSet<ForcePosition> TurnStartForces(GameState state) =>
+        state.Armies.Select(army => new ForcePosition("army", army.Id, army.X, army.Y, army.Moves))
+            .Concat(state.Fleets.Select(fleet => new ForcePosition("fleet", fleet.Id, fleet.X, fleet.Y, fleet.Moves)))
+            .ToHashSet();
+
+    private IEnumerable<MapPiece> AttentionForces => Forces.Where(piece => piece.Nation == HumanNation &&
+        piece.Moves > 0 && _turnStartForces.Contains(new(piece.Kind, piece.Id, piece.X, piece.Y, piece.Moves)));
+
+    private string AttentionForceLabel(MapPiece piece)
+    {
+        var site = MapLocations.NearbyCity(_session!.State, piece.Nation, new GridPoint(piece.X, piece.Y));
+        var location = site is null
+            ? $"at ({piece.X}, {piece.Y})"
+            : $"{((site.X, site.Y) == (piece.X, piece.Y) ? "at" : "near")} {site.Name}";
+        return $"{PieceName(piece)} {location} · {piece.Moves} moves";
+    }
+
+    private IEnumerable<CityState> EmptyProduction => _session!.State.Cities.Where(city => city.Owner == HumanNation &&
+        !(_session.State.NationById(HumanNation)?.RecruitmentSlots.Any(slot => slot.TargetCityId == city.Id) ?? false) &&
+        !_session.State.Fleets.Any(fleet => fleet.BuildCityId == city.Id && fleet.IsUnderConstruction) &&
+        city.FortificationCode < (_session.Ruleset.CityOrders.Orders.FirstOrDefault(order => order.Id == "fortify")?.InProgressEncodingRadix ?? int.MaxValue));
+
+    private void OpenRealm()
+    {
+        CancelLanding();
+        CloseReport();
+        _realm = true;
+        _dockOpen = true;
+        _inspectingNation = null;
+        _diplomacyConfirmation = null;
+    }
+
+    private void OpenOrders()
+    {
+        CloseReport();
+        _realm = false;
+        _dockOpen = true;
+        _inspectingNation = null;
+    }
+
+    private void SubmitTaxation(string command)
+    {
+        if (!_realm || _reportOpen || _turnInProgress || _session!.IsGameOver ||
+            _session.State.ActiveNationId != HumanNation)
+            return;
+        var result = _session.Submit(command);
+        _message = string.Join('\n', result.Lines);
+    }
+
+    private void ChooseCity(CityState city) => InspectPiece(new MapPiece("city", city.Id, city.Owner, city.X, city.Y, 0), true);
+    private Task ShowCity(CityState city) => ShowPiece(new MapPiece("city", city.Id, city.Owner, city.X, city.Y, 0));
+    private async Task ShowPiece(MapPiece piece)
+    {
+        InspectPiece(piece, true);
+        await JS.InvokeVoidAsync("ic2Map.jump", _canvas, piece.X, piece.Y);
+    }
+
+    private void OpenNation(string id)
+    {
+        _inspectingNation = _inspectingNation == id ? null : id;
+        _diplomacyConfirmation = null;
+    }
+
+    private async Task ShowNationCapital(string nationId)
+    {
+        if (_turnInProgress || !_realm || _reportOpen ||
+            _session!.State.NationById(nationId)?.CapitalCityId is not { } capitalId ||
+            _session.State.CityById(capitalId) is not { } capital)
+            return;
+        await JS.InvokeVoidAsync("ic2Map.jump", _canvas, capital.X, capital.Y);
+    }
+
+    private void ToggleDock() => _dockOpen = !_dockOpen;
+    private void CloseDock() => _dockOpen = false;
+    private static string ForceCount(int count, string singular, string plural) => $"{count} {(count == 1 ? singular : plural)}";
+
+    private string RelationTo(string id)
+    {
+        var relation = _session!.State.Relations.Get(HumanNation, id);
+        var codes = _session.Ruleset.Diplomacy.StateCodes;
+        if (relation == codes.War)
+            return "At war";
+        if (relation == codes.Alliance)
+            return "Alliance";
+        return relation == codes.Trade ? "Trade" : "Peace";
+    }
+
+    private GameState PreviewDeclaration(GameState state, string target) =>
+        state.Relations.IndexOf(HumanNation) >= 0 && state.Relations.IndexOf(target) >= 0 &&
+        state.NationById(target) is { Eliminated: false }
+            ? RelationTransitions.DeclareWar(state, _session!.Ruleset, HumanNation, target)
+            : state;
+
+    private string DescribeDeclaration(GameState before, GameState after, string target) =>
+        DescribeNewWars(before, after, target) ?? "War declaration is unavailable.";
+
+    private string? AllianceWarWarning(string command)
+    {
+        var session = _session!;
+        var draft = session.BeginDialogEdit(DialogEditKind.Diplomacy);
+        return draft.Stage(command).Accepted ? DescribeNewWars(session.State, draft.WorkingState) : null;
+    }
+
+    private string? DescribeNewWars(GameState before, GameState after, string? target = null)
+    {
+        var codes = _session!.Ruleset.Diplomacy.StateCodes;
+        var enemies = after.Relations.NationIds
+            .Where(id => before.Relations.Get(HumanNation, id) != codes.War && after.Relations.Get(HumanNation, id) == codes.War)
+            .OrderByDescending(id => id == target).ToArray();
+        if (enemies.Length == 0)
+            return null;
+
+        var treaties = enemies.Select(id => (Id: id, Relation: before.Relations.Get(HumanNation, id)))
+            .Where(entry => entry.Relation == codes.Trade || entry.Relation == codes.Alliance)
+            .Select(entry => $"{(entry.Relation == codes.Trade ? "trade" : "the alliance")} with {NationName(entry.Id)}").ToArray();
+        var declaration = $"This declares war on {JoinWithAnd(enemies.Select(NationName).ToArray())}.";
+        return treaties.Length == 0 ? declaration : $"{declaration} It ends {JoinWithAnd(treaties)}.";
+    }
+
+    private static string JoinWithAnd(string[] items) => items.Length == 1 ? items[0]
+        : $"{string.Join(", ", items[..^1])} and {items[^1]}";
+
+    private void Diplomacy(string verb, string target)
+    {
+        if (_turnInProgress || _session!.IsGameOver || target != _inspectingNation ||
+            _session.State.NationById(target) is not { Eliminated: false } || target == HumanNation)
+            return;
+        var state = _session.State;
+        if (_diplomacyConfirmation is not { } choice || choice.Verb != verb || choice.Target != target ||
+            !ReferenceEquals(choice.State, state))
+        {
+            var warning = verb switch
+            {
+                "declare-war" => DescribeDeclaration(state, PreviewDeclaration(state, target), target),
+                "propose-alliance" => AllianceWarWarning($"{verb} {target}"),
+                _ => null
+            };
+            if (warning is not null)
+            {
+                _diplomacyConfirmation = (state, verb, target, warning);
+                return;
+            }
+        }
+        var output = _session.Submit($"{verb} {target}");
+        _message = string.Join('\n', output.Lines);
+        _diplomacyConfirmation = null;
+    }
+}

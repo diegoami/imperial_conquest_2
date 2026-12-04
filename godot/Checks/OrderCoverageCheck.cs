@@ -97,7 +97,7 @@ public partial class OrderCoverageCheck : Node
         GD.Print("== classical-mediterranean / macedonia / seed 3 (tests/fixtures/cli/success.txt) ==");
         var classical = repository.Resolve("classical-mediterranean");
         // T119: the order is pinned fixed, as success.txt's own golden and test are (seed 3 was chosen on it).
-        var classicalSession = new GameSession(
+        GameSession NewMacedoniaSession() => new(
             classical.World,
             classical.Ruleset with
             {
@@ -106,20 +106,18 @@ public partial class OrderCoverageCheck : Node
             classical.Scenario,
             seedOverride: 3,
             humanSeatNationId: "macedonia");
-        RunScriptFile(classicalSession, Path.Combine(repositoryRoot, "tests", "fixtures", "cli", "success.txt"));
+        RunScriptFile(NewMacedoniaSession(), Path.Combine(repositoryRoot, "tests", "fixtures", "cli", "success.txt"));
 
         GD.Print();
         GD.Print("== classical-mediterranean / macedonia / seed 3 (tests/fixtures/cli/success-trade-offer.txt) ==");
-        var tradeOfferSession = new GameSession(
-            classical.World,
-            classical.Ruleset with
-            {
-                Flags = classical.Ruleset.Flags with { NewGameTurnOrder = IC2.Engine.Model.NewGameTurnOrderPolicy.Fixed },
-            },
-            classical.Scenario,
-            seedOverride: 3,
-            humanSeatNationId: "macedonia");
-        RunScriptFile(tradeOfferSession, Path.Combine(repositoryRoot, "tests", "fixtures", "cli", "success-trade-offer.txt"));
+        var offerScript = Path.Combine(repositoryRoot, "tests", "fixtures", "cli", "success-trade-offer.txt");
+        RunScriptFile(NewMacedoniaSession(), offerScript);
+
+        GD.Print();
+        GD.Print("== decline the same naturally pending Numidian trade offer ==");
+        var declineSession = NewMacedoniaSession();
+        RunScriptFile(declineSession, offerScript, stopBefore: "accept-offer");
+        RunScriptFile(declineSession, Path.Combine(repositoryRoot, "tests", "fixtures", "cli", "success-decline-offer.txt"));
 
         GD.Print();
         GD.Print("== native baseline treaty/marine continuation (tests/fixtures/cli/success-treaty-load.txt) ==");
@@ -172,11 +170,13 @@ public partial class OrderCoverageCheck : Node
 
     /// <summary>Runs every non-<c>quit</c> line in <paramref name="scriptPath"/>, prints each outcome,
     /// and judges it (see this class's own remarks).</summary>
-    private void RunScriptFile(GameSession session, string scriptPath)
+    private void RunScriptFile(GameSession session, string scriptPath, string? stopBefore = null)
     {
         foreach (var rawLine in File.ReadAllLines(scriptPath))
         {
             var line = rawLine.Trim();
+            if (string.Equals(line, stopBefore, StringComparison.Ordinal))
+                break;
             if (line.Length == 0 || string.Equals(line, "quit", StringComparison.Ordinal))
             {
                 continue;

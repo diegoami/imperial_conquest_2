@@ -50,6 +50,7 @@ public partial class NationsAreaMapCheck : Control
     private readonly List<(int WaitFrames, Action Run)> _plan = new();
 
     private CityState _carthageCapital = null!;
+    private CityState _romeCapital = null!;
 
     /// <summary>The turn commands this check itself issues (the two "end"s of B1 and B2); the final
     /// Done-when 7 step asserts that no <em>other</em> command reached the session.</summary>
@@ -134,6 +135,8 @@ public partial class NationsAreaMapCheck : Control
             (BetweenStepsFrames, ResetToRomeFromMenu),
             (BetweenStepsFrames, ClickRomeSwatchRealInput),
             (BetweenStepsFrames, AssertRomeSwatchClickLanded),
+            (BetweenStepsFrames, ClickViewedRomeSwatchRealInput),
+            (BetweenStepsFrames, AssertRomeSwatchClickLanded),
             (BetweenStepsFrames, ClickCarthageSwatchRealInput),
             (BetweenStepsFrames, AssertCarthageFromSwatch),
             (BetweenStepsFrames, ClickAreaMapStripCitiesRealInput),
@@ -164,6 +167,7 @@ public partial class NationsAreaMapCheck : Control
 
     private void CheckInitialView()
     {
+        _romeCapital = _mainGame.Session.State.CityById(_mainGame.Session.State.NationById(RomeId)!.CapitalCityId!)!;
         _carthageCapital = _mainGame.Session.State.Cities.Single(
             city => string.Equals(city.Owner, CarthageId, StringComparison.Ordinal)
                 && string.Equals(city.Id, _mainGame.Session.State.NationById(CarthageId)!.CapitalCityId, StringComparison.Ordinal));
@@ -175,10 +179,22 @@ public partial class NationsAreaMapCheck : Control
             string.Equals(_mainGame.ContextPanel.StatusNationIdForCheck, RomeId, StringComparison.Ordinal),
             $"the context panel starts on Rome's status panel (got "
             + $"'{_mainGame.ContextPanel.StatusNationIdForCheck ?? "<none>"}')");
+
+        var marks = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var nation in _mainGame.Session.State.Nations)
+        {
+            var button = _mainGame.Toolbar.ButtonFor($"nations.{nation.Id}");
+            Check(button?.GetNodeOrNull<Label>("NationShield/NationMark") is { Visible: true } badge &&
+                !string.IsNullOrWhiteSpace(badge.Text) && marks.Add(badge.Text),
+                $"{nation.Name} has a unique visible shield mark");
+            Check(button?.TooltipText.Contains("Centre on its capital", StringComparison.Ordinal) == true,
+                $"{nation.Name}'s toolbar hint describes capital centring");
+        }
     }
 
     private void ChooseCarthageFromMenu()
     {
+        var view = _mainGame.MapView.VisibleTileRect;
         Check(
             _mainGame.MenuBar.PressItemForCheck("nations.carthage"),
             "the Nations menu's Carthage entry is enabled and takes a press");
@@ -194,6 +210,7 @@ public partial class NationsAreaMapCheck : Control
         Check(
             _mainGame.Toolbar.ButtonFor("nations.rome") is { ButtonPressed: false },
             "Rome's swatch is no longer pressed (the swatches are a radio group)");
+        Check(_mainGame.MapView.VisibleTileRect == view, "the Nations menu changes perspective without panning");
 
         // B3: the menu items must be radio-checkable, or SetItemChecked draws no mark at all.
         var popup = _mainGame.MenuBar.MenuForCheck("Nations")!;
@@ -342,6 +359,13 @@ public partial class NationsAreaMapCheck : Control
         // The positive control: a real click on Rome's swatch must set Rome viewed. The previous step
         // already put Rome there, so first move away, or the assertion below would be vacuous.
         _mainGame.MenuBar.PressItemForCheck("nations.carthage");
+        _mainGame.MapView.CentreOnTile(_carthageCapital.X, _carthageCapital.Y);
+        ClickControl(_mainGame.Toolbar.ButtonFor("nations.rome")!);
+    }
+
+    private void ClickViewedRomeSwatchRealInput()
+    {
+        _mainGame.MapView.CentreOnTile(_carthageCapital.X, _carthageCapital.Y);
         ClickControl(_mainGame.Toolbar.ButtonFor("nations.rome")!);
     }
 
@@ -350,6 +374,7 @@ public partial class NationsAreaMapCheck : Control
         Check(
             string.Equals(_mainGame.ViewedNationId, RomeId, StringComparison.Ordinal),
             $"a real-input click on Rome's swatch sets it viewed (got '{_mainGame.ViewedNationId ?? "<all>"}')");
+        AssertToolbarCapital(_romeCapital);
     }
 
     private void ClickCarthageSwatchRealInput() =>
@@ -366,6 +391,20 @@ public partial class NationsAreaMapCheck : Control
         Check(
             _mainGame.Toolbar.ButtonFor("nations.carthage") is { ButtonPressed: true },
             "Carthage's swatch is pressed after the click");
+        AssertToolbarCapital(_carthageCapital);
+    }
+
+    private void AssertToolbarCapital(CityState capital)
+    {
+        var view = _mainGame.MapView.VisibleTileRect;
+        var world = _mainGame.Session.World;
+        var desired = new Vector2(capital.X + 0.5f, capital.Y + 0.5f) - view.Size / 2f;
+        var expected = desired.Clamp(Vector2.Zero, new Vector2(
+            Math.Max(0, world.Width - view.Size.X), Math.Max(0, world.Height - view.Size.Y)));
+        Check(view.Position.DistanceTo(expected) < 0.02f,
+            $"clicking the toolbar icon centres on {capital.Name} within map bounds ({view.Position}, expected {expected})");
+        Check(_mainGame.AreaMapView.FindCityIdForCheck == capital.Id,
+            $"the Area map highlights {capital.Name}");
     }
 
     // ---- N5: the Area-map strip's real buttons ----

@@ -1,0 +1,46 @@
+# Browser release checklist
+
+## Published files
+
+Build the Release browser artifact and scan its published directory.
+
+```text
+dotnet publish web/IC2.Web/IC2.Web.csproj -c Release -o rendered/web-proof
+node scripts/check-web-publish.mjs rendered/web-proof/wwwroot
+```
+
+The browser package contains the authored Italy and Classical campaign inputs, the compiled engine and Blazor runtime, and the War Room HTML, CSS and JavaScript. Campaign card thumbnails, map terrain and marks are drawn in Canvas. The [map data and art notes](../web/README.md#map-data-and-art) identify their sources. The Pages job also verifies the observer shell. Its recording poster is served from the existing observer release and has the [observer recording provenance](observer-recordings.md).
+
+## Load time and frame rate
+
+```text
+dotnet publish web/IC2.Web/IC2.Web.csproj -c Release -o rendered/web-proof
+python -m http.server 8765 --bind 127.0.0.1 --directory rendered/web-proof
+node scripts/check-web-performance.mjs http://127.0.0.1:8765/wwwroot/ rendered/web-proof-tests rendered/performance.json --gate
+```
+
+Any free port works; 8765 is taken by other applications on some machines.
+
+The receipt records cold navigation, time from Begin to the first interactive map, time from Begin to the visible preparation line, and frame timing while panning and zooming a 400 × 220 Classical map with 300 test forces. If startup takes more than one second, the check requires the preparation line to appear within that first second. The performance targets are at most 10 seconds from Begin and at least 30 frames per second. The CI artifact includes a browser receipt and screenshots at the three target layout sizes.
+
+The release-candidate build of 2026-12-04 (main, with #2040-#2041) on the local i9-14900HX workstation (Chromium 141, Windows, 1440 x 900) recorded 6.8 seconds of cold navigation, 3.4 seconds from Begin to the first interactive map, the preparation line at 13 ms, and 59 frames per second (the display's vsync cap) with a 16.8 ms 95th-percentile frame time — passing both gates. [Local browser receipt](../artifacts/browser/v0.13.0/local-performance.json)
+
+Linux Chromium in CI runs the same gated check on every push and pull request that touches the browser; a recorded CI run measured 4.29 seconds of cold navigation, 2.35 seconds from Begin and 60 frames per second, with a 16.8 ms 95th-percentile frame time. [Linux browser run](https://github.com/diegoami/imperial_conquest_2/actions/runs/46222204172/job/141219221395)
+
+## End turn progress
+
+Browser proof checks the full AI seat order and the camera while the progress strip plays. It compares the canonical save after skipping the display with the save after letting it finish.
+
+On the Windows development workstation, Edge showed the first progress frame in 9–11 ms after activating End turn in the Italy and Classical openings at 1440 × 900. The full strip matched all 11 Italy and 15 Classical AI seats in the engine's recorded order. With Escape, the display stopped after its first nation and each campaign wrote the same canonical save. The camera stayed still in all four runs. [Measured build](https://github.com/diegoami/imperial_conquest_2/commit/d60eea3e988a01d050de380d523dc4dbf0b24035)
+
+## First-time play sessions
+
+Run three independent ten-minute sessions on clean browser profiles. Give each participant only the instruction **Play Rome**. Keep the observer silent and record elapsed time from launch, the step reached, where the participant hesitated, and whether the step required help. Do not reuse a participant who has seen the build.
+
+| Participant | Find Rome | Move an army | End turn | Name a report event | Save and return | Hesitations or help |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | | | | | | |
+| 2 | | | | | | |
+| 3 | | | | | | |
+
+Two of the three must complete all steps unaided within ten minutes. A step that all three miss returns to design. Record the build commit and browser alongside the results.

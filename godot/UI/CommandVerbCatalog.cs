@@ -79,6 +79,7 @@ public static class CommandVerbCatalog
         ["city.order"] = "order-city",
         ["diplomacy.accept-peace-treaty"] = "peace-yes",
         ["diplomacy.accept-pending-offer"] = "accept-offer",
+        ["diplomacy.decline-pending-offer"] = "decline-offer",
         ["diplomacy.declare-war"] = "declare-war",
         ["diplomacy.make-peace"] = "make-peace",
         ["diplomacy.propose-alliance"] = "propose-alliance",

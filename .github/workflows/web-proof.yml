@@ -1,0 +1,91 @@
+name: Browser proof
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'web/**'
+      - 'scripts/check-web-*.mjs'
+      - '.github/workflows/web-proof.yml'
+      - 'src/**'
+      - 'data/**'
+      - 'godot/UI/InformationPanelModel.cs'
+      - 'godot/UI/InformationWords.cs'
+      - 'godot/UI/NationStatusModel.cs'
+      - 'godot/UI/RecruitmentPanelViewModel.cs'
+      - 'godot/UI/RecruitTroopBounds.cs'
+      - 'godot/UI/Dialogs/ArmyDialogModels.cs'
+      - 'godot/UI/Dialogs/MercenaryDialogModel.cs'
+      - 'godot/UI/Dialogs/SupplyDialogModel.cs'
+      - 'godot/UI/Dialogs/FleetCityDialogModels.cs'
+      - 'godot/UI/Dialogs/TaxationDialogModel.cs'
+      - 'godot/UI/Dialogs/StrategyDialogModels.cs'
+  pull_request:
+    paths:
+      - 'web/**'
+      - 'scripts/check-web-*.mjs'
+      - '.github/workflows/web-proof.yml'
+      - 'src/**'
+      - 'data/**'
+      - 'godot/UI/InformationPanelModel.cs'
+      - 'godot/UI/InformationWords.cs'
+      - 'godot/UI/NationStatusModel.cs'
+      - 'godot/UI/RecruitmentPanelViewModel.cs'
+      - 'godot/UI/RecruitTroopBounds.cs'
+      - 'godot/UI/Dialogs/ArmyDialogModels.cs'
+      - 'godot/UI/Dialogs/MercenaryDialogModel.cs'
+      - 'godot/UI/Dialogs/SupplyDialogModel.cs'
+      - 'godot/UI/Dialogs/FleetCityDialogModels.cs'
+      - 'godot/UI/Dialogs/TaxationDialogModel.cs'
+      - 'godot/UI/Dialogs/StrategyDialogModels.cs'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser-parity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check nation marks and colour separation
+        run: node scripts/check-web-nation-marks.mjs
+      - name: Publish the browser app and run the desktop reference
+        run: |
+          dotnet publish web/IC2.Web/IC2.Web.csproj -c Release -o rendered/web-proof
+          node scripts/check-web-publish.mjs rendered/web-proof/wwwroot
+          printf '%s\n' balance 'move army-rome 101 105' end 'save rendered/desktop-proof.json' > rendered/web-proof-orders.txt
+          dotnet run --project src/IC2.Cli -c Release -- --scenario italy-500bc --seat rome --seed 42 --script rendered/web-proof-orders.txt > rendered/web-desktop-reference.txt
+          {
+            printf '%s\n' 'save rendered/move-baseline.json'
+            for y in 98 100 103 104 105 107 112; do
+              for x in $(seq 92 113); do
+                printf 'move army-rome %s %s\nload rendered/move-baseline.json\n' "$x" "$y"
+              done
+            done
+          } > rendered/web-move-sample.txt
+          dotnet run --project src/IC2.Cli -c Release --no-build -- --scenario italy-500bc --seat rome --seed 42 --script rendered/web-move-sample.txt > rendered/web-move-reference.txt
+      - name: Run the same orders in Chromium under a static subpath
+        run: |
+          npm install --prefix rendered/web-proof-tests --no-package-lock playwright@1.56.1 axe-core@4.10.3
+          rendered/web-proof-tests/node_modules/.bin/playwright install --with-deps chromium
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory rendered/web-proof &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl -fsS --retry 5 --retry-connrefused http://127.0.0.1:8765/wwwroot/ >/dev/null
+          node scripts/check-web-proof.mjs http://127.0.0.1:8765/wwwroot/ rendered/desktop-proof.json rendered/web-proof-tests rendered/web-move-reference.txt rendered/web-desktop-reference.txt
+          node scripts/check-web-access.mjs http://127.0.0.1:8765/wwwroot/ rendered/web-proof-tests rendered/web-proof-screenshots
+          node scripts/check-web-performance.mjs http://127.0.0.1:8765/wwwroot/ rendered/web-proof-tests rendered/web-proof-screenshots/performance.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-layouts
+          path: rendered/web-proof-screenshots
+          if-no-files-found: ignore

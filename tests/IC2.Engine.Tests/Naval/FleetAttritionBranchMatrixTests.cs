@@ -1,5 +1,6 @@
 using IC2.Engine.Core;
 using IC2.Engine.Model;
+using IC2.Engine.Movement;
 using IC2.Engine.Naval;
 using IC2.Engine.Persistence;
 using Xunit;
@@ -187,6 +188,7 @@ public sealed class FleetAttritionBranchMatrixTests
 
         var storm = Assert.Single(sink.Events.OfType<FleetDamagedInStorm>());
         Assert.Equal(state.Nations[0].Name, storm.Nation); // display name, not id (bug #916)
+        Assert.Equal(new GridPoint(fleet.X, fleet.Y), storm.Position);
     }
 
     /// <summary>

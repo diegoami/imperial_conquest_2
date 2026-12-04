@@ -88,4 +88,4 @@ node scripts/prepare-observer-pilot.mjs --pilot=rendered/observer/pilot --receip
 node scripts/publish-observers.mjs --batch=rendered/observer/pilot --site=rendered/observer/site
 ```
 
-See [the showcase README](../web/observer/README.md) and `prepare-observer-pilot.mjs` for the receipt schema and Pages workflow. Only excerpts, posters and provenance go to the public `observer-media` release. Full masters belong on YouTube and in the private archive. Pages contains no playable game, and links each excerpt to its matching full campaign, repository and releases. Its publishing workflow is manual; future refresh cadence remains subject to pilot review.
+See [the showcase README](../web/observer/README.md) and `prepare-observer-pilot.mjs` for the receipt schema and Pages workflow. Only excerpts, posters and provenance go to the public `observer-media` release. Full masters belong on YouTube and in the private archive. The Pages root links each excerpt to its matching full campaign, repository and releases. The same manual deployment includes the [browser prototype](../web/README.md) under `/play/`. Future recording refresh cadence remains subject to pilot review.

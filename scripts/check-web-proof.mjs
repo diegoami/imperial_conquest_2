@@ -1,0 +1,682 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { resolve } from "node:path";
+import { checkClassicalCampaign, checkMap, checkReferenceWorld, readCamera, traceMapDrawing } from "./check-web-map.mjs";
+
+const [url, desktopSavePath, modulesRoot, moveReferencePath, balanceReferencePath] = process.argv.slice(2);
+if (!url || !desktopSavePath || !modulesRoot) {
+    throw new Error("Usage: node scripts/check-web-proof.mjs <url> <desktop-save> <playwright-root>");
+}
+const require = createRequire(resolve(modulesRoot, "package.json"));
+const { chromium } = require("playwright");
+const normalizeLines = text => text.replaceAll("\r\n", "\n");
+const desktop = normalizeLines(readFileSync(desktopSavePath, "utf8"));
+const browser = await chromium.launch({ channel: process.env.IC2_BROWSER_CHANNEL });
+
+try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await traceMapDrawing(page);
+    const errors = [];
+    page.on("pageerror", error => {
+        errors.push(error.message);
+        console.error(error.message);
+    });
+    page.on("console", message => {
+        if (message.type() === "error")
+            console.error(message.text());
+    });
+    const coldStart = Date.now();
+    await page.goto(url);
+    const begin = page.getByRole("button", { name: "Begin", exact: true });
+    await begin.waitFor({ timeout: 60000 });
+    assert.equal(await page.locator("#seat").inputValue(), "rome");
+    assert.equal(await page.getByRole("button", { name: /Desktop Classical/ }).count(), 0);
+    assert.equal(await page.getByRole("button", { name: /^Continue/ }).count(), 0);
+    assert.match(await page.getByRole("button", { name: /Italy, 500 BC/ }).textContent(), /Italy, 500 BC.*\d+ seats/s);
+    await page.waitForFunction(() => {
+        const thumbnail = document.querySelector("[data-campaign-thumbnail]");
+        return thumbnail.getContext("2d").getImageData(0, 0, 1, 1).data[3] === 255;
+    });
+    await begin.click();
+    await page.getByRole("heading", { name: "Realm", exact: true }).waitFor();
+    await page.getByText("L3 Local", { exact: true }).waitFor();
+    const realmCamera = await readCamera(page);
+    const balance = page.getByText("Balance sheet", { exact: true });
+    await balance.click();
+    await page.getByRole("heading", { name: "Revenue", exact: true }).waitFor();
+    if (balanceReferencePath)
+        await compareBalanceSheet(page, readFileSync(balanceReferencePath, "utf8"));
+    await page.waitForFunction(() => window.ic2.saves.read("italy-500bc", 0)?.summary.turn === 0);
+    const readInitialSave = slot => page.evaluate(index => window.ic2.saves.read("italy-500bc", index).text, slot);
+    const openingBalance = await readInitialSave(0);
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await page.getByText("Saved in this browser.", { exact: true }).waitFor();
+    assert.equal(await readInitialSave(1), openingBalance, "inspecting the balance sheet leaves the save unchanged");
+    assert.ok(await page.getByRole("button", { name: "Undo", exact: true }).isDisabled());
+    await balance.click();
+    await checkNationStatus(page, JSON.parse(openingBalance).save.state, realmCamera);
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await page.getByText("Saved in this browser.", { exact: true }).waitFor();
+    assert.equal(await readInitialSave(1), openingBalance, "nation inspection and capital jumps leave the save unchanged");
+    const openingArmy = page.getByRole("button", { name: "Army near Roma · 8 moves", exact: true });
+    assert.ok(await openingArmy.isVisible());
+    assert.ok(await page.getByRole("button", { name: "Roma · Capital" }).isVisible());
+    const towns = page.locator(".realm-towns");
+    const townSummary = towns.locator("summary");
+    assert.match(await townSummary.textContent(), /20 towns without orders/);
+    assert.equal(await towns.getByRole("listitem").count(), 0, "routine towns are folded by default");
+    await townSummary.press("Enter");
+    assert.equal(await towns.getByRole("listitem").count(), 20);
+    await townSummary.press("Escape");
+    assert.equal(await towns.getByRole("listitem").count(), 0);
+    await openingArmy.click();
+    assert.deepEqual(await readCamera(page), realmCamera, "selecting an idle force from Realm preserves the camera");
+    console.log(`Cold navigation through an interactive Republic opening took ${Date.now() - coldStart} ms.`);
+    await page.locator("#moves-left").waitFor({ timeout: 60000 });
+    assert.equal(await page.locator("#destination-x, #destination-y").count(), 0);
+    assert.equal(await page.getByRole("button", { name: "Preview destination" }).count(), 0);
+    assert.match(await page.locator("#force").textContent(), /army-rome \(100, 105\)/);
+    await page.waitForFunction(() =>
+        document.querySelector("canvas").getContext("2d").getImageData(0, 0, 1, 1).data[3] === 255);
+
+    await page.waitForFunction(() => window.ic2.saves.read("italy-500bc", 0)?.summary.turn === 0);
+    const initialState = await page.evaluate(() => JSON.parse(window.ic2.saves.read("italy-500bc", 0).text).save.state);
+    const mapBox = await page.locator(".map-viewport").boundingBox();
+    const clickTile = (piece, button = "left", offsetY = 0) => page.mouse.click(
+        mapBox.x + mapBox.width / 2 + (piece.x + .5 - realmCamera.x) * realmCamera.scale,
+        mapBox.y + mapBox.height / 2 + (piece.y + .5 - realmCamera.y) * realmCamera.scale + offsetY,
+        { button }
+    );
+    const fact = key => page.locator(`[data-fact="${key}"] dd`);
+    const romeArmy = initialState.armies.find(army => army.id === "army-rome");
+    assert.match(await fact("army.supply").textContent(), /tons.*%/);
+    assert.ok((await fact("army.morale").textContent()).length > 0);
+    await clickTile(romeArmy, "right");
+    await page.getByRole("heading", { name: "Army units", exact: true }).waitFor();
+    assert.match(await page.getByRole("list", { name: "Army units" }).textContent(), /Heavy infantry/);
+    assert.equal(await page.locator("#force").inputValue(), "army-rome");
+
+    await clickTile(initialState.armies.find(army => army.nation === "etruria"));
+    await page.getByRole("heading", { name: "Army · Etruscans" }).waitFor();
+    assert.equal(await fact("army.supply").count(), 0);
+    assert.equal(await fact("army.morale").count(), 0);
+    assert.equal(await fact("army.money").count(), 0);
+    assert.ok(await fact("army.total_troops").isVisible());
+
+    await clickTile(initialState.fleets.find(fleet => fleet.nation === "etruria"));
+    await page.getByRole("heading", { name: "Fleet · Etruscans" }).waitFor();
+    assert.ok(await fact("fleet.capacity").isVisible());
+    assert.equal(await fact("fleet.repair").count(), 0);
+    assert.equal(await fact("fleet.supply").count(), 0);
+    assert.equal(await fact("fleet.money").count(), 0);
+
+    await clickTile(initialState.cities.find(city => city.id === "roma"), "right", -16);
+    await page.getByRole("heading", { name: "Mercenaries at Roma" }).waitFor();
+    assert.equal(await page.locator("#force").inputValue(), "army-rome");
+    await page.getByRole("button", { name: "City details", exact: true }).click();
+    assert.equal(await fact("city.controlled_by").textContent(), "Rome");
+    assert.ok(await fact("city.fortification").isVisible());
+    assert.deepEqual(await readCamera(page), realmCamera, "inspection preserves the camera");
+    await clickTile(romeArmy);
+    await page.getByRole("heading", { name: "Army · Rome" }).waitFor();
+    console.log("Desktop-style inspection, own and foreign disclosure, and read-only right clicks passed.");
+
+    await checkMap(page);
+    const camera = await readCamera(page);
+    const saveButton = page.getByRole("button", { name: "Save", exact: true });
+    const readSave = async () => normalizeLines(await page.evaluate(() => window.ic2.saves.read("italy-500bc", 1).text));
+    await page.waitForFunction(() => window.ic2.saves.read("italy-500bc", 0)?.summary.turn === 0);
+    await saveButton.click();
+    const beforeMove = await readSave();
+    const canvas = page.locator(".map-viewport");
+    const reach = await canvas.evaluate(element => window.ic2Map.readReach(element));
+    assert.ok(reach.length >= 20, "reach shows enough distinct destinations for the opening army");
+    assert.deepEqual(reach.find(tile => tile.x === 101 && tile.y === 105), { x: 101, y: 105, cost: 1 });
+    if (moveReferencePath) {
+        const trials = normalizeLines(readFileSync(moveReferencePath, "utf8"))
+            .split(/(?=^> move army-rome )/m).slice(1);
+        assert.ok(trials.length >= 20, "the engine samples ample destinations including coast, forest and mountains");
+        for (const trial of trials) {
+            const [, x, y] = trial.match(/^> move army-rome (\d+) (\d+)/);
+            const accepted = trial.match(/to \((\d+),(\d+)\), spending (\d+)/);
+            const expected = accepted && accepted[1] === x && accepted[2] === y && (x !== "100" || y !== "105")
+                ? Number(accepted[3]) : undefined;
+            assert.equal(reach.find(tile => tile.x === Number(x) && tile.y === Number(y))?.cost,
+                expected, `browser reach and cost agree with native movement at (${x}, ${y})`);
+        }
+    }
+    assert.equal(await page.locator("#moves-left").textContent(), "8");
+    assert.match(await page.locator("#order-cost").textContent(), /1 of 8 moves/);
+    const supply = page.getByText("Supply army", { exact: true });
+    const supplyPanel = page.locator("details").filter({ has: supply });
+    await supply.press("Enter");
+    assert.ok(await supplyPanel.evaluate(menu => menu.open), "Enter opens the focused supply panel");
+    assert.equal(await page.locator("#moves-left").textContent(), "8", "opening supply leaves the drafted move unissued");
+    await supply.press("Escape");
+    assert.ok(!(await supplyPanel.evaluate(menu => menu.open)), "Escape closes the focused supply panel");
+    await canvas.focus();
+    await page.keyboard.press("Enter");
+    await page.waitForFunction(() => document.querySelector("#result").textContent.includes("moved from (100,105) to (101,105)"));
+    assert.equal(await page.locator("#moves-left").textContent(), "7");
+    assert.deepEqual(await readCamera(page), camera, "issuing a move preserves the camera");
+    await page.keyboard.press("Control+z");
+    await page.waitForFunction(() => document.querySelector("#moves-left").textContent === "8");
+    await saveButton.click();
+    assert.equal(await readSave(), beforeMove, "Undo restores the original canonical save exactly");
+    const box = await canvas.boundingBox();
+    const coast = { x: box.x + box.width / 2 + (92.5 - camera.x) * camera.scale,
+        y: box.y + box.height / 2 + (109.5 - camera.y) * camera.scale };
+    await page.mouse.move(coast.x, coast.y);
+    await page.getByText("Sea: armies cannot enter. Embark from a port with a fleet.", { exact: true }).waitFor();
+    assert.equal(await canvas.evaluate(element => getComputedStyle(element).cursor), "not-allowed");
+    await page.mouse.click(coast.x, coast.y);
+    assert.equal(await page.locator("#moves-left").textContent(), "8");
+    await saveButton.click();
+    assert.equal(await readSave(), beforeMove, "clicking a sea tile changes no campaign state");
+    const target = { x: box.x + box.width / 2 + 2 * camera.scale, y: box.y + box.height / 2 };
+    await page.mouse.click(target.x, target.y);
+    await page.locator("#order-cost").waitFor();
+    await page.mouse.click(target.x, target.y);
+    await page.waitForFunction(() => document.querySelector("#moves-left").textContent === "7");
+    const initialTurn = Number(await page.locator("#turn").textContent());
+    const end = page.getByRole("button", { name: /End turn/ });
+    await saveButton.click();
+    const beforeEnd = await readSave();
+    await end.click();
+    const progress = page.getByRole("status", { name: "AI turn progress" });
+    await progress.waitFor();
+    assert.match(await progress.textContent(), /Carthage is playing/);
+    await page.keyboard.press("Escape");
+    await progress.waitFor({ state: "hidden" });
+    await page.waitForFunction(turn => Number(document.querySelector("#turn").textContent) > turn, initialTurn);
+    await page.waitForFunction(() => window.ic2.saves.read("italy-500bc", 0)?.summary.turn === 1);
+    assert.deepEqual(await readCamera(page), camera, "ending the turn preserves the camera");
+    const report = page.locator("#report-count");
+    const count = Number((await report.textContent()).split(" ")[0]);
+    assert.ok(count > 0);
+    assert.equal(await page.locator("[data-report-entry]").count(), count, "listed plus folded events match the engine event count");
+    const pins = await canvas.evaluate(element => window.ic2Map.readPins(element));
+    assert.ok(pins.length > 0);
+    for (const [description, x, y] of [
+        ["Etruscans moved an army to (92, 101).", 92, 101],
+        ["Etruscans moved an army near Caere.", 91, 102]
+    ]) {
+        const row = page.locator("[data-report-entry]").filter({ hasText: description });
+        const number = Number(await row.getAttribute("data-report-entry"));
+        assert.deepEqual(pins.find(pin => pin.number === number), { number, x, y }, description);
+    }
+    const otherEvents = page.getByText(/^\d+ other events$/);
+    for (const event of ["Turn decided", "Seat handoff requested"]) {
+        const rows = page.locator("[data-report-entry]").filter({ hasText: event });
+        const records = await rows.evaluateAll(items => items.map(item => ({
+            number: Number(item.dataset.reportEntry), folded: item.closest("details")?.open === false
+        })));
+        assert.ok(records.length > 0 && records.every(record => record.folded), `${event} is present under Other events`);
+        assert.ok(records.every(record => !pins.some(pin => pin.number === record.number)), `${event} has no map pin`);
+    }
+    await otherEvents.click();
+    await page.getByText(/^Seat handoff requested/).waitFor();
+    await otherEvents.click();
+    for (const pin of pins)
+        assert.equal(await page.locator(`[data-report-entry="${pin.number}"]`).count(), 1);
+    await canvas.focus();
+    await page.keyboard.press("n");
+    await page.waitForFunction(original => {
+        const current = window.ic2Map.readCamera(document.querySelector(".map-viewport"));
+        return current.x !== original.x || current.y !== original.y;
+    }, camera);
+    await page.keyboard.press("Backspace");
+    assert.deepEqual(await readCamera(page), camera, "Backspace restores the camera after stepping to an event");
+    await page.keyboard.press("Escape");
+    await report.waitFor({ state: "hidden" });
+    assert.deepEqual(await canvas.evaluate(element => window.ic2Map.readPins(element)), pins,
+        "closing the report leaves its pins on the map");
+    assert.ok(await page.getByRole("button", { name: "Undo", exact: true }).isDisabled());
+
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await page.getByText("Saved in this browser.", { exact: true }).waitFor();
+    assert.ok(await readSave() === desktop, "browser and native CLI wrote the same canonical save");
+    await page.evaluate(text => {
+        const slot = window.ic2.saves.read("italy-500bc", 1);
+        window.ic2.saves.put({ ...slot, text });
+    }, beforeEnd);
+    await page.getByRole("button", { name: "Reload save" }).click();
+    await page.getByText("Saved campaign reloaded.", { exact: true }).waitFor();
+    const restoredCamera = await readCamera(page);
+    const turnStart = JSON.parse(beforeEnd).save.state;
+    const nextSeats = [...turnStart.turnOrder.slice(turnStart.activeSeatIndex + 1),
+        ...turnStart.turnOrder.slice(0, turnStart.activeSeatIndex)];
+    const expectedProgress = nextSeats.map(id => turnStart.nations.find(nation => nation.id === id))
+        .filter(nation => nation?.control === "ai" && !nation.eliminated)
+        .map(nation => `${nation.name} is playing`);
+    await page.evaluate(() => {
+        const frames = [];
+        const observer = new MutationObserver(() => {
+            const label = document.querySelector(".turn-progress span")?.textContent;
+            if (label && label !== frames.at(-1)?.label) {
+                const canvas = document.querySelector(".map-viewport");
+                frames.push({ label, camera: window.ic2Map.readCamera(canvas) });
+            }
+        });
+        observer.observe(document.querySelector("#app"), { childList: true, subtree: true, characterData: true });
+        window.readTurnProgress = () => {
+            observer.disconnect();
+            return frames;
+        };
+    });
+    await end.focus();
+    await page.keyboard.press("e");
+    await progress.waitFor();
+    await progress.waitFor({ state: "hidden" });
+    const frames = await page.evaluate(() => window.readTurnProgress());
+    assert.deepEqual(frames.map(frame => frame.label), expectedProgress, "progress follows the AI seat order");
+    for (const frame of frames)
+        assert.deepEqual(frame.camera, restoredCamera, `the map camera stays still while ${frame.label}`);
+    await saveButton.click();
+    await page.getByText("Saved in this browser.", { exact: true }).waitFor();
+    assert.equal(await readSave(), desktop, "skipping the progress display leaves the resulting save unchanged");
+
+    await page.reload();
+    await page.getByRole("button", { name: /^Continue · Rome · Turn 1 / }).click();
+    await page.getByText("Saved campaign reloaded.", { exact: true }).waitFor();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await page.getByText("Saved in this browser.", { exact: true }).waitFor();
+    assert.ok(await readSave() === desktop, "reloaded browser game preserved the desktop save state");
+    console.log("Browser and desktop matched after movement, end turn, save and reload.");
+
+    const openRealm = page.getByRole("button", { name: "Realm", exact: true });
+    if (await openRealm.isVisible())
+        await openRealm.click();
+    await page.getByRole("button", { name: "Roma · Capital" }).click();
+    await page.getByRole("button", { name: "Fit map" }).click();
+    await page.getByText("L1 Whole", { exact: true }).waitFor();
+    const savedCamera = await readCamera(page);
+    const menu = () => page.getByRole("button", { name: "Menu", exact: true }).click();
+    await menu();
+    const dialog = page.getByRole("dialog", { name: "Save and load" });
+    await dialog.getByLabel("Slot 2 name").fill("Sicily plans");
+    await dialog.getByRole("button", { name: "Save slot 2" }).click();
+    await page.waitForFunction(() => window.ic2.saves.read("italy-500bc", 2)?.summary.name === "Sicily plans");
+    assert.deepEqual(await page.evaluate(() => window.ic2.saves.read("italy-500bc", 2).preferences.camera), savedCamera);
+    assert.equal(await page.evaluate(() => window.ic2.saves.read("italy-500bc", 2).preferences.selectedId), "roma");
+    const downloadEvent = page.waitForEvent("download");
+    await dialog.getByRole("button", { name: "Export save" }).click();
+    const download = await downloadEvent;
+    const exported = normalizeLines(readFileSync(await download.path(), "utf8"));
+    assert.equal(exported, desktop, "Export downloads the native save verbatim");
+
+    const fromOtherVersion = JSON.parse(exported);
+    fromOtherVersion.saveFormatVersion++;
+    await dialog.getByLabel("Import save file").setInputFiles({
+        name: "wrong-version.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(fromOtherVersion))
+    });
+    await dialog.getByText(/different version/).waitFor();
+    const fromOtherCampaign = JSON.parse(exported);
+    fromOtherCampaign.save.scenarioId = "unknown-campaign";
+    await dialog.getByLabel("Import save file").setInputFiles({
+        name: "wrong-campaign.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(fromOtherCampaign))
+    });
+    await dialog.getByText(/belongs to a different campaign/).waitFor();
+
+    await page.reload();
+    await page.getByRole("button", { name: /^Continue · Rome · Turn 1 / }).click();
+    await page.getByRole("heading", { name: "Roma · Rome" }).waitFor();
+    await page.getByText("L1 Whole", { exact: true }).waitFor();
+    assert.deepEqual(await readCamera(page), savedCamera, "Continue restores the saved camera and selection");
+    await menu();
+    await dialog.getByLabel("Import save file").setInputFiles({
+        name: download.suggestedFilename(), mimeType: "application/json", buffer: Buffer.from(exported)
+    });
+    await page.getByText("Saved game imported.", { exact: true }).waitFor();
+    await saveButton.click();
+    await page.getByText("Saved in this browser.", { exact: true }).waitFor();
+    assert.equal(await readSave(), desktop, "Import and re-save preserve the exact canonical save");
+    assert.equal(await page.evaluate(() => window.ic2.saves.read("unknown-campaign", 2)), null);
+    console.log("Autosave, named slots, camera/selection restoration, native file round-trip and import rejection passed.");
+    const withOffer = JSON.parse(exported);
+    withOffer.save.state.pendingOffer = { proposingNationId: "carthage", proposedRelationCode: 1 };
+    await menu();
+    await dialog.getByLabel("Import save file").setInputFiles({
+        name: "pending-offer.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(withOffer))
+    });
+    await page.getByRole("button", { name: "Decline offer", exact: true }).click();
+    await page.getByText("Offer declined.", { exact: true }).waitFor();
+    await saveButton.click();
+    await page.getByText("Saved in this browser.", { exact: true }).waitFor();
+    const declined = JSON.parse(await readSave()).save.state;
+    assert.equal(declined.pendingOffer ?? null, null);
+    assert.deepEqual(declined.relations, withOffer.save.state.relations, "decline leaves relations unchanged");
+    await checkAllianceWarWarnings(page, openingBalance);
+    await checkIdleForcesAfterReload(openingBalance);
+    const historyPage = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    try {
+        await checkReportHistory(historyPage, beforeEnd);
+    } finally {
+        await historyPage.close();
+    }
+    await checkPeaceAutosave(openingBalance);
+    await checkReferenceWorld(page, url);
+    await checkClassicalCampaign(page, url);
+    assert.deepEqual(errors, [], "no browser errors");
+} catch (error) {
+    console.error(await browser.contexts()[0]?.pages()[0]?.locator("body").innerText());
+    throw error;
+} finally {
+    await browser.close();
+}
+
+async function checkAllianceWarWarnings(page, openingSave) {
+    const button = name => page.getByRole("button", { name, exact: true });
+    const fixture = JSON.parse(openingSave);
+    const state = fixture.save.state;
+    const index = id => state.relations.nationIds.indexOf(id);
+    const relate = (a, b, code) => {
+        state.relations.matrix[index(a)][index(b)] = state.relations.matrix[index(b)][index(a)] = code;
+    };
+    for (const id of state.relations.nationIds.filter(id => id !== "rome")) relate("rome", id, 0);
+    for (const id of state.relations.nationIds.filter(id => id !== "carthage")) {
+        if (state.relations.matrix[index("carthage")][index(id)] === 3) relate("carthage", id, 0);
+    }
+    relate("rome", "syracuse", 1);
+    relate("carthage", "syracuse", 3);
+    const warning = "This declares war on Syracuse. It ends trade with Syracuse.";
+    const save = async () => {
+        await button("Save").click();
+        await page.getByText("Saved in this browser.", { exact: true }).waitFor();
+        return page.evaluate(() => JSON.parse(window.ic2.saves.read("italy-500bc", 1).text).save.state);
+    };
+    for (const incoming of [false, true]) {
+        state.pendingOffer = incoming ? { proposingNationId: "carthage", proposedRelationCode: 2 } : null;
+        await button("Menu").click();
+        await page.getByLabel("Import save file").setInputFiles({
+            name: "alliance-warning.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(fixture))
+        });
+        await page.getByText("Saved game imported.", { exact: true }).waitFor();
+        if (!incoming) {
+            await page.getByRole("button", { name: /Carthage · Peace/ }).click();
+            await button("Propose alliance").click();
+        }
+        const panel = page.getByRole("region", { name: incoming ? "Diplomatic offer" : "Diplomacy" });
+        assert.ok(await panel.getByText(warning, { exact: true }).isVisible(), "the alliance warning names Syracuse and the trade that ends");
+        assert.deepEqual(await save(), state, "previewing the alliance leaves the campaign unchanged");
+        if (!incoming) {
+            await panel.getByRole("button", { name: "Cancel", exact: true }).click();
+            assert.deepEqual(await save(), state, "cancelling the preview leaves the campaign unchanged");
+            await button("Propose alliance").click();
+        }
+        await button(incoming ? "Accept alliance and enter war" : "Confirm alliance and enter war").click();
+        const command = incoming ? "accept-pending-offer" : "propose-alliance";
+        await page.locator("#result").filter({ hasText: `diplomacy.${command} accepted` }).waitFor();
+        const relations = (await save()).relations.matrix[index("rome")];
+        assert.deepEqual([relations[index("carthage")], relations[index("syracuse")]], [2, 3]);
+    }
+    console.log("Incoming and outgoing alliances warn about inherited wars and ended trade before applying them.");
+}
+
+async function checkIdleForcesAfterReload(openingSave) {
+    const campaign = "italy-500bc";
+    const fixture = JSON.parse(openingSave);
+    const armies = fixture.save.state.armies;
+    const roman = armies.find(army => army.id === "army-rome");
+    armies.push({ ...roman, id: "rome-reserve", x: 104, y: 103, moves: 6 });
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    try {
+        await page.goto(url);
+        await page.getByRole("button", { name: "Begin", exact: true }).click();
+        await page.getByRole("button", { name: "Menu", exact: true }).click();
+        await page.getByLabel("Import save file").setInputFiles({
+            name: "two-idle-armies.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(fixture))
+        });
+        await page.getByText("Saved game imported.", { exact: true }).waitFor();
+        const end = page.getByRole("button", { name: /End turn/ });
+        assert.match(await end.textContent(), /\(2 idle\)/);
+        assert.ok(await page.getByRole("button", { name: "Army at (104, 103) · 6 moves", exact: true }).isVisible());
+        await page.getByRole("button", { name: "Show army-rome", exact: true }).click();
+        const canvas = page.locator(".map-viewport");
+        const box = await canvas.boundingBox();
+        const camera = await readCamera(page);
+        const destination = { x: box.x + box.width / 2 + camera.scale, y: box.y + box.height / 2 };
+        await page.mouse.click(destination.x, destination.y);
+        await page.locator("#order-cost").waitFor();
+        await page.mouse.click(destination.x, destination.y);
+        await page.waitForFunction(() => document.querySelector("#moves-left").textContent === "7");
+        await page.getByRole("button", { name: "Realm", exact: true }).click();
+
+        const checkIdle = async () => {
+            assert.match(await end.textContent(), /\(1 idle\)/);
+            assert.equal(await page.getByRole("button", { name: "Show army-rome", exact: true }).count(), 0);
+            await page.getByRole("button", { name: "Show rome-reserve", exact: true }).waitFor();
+        };
+        await checkIdle();
+        await page.getByRole("button", { name: "Save", exact: true }).click();
+        await page.getByText("Saved in this browser.", { exact: true }).waitFor();
+        await page.getByRole("button", { name: "Reload save", exact: true }).click();
+        await page.getByText("Saved campaign reloaded.", { exact: true }).waitFor();
+        await checkIdle();
+        await page.reload();
+        await page.getByRole("button", { name: /^Continue · Rome · Turn 0 / }).click();
+        await page.getByText("Saved campaign reloaded.", { exact: true }).waitFor();
+        await checkIdle();
+        await canvas.focus();
+        await page.keyboard.press("Space");
+        assert.equal(await page.locator("#force").inputValue(), "rome-reserve");
+
+        await page.evaluate(id => {
+            const slot = window.ic2.saves.read(id, 1);
+            delete slot.preferences.turnStartForces;
+            window.ic2.saves.put(slot);
+        }, campaign);
+        await page.getByRole("button", { name: "Reload save", exact: true }).click();
+        await page.getByText("Saved campaign reloaded.", { exact: true }).waitFor();
+        assert.match(await end.textContent(), /\(2 idle\)/, "earlier slots use the loaded state as the baseline");
+    } finally {
+        await page.close();
+    }
+    console.log("Mid-turn reload, Continue, and Space preserve the idle army set, with fallback for older slots.");
+}
+
+async function checkReportHistory(page, beforeEnd) {
+    await page.goto(url);
+    await page.getByRole("button", { name: "Begin", exact: true }).click();
+    await page.getByRole("button", { name: "Menu", exact: true }).click();
+    await page.getByLabel("Import save file").setInputFiles({
+        name: "before-first-report.json", mimeType: "application/json", buffer: Buffer.from(beforeEnd)
+    });
+    await page.getByText("Saved game imported.", { exact: true }).waitFor();
+    const canvas = page.locator(".map-viewport");
+    const readPins = () => canvas.evaluate(element => window.ic2Map.readPins(element));
+    const history = page.getByLabel("Report history");
+    const end = page.getByRole("button", { name: /End turn/ });
+    const firstReport = page.getByRole("heading", { name: "Turn 1 report" });
+    await end.click();
+    await firstReport.waitFor();
+    await page.waitForFunction(() => window.ic2.saves.read("italy-500bc", 0)?.summary.turn === 1);
+    const firstPins = await readPins();
+    assert.ok(firstPins.length > 1);
+    await end.click();
+    const secondReport = page.getByRole("heading", { name: "Turn 2 report" });
+    await secondReport.waitFor();
+    assert.deepEqual(await history.locator("option").allTextContents(), ["Turn 2 · End turn", "Turn 1 · End turn"]);
+    await page.waitForFunction(() => window.ic2.saves.read("italy-500bc", 0)?.summary.turn === 2);
+    const secondPins = await readPins();
+    assert.ok(secondPins.length > 0);
+    assert.notDeepEqual(firstPins, secondPins, "the two turns have different pin sets");
+
+    await history.selectOption("0");
+    await firstReport.waitFor();
+    assert.deepEqual(await readPins(), firstPins, "the map redraws with the selected report's pins");
+    for (const pin of firstPins)
+        assert.equal(await page.locator(`[data-report-entry="${pin.number}"] button`)
+            .filter({ hasText: `Show event ${pin.number} on map` }).count(), 1);
+
+    const waitForPin = pin => page.waitForFunction(({ x, y }) => {
+        const camera = window.ic2Map.readCamera(document.querySelector(".map-viewport"));
+        return camera.x === x + .5 && camera.y === y + .5;
+    }, pin);
+    const activeRow = pin => page.locator(`[data-report-entry="${pin.number}"]`);
+    await canvas.focus();
+    await page.keyboard.press("n");
+    await waitForPin(firstPins[0]);
+    assert.equal(await activeRow(firstPins[0]).getAttribute("aria-current"), "true");
+    await page.keyboard.press("p");
+    await waitForPin(firstPins.at(-1));
+    assert.equal(await activeRow(firstPins.at(-1)).getAttribute("aria-current"), "true");
+    assert.ok(await canvas.evaluate(element => document.activeElement === element), "event stepping keeps keyboard focus on the map");
+
+    const foldedNumbers = await page.locator("#campaign-dock details [data-report-entry]")
+        .evaluateAll(rows => rows.map(row => Number(row.dataset.reportEntry)));
+    const historicalPin = firstPins.find(pin => foldedNumbers.includes(pin.number) &&
+        firstPins.every(other => other === pin || other.x !== pin.x || other.y !== pin.y) &&
+        !secondPins.some(other => other.number === pin.number && other.x === pin.x && other.y === pin.y));
+    assert.ok(historicalPin, "a folded event has a distinct historical pin that can be clicked");
+    await page.getByRole("button", { name: "Close report" }).click();
+    await firstReport.waitFor({ state: "hidden" });
+    assert.deepEqual(await readPins(), firstPins, "closing the history panel keeps its map pins");
+    const offset = { x: historicalPin.x + 2, y: historicalPin.y };
+    await canvas.evaluate((element, tile) => window.ic2Map.jump(element, tile.x, tile.y), offset);
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    const camera = await readCamera(page);
+    const box = await canvas.boundingBox();
+    await page.mouse.click(box.x + box.width / 2 + (historicalPin.x + .5 - camera.x) * camera.scale + 10,
+        box.y + box.height / 2 + (historicalPin.y + .5 - camera.y) * camera.scale - 11);
+    await firstReport.waitFor();
+    await waitForPin(historicalPin);
+    const revealed = activeRow(historicalPin);
+    assert.equal(await revealed.getAttribute("aria-current"), "true");
+    assert.ok(await revealed.evaluate(row => {
+        const dock = row.closest(".dock");
+        const top = dock.getBoundingClientRect().top + dock.clientTop;
+        const bounds = row.getBoundingClientRect();
+        return row.closest("details").open && bounds.top >= top - .5 && bounds.bottom <= top + dock.clientHeight + .5;
+    }), "clicking the folded event's map pin opens and scrolls to its report row");
+
+    await end.click();
+    await page.getByRole("status", { name: "AI turn progress" }).waitFor();
+    assert.deepEqual(await readPins(), [], "End turn clears the selected historical pins during the AI turn");
+    await page.getByRole("heading", { name: "Turn 3 report" }).waitFor();
+    await page.waitForFunction(() => window.ic2.saves.read("italy-500bc", 0)?.summary.turn === 3);
+    console.log("Historical report selection, event stepping, pin clicks, and pin lifetime passed.");
+}
+
+async function checkPeaceAutosave(openingSave) {
+    const campaign = "italy-500bc";
+    const fixture = JSON.parse(openingSave);
+    const state = fixture.save.state;
+    const roman = state.armies.find(army => army.id === "army-rome");
+    const etruscan = state.armies.find(army => army.id === "army-etruria");
+    // The Etruscans win the field battle, but Rome still has the bigger army overall.
+    state.armies.push({ ...roman, id: "rome-reserve", morale: 100,
+        units: [{ ...roman.units[0], troops: 350000 }] });
+    Object.assign(roman, { x: 101, y: 105, units: [{ ...roman.units[0], troops: 1000 }] });
+    Object.assign(etruscan, { x: 102, y: 105, morale: 100 });
+    state.randomSeed = 42;
+    const rome = state.relations.nationIds.indexOf("rome");
+    const etruria = state.relations.nationIds.indexOf("etruria");
+    state.relations.matrix[rome][etruria] = state.relations.matrix[etruria][rome] = 3;
+
+    for (const [answer, relation] of [["Accept peace", -18], ["Decline peace", 3]]) {
+        const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+        try {
+            await page.route(`**/data/rulesets/${campaign}.json`, async route => {
+                const response = await route.fetch();
+                const ruleset = await response.json();
+                ruleset.combat.autoPeaceChanceNumerator = ruleset.combat.autoPeaceChanceDenominator;
+                await route.fulfill({ response, json: ruleset });
+            });
+            await page.goto(url);
+            await page.getByRole("button", { name: "Begin", exact: true }).click();
+            await page.getByRole("button", { name: "Menu", exact: true }).click();
+            await page.getByLabel("Import save file").setInputFiles({
+                name: "before-peace-offer.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(fixture))
+            });
+            await page.getByText("Saved game imported.", { exact: true }).waitFor();
+            await page.waitForFunction(id => JSON.parse(window.ic2.saves.read(id, 0).text)
+                .save.state.armies.some(army => army.id === "rome-reserve"), campaign);
+            const readAutosave = () => page.evaluate(id => window.ic2.saves.read(id, 0).text, campaign);
+            const beforeEnd = await readAutosave();
+            await page.getByRole("button", { name: /End turn/ }).click();
+            const treaty = page.getByRole("region", { name: "Peace treaty", exact: true });
+            const reply = treaty.getByRole("button", { name: answer, exact: true });
+            await reply.waitFor({ timeout: 10000 });
+            assert.ok(await treaty.getByText(/^After defeating you in battle Etruscans /).isVisible());
+            assert.ok(await treaty.getByText("An honourable peace with no reparations or penalties", { exact: true }).isVisible());
+            await page.getByRole("button", { name: "Save", exact: true }).click();
+            await page.getByText(/Answer the pending peace treaty offer.*before saving/).waitFor();
+            assert.equal(await readAutosave(), beforeEnd, "an unanswered offer leaves the previous autosave intact");
+            await reply.click();
+            await reply.waitFor({ state: "hidden" });
+            await page.waitForFunction(id => window.ic2.saves.read(id, 0)?.summary.turn === 1, campaign, { timeout: 10000 });
+            const answered = await readAutosave();
+            assert.equal(JSON.parse(answered).save.state.relations.matrix[rome][etruria], relation);
+
+            await page.reload();
+            await page.getByRole("button", { name: /^Continue · Rome · Turn 1 / }).click();
+            await page.getByRole("button", { name: "Save", exact: true }).click();
+            await page.getByText("Saved in this browser.", { exact: true }).waitFor();
+            assert.equal(await page.evaluate(id => window.ic2.saves.read(id, 1).text, campaign), answered,
+                "Continue restores the exact state after answering the peace offer");
+        } finally {
+            await page.close();
+        }
+    }
+    console.log("Peace offers block saving until answered, then either reply autosaves and survives Continue.");
+}
+
+async function compareBalanceSheet(page, reference) {
+    const fields = [
+        ["taxes", "Tax income"], ["tribute", "Tax base quarter share"], ["trade", "Trade income"], ["income", "Income total"],
+        ["administration", "City and wealth upkeep"], ["fleets", "Ship upkeep"], ["recruits", "Recruitment slot upkeep"],
+        ["regulars", "Regulars' upkeep"], ["mercenaries", "Mercenaries' pay"], ["expenditure", "Expenditure total"],
+        ["treasury", "Treasury"], ["debt", "Debt limit"]
+    ];
+    const lines = normalizeLines(reference).split("\n");
+    for (const [key, label] of fields) {
+        const line = lines.find(line => line.startsWith(`  ${label}:`) || line.startsWith(`  ${label} (`));
+        assert.ok(line, `desktop reference contains ${label}`);
+        const expected = Number(line.slice(line.lastIndexOf(":") + 1));
+        const displayed = await page.locator(`[data-fact="balance.${key}"] dd`).textContent();
+        assert.equal(Number(displayed.replaceAll(",", "")), expected, `browser and desktop agree on ${label}`);
+    }
+    console.log("All 12 balance-sheet figures match the desktop reference.");
+}
+
+async function checkNationStatus(page, state, openingCamera) {
+    const button = name => page.getByRole("button", { name, exact: true });
+    const fact = (panel, key) => panel.locator(`[data-nation-fact="${key}"] dd`);
+    const nationStatus = page.getByText("Nation status", { exact: true });
+    await nationStatus.click();
+    const own = page.getByLabel("Rome status", { exact: true });
+    await own.waitFor();
+    const rome = state.nations.find(nation => nation.id === "rome");
+    assert.equal(await fact(own, "treasury").textContent(), `${rome.treasury.toLocaleString("en-US")} talents`);
+    assert.equal(await fact(own, "mobilized").textContent(), `${rome.mobilizedPercent}%`);
+    await button("Show capital of Rome").waitFor();
+    await page.getByText("Regiments in training", { exact: true }).waitFor();
+    await nationStatus.click();
+
+    const etruscans = page.getByRole("button", { name: /^Etruscans ·/ });
+    await etruscans.click();
+    const diplomacy = page.getByRole("region", { name: "Diplomacy" });
+    const rival = diplomacy.getByLabel("Etruscans status", { exact: true });
+    await rival.waitFor();
+    const etruria = state.nations.find(nation => nation.id === "etruria");
+    const capital = state.cities.find(city => city.id === etruria.capitalCityId);
+    assert.equal(await fact(rival, "capital").textContent(), capital.name);
+    assert.equal(await fact(rival, "tax_rate").textContent(), `${etruria.taxRatePercent}%`);
+    assert.equal(await fact(rival, "cities").textContent(), String(state.cities.filter(city => city.owner === etruria.id).length));
+    assert.equal(await fact(rival, "treasury").count() + await fact(rival, "mobilized").count(), 0);
+    assert.equal(await diplomacy.getByText("Regiments in training", { exact: true }).count(), 0);
+    assert.deepEqual(await readCamera(page), openingCamera, "opening a nation keeps the camera in place");
+    await button("Show capital of Etruscans").click();
+    await page.waitForFunction(({ x, y }) => {
+        const camera = window.ic2Map.readCamera(document.querySelector(".map-viewport"));
+        return camera.x === x + .5 && camera.y === y + .5;
+    }, capital);
+    await button("Previous view").click();
+    assert.deepEqual(await readCamera(page), openingCamera, "capital jumps are reversible using Previous view");
+    await etruscans.click();
+    await diplomacy.waitFor({ state: "detached" });
+    assert.ok(await button("Undo").isDisabled());
+    console.log("Nation facts preserve desktop visibility and capital links preserve camera history.");
+}

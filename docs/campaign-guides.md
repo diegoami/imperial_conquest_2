@@ -70,6 +70,10 @@ Applies to `mediterranean-280bc`. The setting is one consistent snapshot, spring
 
 Suggested openings: Epirus (the default seat, Pyrrhus' war with Rome), Rome for the republic's manpower, Carthage for the patient maritime game, Egypt and the Seleucid kingdom for the eastern powers. No difficulty or route certification is implied.
 
+## Classical Mediterranean, 270 BC
+
+In `mediterranean-270bc`, choose Rome to start after Tarentum's fall. Its first decision across the strait is whether to intervene at Messana, which the Mamertines hold. Carthage controls western Sicilian ports, and Syracuse can contest approaches from the east. The Roman force and transport near Rhegium provide a way to explore the strait early. Their strength and placement are designed for play. The eastern seats use grouped regions so the fifteen seats can play on one map. The campaign begins in peace among regular powers and runs to 250 BC. [Polybius, Histories 1.6–11](https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Polybius/1%2A.html) · [Hellenistic chronology](https://www.cambridge.org/core/books/soldiers-wages-and-the-hellenistic-economies/chronology/AA5F32E13E20CAFF2ACE09749527E515)
+
 ## `mediterranean-218bc`
 
 Applies to `mediterranean-218bc`. The setting is the opening of the Second Punic War: Hannibal has taken Saguntum and the war opens in Iberia, with Hiero II's Syracuse at peace with Rome and Philip V neutral (his pact with Hannibal came in 215); see [Livius, Second Punic War](https://www.livius.org/articles/war/second-punic-war/). The Numidian seat abstracts both royal houses, and the Roman colonies founded in 218 are excluded, as the [Mediterranean brief](design/mediterranean-campaigns.md) records.
