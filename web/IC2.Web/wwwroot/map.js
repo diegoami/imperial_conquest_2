@@ -524,6 +524,25 @@
         return `rgb(${from.map((c, i) => Math.round(c + (to[i] - c) * amount)).join(" ")})`;
     };
 
+    // The desktop's per-kind field outlines (godot/UI/GameMapView.cs MarkerOutline): a town
+    // or capital is a square plate, an army a round token "so an army never reads as a
+    // town", and a fleet a hull whose sides curve in to the keel. The tile shading, figure
+    // and badge stay the same for every kind (#2045).
+    const markerFields = (() => {
+        const plate = new Path2D();
+        plate.roundRect(-3, -4, 30, 24, 3);
+        const token = new Path2D();
+        token.arc(12, 8.5, 13.5, 0, Math.PI * 2);
+        const hull = new Path2D();
+        hull.moveTo(-3, -4);
+        hull.lineTo(27, -4);
+        hull.lineTo(27, 9.9);
+        hull.bezierCurveTo(27, 16.5, 21.5, 20, 12, 20);
+        hull.bezierCurveTo(2.5, 20, -3, 16.5, -3, 9.9);
+        hull.closePath();
+        return { city: plate, army: token, fleet: hull };
+    })();
+
     function drawMarker(ctx, marker, level, colour, mark, ink) {
         const { x, y, w, h } = marker.box;
         const cx = x + w / 2;
@@ -538,9 +557,9 @@
             ctx.stroke();
         }
         const icon = pieceIcons[marker.kind === "city" ? (marker.capital ? "capital" : "town") : marker.kind];
-        // The desktop marker (godot/Assets/MarkerShading.cs): a nation-coloured tile lit from
+        // The desktop marker (godot/Assets/MarkerShading.cs): a nation-coloured field lit from
         // above, a dark edge against the terrain, a drop shadow, and the figure in the nation's
-        // contrast ink over a halo of the opposite tone.
+        // contrast ink over a halo of the opposite tone — on the kind's own outline (#2045).
         ctx.save();
         ctx.translate(cx - 12, y);
         const field = ctx.createLinearGradient(0, -4, 0, 20);
@@ -549,14 +568,12 @@
         ctx.shadowColor = "#00000073";
         ctx.shadowBlur = 3;
         ctx.shadowOffsetY = 2;
-        ctx.beginPath();
-        ctx.roundRect(-3, -4, 30, 24, 3);
         ctx.fillStyle = field;
-        ctx.fill();
+        ctx.fill(markerFields[marker.kind]);
         ctx.shadowColor = "transparent";
         ctx.strokeStyle = mix(colour, "#000000", .6);
         ctx.lineWidth = 1.5;
-        ctx.stroke();
+        ctx.stroke(markerFields[marker.kind]);
         ctx.strokeStyle = ink === "#fff" ? "#0d0d12d9" : "#f7f5ebd9";
         ctx.lineWidth = 2.5;
         ctx.lineJoin = "round";
