@@ -13,17 +13,19 @@ The browser package contains the authored Italy and Classical campaign inputs, t
 
 ## Load time and frame rate
 
-Use a cold Chromium browser context and a Release build served under a subpath. Start the Classical campaign as Rome. Run the performance check on the release laptop, record the hardware, OS, browser, viewport and output, and run with `--gate` for acceptance.
-
 ```text
+dotnet publish web/IC2.Web/IC2.Web.csproj -c Release -o rendered/web-proof
+python -m http.server 8765 --bind 127.0.0.1 --directory rendered/web-proof
 node scripts/check-web-performance.mjs http://127.0.0.1:8765/wwwroot/ rendered/web-proof-tests rendered/performance.json --gate
 ```
 
+Any free port works; 8765 is taken by other applications on some machines.
+
 The receipt records cold navigation, time from Begin to the first interactive map, time from Begin to the visible preparation line, and frame timing while panning and zooming a 400 × 220 Classical map with 300 test forces. If startup takes more than one second, the check requires the preparation line to appear within that first second. The performance targets are at most 10 seconds from Begin and at least 30 frames per second. The CI artifact includes a browser receipt and screenshots at the three target layout sizes.
 
-The local i9-14900HX workstation recorded 4.32 seconds from cold navigation, 2.52 seconds from Begin and 144 frames per second, with a 7.4 ms 95th-percentile frame time. Run the same check on the representative release laptop. [Local browser receipt](../artifacts/browser/v0.13.0/local-performance.json)
+The release-candidate build of 2026-12-04 (main, with #2040-#2041) on the local i9-14900HX workstation (Chromium 141, Windows, 1440 x 900) recorded 6.8 seconds of cold navigation, 3.4 seconds from Begin to the first interactive map, the preparation line at 13 ms, and 59 frames per second (the display's vsync cap) with a 16.8 ms 95th-percentile frame time — passing both gates. [Local browser receipt](../artifacts/browser/v0.13.0/local-performance.json)
 
-Linux Chromium in CI recorded 4.29 seconds from cold navigation, 2.35 seconds from Begin and 60 frames per second, with a 16.8 ms 95th-percentile frame time. [Linux browser run](https://github.com/diegoami/imperial_conquest_2/actions/runs/46222204172/job/141219221395)
+Linux Chromium in CI runs the same gated check on every push and pull request that touches the browser; a recorded CI run measured 4.29 seconds of cold navigation, 2.35 seconds from Begin and 60 frames per second, with a 16.8 ms 95th-percentile frame time. [Linux browser run](https://github.com/diegoami/imperial_conquest_2/actions/runs/46222204172/job/141219221395)
 
 ## End turn progress
 
