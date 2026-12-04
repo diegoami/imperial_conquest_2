@@ -60,13 +60,13 @@ Four named zoom stops, continuous in between, always zooming toward the pointer 
 | Layer | L1 | L2 | L3 | L4 |
 | --- | --- | --- | --- | --- |
 | Terrain | tint | tint + relief | tiles, rivers, roads | tile grid, costs |
-| Ownership | nation colour wash | wash + edge line | wash + edge line | edge line, tile owner |
+| Ownership | not drawn (no wash, no borders) | not drawn | not drawn | tile owner in the details line |
 | Cities | capitals only (a few labelled) | major names | all names | + garrison badge |
 | Forces | count chips | army / fleet icons | icons + labels | stacks, strength |
 | Selection and orders | ring | ring, path | ring, reach shading, cost chip | + per-tile cost |
 | Events | pin | pin | pin + halo | detail |
 
-**Dense areas** (Sicily, Messina, the Aegean): labels are ranked by importance and a lower-ranked name hides, or moves beside its icon, before it collides; forces on one tile merge into a stack with a count (the picker is in image 06); ownership is a 34 % wash plus a 2 px edge, never an opaque fill, so rivers, roads and names survive. Fifteen playable nations exceed what colour alone can separate, so every nation also gets a small heraldic mark (shape or initial) drawn on its banners and chips; this is a hard requirement for colour-blind players, not decoration.
+**Dense areas** (Sicily, Messina, the Aegean): labels are ranked by importance and a lower-ranked name hides, or moves beside its icon, before it collides; forces on one tile merge into a stack with a count (the picker is in image 06); land keeps its terrain colour at every zoom — no nation wash and no border lines — so rivers, roads and names survive, and the owner reads from the pieces and the minimap dots, which carry the nation's colour. Fifteen playable nations exceed what colour alone can separate, so every nation also gets a small heraldic mark (shape or initial) drawn on its pieces and chips; this is a hard requirement for colour-blind players, not decoration.
 
 ### 3.3 Inspect, select, preview, issue
 

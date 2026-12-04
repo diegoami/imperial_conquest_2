@@ -34,13 +34,13 @@ Open [Desktop Classical on this PC](http://127.0.0.1:8818/). **Desktop Classical
 
 ## Map data and art
 
-The browser uses familiar piece shapes from the desktop game's Unit map conventions. A house marks a town, a temple marks a capital, a soldier marks an army, and a sailboat marks a fleet. The browser draws its own silhouettes and keeps nation initials in a separate coloured badge at every zoom.
+The browser's chrome uses the desktop game's Bronze Night scheme, lettering (Cinzel and Source Sans 3, shipped from `wwwroot/fonts` under their OFL licence) and bevelled buttons. Pieces follow the desktop game's Unit map conventions: a house marks a town, a temple marks a capital, a soldier with spear and shield marks an army, and a square-rigged galley marks a fleet. Each piece is a tile filled with its nation's colour — top lightened, bottom shaded, dark edge and drop shadow, like the desktop markers — with the figure in the nation's contrast ink and the nation's initials kept in a separate coloured badge at every zoom.
 
 Click a piece to inspect it. The dock uses the desktop information model for city, army and fleet details, including cargo and the visibility rules for foreign forces. Right-click your army for its unit list, or right-click a city for its available mercenaries. The **Units** and **Mercenaries** buttons open the same views on touch or keyboard.
 
 Select **Supply army** or **Supply fleet** to choose a nearby provider and transfer supplies or purse funds. Paid supplies show a cost before you buy. **Repair fleet** shows the cost and resulting condition before confirmation and uses the fleet's remaining moves.
 
-The terrain and rivers come from [the authored Italy world](../data/worlds/italy-500bc.json) and its companion terrain grid. [The browser renderer](IC2.Web/wwwroot/map.js) draws the map symbols and relief in Canvas from the War Room design. The political wash approximates influence by assigning connected land tiles to the nearest city by land distance and using that city's current owner. City and force markers display their actual nations. This world has no road layer.
+The terrain and rivers come from [the authored Italy world](../data/worlds/italy-500bc.json) and its companion terrain grid. [The browser renderer](IC2.Web/wwwroot/map.js) draws the map symbols and relief in Canvas with the desktop game's world-preview terrain colours. Territories are not coloured: land keeps its terrain colour at every zoom, with no nation wash and no border lines, on the map or the minimap. City influence still shows in the tile details, assigned to the nearest city by land distance. City and force markers display their actual nations, and the minimap shows one dot per city in its owner's colour. This world has no road layer.
 
 ## Publish the preview
 

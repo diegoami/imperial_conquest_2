@@ -23,15 +23,19 @@ Reference mockups: [01](web/01-direction-a-cartographers-table-orders.svg) (reje
 
 ## 2. Layout and visual system (Direction B)
 
+Owner decision of 2026-12-03 ([#2040](https://github.com/diegoami/imperial_conquest_2/issues/2040)): the browser takes the desktop game's look — Bronze Night chrome, the desktop's terrain colours and lettering, bevelled desktop buttons — while territories are **not** coloured (no wash on the map or the minimap), there are **no border lines** between nations, and towns, capitals, armies and fleets plus the minimap's city dots carry their owner's colour. No layout or behaviour change. The mockups below predate this decision: images 02-06 still show the nation wash and borders and are **superseded** where they differ from this table.
+
 | Item | Value |
 | --- | --- |
 | Frame at 1440 x 900 | Top bar 48 px; command strip 50 px; dock 340 px wide; map fills the rest |
-| Minimap | 260 x 146 px, bottom left of the map, whole world, viewport rectangle |
+| Minimap | 260 x 146 px, bottom left of the map, whole world, viewport rectangle, city dots in the owner's colour (capitals larger) |
 | Command strip | Zoom, fit, centre selection, capital, previous view, next idle army, undo and report stepping. Two rows below 560 px, with 44 px targets on touch layouts. |
-| Top bar contents | Title, campaign and seat, turn and year, treasury with change since the current turn began, cities, armies (with idle count), fleets, Report, Save, Menu, **End turn** (primary, shows idle count) |
-| Palette | Sea `#14222b`, shallows `#1b303b`, land `#46493c`, relief `#6a675b`, panel `#1c242b`, panel raised `#232d35`, line `#34424d`, text `#e8e4d8`, muted `#93a3ad`, accent bronze `#e0b45c`, good `#7fd18a`, bad `#e5675a` |
-| Nations | One hue each (fifteen playable plus independents) **and** a heraldic mark (shape or initial) on banners and chips; washes at 34 % over land, 2 px edge line |
-| Type | Serif (Georgia stack, authored fallback) for map names and panel titles; sans (Segoe UI/Inter/system stack) for data and controls; minimum 11 px; map labels 11-14 px, capitals bold |
+| Top bar contents | Title, campaign and seat, turn and year, treasury with change since the current turn began, cities, armies (with idle count), fleets, Report, Save, Menu, **End turn** (primary, shows idle count); the figures are small plaques |
+| Chrome palette | Bronze Night, the desktop Dark scheme (`godot/UI/UserSettings.cs`): background `#14110d`, panel `#1e1912`, panel raised `#2c251b`, line `#4a3f2e`, text `#ede3cc`, muted `#b8ab8e`, accent bronze `#d9a55b`, good `#7fd18a`, bad `#e5675a` |
+| Terrain palette | The desktop world-preview colours (`godot/UI/WorldPreview.cs`): sea `#1f3d6e`, shallows `#2b5390`, plain `#70995c`, forest `#386940`, mountains `#7d7882`, river `#5482b5` |
+| Nations | One hue each (fifteen playable plus independents) **and** a heraldic mark (shape or initial) on pieces and chips; pieces are tiles filled with the owner's colour (top lightened 30 %, bottom darkened 30 %, dark edge, drop shadow) with the figure in the owner's contrast ink; territories are not coloured and have no border lines |
+| Buttons | The desktop bevel: 1 px border, 3 px bottom edge, 3 px radius, inverted (thick top) when pressed; dock fold-outs are titled panels |
+| Type | Cinzel (the desktop display face) for the brand, headings, top-bar and command-strip buttons and dock fold-out titles; Source Sans 3 for everything else; Georgia/system fallbacks; minimum 11 px; map labels 11-14 px, capitals bold |
 | Spacing | 4 px base, dock padding 20 px, controls 36-38 px high (44 px on touch layouts) |
 | Motion | Army glide at most 400 ms; camera ease at most 500 ms; both skippable and disabled under `prefers-reduced-motion` |
 

@@ -2,11 +2,28 @@
     const views = new WeakMap();
     const frame = 16;
     const levels = ["Whole", "Region", "Local", "Tile"];
+    // The desktop's world-preview terrain colours (godot/UI/WorldPreview.cs), issue #2040.
     const palette = {
-        sea: "#14222b", shallows: "#1b303b", land: "#46493c",
-        desert: "#56513e", forest: "#4b5840", relief: "#6a675b",
-        river: "#567c86", ink: "#0d1519", paper: "#e8e4d8", accent: "#e0b45c"
+        sea: "#1f3d6e", shallows: "#2b5390", land: "#70995c",
+        desert: "#c2ad73", forest: "#386940", relief: "#7d7882",
+        river: "#5482b5", paper: "#f3ead3"
     };
+    // Chrome colours come from the app.css tokens so a scheme repaint reaches the map (#2041).
+    const chromeTokens = {
+        accent: ["--accent", "#d9a55b"], ink: ["--map-ink", "#14110d"],
+        inkSoft: ["--map-ink-soft", "#14110d6b"], grid: ["--map-grid", "#14110d87"],
+        paper: ["--map-paper", "#f3ead3"], pin: ["--map-pin", "#2c251b"],
+        roughSea: ["--rough-sea", "#1a335e90"], forestGlyph: ["--forest-glyph", "#1d3a22c0"],
+        mountainGlyph: ["--mountain-glyph", "#3f3b44c0"], reach: ["--reach-fill", "#d9a55b33"],
+        halo: ["--accent-halo", "#d9a55b66"], viewport: ["--minimap-viewport", "#d9a55b20"],
+        invalid: ["--invalid-fill", "#e5675a66"], destination: ["--destination-edge", "#ede6cbac"]
+    };
+    let chrome = Object.fromEntries(Object.entries(chromeTokens).map(([name, [, fallback]]) => [name, fallback]));
+    function readChrome() {
+        const style = getComputedStyle(document.documentElement);
+        chrome = Object.fromEntries(Object.entries(chromeTokens).map(([name, [token, fallback]]) =>
+            [name, style.getPropertyValue(token).trim() || fallback]));
+    }
     const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
     const tileCentre = tile => ({ x: tile.x + .5, y: tile.y + .5 });
     const intersects = (a, b) =>
@@ -47,9 +64,10 @@
     }
 
     // The world records city control, with no per-tile borders. Propagate influence over
-    // connected land from live cities. Water and land with no reachable city stay uncoloured.
+    // connected land from live cities. Water and land with no reachable city stay unassigned.
+    // Ownership is data for the tile details and the minimap; the map itself is not tinted (#2040).
     function territory(view, cities) {
-        const { width, height, water, nations } = view;
+        const { width, water, nations } = view;
         const owners = Array(water.length);
         const queue = [];
         for (const city of cities) {
@@ -68,26 +86,7 @@
                 }
             }
         }
-        const borders = new Path2D();
-        const wash = texture(width, height, ctx => {
-            ctx.globalAlpha = .34;
-            for (const index of queue) {
-                const owner = owners[index];
-                const x = index % width;
-                const y = Math.floor(index / width);
-                ctx.fillStyle = nations.get(owner).colour;
-                ctx.fillRect(x, y, 1, 1);
-                if (x + 1 < width && owners[index + 1] && owners[index + 1] !== owner) {
-                    borders.moveTo(x + 1, y);
-                    borders.lineTo(x + 1, y + 1);
-                }
-                if (y + 1 < height && owners[index + width] && owners[index + width] !== owner) {
-                    borders.moveTo(x, y + 1);
-                    borders.lineTo(x + 1, y + 1);
-                }
-            }
-        });
-        return { owners, borders, wash };
+        return { owners };
     }
 
     function configureCanvas(canvas) {
@@ -422,11 +421,22 @@
         const bottom = clamp((main.h - main.top) / main.scale, 0, view.height);
         ctx.clearRect(0, 0, w, h);
         ctx.drawImage(view.backgrounds[0], x, y, worldWidth, worldHeight);
-        ctx.drawImage(view.territory.wash, x, y, worldWidth, worldHeight);
+        // One dot per city in its owner's colour, capitals larger, scaled to the minimap so
+        // neighbouring dots stay distinguishable (#2040: the trial's 4-6 px dots crowd Italy).
+        const dot = clamp(scale * 1.5, 1, 2.5);
+        for (const city of view.state.cities) {
+            const r = city.capital ? dot * 1.4 : dot;
+            const px = x + (city.x + .5) * scale;
+            const py = y + (city.y + .5) * scale;
+            ctx.fillStyle = chrome.ink;
+            ctx.fillRect(px - r - 1, py - r - 1, 2 * r + 2, 2 * r + 2);
+            ctx.fillStyle = view.nations.get(city.owner)?.colour ?? chrome.paper;
+            ctx.fillRect(px - r, py - r, 2 * r, 2 * r);
+        }
         const rect = [x + left * scale, y + top * scale, (right - left) * scale, (bottom - top) * scale];
-        ctx.fillStyle = "#e0b45c20";
+        ctx.fillStyle = chrome.viewport;
         ctx.fillRect(...rect);
-        ctx.strokeStyle = palette.accent;
+        ctx.strokeStyle = chrome.accent;
         ctx.lineWidth = 1;
         ctx.strokeRect(...rect);
     }
@@ -435,23 +445,16 @@
         const { left, top, scale, w, h } = main;
         const width = view.width * scale;
         const height = view.height * scale;
-        ctx.fillStyle = palette.ink;
+        ctx.fillStyle = chrome.ink;
         ctx.fillRect(0, 0, w, h);
         ctx.drawImage(view.backgrounds[Math.min(level, 2)], left, top, width, height);
-        if (level < 3)
-            ctx.drawImage(view.territory.wash, left, top, width, height);
 
         ctx.save();
         ctx.translate(left, top);
         ctx.scale(scale, scale);
-        ctx.fillStyle = "#42687d69";
+        ctx.fillStyle = chrome.roughSea;
         for (const cell of view.state.roughSeaCells ?? [])
             ctx.fillRect(cell.x, cell.y, 1, 1);
-        if (level >= 1) {
-            ctx.strokeStyle = "#ccb58a90";
-            ctx.lineWidth = 2 / scale;
-            ctx.stroke(view.territory.borders);
-        }
         ctx.restore();
 
         if (level < 2)
@@ -461,7 +464,7 @@
         const x1 = clamp(Math.ceil((w - left) / scale), 0, view.width);
         const y1 = clamp(Math.ceil((h - top) / scale), 0, view.height);
         if (level === 3) {
-            ctx.strokeStyle = "#0d151987";
+            ctx.strokeStyle = chrome.grid;
             ctx.lineWidth = 1;
             ctx.beginPath();
             for (let x = x0; x <= x1; x++) {
@@ -482,7 +485,7 @@
                 const px = left + (x + .5) * scale;
                 const py = top + (y + .5) * scale;
                 const r = Math.min(8, scale / 5);
-                ctx.strokeStyle = tile.id === "forest" ? "#26392da0" : "#b3a997a0";
+                ctx.strokeStyle = tile.id === "forest" ? chrome.forestGlyph : chrome.mountainGlyph;
                 ctx.lineWidth = 1.5;
                 ctx.beginPath();
                 ctx.moveTo(px - r, py + r / 2);
@@ -498,13 +501,27 @@
         }
     }
 
-    // Authored silhouettes in a common 24 × 17 coordinate space. The pale
-    // pictogram identifies the piece and the coloured badge identifies its nation.
+    // Authored silhouettes in a common 24 × 17 coordinate space, drawn to recall the desktop's
+    // strategic markers (scripts/generate-strategic-markers.py): a house for a town, a columned
+    // temple for a capital, a soldier with spear and shield for an army, and a square-rigged galley
+    // for a fleet. The nation is carried by the tile and the badge, not by the figure.
     const pieceIcons = {
         town: new Path2D("M1 9 12 1 23 9H20v8H4V9z M10 11h4v6h-4z"),
         capital: new Path2D("M1 6 12 0 23 6v2H1z M3 9h3v5H3z M10 9h4v5h-4z M18 9h3v5h-3z M1 15h22v2H1z"),
-        army: new Path2D("M7 3h8l-1 2h-1v3H8V5H6z M7 9h8l2 4h-3v4h-3v-4H9v4H6v-5l-2 1-1-2z M20 0l2 4h-1v13h-2V4h-1z"),
-        fleet: new Path2D("M4 11h10V0z M16 4l5 7h-5z M1 13h22l-4 4H5z")
+        army: new Path2D("M2.5 3h1.5v12h-1.5z M3.25 0 4.75 3h-3z M9 3h6v4H9z M8 8h8v5h-2v3h-2v-3h-2v3H8z M17 8h5v3q0 3-2.5 4.5Q17 14 17 11z"),
+        fleet: new Path2D("M5 .5h1.5V11H5z M6.5 1h3v1.5h-3z M6.5 2.5h12.5v5.5q-6.25 2.5-12.5 0z M2 11h20l-3.5 4.5h-13z M2 9.5h1.5V11H2z M20.5 9.5h1.5V11h-1.5z")
+    };
+
+    // MarkerShading's mix: a fraction toward white or black, computed numerically so the
+    // canvas never depends on color-mix parsing.
+    const channels = colour => {
+        const hex = colour.replace("#", "");
+        const full = hex.length === 3 ? [...hex].map(c => c + c).join("") : hex;
+        return [0, 2, 4].map(i => parseInt(full.slice(i, i + 2), 16) || 0);
+    };
+    const mix = (colour, target, amount) => {
+        const [from, to] = [channels(colour), channels(target)];
+        return `rgb(${from.map((c, i) => Math.round(c + (to[i] - c) * amount)).join(" ")})`;
     };
 
     function drawMarker(ctx, marker, level, colour, mark, ink) {
@@ -514,20 +531,37 @@
         if (marker.selected) {
             ctx.beginPath();
             ctx.arc(cx, cy, Math.max(w, h) / 2 + 5, 0, 2 * Math.PI);
-            ctx.fillStyle = "#0d15196b";
+            ctx.fillStyle = chrome.inkSoft;
             ctx.fill();
-            ctx.strokeStyle = palette.accent;
+            ctx.strokeStyle = chrome.accent;
             ctx.lineWidth = 2;
             ctx.stroke();
         }
         const icon = pieceIcons[marker.kind === "city" ? (marker.capital ? "capital" : "town") : marker.kind];
+        // The desktop marker (godot/Assets/MarkerShading.cs): a nation-coloured tile lit from
+        // above, a dark edge against the terrain, a drop shadow, and the figure in the nation's
+        // contrast ink over a halo of the opposite tone.
         ctx.save();
         ctx.translate(cx - 12, y);
-        ctx.strokeStyle = palette.ink;
+        const field = ctx.createLinearGradient(0, -4, 0, 20);
+        field.addColorStop(0, mix(colour, "#ffffff", .3));
+        field.addColorStop(1, mix(colour, "#000000", .3));
+        ctx.shadowColor = "#00000073";
+        ctx.shadowBlur = 3;
+        ctx.shadowOffsetY = 2;
+        ctx.beginPath();
+        ctx.roundRect(-3, -4, 30, 24, 3);
+        ctx.fillStyle = field;
+        ctx.fill();
+        ctx.shadowColor = "transparent";
+        ctx.strokeStyle = mix(colour, "#000000", .6);
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.strokeStyle = ink === "#fff" ? "#0d0d12d9" : "#f7f5ebd9";
         ctx.lineWidth = 2.5;
         ctx.lineJoin = "round";
         ctx.stroke(icon);
-        ctx.fillStyle = palette.paper;
+        ctx.fillStyle = ink;
         ctx.fill(icon, "evenodd");
         ctx.restore();
 
@@ -539,7 +573,7 @@
         ctx.roundRect(x + 1, y + h - 12, w - 2, 12, 6);
         ctx.fillStyle = colour;
         ctx.fill();
-        ctx.strokeStyle = palette.ink;
+        ctx.strokeStyle = chrome.ink;
         ctx.lineWidth = 1.5;
         ctx.stroke();
         ctx.fillStyle = ink;
@@ -550,11 +584,11 @@
             ctx.fillText(mark, cx, y + h - 6);
         }
         if (level > 0 && marker.count > 1) {
-            ctx.fillStyle = palette.ink;
+            ctx.fillStyle = chrome.ink;
             ctx.beginPath();
             ctx.arc(x + w + 1, y + h - 1, 8, 0, Math.PI * 2);
             ctx.fill();
-            ctx.fillStyle = palette.paper;
+            ctx.fillStyle = chrome.paper;
             ctx.fillText(String(marker.count), x + w + 1, y + h - 1);
         }
     }
@@ -630,7 +664,7 @@
         for (const city of rankedCities) {
             const label = level === 3 ? `${city.name} · ${city.garrison} garrison` : city.name;
             placeLabel(ctx, city.box, label, city.capital ? "bold 14px Georgia" : "12px Georgia",
-                palette.paper, visible, blocked);
+                chrome.paper, visible, blocked);
         }
         for (const force of markers.filter(marker => marker.kind !== "city")) {
             if (level < 2 && !force.selected)
@@ -638,7 +672,7 @@
             const nation = view.nations.get(force.nation)?.name ?? force.nation;
             const detail = level === 3 ? ` · ${force.strength} ${force.kind === "fleet" ? "ships" : "troops"}` : "";
             const label = `${force.kind === "fleet" ? "Fleet" : "Army"} of ${nation}${detail}`;
-            placeLabel(ctx, force.box, label, "11px system-ui", force.selected ? palette.accent : palette.paper,
+            placeLabel(ctx, force.box, label, "11px system-ui", force.selected ? chrome.accent : chrome.paper,
                 visible, blocked, force.selected ? 14 : 10);
         }
         for (const marker of markers.filter(marker => marker.selected))
@@ -647,7 +681,7 @@
 
     function paintMarker(view, ctx, marker, level) {
         const nation = view.nations.get(marker.nation ?? marker.owner);
-        drawMarker(ctx, marker, level, nation?.colour ?? "#99a4a6", nation?.mark ?? "—", nation?.ink ?? palette.ink);
+        drawMarker(ctx, marker, level, nation?.colour ?? "#99a4a6", nation?.mark ?? "—", nation?.ink ?? chrome.ink);
     }
 
     function placeLabel(ctx, box, text, font, colour, viewport, blocked, gap = 4) {
@@ -676,7 +710,7 @@
                 continue;
             ctx.lineJoin = "round";
             ctx.lineWidth = 3;
-            ctx.strokeStyle = palette.ink;
+            ctx.strokeStyle = chrome.ink;
             ctx.strokeText(text, rect.x + 3, rect.y + 2);
             ctx.fillStyle = colour;
             ctx.fillText(text, rect.x + 3, rect.y + 2);
@@ -745,13 +779,13 @@
         const hover = landingTiles ? null : view.hover;
         const target = draft ?? hover;
         if (level >= 2 || landingTiles) {
-            ctx.fillStyle = "#dfb15832";
+            ctx.fillStyle = chrome.reach;
             for (const tile of landingTiles ?? view.reach.values())
                 ctx.fillRect(left + tile.x * scale, top + tile.y * scale, scale, scale);
         }
         const invalid = hover && !hover.reachable;
         if (invalid) {
-            ctx.fillStyle = "#e5675a66";
+            ctx.fillStyle = chrome.invalid;
             ctx.fillRect(left + hover.x * scale, top + hover.y * scale, scale, scale);
         }
         const path = draft ? view.state.path : hover?.path;
@@ -762,14 +796,14 @@
             ctx.moveTo(...linePoint(selection));
             for (const point of path)
                 ctx.lineTo(...linePoint(point));
-            ctx.strokeStyle = palette.accent;
+            ctx.strokeStyle = chrome.accent;
             ctx.lineWidth = 2;
             ctx.setLineDash([5, 4]);
             ctx.stroke();
             ctx.setLineDash([]);
         }
         if (target && (draft || hover?.reachable)) {
-            ctx.strokeStyle = palette.accent;
+            ctx.strokeStyle = chrome.accent;
             ctx.lineWidth = 2;
             ctx.strokeRect(left + target.x * scale, top + target.y * scale, scale, scale);
         }
@@ -796,17 +830,17 @@
             if (level >= 2 && pin.number === id) {
                 ctx.beginPath();
                 ctx.arc(px, py, 15, 0, 2 * Math.PI);
-                ctx.fillStyle = "#e0b45c66";
+                ctx.fillStyle = chrome.halo;
                 ctx.fill();
             }
             ctx.beginPath();
             ctx.arc(px, py, 10, 0, 2 * Math.PI);
-            ctx.fillStyle = pin.number === id ? palette.accent : "#1c242b";
+            ctx.fillStyle = pin.number === id ? chrome.accent : chrome.pin;
             ctx.fill();
             ctx.lineWidth = 1;
-            ctx.strokeStyle = palette.accent;
+            ctx.strokeStyle = chrome.accent;
             ctx.stroke();
-            ctx.fillStyle = pin.number === id ? palette.ink : palette.paper;
+            ctx.fillStyle = pin.number === id ? chrome.ink : chrome.paper;
             ctx.font = "bold 11px system-ui";
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
@@ -828,7 +862,7 @@
             drawGround(view, ctx, main, level);
             const destination = view.state.destination;
             if (destination && destination.x >= 0 && destination.x < view.width && destination.y >= 0 && destination.y < view.height) {
-                ctx.strokeStyle = "#ede6cbac";
+                ctx.strokeStyle = chrome.destination;
                 ctx.lineWidth = 1;
                 ctx.strokeRect(main.left + destination.x * main.scale, main.top + destination.y * main.scale,
                     main.scale, main.scale);
@@ -838,7 +872,7 @@
             drawPins(view, ctx, main, level);
             if (view.keyboardTile) {
                 const { x, y } = view.keyboardTile;
-                ctx.strokeStyle = palette.paper;
+                ctx.strokeStyle = chrome.paper;
                 ctx.lineWidth = 2;
                 ctx.setLineDash([3, 3]);
                 ctx.strokeRect(main.left + x * main.scale, main.top + y * main.scale, main.scale, main.scale);
@@ -858,6 +892,7 @@
 
     window.ic2Map = {
         init(root, canvas, width, height, terrain, tileTypes, interop, cameraControls) {
+            readChrome();
             const tiles = new Map(tileTypes.map(tile => [tile.code, tile]));
             const controls = cameraControls ?? root.querySelector(".map-controls");
             const view = {

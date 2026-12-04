@@ -1,30 +1,55 @@
-/* Direction B "War Room" tokens: docs/design/web-brief.md section 2 */
+/* Direction B "War Room" chrome in the desktop's Bronze Night scheme.
+   Palette: docs/design/web-brief.md section 2, the desktop Dark scheme
+   (godot/UI/UserSettings.cs ColorSchemes) and AppTheme.tres. Every colour is a
+   named token below: #2041 (scheme switch) repaints from this block alone. */
+@font-face {
+    font-family: Cinzel;
+    src: url(fonts/Cinzel.ttf) format("truetype");
+    font-weight: 400 900;
+    font-display: swap;
+}
+@font-face {
+    font-family: "Source Sans 3";
+    src: url(fonts/SourceSans3.ttf) format("truetype");
+    font-weight: 200 900;
+    font-display: swap;
+}
 :root {
     color-scheme: dark;
-    --sea: #14222b; --shallows: #1b303b; --land: #46493c; --relief: #6a675b;
-    --panel: #1c242b; --panel-raised: #232d35; --line: #34424d;
-    --text: #e8e4d8; --muted: #93a3ad; --accent: #e0b45c; --good: #7fd18a; --bad: #e5675a;
-    --serif: Georgia, "Times New Roman", serif;
-    --sans: "Segoe UI", Inter, system-ui, -apple-system, sans-serif;
+    --sea: #14110d; --panel: #1e1912; --panel-raised: #2c251b; --line: #4a3f2e;
+    --text: #ede3cc; --muted: #b8ab8e; --accent: #d9a55b; --accent-ink: #1b1608;
+    --accent-edge: #826337; --good: #7fd18a; --bad: #e5675a;
+    --scrim: #14110db8; --shadow: #0000002e;
+    /* Map chrome read by map.js by these names: letterbox, halos, glyphs, orders. */
+    --map-ink: #14110d; --map-ink-soft: #14110d6b; --map-grid: #14110d87;
+    --map-paper: #f3ead3; --map-pin: #2c251b;
+    --rough-sea: #1a335e90; --forest-glyph: #1d3a22c0; --mountain-glyph: #3f3b44c0;
+    --reach-fill: #d9a55b33; --accent-halo: #d9a55b66; --minimap-viewport: #d9a55b20;
+    --invalid-fill: #e5675a66; --destination-edge: #ede6cbac;
+    --serif: Cinzel, Georgia, "Times New Roman", serif;
+    --sans: "Source Sans 3", "Segoe UI", Inter, system-ui, -apple-system, sans-serif;
     --topbar: 48px; --statusbar: 50px; --dock: 340px;
-    font-family: var(--sans); font-size: 14px; background: var(--sea); color: var(--text);
+    font-family: var(--sans); font-size: 15px; background: var(--sea); color: var(--text);
 }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
 #app, .frame { height: 100%; }
 .frame { display: grid; grid-template-rows: var(--topbar) minmax(0, 1fr) var(--statusbar); min-width: 0; }
-.topbar { display: flex; align-items: center; gap: 12px; padding: 0 16px; background: var(--panel); border-bottom: 1px solid var(--line); white-space: nowrap; overflow: hidden; }
-.brand { font-family: var(--serif); font-size: 16px; color: var(--accent); }
+.topbar { display: flex; align-items: center; gap: 12px; padding: 0 16px; background: var(--sea); border-bottom: 1px solid var(--line); white-space: nowrap; overflow: hidden; }
+.brand { font-family: var(--serif); font-size: 17px; font-weight: 500; letter-spacing: .02em; color: var(--accent); }
 .campaign, .stat { color: var(--muted); }
 .topbar .campaign { display: flex; align-items: baseline; gap: 5px; min-width: 0; white-space: nowrap; }
 .campaign-title { overflow: hidden; text-overflow: ellipsis; }
 .campaign-seat { flex-shrink: 0; }
-.stat strong, .campaign-seat { color: var(--text); }
+.campaign-seat { color: var(--text); }
+/* Top-bar figures become small plaques (the desktop's status tiles). */
+.stat { padding: 3px 9px; background: var(--panel); border: 1px solid var(--line); border-radius: 3px; }
+.stat strong { color: var(--accent); font-variant-numeric: tabular-nums; }
 .treasury-change.gain { color: var(--good); }
 .treasury-change.loss { color: var(--bad); }
 .spacer { flex: 1; }
 .stage { display: grid; grid-template-columns: minmax(0, 1fr) var(--dock); min-height: 0; }
-.map { position: relative; min-width: 0; min-height: 0; background: #0d1519; }
+.map { position: relative; min-width: 0; min-height: 0; background: var(--sea); }
 .map-viewport { display: block; width: 100%; height: 100%; cursor: crosshair; touch-action: none; }
 .map-viewport:focus-visible { outline-offset: -2px; }
 .map-viewport.panning { cursor: grabbing; }
@@ -34,9 +59,11 @@ html, body { height: 100%; margin: 0; }
 .map-controls output {
     min-width: 38px; padding: 4px 3px; text-align: center; color: var(--muted); font-size: 11px;
 }
+/* The minimap is a framed desktop plaque. */
 .minimap {
     position: absolute; bottom: 16px; left: 16px; width: min(260px, 40%); height: min(146px, 28%);
-    padding: 3px; background: var(--panel); cursor: crosshair;
+    padding: 4px; background: var(--panel); border: 1px solid var(--muted); border-bottom-width: 3px;
+    border-radius: 3px; cursor: crosshair;
 }
 .minimap canvas { display: block; width: 100%; height: 100%; pointer-events: none; }
 .map-tile {
@@ -54,7 +81,7 @@ html, body { height: 100%; margin: 0; }
 dl.inspection-facts > div { display: grid; grid-template-columns: minmax(90px, 1fr) minmax(0, 1.35fr); gap: 8px; padding: 3px 0; }
 .inspection-facts dt, .inspection-empty { color: var(--muted); }
 .inspection-facts dd { margin: 0; overflow-wrap: anywhere; }
-.support-order { margin-top: 10px; padding: 8px; border: 1px solid var(--line); border-radius: 4px; }
+.support-order { margin: 8px 0; padding: 8px; border: 1px solid var(--line); border-radius: 4px; }
 .support-order summary { cursor: pointer; }
 .support-order[open] > summary { margin-bottom: 10px; }
 .town-orders { margin-bottom: 8px; }
@@ -99,20 +126,22 @@ dl.inspection-facts > div { display: grid; grid-template-columns: minmax(90px, 1
     overflow: auto; width: min(720px, 100%); margin: 0 auto; padding: clamp(20px, 6vw, 65px) 20px;
 }
 .start-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
-.start-heading h1 { font: 30px var(--serif); margin: 0; }
+.start-heading h1 { font: 500 30px var(--serif); letter-spacing: .02em; color: var(--accent); margin: 0; }
 .desktop-download {
-    min-height: 44px; padding: 8px 12px; border: 1px solid var(--accent); border-radius: 4px;
-    color: var(--accent); background: var(--panel); font-weight: 600; text-decoration: none;
+    min-height: 44px; padding: 8px 12px; border: 1px solid var(--muted); border-bottom-width: 3px;
+    border-radius: 3px; box-shadow: 0 1px 2px var(--shadow);
+    color: var(--accent); background: var(--panel-raised); font-weight: 600; text-decoration: none;
 }
-.desktop-download:hover { background: var(--panel-raised); text-decoration: underline; }
+.desktop-download:hover { border-color: var(--accent); background: var(--panel); text-decoration: none; }
 .campaign-cards { display: grid; gap: 12px; margin: 12px 0; }
 .campaign-card {
     display: grid; grid-template-columns: min(112px, 28%) minmax(0, 1fr); gap: 14px;
     align-items: center; padding: 10px; height: auto; min-height: 88px; text-align: left;
+    background: var(--panel); border-bottom-width: 3px;
 }
-.campaign-card[aria-pressed="true"] { border-color: var(--accent); }
+.campaign-card[aria-pressed="true"] { border-color: var(--accent); background: var(--panel-raised); }
 .campaign-card canvas { display: block; width: 100%; height: 72px; background: var(--sea); border: 1px solid var(--line); }
-.campaign-card strong { font: 18px var(--serif); }
+.campaign-card strong { font: 18px var(--serif); letter-spacing: .03em; }
 .campaign-brief {
     display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
     overflow: hidden; margin: 4px 0; color: var(--muted);
@@ -123,6 +152,7 @@ dl.inspection-facts > div { display: grid; grid-template-columns: minmax(90px, 1
 .realm-list { list-style: none; margin: 10px 0; padding: 0; }
 .realm-list li { display: flex; gap: 4px; margin: 4px 0; }
 .realm-list li button:first-child { flex: 1; height: auto; min-height: 36px; text-align: left; }
+.realm-list li button:first-child { border-bottom-width: 1px; box-shadow: none; border-color: var(--line); background: transparent; }
 .realm-list .realm-force { min-width: 44px; padding-inline: 8px; overflow-wrap: anywhere; font-size: 13px; }
 .realm-list .nation-choice { display: grid; grid-template-columns: minmax(0, 1fr); }
 .nation-choice .report-decision { margin: 0 0 4px; }
@@ -140,7 +170,7 @@ dl.inspection-facts > div { display: grid; grid-template-columns: minmax(90px, 1
 }
 .menu-backdrop {
     position: fixed; inset: 0; z-index: 3; display: grid; place-items: center; padding: 12px;
-    background: #0a0f12b8;
+    background: var(--scrim);
 }
 .save-menu {
     width: min(calc(100% - 24px), 640px); max-height: calc(100% - 24px); overflow: auto; padding: 18px;
@@ -155,13 +185,36 @@ dl.inspection-facts > div { display: grid; grid-template-columns: minmax(90px, 1
 .save-slot button { padding-inline: 8px; }
 .save-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 18px; }
 .save-actions input { width: min(230px, 100%); padding: 5px; }
-.dock { padding: 20px; background: var(--panel); border-left: 1px solid var(--line); overflow: auto; }
-h2 { margin: 0 0 12px; font-family: var(--serif); font-size: 18px; font-weight: normal; }
+/* The dock sits on the dark ground; its fold-outs become titled desktop panels. */
+.dock { padding: 14px; background: var(--sea); border-left: 1px solid var(--line); overflow: auto; }
+h2 { margin: 0 0 12px; font-family: var(--serif); font-size: 20px; font-weight: 500; letter-spacing: .02em; color: var(--accent); }
+h3 {
+    font: 500 15px var(--serif); letter-spacing: .03em; color: var(--muted);
+    margin: 18px 0 8px; padding-bottom: 5px; border-bottom: 1px solid var(--line);
+}
+h3:first-of-type { color: var(--accent); font-size: 18px; border: 0; margin-top: 4px; padding: 0; }
+.dock details, .realm-list { background: var(--panel); border-radius: 4px; }
+.dock details { margin: 8px 0; border: 1px solid var(--line); }
+.dock details > summary {
+    padding: 9px 10px; font-family: var(--serif); letter-spacing: .03em;
+    background: var(--panel-raised); border-radius: 3px; cursor: pointer;
+}
+.dock details[open] { padding-bottom: 8px; }
 label, select, input, button { font: inherit; }
 label { color: var(--muted); }
-select, input { width: 100%; height: 36px; padding: 0 8px; margin-top: 4px; color: var(--text); background: var(--panel-raised); border: 1px solid var(--line); border-radius: 4px; }
-button { height: 36px; padding: 0 14px; color: var(--text); background: var(--panel-raised); border: 1px solid var(--line); border-radius: 4px; cursor: pointer; }
-button.primary { color: #1b1608; background: var(--accent); border-color: var(--accent); font-weight: 600; }
+select, input { width: 100%; height: 36px; padding: 0 8px; margin-top: 4px; color: var(--text); background: var(--panel-raised); border: 1px solid var(--muted); border-radius: 3px; }
+/* Desktop ActionButton bevel (AppTheme.tres): 1 px border, 3 px bottom edge, 3 px radius. */
+button {
+    height: 36px; padding: 0 14px; color: var(--text); background: var(--panel-raised);
+    border: 1px solid var(--muted); border-bottom-width: 3px; border-radius: 3px;
+    box-shadow: 0 1px 2px var(--shadow); cursor: pointer;
+}
+button:hover:not(:disabled) { border-color: var(--accent); background: var(--panel); }
+button:active:not(:disabled) { border-top-width: 3px; border-bottom-width: 1px; box-shadow: none; }
+button.primary {
+    color: var(--accent-ink); background: var(--accent); border-color: var(--accent-edge);
+    font-weight: 600; font-family: var(--serif); letter-spacing: .04em;
+}
 button.danger { border-color: var(--bad); font-weight: 600; }
 button:disabled { opacity: .5; cursor: default; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -170,12 +223,15 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; color: var(
 .icon-action { display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
 .statusbar {
     display: flex; align-items: center; justify-content: center; gap: 12px; padding: 4px 8px;
-    background: var(--panel); border-top: 1px solid var(--line);
+    background: var(--sea); border-top: 1px solid var(--line);
 }
 .command-tools { display: flex; align-items: center; gap: 4px; }
+.topbar button, .command-tools button, .dock-heading button, .campaign-card strong {
+    font-family: var(--serif); letter-spacing: .03em;
+}
 .command-tools button {
     display: inline-flex; align-items: center; justify-content: center; gap: 5px;
-    min-width: 40px; padding-inline: 8px; white-space: nowrap; font-size: 12px;
+    min-width: 40px; padding-inline: 8px; white-space: nowrap; font-size: 12.5px;
 }
 .command-tools .command-icon { color: var(--accent); }
 .turn-tools { padding-inline-start: 12px; border-inline-start: 1px solid var(--line); }
