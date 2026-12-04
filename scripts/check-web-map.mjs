@@ -15,9 +15,20 @@ export async function traceMapDrawing(page) {
         const main = ctx => ctx.canvas.matches(".map-viewport");
         record("fillRect", (ctx, [x, y, w, h]) => {
             if (main(ctx) && x === 0 && y === 0 && w === ctx.canvas.clientWidth && h === ctx.canvas.clientHeight)
-                Object.assign(trace, { labels: [], strokes: [], selection: null, icons: [], minimapDots: [] });
+                Object.assign(trace, { labels: [], strokes: [], selection: null, icons: [], fields: [], minimapDots: [] });
             if (ctx.canvas.matches(".minimap canvas") && w <= 8)
                 trace.minimapDots?.push({ x, y, w, h, fill: ctx.fillStyle });
+        });
+        // Gradient-filled Path2D fills are marker fields; identity separates the shapes (#2045).
+        const fields = new WeakMap();
+        let nextField = 0;
+        record("fill", (ctx, args) => {
+            if (!main(ctx) || !args.length || !(args[0] instanceof Path2D) ||
+                !(ctx.fillStyle instanceof CanvasGradient))
+                return;
+            if (!fields.has(args[0]))
+                fields.set(args[0], ++nextField);
+            trace.fields?.push(fields.get(args[0]));
         });
         record("beginPath", ctx => {
             if (main(ctx))
@@ -36,6 +47,8 @@ export async function traceMapDrawing(page) {
                 trace.icons?.push(icons.get(args[0]));
                 return;
             }
+            if (args.length && fields.has(args[0]))
+                return; // a marker field's own edge, not an ownership boundary (#2045)
             trace.strokes?.push({ segments: trace.lineSegments, path: args.length > 0 });
         });
         record("strokeRect", (ctx, args) => {
@@ -286,8 +299,10 @@ export async function checkReferenceWorld(page, url) {
         if (control)
             await page.getByRole("button", { name: control }).click();
         await page.getByText(level).waitFor();
-        const { labels, selection, icons, strokes } = await drawing(page);
+        const { labels, selection, icons, strokes, fields } = await drawing(page);
         assert.ok(!strokes.some(stroke => stroke.path), `${level} draws no ownership boundaries`);
+        assert.equal(new Set(fields).size, 3,
+            `${level} draws three distinct marker fields: town plates, the army token and the fleet hull`);
         assert.equal(new Set(icons).size, 4, `town, capital, army and fleet have distinct silhouettes at ${level}`);
         assert.ok(labels.length >= 3 && selection, "dense test scene draws names and a selected force");
         assert.ok(labels.every(label => !overlaps(label, selection)), `labels avoid the selected force at ${level}`);
