@@ -35,6 +35,8 @@ On the Windows development workstation, Edge showed the first progress frame in 
 
 ## First-time play sessions
 
+The owner deferred these sessions until after the v0.13.0 release on 2026-12-14. Track the results in [#1926](https://github.com/diegoami/imperial_conquest_2/issues/1926).
+
 Run three independent ten-minute sessions on clean browser profiles. Give each participant only the instruction **Play Rome**. Keep the observer silent and record elapsed time from launch, the step reached, where the participant hesitated, and whether the step required help. Do not reuse a participant who has seen the build.
 
 | Participant | Find Rome | Move an army | End turn | Name a report event | Save and return | Hesitations or help |

@@ -98,6 +98,8 @@ Each criterion is observable in Chromium (manual check, or a browser test where 
 ### Whole-experience check
 - **AC-27** Three first-time testers, given no instructions beyond "play Rome", each within 10 minutes: find Rome, move an army, end a turn, name one event from the report, save and return. Record time per step and where each hesitated; two of three must succeed unaided for the design to be accepted, and any step all three fumbled returns to design.
 
+The owner moved AC-27 to post-release follow-up for v0.13.0 on 2026-12-14. See the [release plan](../release-plan.md#222-v0130-playable-web-application).
+
 ## 5. Out of scope for v0.13.0
 
 Tactical battle board; replay of AI movement; custom rules and random maps in the browser; cloud saves; phone layout; statistics screens; parchment map skin (kept possible by separating the map layer from the dock).
