@@ -11,7 +11,7 @@
     <DefineConstants>$(DefineConstants);LOCAL_CLASSICAL</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.15" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.16" />
     <ProjectReference Include="../../src/IC2.Engine/IC2.Engine.csproj" />
     <!-- Share the Godot-free desktop inspection models, as the engine tests do. -->
     <Compile Include="../../godot/UI/InformationPanelModel.cs" Link="Desktop/InformationPanelModel.cs" />
