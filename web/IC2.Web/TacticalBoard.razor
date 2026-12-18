@@ -1,0 +1,303 @@
+@using IC2.Slice.Screens
+
+<section class="tactical" aria-labelledby="tactical-heading" @onkeydown="BattleShortcut">
+    <header class="tactical-header" inert="@_confirmSurrender">
+        <h1 id="tactical-heading">@Board.Model.Caption</h1>
+        <p role="status">@Board.Model.CaptionPhase · Half-round @Board.Model.View.Counter</p>
+        @if (!string.IsNullOrWhiteSpace(Message))
+        {
+            <p class="tactical-message" role="status">@Message</p>
+        }
+    </header>
+
+    <div class="tactical-actions" role="group" aria-label="Battle commands" inert="@_confirmSurrender">
+        <button type="button" class="primary" disabled="@(!OrdersEnabled)" @onclick="End">End half-round</button>
+        <button type="button" disabled="@(!CanShoot)" aria-pressed="@(_aiming ? "true" : "false")" @onclick="Aim">Shoot</button>
+        <button type="button" disabled="@(!CanClearTarget)" @onclick="ClearTarget">Clear target</button>
+        <button type="button" disabled="@(!HasSelection)" @onclick="ClearSelection">Clear selection</button>
+        <button type="button" disabled="@(!OrdersEnabled)" aria-pressed="@(GeneralOn ? "true" : "false")" @onclick="ToggleGeneral">Computer general</button>
+        <button type="button" disabled="@(!CanUndo || Busy)" @onclick="Undo">Undo</button>
+        <button @ref="_surrenderButton" type="button" class="danger" disabled="@(!OrdersEnabled)" @onclick="RequestSurrender">Surrender</button>
+        @Toolbar
+    </div>
+    @if (_aiming)
+    {
+        <p class="tactical-message" role="status">Choose an enemy to shoot. Press Escape to cancel.</p>
+    }
+
+    <div class="tactical-workspace" inert="@_confirmSurrender">
+        <div class="tactical-grid-scroll">
+            <div class="tactical-grid" role="grid" aria-label="Battlefield" aria-rowcount="@Board.Model.BoardHeight"
+                 aria-colcount="@Board.Model.BoardWidth" style="--battle-columns: @Board.Model.BoardWidth">
+                @for (var y = 0; y < Board.Model.BoardHeight; y++)
+                {
+                    <div class="tactical-row" role="row">
+                        @for (var x = 0; x < Board.Model.BoardWidth; x++)
+                        {
+                            var cell = Board.CellAt(x, y);
+                            var index = CellIndex(cell.X, cell.Y);
+                            var side = cell.Slot < 0 ? "" : Board.Model.SideOf(cell.Slot) == Board.HumanSide ? "friendly" : "enemy";
+                            <div role="gridcell" aria-selected="@(cell.Selected ? "true" : "false")">
+                                <button @key="index" @ref="_cellButtons[index]" type="button"
+                                        class="tactical-cell @side @(cell.Selected ? "selected" : "") @(cell.Target ? "target" : "")"
+                                        tabindex="@(index == _focused ? 0 : -1)" aria-label="@Board.CellLabel(cell)"
+                                        @onfocus="() => _focused = index" @onkeydown="key => MoveFocus(key, cell)"
+                                        @onclick="() => Activate(cell, rightClick: false)"
+                                        @oncontextmenu="() => Activate(cell, rightClick: true)" @oncontextmenu:preventDefault>
+                                    @if (cell.Slot >= 0)
+                                    {
+                                        <span aria-hidden="true">@PieceMark(cell)</span>
+                                    }
+                                </button>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+        <aside class="tactical-information" aria-label="Battle information">
+            <section aria-labelledby="tactical-unit">
+                <h2 id="tactical-unit">Unit details</h2>
+                @if (DetailLines.Count == 0)
+                {
+                    <p>Select a unit on the board or in a roster.</p>
+                }
+                else
+                {
+                    <ul>
+                        @foreach (var line in DetailLines)
+                        {
+                            <li>@line</li>
+                        }
+                    </ul>
+                }
+            </section>
+            <details open>
+                <summary>Unit moves</summary>
+                @Roster(TacticalBattleViewModel.UnitMovesHeaders, Board.Model.UnitMovesRows, true)
+            </details>
+            <details>
+                <summary>Friendly units</summary>
+                @Roster(TacticalBattleViewModel.FriendlyHeaders, Board.Model.FriendlyRows, true)
+            </details>
+            <details>
+                <summary>Enemy units</summary>
+                @Roster(TacticalBattleViewModel.EnemyHeaders, Board.Model.EnemyRows, false)
+            </details>
+            @Information
+        </aside>
+    </div>
+
+    @if (_confirmSurrender)
+    {
+        <div class="tactical-dialog-backdrop">
+            <section class="tactical-dialog" role="alertdialog" aria-modal="true" aria-labelledby="tactical-surrender">
+                <h2 id="tactical-surrender">Surrender the battle?</h2>
+                <p>Your army loses the battle.</p>
+                <button @ref="_cancelSurrenderButton" type="button" @onclick="CancelSurrender">Keep fighting</button>
+                <button type="button" class="danger" @onclick="Surrender">Confirm surrender</button>
+            </section>
+        </div>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public WebTacticalBoard Board { get; set; } = default!;
+    [Parameter] public EventCallback<int> SelectUnit { get; set; }
+    [Parameter] public EventCallback<Func<GameSession, SessionOutput>> SubmitOrder { get; set; }
+    [Parameter] public bool CanUndo { get; set; }
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public string? Message { get; set; }
+    [Parameter] public RenderFragment? Toolbar { get; set; }
+    [Parameter] public RenderFragment? Information { get; set; }
+
+    private ElementReference[] _cellButtons = [];
+    private ElementReference _surrenderButton;
+    private ElementReference _cancelSurrenderButton;
+    private int _focused;
+    private int _inspected = -1;
+    private bool _aiming;
+    private bool _confirmSurrender;
+    private bool _focusSurrenderDialog;
+    private bool _restoreSurrenderFocus;
+
+    private bool OrdersEnabled => Board.CanOrder && !Busy && !_confirmSurrender;
+    private int Selected => Board.Model.SelectedSlot;
+    private bool HasSelection => Selected >= 0;
+    private bool CanShoot => OrdersEnabled && Board.Model.View.Placed && HasSelection && Board.Model.View.Slots[Selected].Shots > 0;
+    private bool CanClearTarget => OrdersEnabled && HasSelection && Board.Model.View.Slots[Selected].Target >= 0;
+    private bool GeneralOn => Board.Model.View.ComputerGeneral[Board.HumanSide];
+    private IReadOnlyList<string> DetailLines => _inspected >= 0
+        ? Board.Model.InspectionLines(_inspected)
+        : Board.Model.PanelLines;
+
+    protected override void OnParametersSet()
+    {
+        var cellCount = Board.Model.BoardWidth * Board.Model.BoardHeight;
+        if (_cellButtons.Length != cellCount)
+        {
+            _cellButtons = new ElementReference[cellCount];
+            _focused = 0;
+        }
+        if (!CanShoot)
+            _aiming = false;
+        if (_inspected >= 0 && Board.Model.InspectionLines(_inspected).Count == 0)
+            _inspected = -1;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusSurrenderDialog)
+        {
+            _focusSurrenderDialog = false;
+            await _cancelSurrenderButton.FocusAsync();
+        }
+        else if (_restoreSurrenderFocus)
+        {
+            _restoreSurrenderFocus = false;
+            await _surrenderButton.FocusAsync();
+        }
+    }
+
+    private int CellIndex(int x, int y) => x * Board.Model.BoardHeight + y;
+
+    private string PieceMark(BattleCellView cell)
+    {
+        var type = Board.Model.View.Slots[cell.Slot].Type;
+        var name = Board.Model.View.UnitTypeIds[type];
+        var initials = string.Concat(name.Split('_').Select(word => char.ToUpperInvariant(word[0])));
+        return $"{initials} {cell.Slot + 1}";
+    }
+
+    private RenderFragment Roster(IReadOnlyList<string> headers, IReadOnlyList<BattleListRow> rows, bool friendly) => @<div class="tactical-roster">
+        <table>
+            <thead>
+                <tr>
+                    @foreach (var header in headers)
+                    {
+                        <th scope="col">@header</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in rows)
+                {
+                    <tr @key="row.Slot">
+                        <th scope="row"><button type="button" @onclick="() => InspectOrSelect(row.Slot, friendly)">@row.Cells[0]</button></th>
+                        @foreach (var value in row.Cells.Skip(1))
+                        {
+                            <td>@value</td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>;
+
+    private async Task MoveFocus(KeyboardEventArgs key, BattleCellView cell)
+    {
+        var (x, y) = key.Key switch
+        {
+            "ArrowLeft" => (cell.X - 1, cell.Y),
+            "ArrowRight" => (cell.X + 1, cell.Y),
+            "ArrowUp" => (cell.X, cell.Y - 1),
+            "ArrowDown" => (cell.X, cell.Y + 1),
+            "Home" => (0, cell.Y),
+            "End" => (Board.Model.BoardWidth - 1, cell.Y),
+            _ => (cell.X, cell.Y)
+        };
+        var index = CellIndex(Math.Clamp(x, 0, Board.Model.BoardWidth - 1), Math.Clamp(y, 0, Board.Model.BoardHeight - 1));
+        if (index != _focused)
+            await _cellButtons[index].FocusAsync();
+    }
+
+    private Task Activate(BattleCellView cell, bool rightClick)
+    {
+        if (!OrdersEnabled)
+            return cell.Slot < 0 ? Task.CompletedTask : InspectOrSelect(cell.Slot, false);
+        var shoot = _aiming && cell.Slot >= 0 && Board.Model.SideOf(cell.Slot) != Board.HumanSide;
+        var click = rightClick || shoot
+            ? Board.Model.ForRightClick(cell.X, cell.Y)
+            : Board.Model.ForLeftClick(cell.X, cell.Y);
+        _aiming = false;
+        return click.Kind switch
+        {
+            BattleClickKind.Select => InspectOrSelect(click.Unit, true),
+            BattleClickKind.Inspect => InspectOrSelect(click.Unit, false),
+            BattleClickKind.Place => Order(session => session.BattlePlace(click.Unit, click.X, click.Y)),
+            BattleClickKind.Move => Order(session => session.BattleMove(click.Unit, click.X, click.Y)),
+            BattleClickKind.Attack => Order(session => session.BattleAttack(click.Unit, click.Enemy)),
+            BattleClickKind.Shoot => Order(session => session.BattleShoot(click.Unit, click.Enemy)),
+            BattleClickKind.Clear => Order(session => session.BattleClear(click.Unit)),
+            _ => Task.CompletedTask
+        };
+    }
+
+    private Task InspectOrSelect(int slot, bool friendly)
+    {
+        _aiming = false;
+        _inspected = friendly && OrdersEnabled ? -1 : slot;
+        return friendly && OrdersEnabled ? SelectUnit.InvokeAsync(slot) : Task.CompletedTask;
+    }
+
+    private Task ClearSelection()
+    {
+        _inspected = -1;
+        _aiming = false;
+        return SelectUnit.InvokeAsync(-1);
+    }
+
+    private async Task Aim()
+    {
+        _aiming = !_aiming;
+        if (_aiming)
+            await _cellButtons[_focused].FocusAsync();
+    }
+
+    private Task Order(Func<GameSession, SessionOutput> submit)
+    {
+        _aiming = false;
+        _inspected = -1;
+        return SubmitOrder.InvokeAsync(submit);
+    }
+
+    private Task End() => Order(session => session.BattleEnd());
+    private Task ClearTarget() => Order(session => session.BattleClear(Selected));
+    private Task ToggleGeneral() => Order(session => session.BattleGeneral(!GeneralOn));
+    private Task Undo() => Order(session => session.BattleUndo());
+
+    private void RequestSurrender()
+    {
+        _confirmSurrender = true;
+        _focusSurrenderDialog = true;
+    }
+
+    private void CancelSurrender()
+    {
+        _confirmSurrender = false;
+        _restoreSurrenderFocus = true;
+    }
+
+    private Task Surrender()
+    {
+        _confirmSurrender = false;
+        return Order(session => session.BattleSurrender(true));
+    }
+
+    private async Task BattleShortcut(KeyboardEventArgs key)
+    {
+        if (key.Key == "Escape")
+        {
+            if (_confirmSurrender)
+                CancelSurrender();
+            else if (_aiming)
+                _aiming = false;
+            else if (HasSelection)
+                await ClearSelection();
+        }
+        else if (!_confirmSurrender && !Busy && CanUndo && key.CtrlKey && key.Key.Equals("z", StringComparison.OrdinalIgnoreCase))
+        {
+            await Undo();
+        }
+    }
+}

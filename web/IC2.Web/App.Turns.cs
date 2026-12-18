@@ -2,7 +2,6 @@ using IC2.Engine.Battle.Commands;
 using IC2.Engine.Core;
 using IC2.Engine.Model;
 using IC2.Engine.Naval;
-using IC2.Engine.Presentation;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 
@@ -59,7 +58,8 @@ public partial class App
         _selectedReport = null;
         _currentPin = 0;
         ClearDraft();
-        var before = _session.State;
+        var turn = new CampaignAction(_session);
+        var before = turn.Before;
         var nations = before.TurnOrder.Skip(before.ActiveSeatIndex + 1)
             .Concat(before.TurnOrder.Take(before.ActiveSeatIndex))
             .Where(id => before.NationById(id) is { Control: SeatControl.Ai, Eliminated: false })
@@ -70,8 +70,8 @@ public partial class App
             await JS.InvokeVoidAsync("ic2Map.clearPins", _canvas);
             StateHasChanged();
             await JS.InvokeVoidAsync("ic2.nextPaint");
-            var output = CaptureEvents("end", out var events);
-            var report = TurnReport.Build(_session, HumanNation, events, output.StrategicTimeline, before);
+            var output = turn.Submit("end");
+            var report = TurnReport.Build(_session, HumanNation, turn);
             foreach (var nation in nations)
             {
                 if (_skipProgress)
@@ -92,22 +92,6 @@ public partial class App
         {
             _playingNation = null;
             _turnInProgress = false;
-        }
-    }
-
-    private SessionOutput CaptureEvents(string command, out IReadOnlyList<DomainEvent> events)
-    {
-        IReadOnlyList<DomainEvent> recorded = [];
-        void Receive(IReadOnlyList<DomainEvent> batch) => recorded = batch.ToArray();
-        _session!.EventsPublished += Receive;
-        try
-        {
-            return _session.Submit(command);
-        }
-        finally
-        {
-            _session.EventsPublished -= Receive;
-            events = recorded;
         }
     }
 
@@ -267,12 +251,13 @@ public partial class App
     {
         if (TargetOrder is not { Refusal: null } target || target.Command != command)
             return;
-        var before = _session!.State;
-        var output = CaptureEvents(command, out var events);
+        var session = _session!;
+        var action = new CampaignAction(session);
+        var output = action.Submit(command);
         _message = string.Join('\n', output.Lines);
         if (output.Battles.Count > 0)
-            AddReport(TurnReport.Build(_session, HumanNation, events, output.StrategicTimeline, before, target.Action));
-        var boarded = target.Carrier is { } carrier && _session.State.FleetById(carrier.Id)?.CarriedArmyId == _selected?.Id;
+            AddReport(TurnReport.Build(session, HumanNation, action, target.Action));
+        var boarded = target.Carrier is { } carrier && session.State.FleetById(carrier.Id)?.CarriedArmyId == _selected?.Id;
         if (boarded)
             _selected = target.Carrier;
         RefreshSelection(resetMeter: boarded);

@@ -6,6 +6,8 @@ on:
     paths:
       - 'web/**'
       - 'scripts/check-web-*.mjs'
+      - 'scripts/generate-web-tactical-proof.cs'
+      - 'tests/fixtures/cli/tactical-battle.txt'
       - '.github/workflows/web-proof.yml'
       - 'src/**'
       - 'data/**'
@@ -20,10 +22,17 @@ on:
       - 'godot/UI/Dialogs/FleetCityDialogModels.cs'
       - 'godot/UI/Dialogs/TaxationDialogModel.cs'
       - 'godot/UI/Dialogs/StrategyDialogModels.cs'
+      - 'godot/Screens/TacticalBattleViewModel.cs'
+      - 'godot/Screens/TacticalPlayback.cs'
+      - 'godot/Assets/BattleAssetKeys.cs'
+      - 'godot/Assets/BattleIconTint.cs'
+      - 'godot/Assets/MarkerTint.cs'
   pull_request:
     paths:
       - 'web/**'
       - 'scripts/check-web-*.mjs'
+      - 'scripts/generate-web-tactical-proof.cs'
+      - 'tests/fixtures/cli/tactical-battle.txt'
       - '.github/workflows/web-proof.yml'
       - 'src/**'
       - 'data/**'
@@ -38,6 +47,11 @@ on:
       - 'godot/UI/Dialogs/FleetCityDialogModels.cs'
       - 'godot/UI/Dialogs/TaxationDialogModel.cs'
       - 'godot/UI/Dialogs/StrategyDialogModels.cs'
+      - 'godot/Screens/TacticalBattleViewModel.cs'
+      - 'godot/Screens/TacticalPlayback.cs'
+      - 'godot/Assets/BattleAssetKeys.cs'
+      - 'godot/Assets/BattleIconTint.cs'
+      - 'godot/Assets/MarkerTint.cs'
   workflow_dispatch:
 
 permissions:
@@ -57,6 +71,8 @@ jobs:
           node-version: '22'
       - name: Check nation marks and colour separation
         run: node scripts/check-web-nation-marks.mjs
+      - name: Generate and verify deterministic tactical references
+        run: dotnet run --file scripts/generate-web-tactical-proof.cs
       - name: Publish the browser app and run the desktop reference
         run: |
           dotnet publish web/IC2.Web/IC2.Web.csproj -c Release -o rendered/web-proof

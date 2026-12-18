@@ -1,0 +1,33 @@
+using IC2.Engine.Core;
+using IC2.Engine.Model;
+using IC2.Engine.Presentation;
+
+namespace IC2.Web;
+
+/// <summary>Collects the ordered report inputs for one campaign action, including its continuations.</summary>
+internal sealed class CampaignAction(GameSession session)
+{
+    private readonly List<DomainEvent> _events = [];
+    private readonly List<StrategicTravelStep> _steps = [];
+
+    public GameState Before { get; } = session.State;
+    public IReadOnlyList<DomainEvent> Events => _events;
+    public IReadOnlyList<StrategicTravelStep> Steps => _steps;
+
+    public SessionOutput Submit(string command)
+    {
+        var events = new List<DomainEvent>();
+        session.EventsPublished += events.AddRange;
+        try
+        {
+            var output = session.Submit(command);
+            _events.AddRange(events);
+            _steps.AddRange(output.StrategicTimeline.Steps);
+            return output;
+        }
+        finally
+        {
+            session.EventsPublished -= events.AddRange;
+        }
+    }
+}
