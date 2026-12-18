@@ -22,12 +22,12 @@ internal static class TurnReport
     private static readonly Regex Placeholder = new(@"\{(?<name>[A-Za-z][A-Za-z0-9]*)\}|<(?<name>[A-Za-z][A-Za-z0-9]*)(?:\[[^<>]*\])?>");
     private static readonly Regex Words = new("(?<=[a-z0-9])(?=[A-Z])");
 
-    public static CampaignReport Build(GameSession session, string human, IReadOnlyList<DomainEvent> events,
-        StrategicTravelBatch timeline, GameState before, string action = "End turn")
+    public static CampaignReport Build(GameSession session, string human, CampaignAction capture, string action = "End turn")
     {
-        var entries = events.Select(item =>
+        var entries = capture.Events.Select(item =>
         {
-            var context = timeline.Steps.FirstOrDefault(step => step.Events.Any(candidate => ReferenceEquals(candidate, item)))?.Before ?? before;
+            var context = capture.Steps.FirstOrDefault(step => step.Events.Any(candidate => ReferenceEquals(candidate, item)))?.Before
+                ?? capture.Before;
             var properties = item.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
                 .ToDictionary(property => property.Name, property => property.GetValue(item), StringComparer.OrdinalIgnoreCase);
             if (item is AiTurnDecided or SeatHandoffRequested or FleetLaunched)
