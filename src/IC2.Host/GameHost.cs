@@ -42,6 +42,23 @@ public sealed class GameHost : ICampaignSeatApi, ICampaignAdminApi
     private readonly Dictionary<string, IReadOnlyList<(int Seq, string StateHash)>> _traces = new(StringComparer.Ordinal);
     private readonly List<RecoveryIssue> _clockFailures = new();
 
+    public static GameHost Open(string gameDataDirectory, string? dataDirectory = null, IHostClock? clock = null) =>
+        new(GameDataRepository.Load(gameDataDirectory), dataDirectory, clock);
+
+    public static string FindGameData(string startDirectory)
+    {
+        for (var directory = new DirectoryInfo(startDirectory); directory is not null; directory = directory.Parent)
+        {
+            var candidate = Path.Combine(directory.FullName, "data");
+            if (File.Exists(Path.Combine(candidate, "scenarios", "toy-3city.json")))
+            {
+                return candidate;
+            }
+        }
+
+        throw new ArgumentException("The game data directory was not found above the executable; pass it explicitly.", nameof(startDirectory));
+    }
+
     public GameHost(GameDataRepository repository)
         : this(repository, dataDirectory: null)
     {
@@ -138,6 +155,51 @@ public sealed class GameHost : ICampaignSeatApi, ICampaignAdminApi
         {
             await DiscardAsync(store, campaignId).ConfigureAwait(false);
             throw;
+        }
+    }
+
+    public async Task<CreatedCampaign> CreateCampaignAsync(CreateCampaignRequest request, CancellationToken cancellationToken)
+    {
+        var options = CampaignRequests.ToOptions(request);
+        var tokens = CampaignRequests.TokensFor(options.Seats.Where(pair => pair.Value != SeatKind.Computer).Select(pair => pair.Key));
+        var info = await CreateCampaignAsync(options, tokens, cancellationToken).ConfigureAwait(false);
+        return new CreatedCampaign(info, tokens);
+    }
+
+    public async Task<bool> CheckpointAsync(string campaignId, CancellationToken cancellationToken)
+    {
+        var campaign = await FindCampaignAsync(campaignId, cancellationToken).ConfigureAwait(false);
+        return await campaign.CheckpointAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    public (string CampaignId, string NationId)? ResolveSeat(string seatToken)
+    {
+        var hash = TokenHash.Of(seatToken);
+        return UnderGate(() => _seatsByTokenHash.TryGetValue(hash, out var seat) ? seat : ((string CampaignId, string NationId)?)null);
+    }
+
+    public bool DeleteCampaign(string campaignId)
+    {
+        _gate.Wait();
+        try
+        {
+            if (!_campaigns.Remove(campaignId, out var campaign))
+            {
+                return false;
+            }
+
+            foreach (var hash in _seatsByTokenHash.Where(pair => pair.Value.CampaignId == campaignId).Select(pair => pair.Key).ToArray())
+            {
+                _seatsByTokenHash.Remove(hash);
+            }
+
+            _traces.Remove(campaignId);
+            campaign.Delete();
+            return true;
+        }
+        finally
+        {
+            _gate.Release();
         }
     }
 

@@ -453,6 +453,8 @@ public sealed partial class CampaignHost
         }
     }
 
+    internal void Delete() => _store?.Delete();
+
     public string ExportReplay(string targetDirectory)
     {
         _gate.Wait();
