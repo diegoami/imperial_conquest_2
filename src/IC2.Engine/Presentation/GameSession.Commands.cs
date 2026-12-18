@@ -1461,12 +1461,11 @@ public sealed partial class GameSession
             return new[] { "Usage: save <path>" };
         }
 
-        // T126: an AI seat's turn is in progress behind an open battle; the continuation is not saved, so nothing is.
-        if (!TryBuildSaveGame(out var save, out var refusal))
-            return new[] { refusal };
-
         try
         {
+            if (!TryBuildSaveGame(out var save, out var refusal))
+                return new[] { refusal };
+
             SaveManager.WriteFile(path, save);
         }
         catch (SaveWriteException ex)

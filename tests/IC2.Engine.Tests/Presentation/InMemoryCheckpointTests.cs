@@ -110,6 +110,10 @@ public sealed class InMemoryCheckpointTests : IDisposable
         Assert.Equal(before, session.State);
 
         session.Submit("peace-no");
+        var declined = session.LastOrderResult;
+        Assert.True(declined?.IsAccepted == true);
+        Assert.Equal("diplomacy.decline-peace-treaty", declined!.CommandKind);
+        Assert.Empty(declined.Events);
         Assert.True(session.TryBuildSaveGame(out var save, out var refusal));
         Assert.Null(refusal);
         Assert.Equal(session.State, save!.State);

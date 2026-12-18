@@ -56,7 +56,7 @@ public sealed class TypedOrderOutcomeTests
         new(CoreTestbed.Toy.World, CoreTestbed.Toy.Ruleset, CoreTestbed.Toy.Scenario);
 
     [Fact]
-    public void Every_order_verb_refused_by_the_engine_leaves_a_matching_typed_rejection()
+    public void Every_order_verb_refused_by_the_engine_leaves_its_typed_rejection_and_renders_it()
     {
         var expected = CommandCoverageTests.VerbByKind.Values
             .Where(verb => verb != "peace-yes")
@@ -72,9 +72,11 @@ public sealed class TypedOrderOutcomeTests
             var result = session.LastOrderResult;
             Assert.True(result is not null, $"{verb}: no typed outcome for '{line}': {string.Join(" | ", output.Lines)}");
             Assert.True(result!.IsRejected, $"{verb}: '{line}' was accepted");
+            Assert.Equal(KindOf(verb), result.CommandKind);
+            var label = verb switch { "move" => "Move", "buy" => "Purchase", _ => result.CommandKind };
             Assert.Contains(
                 output.Lines,
-                text => text.Contains($"({result.Code}): {result.Rejection!.Message}", StringComparison.Ordinal));
+                text => text == $"{label} rejected ({result.Code}): {result.Rejection!.Message}");
         }
     }
 
@@ -90,7 +92,7 @@ public sealed class TypedOrderOutcomeTests
     }
 
     [Fact]
-    public void Reads_meta_verbs_and_end_leave_no_typed_outcome()
+    public void Reads_and_meta_verbs_leave_no_typed_outcome()
     {
         var session = NewToySession();
 
@@ -103,7 +105,7 @@ public sealed class TypedOrderOutcomeTests
     }
 
     [Fact]
-    public void End_leaves_no_typed_outcome_even_when_a_seat_fell_or_a_battle_was_fought()
+    public void End_leaves_no_typed_outcome_round_after_round()
     {
         var session = NewToySession();
 
@@ -117,120 +119,93 @@ public sealed class TypedOrderOutcomeTests
     private static readonly Regex AcceptedKind = new(@"^(?<kind>[a-z]+\.[a-z-]+) accepted", RegexOptions.Compiled);
     private static readonly Regex Rejected = new(@"rejected \((?<code>[a-z.\-]+)\): (?<message>.+)$", RegexOptions.Compiled);
 
-    public static readonly TheoryData<string> Scripts = new()
+    [Fact]
+    public void Every_order_line_of_the_fixture_scripts_leaves_the_typed_outcome_its_transcript_shows()
     {
-        "demo.txt",
-        "success-fleet.txt",
-        "success-trade-offer.txt",
-        "success-treaty-load.txt",
-    };
+        var acceptedEverywhere = new SortedSet<string>(StringComparer.Ordinal);
+        var classical = GameDataRepository.Load(ModelTestPaths.DataRoot).Resolve("classical-mediterranean");
+        var tradeOffer = File.ReadAllLines(CliFixture("success-trade-offer.txt"));
 
-    [Theory]
-    [MemberData(nameof(Scripts))]
-    public void Every_order_line_of_a_fixture_script_leaves_the_typed_outcome_its_transcript_shows(string script)
+        Replay("demo.txt", NewToySession(), File.ReadAllLines(CliFixture("demo.txt")), acceptedEverywhere);
+        Replay("success-fleet.txt", NewToySession(), File.ReadAllLines(CliFixture("success-fleet.txt")), acceptedEverywhere);
+        Replay("success-treaty-load.txt", NewTreatySession(classical), File.ReadAllLines(CliFixture("success-treaty-load.txt")), acceptedEverywhere);
+        Replay("success.txt", NewMacedoniaSession(classical), File.ReadAllLines(CliFixture("success.txt")), acceptedEverywhere);
+        Replay("success-trade-offer.txt", NewMacedoniaSession(classical), tradeOffer, acceptedEverywhere);
+
+        var declining = NewMacedoniaSession(classical);
+        Replay("success-trade-offer.txt", declining, tradeOffer.TakeWhile(line => line != "accept-offer").ToArray(), acceptedEverywhere);
+        Replay("success-decline-offer.txt", declining, File.ReadAllLines(CliFixture("success-decline-offer.txt")), acceptedEverywhere);
+
+        Assert.Equal(
+            CommandCoverageTests.VerbByKind.Values.OrderBy(verb => verb, StringComparer.Ordinal),
+            acceptedEverywhere);
+    }
+
+    private static void Replay(string script, GameSession session, IEnumerable<string> lines, ISet<string> acceptedEverywhere)
     {
-        var session = ScriptSession(script);
-        var accepted = new SortedSet<string>(StringComparer.Ordinal);
-
-        foreach (var line in File.ReadAllLines(CliFixture(script)))
+        foreach (var line in lines)
         {
-            var verb = line.Trim().Split(' ')[0].ToLowerInvariant();
             var output = session.Submit(line);
-            if (output.ShouldExit)
-            {
-                break;
-            }
+            var verb = line.Trim().Split(' ')[0].ToLowerInvariant();
 
             var result = session.LastOrderResult;
-            var kindAccepted = output.Lines.Select(line2 => AcceptedKind.Match(line2)).LastOrDefault(match => match.Success);
+            var kindAccepted = output.Lines.Select(text => AcceptedKind.Match(text)).LastOrDefault(match => match.Success);
             var moved = output.Lines.Any(text => text.Contains(" moved from (", StringComparison.Ordinal));
             var bought = output.Lines.Any(text => text.Contains(" bought ", StringComparison.Ordinal));
             var transferred = output.Lines.Any(text => text.Contains(" received ", StringComparison.Ordinal));
-            var declined = output.Lines.Contains("Peace treaty declined. The war continues.");
-            var rejected = output.Lines.Select(line2 => Rejected.Match(line2)).LastOrDefault(match => match.Success);
+            var rejected = output.Lines.Select(text => Rejected.Match(text)).LastOrDefault(match => match.Success);
 
             if (kindAccepted is not null)
             {
-                AssertAccepted(result, verb, line, kindAccepted.Groups["kind"].Value);
-                accepted.Add(verb);
+                AssertAccepted(result, verb, line, script, kindAccepted.Groups["kind"].Value, acceptedEverywhere);
             }
             else if (moved)
             {
-                AssertAccepted(result, verb, line, "movement.move-army");
-                accepted.Add(verb);
+                AssertAccepted(result, verb, line, script, "movement.move-army", acceptedEverywhere);
             }
             else if (bought)
             {
-                AssertAccepted(result, verb, line, "economy.buy-supply");
-                accepted.Add(verb);
+                AssertAccepted(result, verb, line, script, "economy.buy-supply", acceptedEverywhere);
             }
             else if (transferred)
             {
-                AssertAccepted(result, verb, line, "economy.transfer-money");
-                accepted.Add(verb);
-            }
-            else if (declined)
-            {
-                AssertAccepted(result, verb, line, "diplomacy.decline-peace-treaty");
-                accepted.Add(verb);
+                AssertAccepted(result, verb, line, script, "economy.transfer-money", acceptedEverywhere);
             }
             else if (rejected is not null)
             {
-                Assert.True(result?.IsRejected == true, $"'{line}': a rendered rejection without a typed one");
+                Assert.True(result?.IsRejected == true, $"{script} '{line}': a rendered rejection without a typed one");
                 Assert.Equal(rejected.Groups["code"].Value, result!.Code!.Value.Value);
                 Assert.Equal(rejected.Groups["message"].Value, result.Rejection!.Message);
             }
             else
             {
-                Assert.True(result is null, $"'{line}': a typed outcome without a rendered acceptance or rejection");
+                Assert.True(result is null, $"{script} '{line}': a typed outcome without a rendered acceptance or rejection");
+            }
+
+            if (output.ShouldExit)
+            {
+                break;
             }
         }
-
-        var missing = AcceptedBy(script).Where(verb => !accepted.Contains(verb)).ToArray();
-        Assert.True(missing.Length == 0, $"{script}: accepted [{string.Join(", ", accepted)}]; missing [{string.Join(", ", missing)}]");
     }
 
-    private static void AssertAccepted(CommandResult? result, string verb, string line, string kind)
+    private static void AssertAccepted(
+        CommandResult? result, string verb, string line, string script, string kind, ISet<string> acceptedEverywhere)
     {
-        Assert.True(result?.IsAccepted == true, $"'{line}' ({verb}): accepted on the transcript, but no typed acceptance");
+        Assert.True(result?.IsAccepted == true, $"{script} '{line}' ({verb}): accepted on the transcript, but no typed acceptance");
         Assert.Equal(kind, result!.CommandKind);
+        acceptedEverywhere.Add(verb);
     }
 
-    private static SortedSet<string> AcceptedBy(string script) => script switch
-    {
-        "demo.txt" => new(StringComparer.Ordinal) { "move", "buy" },
-        "success-fleet.txt" => new(StringComparer.Ordinal) { "move-fleet", "attack-fleet", "transfer-money" },
-        "success-trade-offer.txt" => new(StringComparer.Ordinal)
-        {
-            "split-army", "join-armies", "order-city", "recruit-standing", "order-fleet", "propose-trade",
-            "propose-alliance", "declare-war", "make-peace", "move", "buy", "disband-army", "besiege-city",
-            "mobilize", "join-units", "transfer-money",
-        },
-        "success-treaty-load.txt" => new(StringComparer.Ordinal) { "move", "attack-army", "peace-yes", "move-fleet", "embark-army", "disembark-army", "recruit-standing", "disband-slot" },
-        _ => throw new ArgumentOutOfRangeException(nameof(script)),
-    };
+    private static string KindOf(string verb) =>
+        CommandCoverageTests.VerbByKind.Single(pair => pair.Value == verb).Key;
 
     private static string CliFixture(string name) =>
         Path.Combine(ModelTestPaths.RepositoryRoot, "tests", "fixtures", "cli", name);
 
-    private static GameSession ScriptSession(string script)
-    {
-        if (script is "demo.txt" or "success-fleet.txt")
-        {
-            return new(CoreTestbed.Toy.World, CoreTestbed.Toy.Ruleset, CoreTestbed.Toy.Scenario);
-        }
 
-        var classical = GameDataRepository.Load(ModelTestPaths.DataRoot).Resolve("classical-mediterranean");
-        if (script == "success-treaty-load.txt")
-        {
-            return new GameSession(
-                classical.World,
-                classical.Ruleset,
-                classical.Scenario,
-                SaveManager.LoadFile(TreatySavePath, classical.World, classical.Ruleset));
-        }
-
-        return new GameSession(
+    private static GameSession NewMacedoniaSession(ResolvedScenario classical) =>
+        new(
             classical.World,
             classical.Ruleset with
             {
@@ -239,7 +214,13 @@ public sealed class TypedOrderOutcomeTests
             classical.Scenario,
             seedOverride: 3,
             humanSeatNationId: "macedonia");
-    }
+
+    private static GameSession NewTreatySession(ResolvedScenario classical) =>
+        new(
+            classical.World,
+            classical.Ruleset,
+            classical.Scenario,
+            SaveManager.LoadFile(TreatySavePath, classical.World, classical.Ruleset));
 
     private static string TreatySavePath =>
         Path.Combine(ModelTestPaths.RepositoryRoot, "tests", "fixtures", "saves", "success-treaty-before-attack.json");

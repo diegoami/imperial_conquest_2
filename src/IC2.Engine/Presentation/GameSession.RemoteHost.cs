@@ -6,9 +6,9 @@ namespace IC2.Engine.Presentation;
 
 public sealed partial class GameSession
 {
-    public CommandResult? LastOrderResult { get; internal set; }
+    public CommandResult? LastOrderResult { get; private set; }
 
-    public TacticalBattleOrderResult? LastBattleOrderResult { get; internal set; }
+    public TacticalBattleOrderResult? LastBattleOrderResult { get; private set; }
 
     public bool TryBuildSaveGame([NotNullWhen(true)] out SaveGame? save, [NotNullWhen(false)] out string? refusal)
     {
@@ -19,6 +19,7 @@ public sealed partial class GameSession
             return false;
         }
 
+        // T126: an AI seat's turn is in progress behind an open battle; the continuation is not saved, so nothing is.
         if (_lap is not null)
         {
             save = null;
