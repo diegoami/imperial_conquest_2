@@ -357,6 +357,70 @@ public sealed class TurnOrchestratorTests
         Assert.Equal(before.Seats.Select(seat => seat.TurnStartedUtc), after.Seats.Select(seat => seat.TurnStartedUtc));
     }
 
+    [Fact]
+    public async Task An_auto_pass_requested_by_a_client_cannot_take_the_hosts_key()
+    {
+        using var sandbox = new HostSandbox();
+        var clock = new ManualHostClock(Start);
+        var host = new GameHost(sandbox.Repository, null, clock);
+        var info = await host.CreateCampaignAsync(Timed(1), Tokens(("north-realm", NorthToken), ("south-realm", SouthToken)), None);
+
+        var refused = await host.AutoPassAsync(NorthToken, CampaignHost.AutoPassPrefix + "0:north-realm", None);
+
+        Assert.Equal((OrderCodes.InvalidArguments, false), (refused.Code, refused.Accepted));
+        Assert.Equal(0, host.Campaign(info.CampaignId).Seq);
+        clock.Advance(TimeSpan.FromSeconds(2));
+
+        Assert.True(await host.Campaign(info.CampaignId).ExpireTurnAsync());
+        Assert.Equal(SeatPhase.TimedOut, Seat(host.Turns(info.CampaignId), "north-realm").Phase);
+    }
+
+    [Fact]
+    public async Task A_handover_that_cannot_be_stored_gives_the_seat_its_old_token_back()
+    {
+        using var sandbox = new HostSandbox();
+        var host = new GameHost(sandbox.Repository, sandbox.HostData, new ManualHostClock(Start));
+        var info = await host.CreateCampaignAsync(Timed(60), Tokens(("north-realm", NorthToken), ("south-realm", SouthToken)), None);
+        var journal = Path.Combine(sandbox.HostData, "campaigns", info.CampaignId, "journal.jsonl");
+        File.SetAttributes(journal, File.GetAttributes(journal) | FileAttributes.ReadOnly);
+
+        try
+        {
+            await Assert.ThrowsAsync<CampaignBrokenException>(() =>
+                host.HandOverSeatAsync(info.CampaignId, "north-realm", SeatKind.Human, "new-token-0123456789", None));
+            Assert.Equal("north-realm", host.Status(NorthToken).You.NationId);
+            Assert.Throws<UnknownSeatTokenException>(() => host.Status("new-token-0123456789"));
+        }
+        finally
+        {
+            File.SetAttributes(journal, File.GetAttributes(journal) & ~FileAttributes.ReadOnly);
+        }
+    }
+
+    [Fact]
+    public async Task Every_feed_window_is_a_suffix_of_the_whole_feed()
+    {
+        using var sandbox = new HostSandbox();
+        var host = new GameHost(sandbox.Repository, null, new ManualHostClock(Start));
+        var info = await host.CreateCampaignAsync(Timed(60), Tokens(("north-realm", NorthToken), ("south-realm", SouthToken)), None);
+        await host.SubmitOrderAsync(NorthToken, "move", Args(("army_id", "north-army-1"), ("x", 1), ("y", 2)), null, None);
+        await host.SubmitOrderAsync(NorthToken, "end", null, null, None);
+        await host.PauseAsync(info.CampaignId, None);
+        await host.ResumeAsync(info.CampaignId, None);
+        await host.SubmitOrderAsync(SouthToken, "move", Args(("army_id", "south-army-1"), ("x", 3), ("y", 2)), null, None);
+        await host.SubmitOrderAsync(SouthToken, "end", null, null, None);
+        var whole = host.Feed(info.CampaignId, 0);
+
+        for (var cursor = 0; cursor <= whole.Count; cursor++)
+        {
+            var expected = whole.Where(feed => feed.Index > cursor).Select(feed => (feed.Index, feed.Kind, feed.Actor)).ToArray();
+            Assert.Equal(expected, host.Feed(info.CampaignId, cursor).Select(feed => (feed.Index, feed.Kind, feed.Actor)).ToArray());
+        }
+
+        Assert.Contains(whole, feed => feed.Kind == "paused");
+        Assert.Contains(whole, feed => feed.Kind == "resumed");
+    }
+
     private static SaveGame Eliminated(IC2.Engine.Serialization.ResolvedScenario toy, bool hotseat, string nation)
     {
         var scenario = hotseat

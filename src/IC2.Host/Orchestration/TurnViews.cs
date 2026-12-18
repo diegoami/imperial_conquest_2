@@ -1,4 +1,3 @@
-using System.Globalization;
 using IC2.Host.Campaigns;
 using IC2.Host.Persistence;
 
@@ -113,33 +112,44 @@ public static class TurnViews
 
 public static class FeedBuilder
 {
+    private sealed class Cursor
+    {
+        public string? Active { get; set; }
+
+        public HashSet<string> Fallen { get; set; } = new(StringComparer.Ordinal);
+
+        public bool GameOver { get; set; }
+
+        public void Observe(JournalEntry entry)
+        {
+            Active = entry.ActiveNationId ?? Active;
+            Fallen = new HashSet<string>(entry.FallenSeats ?? Array.Empty<string>(), StringComparer.Ordinal);
+            GameOver = entry.GameOver == true || GameOver;
+        }
+    }
+
     public static IReadOnlyList<FeedEvent> From(IReadOnlyList<JournalEntry> journal, int afterIndex)
     {
+        var cursor = new Cursor();
+        foreach (var entry in journal.Where(entry => entry.Index <= afterIndex))
+        {
+            cursor.Observe(entry);
+        }
+
         var events = new List<FeedEvent>();
-        string? previousActive = null;
-        var previousFallen = new HashSet<string>(StringComparer.Ordinal);
-        var previousGameOver = false;
         foreach (var entry in journal.Where(entry => entry.Index > afterIndex))
         {
-            var active = entry.ActiveNationId;
-            var fallen = entry.FallenSeats ?? Array.Empty<string>();
-            Add(events, entry, active, previousActive, fallen, previousFallen, ref previousGameOver);
-            previousActive = active ?? previousActive;
-            previousFallen = new HashSet<string>(fallen, StringComparer.Ordinal);
+            Add(events, entry, cursor);
+            cursor.Observe(entry);
         }
 
         return events;
     }
 
-    private static void Add(
-        List<FeedEvent> events,
-        JournalEntry entry,
-        string? active,
-        string? previousActive,
-        IReadOnlyList<string> fallen,
-        HashSet<string> previousFallen,
-        ref bool previousGameOver)
+    private static void Add(List<FeedEvent> events, JournalEntry entry, Cursor cursor)
     {
+        var active = entry.ActiveNationId;
+        var fallen = entry.FallenSeats ?? Array.Empty<string>();
         switch (entry.Kind)
         {
             case "campaign_started":
@@ -149,7 +159,9 @@ public static class FeedBuilder
             case "auto_pass":
                 if (entry.Verb == "end")
                 {
-                    events.Add(new FeedEvent(entry.Index, entry.Seq, entry.TimeUtc, entry.Kind == "auto_pass" ? "auto_pass" : "turn_ended", entry.Actor, Data(("line", entry.Line))));
+                    events.Add(new FeedEvent(
+                        entry.Index, entry.Seq, entry.TimeUtc, entry.Kind == "auto_pass" ? "auto_pass" : "turn_ended", entry.Actor,
+                        Data(("line", entry.Line))));
                 }
                 else
                 {
@@ -160,7 +172,8 @@ public static class FeedBuilder
 
                 if (entry.ComputerSeatsPlayed is { Count: > 0 } played)
                 {
-                    events.Add(new FeedEvent(entry.Index, entry.Seq, entry.TimeUtc, "computer_seats_played", "host", Data(("seats", string.Join(',', played)))));
+                    events.Add(new FeedEvent(
+                        entry.Index, entry.Seq, entry.TimeUtc, "computer_seats_played", "host", Data(("seats", string.Join(',', played)))));
                 }
 
                 break;
@@ -184,19 +197,19 @@ public static class FeedBuilder
                 break;
         }
 
-        foreach (var seat in fallen.Where(seat => !previousFallen.Contains(seat)))
+        foreach (var seat in fallen.Where(seat => !cursor.Fallen.Contains(seat)))
         {
             events.Add(new FeedEvent(entry.Index, entry.Seq, entry.TimeUtc, "seat_fallen", seat, Data()));
         }
 
-        if (entry.GameOver == true && !previousGameOver)
+        var ended = entry.GameOver == true && !cursor.GameOver;
+        if (ended)
         {
             events.Add(new FeedEvent(entry.Index, entry.Seq, entry.TimeUtc, "campaign_ended", "host", Data()));
-            previousGameOver = true;
         }
 
         var turnEnded = entry is { Executed: true, Verb: "end" } && entry.GameOver != true;
-        if (active is not null && (turnEnded || active != previousActive) && !previousGameOver)
+        if (active is not null && (turnEnded || active != cursor.Active) && !cursor.GameOver && !ended)
         {
             events.Add(new FeedEvent(entry.Index, entry.Seq, entry.TimeUtc, "turn_started", active, Data()));
         }

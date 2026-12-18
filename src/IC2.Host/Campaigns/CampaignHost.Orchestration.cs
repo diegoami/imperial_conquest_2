@@ -46,8 +46,13 @@ public sealed partial class CampaignHost
                 return false;
             }
 
-            if (Authority.RefuseAct(active, snapshot) is not null)
+            if (Authority.RefuseAct(active, snapshot) is { } blocked)
             {
+                if (_journal.All(entry => entry.RequestId != key || entry.Kind != "refused"))
+                {
+                    _ = Refused(active, "end", key, blocked);
+                }
+
                 return false;
             }
 
@@ -69,6 +74,19 @@ public sealed partial class CampaignHost
 
     public Task ResumeAsync(CancellationToken cancellationToken = default) => SetPausedAsync(false, cancellationToken);
 
+    public void CheckHandOver(string nationId, SeatKind kind)
+    {
+        if (!Authority.Seats.TryGetValue(nationId, out var seat) || !seat.IsExternal)
+        {
+            throw new ArgumentException($"Nation '{nationId}' holds no external seat.", nameof(nationId));
+        }
+
+        if (kind == SeatKind.Computer)
+        {
+            throw new ArgumentException("A seat can be handed to a person or a model, not to the computer.", nameof(kind));
+        }
+    }
+
     public async Task HandOverSeatAsync(
         string nationId,
         SeatKind kind,
@@ -76,6 +94,7 @@ public sealed partial class CampaignHost
         CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(newToken);
+        CheckHandOver(nationId, kind);
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
@@ -84,14 +103,21 @@ public sealed partial class CampaignHost
                 throw new CampaignBrokenException(CampaignId, broken);
             }
 
-            Authority.Reassign(nationId, kind, TokenHash.Of(newToken));
+            var hash = TokenHash.Of(newToken);
+            if (Authority.Seats.TryGetValue(nationId, out var current) && current.Kind == kind
+                && Authority.TokenHashes.TryGetValue(nationId, out var existing) && existing == hash)
+            {
+                return;
+            }
+
+            Authority.Reassign(nationId, kind, hash);
             _snapshot = Capture();
             try
             {
                 _record = _record with
                 {
                     Seats = Authority.Seats.ToDictionary(pair => pair.Key, pair => pair.Value.Kind, StringComparer.Ordinal),
-                    TokenHashes = Authority.TokenHashes,
+                    TokenHashes = new Dictionary<string, string>(Authority.TokenHashes, StringComparer.Ordinal),
                 };
                 if (_store is not null)
                 {

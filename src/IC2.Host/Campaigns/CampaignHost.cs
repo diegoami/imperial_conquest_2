@@ -203,6 +203,9 @@ public sealed partial class CampaignHost
         {
             throw new RecoveryException(id, "the campaign was written by another engine build; nothing was replayed.");
         }
+        CampaignTurnLimits.Validate(record.LlmTurnTimeoutSeconds, nameof(record.LlmTurnTimeoutSeconds));
+        CampaignTurnLimits.Validate(record.HumanTurnTimeoutSeconds, nameof(record.HumanTurnTimeoutSeconds));
+
 
         var read = store.ReadJournal();
         if (read.TruncatedAfterSeq is not null)
@@ -336,7 +339,7 @@ public sealed partial class CampaignHost
             trace.Add((entry.Seq, _stateHash));
         }
 
-        _journal.AddRange(read.Entries);
+        _journal.AddRange(read.Entries.Select((entry, index) => entry with { Index = index + 1 }));
         Seq = read.Entries.Count == 0 ? 0 : read.Entries.Max(entry => entry.Seq);
         _paused = TurnClock.IsPaused(read.Entries);
         _stateHash = GameStateHash.Compute(_session.State);
@@ -380,6 +383,11 @@ public sealed partial class CampaignHost
             if (_broken is { } broken)
             {
                 throw new CampaignBrokenException(CampaignId, broken);
+            }
+
+            if (requestId is not null && requestId.StartsWith(AutoPassPrefix, StringComparison.Ordinal))
+            {
+                return Refused(nationId, "end", requestId, InvalidRequestId());
             }
 
             var key = RequestKey(requestId);
