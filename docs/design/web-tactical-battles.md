@@ -4,7 +4,7 @@ Owner request [#2055](https://github.com/diegoami/imperial_conquest_2/issues/205
 
 ## Enter, fight, return
 
-- A legal tactical field attack on the map or an AI attack on a human army opens a focused battle screen. Retain the campaign camera, keep the map static during the AI lap, and suspend campaign input while the board or result is active. The engine selects eligible field battles and retains instant resolution for sieges, naval battles, AI versus AI, and field battles ineligible for the board. The field-battle default and Settings option need an owner decision.
+- A legal tactical field attack on the map or an AI attack on a human army opens a focused battle screen. Retain the campaign camera, keep the map static during the AI lap, and suspend campaign input while the board or result is active. The engine selects eligible field battles and retains instant resolution for sieges, naval battles, AI versus AI, and field battles ineligible for the board. Eligible human field battles default to Tactical, with Instant available in Settings.
 - Show a 14 × 12 board with a stable attacker-top, defender-bottom orientation. Show both forces, who's placing or moving, and the half-round. Project all 40 engine slots, including unplaced and unavailable units. Label the board, units and coordinates. Alongside the board, show selected unit details, Unit moves, Friendly units, Enemy units and a readable exchange log.
 - Select an own unit and choose a cell to place it or move. Target an enemy for melee, resolved on End half-round, or choose Shoot for an immediate ranged order. Offer Clear selection, End half-round, Computer general, confirmed Surrender, and Undo where the engine permits it. Use the existing engine selection, cancellation and order paths. Give rejected orders a readable reason. Expose all actions through visible controls and keyboard entry. Right click can remain a shortcut where it matches desktop.
 - Present movement, attacks, routs and losses from the engine timeline, with separate shot and attack pauses, Skip playback and reduced-motion support. Skipping and reduced motion render the same final state and retain the log. Use Parchment, Dark, High contrast and Slate blue. Distinguish allegiance and targeting with shapes or labels as well as color.
@@ -14,18 +14,18 @@ Owner request [#2055](https://github.com/diegoami/imperial_conquest_2/issues/205
 
 The engine save command is authoritative. Faithful permits eligible saves at any point in a battle and reruns half-round setup on reopen. Improved permits save at half-round start and restores exactly. This is the approved preset split from [#496](https://github.com/diegoami/imperial_conquest_2/issues/496). Resume from the engine's live battle view and initial timeline, even when the current field-battle preference is Instant.
 
-The engine refuses save during a suspended AI lap, at an unacknowledged undoable result, and while a blocking peace treaty offer remains unanswered. A refused save must leave existing slots and downloads intact. Recommend preserving turn-start autosave and supporting named slots and native file export/import at engine-permitted points in a human-initiated battle. Autosave frequency and file exchange scope need owner approval. Both public web campaigns use the Faithful save policy. Exercise Improved through a proof-only opening using production rules and exclude it from the public package.
+The engine refuses save during a suspended AI lap, at an unacknowledged undoable result, and while a blocking peace treaty offer remains unanswered. A refused save must leave existing slots and downloads intact. Support named slots and native file export/import at engine-permitted points in a human-initiated battle. Autosave stays at turn start. Both public web campaigns use the Faithful save policy. Exercise Improved through a proof-only opening using production rules and exclude it from the public package.
 
 ## Reference and decisions
 
 The private v1.01 manual, chapter 7, **The tactical battle screen** and **After the battle**, supplies the board orientation, placement workflow, three rosters, placement and combat screenshots, shot and attack pauses, and the acknowledged result. The browser adapts those workflows to the War Room with visible Shoot and Clear controls for touch and keyboard. Preserve the preset policy and [T267 tactical Undo](../tasks/T267.md) where allowed by the engine. See the [private reference entry point](../operating-guide.md#original-game-ui-reference-private) and the [manual audit](../investigations/manual-ui-reference-audit.md). All public visuals must be project-authored.
 
-Owner decisions pending:
+Owner decisions of 2026-12-18:
 
-1. Tactical by default with Instant in Settings, or another default/option. The recommendation is Tactical with Instant available.
-2. Ship the authored battle BMP subset with a publish allowlist and provenance, or draw battle pieces in Canvas. Both use the same accessible board and controls.
-3. Choose mid-battle autosave and native Export/Import scope at engine-permitted points. Saving a suspended AI lap would require a separate engine contract.
-4. Choose whether phones below the existing AC-22 widths need full battle play, including board pan and zoom, or the AC-24 load/save/export baseline. Desktop and tablet battle play includes mouse, keyboard and touch, no page overflow, and 44 px touch controls.
+1. Default to Tactical for eligible human field battles and offer Instant in Settings.
+2. Ship the authored battle BMP subset with a publish allowlist and provenance.
+3. Support named slots and native export/import during battle at engine-permitted points, with turn-start autosave only.
+4. Support full battle play at 768 px and up, with mouse, keyboard and touch, no page overflow, and 44 px touch controls. Below 768 px, preserve the existing load/save/export baseline at engine-permitted points.
 
 ## Proof
 
