@@ -22,6 +22,11 @@ on:
       - 'godot/UI/Dialogs/FleetCityDialogModels.cs'
       - 'godot/UI/Dialogs/TaxationDialogModel.cs'
       - 'godot/UI/Dialogs/StrategyDialogModels.cs'
+      - 'godot/Screens/TacticalBattleViewModel.cs'
+      - 'godot/Screens/TacticalPlayback.cs'
+      - 'godot/Assets/BattleAssetKeys.cs'
+      - 'godot/Assets/BattleIconTint.cs'
+      - 'godot/Assets/MarkerTint.cs'
   pull_request:
     paths:
       - 'web/**'
@@ -42,6 +47,11 @@ on:
       - 'godot/UI/Dialogs/FleetCityDialogModels.cs'
       - 'godot/UI/Dialogs/TaxationDialogModel.cs'
       - 'godot/UI/Dialogs/StrategyDialogModels.cs'
+      - 'godot/Screens/TacticalBattleViewModel.cs'
+      - 'godot/Screens/TacticalPlayback.cs'
+      - 'godot/Assets/BattleAssetKeys.cs'
+      - 'godot/Assets/BattleIconTint.cs'
+      - 'godot/Assets/MarkerTint.cs'
   workflow_dispatch:
 
 permissions:
