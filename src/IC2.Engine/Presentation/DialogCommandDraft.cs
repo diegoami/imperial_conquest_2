@@ -191,6 +191,7 @@ public sealed partial class GameSession
         LastTacticalTimeline = ValueList<TacticalBattleFrame>.Empty;
         LastStrategicTimeline = _strategicTimeline.Complete(State, false, outputs.Any(o => o.ShouldExit));
         LastDialogCommandResult = trial.LastDialogCommandResult;
+        LastOrderResult = trial.LastOrderResult;
         draft.Complete(trial, commands);
         var published = events.ToArray();
         if (EventsPublished is { } subscribers)

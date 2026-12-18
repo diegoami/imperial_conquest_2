@@ -1532,6 +1532,8 @@ public sealed partial class GameSession
         ArgumentNullException.ThrowIfNull(rawLine);
         using var strategicAction = StrategicUndoForCommand(rawLine);
         LastDialogCommandResult = null;
+        LastOrderResult = null;
+        LastBattleOrderResult = null;
         LastStrategicTimeline = StrategicTravelBatch.Empty;
         LastObserverBattles = ValueList<ObserverBattleReplay>.Empty;
         _observerBattlesThisCall.Clear();
@@ -1836,6 +1838,7 @@ public sealed partial class GameSession
 
         var command = new MoveArmyCommand(State.ActiveNationId, armyId, x, y, HumanMoveWalk());
         var result = _dispatcher.Dispatch(State, command);
+        LastOrderResult = result;
 
         if (result.IsRejected)
         {
@@ -1981,6 +1984,7 @@ public sealed partial class GameSession
     {
         var command = new BuySupplyCommand(State.ActiveNationId, armyId, cityId, tons);
         var result = _dispatcher.Dispatch(State, command);
+        LastOrderResult = result;
 
         if (result.IsRejected)
         {
@@ -2010,6 +2014,7 @@ public sealed partial class GameSession
     {
         var command = new BuySupplyCommand(State.ActiveNationId, armyId, CityId: null, tons, fleetId);
         var result = _dispatcher.Dispatch(State, command);
+        LastOrderResult = result;
 
         if (result.IsRejected)
         {
@@ -2032,6 +2037,7 @@ public sealed partial class GameSession
     {
         var command = new BuySupplyCommand(State.ActiveNationId, armyId, CityId: null, tons, ProviderArmyId: providerArmyId);
         var result = _dispatcher.Dispatch(State, command);
+        LastOrderResult = result;
 
         if (result.IsRejected)
         {
