@@ -161,3 +161,4 @@ Open and recent tasks only. Merged tasks (T01–T191 and others) are in their cl
 - [T322](tasks/T322.md) - Real LLM play evidence and client setup
 - [T323](tasks/T323.md) - Built-in provider runner (only if the owner asks for it)
 - [T324](tasks/T324.md) - Remote sessions in the web client (blocked)
+- [T325](tasks/T325.md) - Tactical battles for LLM seats
