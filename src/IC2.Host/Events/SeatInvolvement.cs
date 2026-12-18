@@ -18,6 +18,11 @@ public static class SeatInvolvement
     public static IReadOnlySet<string> IdsOf(GameState state, string nationId)
     {
         var ids = new HashSet<string>(StringComparer.Ordinal) { nationId };
+        if (state.NationById(nationId) is { } nation)
+        {
+            ids.Add(nation.Name);
+        }
+
         foreach (var army in state.Armies.Where(army => army.Nation == nationId))
         {
             ids.Add(army.Id);

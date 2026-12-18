@@ -10,10 +10,11 @@ using IC2.Host.Orders;
 
 namespace IC2.Host.Campaigns;
 
-public sealed class CampaignHost
+public sealed partial class CampaignHost
 {
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly List<string> _lines = new();
+    private readonly List<(int Seq, IReadOnlyList<DomainEvent> Events, IReadOnlyDictionary<string, IReadOnlySet<string>> Watched, IReadOnlyList<string> News)> _eventLog = new();
     private readonly GameSession _session;
     private IReadOnlyList<DomainEvent> _lastEvents = Array.Empty<DomainEvent>();
     private volatile CampaignSnapshot _snapshot;
@@ -138,11 +139,25 @@ public sealed class CampaignHost
 
     private OrderOutcome SubmitLine(string nationId, string verb, string line, string? requestId)
     {
+        var watchedIds = Authority.Seats.Values
+            .Where(seat => seat.IsExternal)
+            .ToDictionary(seat => seat.NationId, seat => SeatInvolvement.IdsOf(_session.State, seat.NationId), StringComparer.Ordinal);
         var ids = SeatInvolvement.IdsOf(_session.State, nationId);
+        var newsBefore = _session.State.NewsLog.Slots.ToHashSet(ReferenceEqualityComparer.Instance);
         var output = _session.Submit(line);
         _lines.Add(line);
         Seq++;
         _snapshot = Capture();
+        var news = _session.State.NewsLog.Slots
+            .Where(slot => !newsBefore.Contains(slot))
+            .Select(slot => slot.Text)
+            .ToArray();
+        _eventLog.Add((Seq, _lastEvents, watchedIds, news));
+
+        if (_eventLog.Count > EventLogCapacity)
+        {
+            _eventLog.RemoveAt(0);
+        }
 
         var typed = _session.LastOrderResult;
         bool accepted;
@@ -210,6 +225,8 @@ public sealed class CampaignHost
             CampaignId,
             Seq,
             state,
+            _session.World,
+            _session.Ruleset,
             active,
             _session.IsGameOver,
             _session.OpenTacticalBattle,
