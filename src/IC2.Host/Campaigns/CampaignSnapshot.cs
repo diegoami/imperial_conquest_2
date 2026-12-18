@@ -14,4 +14,5 @@ public sealed record CampaignSnapshot(
     TacticalBattleView? OpenBattle,
     IReadOnlyDictionary<string, PendingPeaceOffer> PendingPeaceOffers,
     PendingDiplomaticOffer? PendingOffer,
-    IReadOnlyDictionary<string, SeatState> Seats);
+    IReadOnlyDictionary<string, SeatState> Seats,
+    bool IsPaused = false);

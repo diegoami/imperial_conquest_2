@@ -1,3 +1,4 @@
+using IC2.Host.Orchestration;
 using System.Text.Json.Nodes;
 using IC2.Engine.Core;
 using IC2.Engine.Model;
@@ -25,26 +26,28 @@ public sealed partial class CampaignHost
         _eventLog = new();
     private readonly GameSession _session;
     private readonly CampaignStore? _store;
-    private readonly CampaignRecord _record;
+    private CampaignRecord _record;
     private IReadOnlyList<DomainEvent> _lastEvents = Array.Empty<DomainEvent>();
     private volatile CampaignSnapshot _snapshot;
     private string _stateHash;
     private string? _broken;
+    private bool _paused;
 
     private CampaignHost(
         CampaignOptions options,
         GameSession session,
-        IReadOnlyDictionary<string, SeatAssignment> seats,
-        IReadOnlyDictionary<string, string> seatTokens,
+        SeatAuthority authority,
         CampaignStore? store,
-        CampaignRecord record)
+        CampaignRecord record,
+        IHostClock clock)
     {
         Options = options;
         CampaignId = record.CampaignId;
         _session = session;
         _store = store;
         _record = record;
-        Authority = new SeatAuthority(seats, seatTokens);
+        Authority = authority;
+        Clock = clock;
         _session.EventsPublished += batch => _lastEvents = batch;
         _stateHash = GameStateHash.Compute(session.State);
         _snapshot = Capture();
@@ -65,6 +68,10 @@ public sealed partial class CampaignHost
     public string StateHash => _stateHash;
 
     public string? BrokenReason => Volatile.Read(ref _broken);
+
+    public IHostClock Clock { get; }
+
+    public CampaignTurnLimits TurnLimits => new(Options.LlmTurnTimeoutSeconds, Options.HumanTurnTimeoutSeconds);
 
     public int? RecoveredFromSeq { get; private set; }
 
@@ -139,8 +146,12 @@ public sealed partial class CampaignHost
         CampaignOptions options,
         IReadOnlyDictionary<string, string> seatTokens,
         GameDataRepository repository,
-        CampaignStore? store = null)
+        CampaignStore? store = null,
+        IHostClock? clock = null)
     {
+        var now = clock?.UtcNow ?? DateTimeOffset.UtcNow;
+        CampaignTurnLimits.Validate(options.LlmTurnTimeoutSeconds, nameof(options.LlmTurnTimeoutSeconds));
+        CampaignTurnLimits.Validate(options.HumanTurnTimeoutSeconds, nameof(options.HumanTurnTimeoutSeconds));
         if (options.Battles == HumanBattleMode.Tactical)
         {
             throw new ArgumentOutOfRangeException(nameof(options), "Tactical battles are not hosted before T325.");
@@ -153,7 +164,7 @@ public sealed partial class CampaignHost
         var record = new CampaignRecord(
             CampaignStore.FormatVersion,
             campaignId,
-            DateTimeOffset.UtcNow,
+            now,
             options.ScenarioId,
             session.State.ScenarioId,
             options.OpeningSavePath,
@@ -162,21 +173,23 @@ public sealed partial class CampaignHost
             options.Battles,
             EngineFingerprint.Current,
             authority.Seats.Values.Where(seat => seat.IsExternal)
-                .ToDictionary(seat => seat.NationId, seat => TokenHash.Of(seatTokens[seat.NationId]), StringComparer.Ordinal));
-        var host = new CampaignHost(options, session, seats, seatTokens, store, record);
+                .ToDictionary(seat => seat.NationId, seat => authority.TokenHashes[seat.NationId], StringComparer.Ordinal),
+            options.LlmTurnTimeoutSeconds,
+            options.HumanTurnTimeoutSeconds);
+        var host = new CampaignHost(options, session, authority, store, record, clock ?? new SystemHostClock());
         host.OpeningLines = host.FlushOpening();
         if (store is not null)
         {
             store.WriteRecord(record);
-            host.Remember(new JournalEntry(
-                0, DateTimeOffset.UtcNow, "campaign_started", "host", null, null, null, true, null, null,
-                session.State.Calendar.TurnIndex, host._stateHash, null, null));
         }
 
+        host.Remember(new JournalEntry(
+            0, now, "campaign_started", "host", null, null, null, true, null, null,
+            session.State.Calendar.TurnIndex, host._stateHash, null, null));
         return host;
     }
 
-    public static CampaignHost Recover(CampaignStore store, GameDataRepository repository)
+    public static CampaignHost Recover(CampaignStore store, GameDataRepository repository, IHostClock? clock = null)
     {
         var id = store.CampaignId;
         var record = store.ReadRecord();
@@ -190,6 +203,9 @@ public sealed partial class CampaignHost
         {
             throw new RecoveryException(id, "the campaign was written by another engine build; nothing was replayed.");
         }
+        CampaignTurnLimits.Validate(record.LlmTurnTimeoutSeconds, nameof(record.LlmTurnTimeoutSeconds));
+        CampaignTurnLimits.Validate(record.HumanTurnTimeoutSeconds, nameof(record.HumanTurnTimeoutSeconds));
+
 
         var read = store.ReadJournal();
         if (read.TruncatedAfterSeq is not null)
@@ -199,15 +215,15 @@ public sealed partial class CampaignHost
 
         var started = read.Entries.FirstOrDefault(entry => entry.Kind == "campaign_started")
             ?? throw new RecoveryException(id, "the journal has no campaign start entry.");
-        var options = new CampaignOptions(record.OptionsScenarioId, record.Seed, record.Seats, record.Battles, record.OpeningSavePath);
+        var options = new CampaignOptions(record.OptionsScenarioId, record.Seed, record.Seats, record.Battles, record.OpeningSavePath, record.LlmTurnTimeoutSeconds, record.HumanTurnTimeoutSeconds);
         var opening = new Lazy<ResolvedSave?>(() =>
             record.OpeningSavePath is { } openingPath ? SaveManager.LoadFile(openingPath, repository) : null);
         var seats = CampaignSeats.Resolve(options, opening.Value, repository);
-        var host = OpenFromZero(store, repository, record, options, seats, opening.Value, started);
+        var host = OpenFromZero(store, repository, record, options, seats, opening.Value, started, clock ?? new SystemHostClock());
         var from = 0;
         if (store.LatestCheckpoint() is { } checkpoint)
         {
-            if (OpenFromCheckpoint(store, repository, record, options, seats, checkpoint, read, out var problem) is { } fromCheckpoint)
+            if (OpenFromCheckpoint(store, repository, record, options, seats, checkpoint, read, out var problem, clock ?? new SystemHostClock()) is { } fromCheckpoint)
             {
                 host = fromCheckpoint;
                 from = checkpoint.Seq;
@@ -231,10 +247,11 @@ public sealed partial class CampaignHost
         CampaignOptions options,
         IReadOnlyDictionary<string, SeatAssignment> seats,
         ResolvedSave? opening,
-        JournalEntry started)
+        JournalEntry started,
+        IHostClock clock)
     {
         var session = CampaignSessions.Open(options, repository, opening);
-        var host = new CampaignHost(options, session, seats, record.TokenHashes, store, record);
+            var host = new CampaignHost(options, session, SeatAuthority.FromHashes(seats, record.TokenHashes), store, record, clock);
         host.OpeningLines = host.FlushOpening();
         if (host._stateHash != started.StateHash)
         {
@@ -253,7 +270,8 @@ public sealed partial class CampaignHost
         IReadOnlyDictionary<string, SeatAssignment> seats,
         Checkpoint checkpoint,
         JournalRead read,
-        out string? problem)
+        out string? problem,
+        IHostClock clock)
     {
         problem = null;
         var at = read.Entries.LastOrDefault(entry => entry.Seq == checkpoint.Seq);
@@ -270,7 +288,7 @@ public sealed partial class CampaignHost
             {
                 HumanBattles = record.Battles,
             };
-            var host = new CampaignHost(options, session, seats, record.TokenHashes, store, record);
+            var host = new CampaignHost(options, session, SeatAuthority.FromHashes(seats, record.TokenHashes), store, record, clock);
             if (host._stateHash != at.StateHash)
             {
                 problem = $"it holds another state than journal entry {at.Seq}$";
@@ -321,8 +339,9 @@ public sealed partial class CampaignHost
             trace.Add((entry.Seq, _stateHash));
         }
 
-        _journal.AddRange(read.Entries);
+        _journal.AddRange(read.Entries.Select((entry, index) => entry with { Index = index + 1 }));
         Seq = read.Entries.Count == 0 ? 0 : read.Entries.Max(entry => entry.Seq);
+        _paused = TurnClock.IsPaused(read.Entries);
         _stateHash = GameStateHash.Compute(_session.State);
         _snapshot = Capture();
         RecoveredFromSeq = from;
@@ -364,6 +383,11 @@ public sealed partial class CampaignHost
             if (_broken is { } broken)
             {
                 throw new CampaignBrokenException(CampaignId, broken);
+            }
+
+            if (requestId is not null && requestId.StartsWith(AutoPassPrefix, StringComparison.Ordinal))
+            {
+                return Refused(nationId, "end", requestId, InvalidRequestId());
             }
 
             var key = RequestKey(requestId);
@@ -453,6 +477,10 @@ public sealed partial class CampaignHost
 
     private OrderOutcome Submit(string nationId, string? verb, JsonObject? arguments, string? requestId)
     {
+        if (requestId is not null && requestId.StartsWith(AutoPassPrefix, StringComparison.Ordinal))
+        {
+            return Refused(nationId, verb, requestId, InvalidRequestId());
+        }
         var key = RequestKey(requestId);
         if (key is not null && Executed(key, nationId) is { } again)
         {
@@ -472,24 +500,28 @@ public sealed partial class CampaignHost
         return Refused(nationId, verb, key, refusal);
     }
 
+    private static OrderRefusal InvalidRequestId() =>
+        new(OrderCodes.InvalidArguments, "'request_id' may not start with '" + AutoPassPrefix + "'.");
+
     private OrderOutcome Refused(string nationId, string? verb, string? requestId, OrderRefusal refusal)
     {
         Remember(new JournalEntry(
-            Seq, DateTimeOffset.UtcNow, "refused", nationId, requestId, verb, null, false, refusal.Code, refusal.Message,
+            Seq, Clock.UtcNow, "refused", nationId, requestId, verb, null, false, refusal.Code, refusal.Message,
             Snapshot.State.Calendar.TurnIndex, _stateHash, null, null));
         return new OrderOutcome(
             false, verb, refusal.Code, refusal.Message, Array.Empty<string>(), Array.Empty<string>(), Seq, _stateHash, requestId);
     }
 
-    private OrderOutcome? Executed(string requestId, string nationId)
-    {
-        var entry = _journal.LastOrDefault(candidate =>
-            candidate.RequestId == requestId && candidate.Actor == nationId && candidate.Executed);
-        if (entry is null)
-        {
-            return null;
-        }
+    private OrderOutcome? Executed(string requestId, string nationId, string? kind = null) =>
+        _journal.LastOrDefault(candidate =>
+                candidate.RequestId == requestId && candidate.Actor == nationId && candidate.Executed
+                && (kind is null || candidate.Kind == kind))
+            is { } entry
+            ? OutcomeOf(entry, requestId)
+            : null;
 
+    private static OrderOutcome OutcomeOf(JournalEntry entry, string requestId)
+    {
         var accepted = entry.Accepted == true;
         return new OrderOutcome(
             accepted,
@@ -556,8 +588,8 @@ public sealed partial class CampaignHost
             requestId);
         _stateHash = outcome.StateHash!;
         Remember(new JournalEntry(
-            Seq, DateTimeOffset.UtcNow, kind, nationId, requestId, verb, line, accepted, outcome.Code, message,
-            _session.State.Calendar.TurnIndex, _stateHash, rendered, null));
+            Seq, Clock.UtcNow, kind, nationId, requestId, verb, line, accepted, outcome.Code, message,
+            _session.State.Calendar.TurnIndex, _stateHash, rendered, null, null, null, null, verb == "end" ? ComputerSeatsPlayed(nationId) : null));
         var news = _session.State.NewsLog.Slots
             .Where(slot => !newsBefore.Contains(slot))
             .Select(slot => slot.Text)
@@ -587,7 +619,7 @@ public sealed partial class CampaignHost
         if (!_session.TryBuildSaveGame(out var save, out var refusal))
         {
             Remember(new JournalEntry(
-                Seq, DateTimeOffset.UtcNow, "checkpoint_refused", "host", null, null, null, false, null, refusal, turn, _stateHash, null,
+                Seq, Clock.UtcNow, "checkpoint_refused", "host", null, null, null, false, null, refusal, turn, _stateHash, null,
                 null));
             return false;
         }
@@ -607,7 +639,7 @@ public sealed partial class CampaignHost
         if (file is null)
         {
             Remember(new JournalEntry(
-                Seq, DateTimeOffset.UtcNow, "checkpoint_refused", "host", null, null, null, false, null, refusal, turn, _stateHash, null,
+                Seq, Clock.UtcNow, "checkpoint_refused", "host", null, null, null, false, null, refusal, turn, _stateHash, null,
                 null));
             return false;
         }
@@ -624,12 +656,13 @@ public sealed partial class CampaignHost
         }
 
         Remember(new JournalEntry(
-            Seq, DateTimeOffset.UtcNow, "checkpoint", "host", null, null, null, true, null, null, turn, _stateHash, null, file));
+            Seq, Clock.UtcNow, "checkpoint", "host", null, null, null, true, null, null, turn, _stateHash, null, file));
         return true;
     }
 
     private void Remember(JournalEntry entry)
     {
+        entry = Enrich(entry) with { Index = _journal.Count + 1 };
         if (_store is null)
         {
             _journal.Add(entry);
@@ -652,6 +685,54 @@ public sealed partial class CampaignHost
         }
 
         _journal.Add(entry);
+    }
+
+    private JournalEntry Enrich(JournalEntry entry) => entry with
+    {
+        ActiveNationId = entry.ActiveNationId ?? _session.State.ActiveNationId,
+        FallenSeats = entry.FallenSeats ?? FallenSeats(),
+        GameOver = entry.GameOver ?? _session.IsGameOver,
+    };
+
+    private string[] FallenSeats() => Authority.Seats.Values
+        .Where(seat => seat.IsExternal && Snapshot.Seats.TryGetValue(seat.NationId, out var state) && state.HasFallen)
+        .Select(seat => seat.NationId)
+        .ToArray();
+
+    private string[] ComputerSeatsPlayed(string actor)
+    {
+        var order = _session.State.TurnOrder;
+        var start = -1;
+        for (var index = 0; index < order.Count; index++)
+        {
+            if (order[index] == actor)
+            {
+                start = index;
+            }
+        }
+
+        var active = _session.State.ActiveNationId;
+        var played = new List<string>();
+        if (start < 0 || order.Count == 0)
+        {
+            return played.ToArray();
+        }
+
+        for (var step = 1; step <= order.Count; step++)
+        {
+            var nationId = order[(start + step) % order.Count];
+            if (nationId == active)
+            {
+                break;
+            }
+
+            if (Authority.Seats.TryGetValue(nationId, out var seat) && !seat.IsExternal)
+            {
+                played.Add(nationId);
+            }
+        }
+
+        return played.ToArray();
     }
 
     private CampaignSnapshot Capture()
@@ -686,7 +767,8 @@ public sealed partial class CampaignHost
             _session.OpenTacticalBattle,
             offers,
             state.PendingOffer,
-            seats);
+            seats,
+            _paused);
     }
 
     private static IEnumerable<string> Rendered(SessionOutput output) =>

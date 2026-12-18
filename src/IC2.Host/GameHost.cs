@@ -4,6 +4,7 @@ using IC2.Engine.Serialization;
 using IC2.Host.Abstractions;
 using IC2.Host.Campaigns;
 using IC2.Host.Observation;
+using IC2.Host.Orchestration;
 using IC2.Host.Orders;
 using IC2.Host.Persistence;
 
@@ -32,31 +33,47 @@ public sealed class GameHost : ICampaignSeatApi, ICampaignAdminApi
 {
     private readonly GameDataRepository _repository;
     private readonly string? _dataDirectory;
+    private readonly IHostClock _clock;
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly Dictionary<string, CampaignHost> _campaigns = new(StringComparer.Ordinal);
     private readonly Dictionary<string, (string CampaignId, string NationId)> _seatsByTokenHash = new(StringComparer.Ordinal);
     private readonly List<RecoveryIssue> _issues = new();
     private readonly List<string> _recovered = new();
     private readonly Dictionary<string, IReadOnlyList<(int Seq, string StateHash)>> _traces = new(StringComparer.Ordinal);
+    private readonly List<RecoveryIssue> _clockFailures = new();
 
     public GameHost(GameDataRepository repository)
         : this(repository, dataDirectory: null)
     {
     }
 
-    public GameHost(GameDataRepository repository, string? dataDirectory)
+    public GameHost(GameDataRepository repository, string? dataDirectory, IHostClock? clock = null)
     {
         _repository = repository;
         _dataDirectory = dataDirectory;
+        _clock = clock ?? new SystemHostClock();
         if (dataDirectory is not null)
         {
             Reopen();
         }
     }
 
+    public IHostClock Clock => _clock;
+
     public IReadOnlyList<RecoveryIssue> RecoveryIssues => _issues.ToArray();
 
     public IReadOnlyList<string> RecoveredCampaignIds => _recovered.ToArray();
+
+    public IReadOnlyList<RecoveryIssue> ClockFailures
+    {
+        get
+        {
+            lock (_clockFailures)
+            {
+                return _clockFailures.ToArray();
+            }
+        }
+    }
 
     public IReadOnlyList<(int Seq, string StateHash)>? RecoveryTrace(string campaignId) =>
         _traces.TryGetValue(campaignId, out var trace) ? trace : null;
@@ -96,7 +113,7 @@ public sealed class GameHost : ICampaignSeatApi, ICampaignAdminApi
         try
         {
             store = _dataDirectory is { } directory ? CampaignStore.Create(directory, campaignId) : null;
-            campaign = CampaignHost.Start(campaignId, options, seatTokens, _repository, store);
+            campaign = CampaignHost.Start(campaignId, options, seatTokens, _repository, store, _clock);
         }
         catch
         {
@@ -124,33 +141,20 @@ public sealed class GameHost : ICampaignSeatApi, ICampaignAdminApi
         }
     }
 
-    public IReadOnlyList<CampaignInfo> ListCampaigns()
-    {
-        _gate.Wait();
-        try
-        {
-            return _campaigns.Values.Select(campaign => campaign.Info).OrderBy(info => info.CampaignId, StringComparer.Ordinal).ToArray();
-        }
-        finally
-        {
-            _gate.Release();
-        }
-    }
+    public IReadOnlyList<CampaignInfo> ListCampaigns() => UnderGate(() =>
+        _campaigns.Values.Select(campaign => campaign.Info).OrderBy(info => info.CampaignId, StringComparer.Ordinal).ToArray());
 
-    public CampaignSnapshot? Snapshot(string campaignId)
-    {
-        _gate.Wait();
-        try
-        {
-            return _campaigns.TryGetValue(campaignId, out var campaign) ? campaign.Snapshot : null;
-        }
-        finally
-        {
-            _gate.Release();
-        }
-    }
+    public CampaignSnapshot? Snapshot(string campaignId) => UnderGate(() =>
+        _campaigns.TryGetValue(campaignId, out var campaign) ? campaign.Snapshot : null);
 
-    internal CampaignHost Campaign(string campaignId) => _campaigns[campaignId];
+    public CampaignTurnView Turns(string campaignId) =>
+        TryGet(campaignId)?.Turns() ?? throw new UnknownCampaignException(campaignId);
+
+    public IReadOnlyList<FeedEvent> Feed(string campaignId, int afterIndex) =>
+        TryGet(campaignId)?.Feed(afterIndex) ?? throw new UnknownCampaignException(campaignId);
+
+    internal CampaignHost Campaign(string campaignId) =>
+        TryGet(campaignId) ?? throw new UnknownCampaignException(campaignId);
 
     public CampaignStatusView Status(string seatToken) => WithSeat(seatToken, (campaign, nationId) => campaign.Status(nationId));
 
@@ -215,6 +219,145 @@ public sealed class GameHost : ICampaignSeatApi, ICampaignAdminApi
         return await campaign.AutoPassAsync(nationId, requestId, cancellationToken).ConfigureAwait(false);
     }
 
+    public async Task PauseAsync(string campaignId, CancellationToken cancellationToken)
+    {
+        var campaign = await FindCampaignAsync(campaignId, cancellationToken).ConfigureAwait(false);
+        await campaign.PauseAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task ResumeAsync(string campaignId, CancellationToken cancellationToken)
+    {
+        var campaign = await FindCampaignAsync(campaignId, cancellationToken).ConfigureAwait(false);
+        await campaign.ResumeAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task HandOverSeatAsync(
+        string campaignId,
+        string nationId,
+        SeatKind kind,
+        string newToken,
+        CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(newToken);
+        var hash = TokenHash.Of(newToken);
+        var staleHashes = new List<string>();
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        CampaignHost campaign;
+        try
+        {
+            campaign = _campaigns.TryGetValue(campaignId, out var found)
+                ? found
+                : throw new UnknownCampaignException(campaignId);
+            campaign.CheckHandOver(nationId, kind);
+            var clash = _seatsByTokenHash.TryGetValue(hash, out var taken)
+                && !(taken.CampaignId == campaignId && taken.NationId == nationId);
+            if (clash)
+            {
+                throw new ArgumentException("The token is already used by another seat.", nameof(newToken));
+            }
+
+            staleHashes.AddRange(_seatsByTokenHash
+                .Where(pair => pair.Value.CampaignId == campaignId && pair.Value.NationId == nationId)
+                .Select(pair => pair.Key));
+            foreach (var stale in staleHashes)
+            {
+                _seatsByTokenHash.Remove(stale);
+            }
+
+            _seatsByTokenHash[hash] = (campaignId, nationId);
+        }
+        catch
+        {
+            foreach (var stale in staleHashes)
+            {
+                _seatsByTokenHash.TryAdd(stale, (campaignId, nationId));
+            }
+
+            throw;
+        }
+        finally
+        {
+            _gate.Release();
+        }
+
+        try
+        {
+            await campaign.HandOverSeatAsync(nationId, kind, newToken, CancellationToken.None).ConfigureAwait(false);
+        }
+        catch
+        {
+            await _gate.WaitAsync(CancellationToken.None).ConfigureAwait(false);
+            try
+            {
+                if (_seatsByTokenHash.TryGetValue(hash, out var mine) && mine.CampaignId == campaignId && mine.NationId == nationId)
+                {
+                    _seatsByTokenHash.Remove(hash);
+                }
+
+                foreach (var stale in staleHashes)
+                {
+                    _seatsByTokenHash.TryAdd(stale, (campaignId, nationId));
+                }
+            }
+            finally
+            {
+                _gate.Release();
+            }
+
+            throw;
+        }
+    }
+
+    public async Task<int> ExpireTurnsAsync(CancellationToken cancellationToken = default)
+    {
+        CampaignHost[] campaigns;
+        _gate.Wait();
+        try
+        {
+            campaigns = _campaigns.Values.ToArray();
+        }
+        finally
+        {
+            _gate.Release();
+        }
+
+        var expired = 0;
+        foreach (var campaign in campaigns)
+        {
+            try
+            {
+                if (await campaign.ExpireTurnAsync(cancellationToken).ConfigureAwait(false))
+                {
+                    expired++;
+                }
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                RecordClockFailure(campaign.CampaignId, ex.Message);
+            }
+        }
+
+        return expired;
+    }
+
+    private void RecordClockFailure(string campaignId, string message)
+    {
+        lock (_clockFailures)
+        {
+            _clockFailures.Add(new RecoveryIssue(campaignId, $"the turn clock could not run: {message}"));
+            if (_clockFailures.Count > 50)
+            {
+                _clockFailures.RemoveAt(0);
+            }
+        }
+    }
+
+    public IDisposable StartTurnClock(TimeSpan period) => new TurnClockLoop(this, period);
+
     private static IEnumerable<(string NationId, string Hash)> TokenHashes(
         CampaignOptions options,
         IReadOnlyDictionary<string, string> seatTokens) =>
@@ -223,6 +366,22 @@ public sealed class GameHost : ICampaignSeatApi, ICampaignAdminApi
             .Select(pair => (pair.Key, seatTokens.TryGetValue(pair.Key, out var token)
                 ? TokenHash.Of(token)
                 : throw new ArgumentException($"Seat '{pair.Key}' has no token.", nameof(seatTokens))));
+
+    private T UnderGate<T>(Func<T> work)
+    {
+        _gate.Wait();
+        try
+        {
+            return work();
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    private CampaignHost? TryGet(string campaignId) => UnderGate(() =>
+        _campaigns.TryGetValue(campaignId, out var campaign) ? campaign : null);
 
     private async Task DiscardAsync(CampaignStore? store, string campaignId)
     {
@@ -257,7 +416,7 @@ public sealed class GameHost : ICampaignSeatApi, ICampaignAdminApi
         {
             try
             {
-                var campaign = CampaignHost.Recover(store, _repository);
+                var campaign = CampaignHost.Recover(store, _repository, _clock);
                 foreach (var (nationId, hash) in campaign.Record().TokenHashes)
                 {
                     _seatsByTokenHash[hash] = (campaign.CampaignId, nationId);
@@ -340,6 +499,50 @@ public sealed class GameHost : ICampaignSeatApi, ICampaignAdminApi
         finally
         {
             _gate.Release();
+        }
+    }
+
+    private sealed class TurnClockLoop : IDisposable
+    {
+        private readonly GameHost _host;
+        private readonly TimeSpan _period;
+        private readonly CancellationTokenSource _stop = new();
+        private readonly Task _loop;
+
+        public TurnClockLoop(GameHost host, TimeSpan period)
+        {
+            _host = host;
+            _period = period;
+            _loop = Task.Run(RunAsync);
+        }
+
+        private async Task RunAsync()
+        {
+            while (!_stop.IsCancellationRequested)
+            {
+                try
+                {
+                    await Task.Delay(_period, _stop.Token).ConfigureAwait(false);
+                    await _host.ExpireTurnsAsync(_stop.Token).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException) when (_stop.IsCancellationRequested)
+                {
+                    return;
+                }
+                catch (Exception ex) when (ex is not OutOfMemoryException)
+                {
+                }
+            }
+        }
+
+        public void Dispose()
+        {
+            _stop.Cancel();
+            _ = _loop.ContinueWith(
+                _ => _stop.Dispose(),
+                CancellationToken.None,
+                TaskContinuationOptions.ExecuteSynchronously,
+                TaskScheduler.Default);
         }
     }
 }

@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using IC2.Host.Campaigns;
 using IC2.Host.Observation;
 using IC2.Host.Orders;
+using IC2.Host.Orchestration;
 
 namespace IC2.Host.Abstractions;
 
@@ -53,4 +54,21 @@ public interface ICampaignAdminApi
         CancellationToken cancellationToken);
 
     IReadOnlyList<CampaignInfo> ListCampaigns();
+
+    CampaignTurnView Turns(string campaignId);
+
+    IReadOnlyList<FeedEvent> Feed(string campaignId, int afterIndex);
+
+    Task PauseAsync(string campaignId, CancellationToken cancellationToken);
+
+    Task ResumeAsync(string campaignId, CancellationToken cancellationToken);
+
+    Task HandOverSeatAsync(
+        string campaignId,
+        string nationId,
+        SeatKind kind,
+        string newToken,
+        CancellationToken cancellationToken);
+
+    Task<int> ExpireTurnsAsync(CancellationToken cancellationToken);
 }

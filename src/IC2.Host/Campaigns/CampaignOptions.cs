@@ -7,4 +7,6 @@ public sealed record CampaignOptions(
     ulong? Seed,
     IReadOnlyDictionary<string, SeatKind> Seats,
     HumanBattleMode Battles = HumanBattleMode.Instant,
-    string? OpeningSavePath = null);
+    string? OpeningSavePath = null,
+    int? LlmTurnTimeoutSeconds = 600,
+    int? HumanTurnTimeoutSeconds = null);
