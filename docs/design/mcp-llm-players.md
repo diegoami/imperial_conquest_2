@@ -95,7 +95,7 @@ Every view is a compact DTO serialised as JSON. None dumps `GameState`: a classi
 | `end_turn` | `end` |
 | `battle_order` | `battle show`, `place`, `move`, `attack`, `shoot`, `clear`, `end`, `general on`, `general off`, `surrender yes` |
 
-A refusal is typed: `not_your_turn`, `not_your_battle_move`, `battle_open`, `campaign_paused`, `game_over`, `verb_not_allowed`, `invalid_arguments`, or the engine's own `RejectionCode` with its message. These verbs are never exposed: `save`, `load`, `quit`, `observe`, `observer-step`, `take-control`, `undo`, `battle undo` and `battle accept`.
+A refusal is typed: `unknown_seat`, `not_your_seat`, `seat_fallen`, `not_your_turn`, `not_your_battle_move`, `battle_open`, `campaign_paused`, `game_over`, `verb_not_allowed`, `invalid_arguments`, `session_refused` (the session refused the line before any dispatch; its sentence is the message), or the engine's own `RejectionCode` with its message. These verbs are never exposed: `save`, `load`, `quit`, `observe`, `observer-step`, `take-control`, `undo`, `battle undo` and `battle accept`.
 
 **Undo** is not offered to remote seats in this track. Orders are final, and the journal stays at one line per submission.
 
