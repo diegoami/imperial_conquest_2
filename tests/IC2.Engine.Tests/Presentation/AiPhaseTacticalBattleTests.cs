@@ -38,6 +38,43 @@ public sealed class AiPhaseTacticalBattleTests
         return session;
     }
 
+    [Theory]
+    [InlineData(HumanBattleMode.Tactical)]
+    [InlineData(HumanBattleMode.Instant)]
+    public void The_initial_AI_lap_observes_the_requested_battle_mode(HumanBattleMode mode)
+    {
+        var toy = TacticalSessionTestbed.Toy;
+        var codes = toy.Ruleset.Diplomacy.StateCodes;
+        var world = toy.World with
+        {
+            StartingArmies = ValueList.Of(
+                TacticalSessionTestbed.Army("north-army-1", "north", 3, 2, 68,
+                    TacticalSessionTestbed.Unit("light_infantry", 15000, 6, "Foot")),
+                TacticalSessionTestbed.Army("south-army-1", "south", 4, 2, 59,
+                    TacticalSessionTestbed.Unit("heavy_infantry", 400, 6, "Guards"))),
+            StartingRelations = DiplomaticRelations.Uniform(ValueList.Of("north", "south"), codes.Peace)
+                .WithRelation("north", "south", codes.War),
+        };
+        var session = new GameSession(world, toy.Ruleset, toy.Scenario, seedOverride: 1,
+            humanSeatNationId: "south", humanBattles: mode);
+        var status = session.Submit("status");
+
+        if (mode == HumanBattleMode.Instant)
+        {
+            Assert.Null(status.OpenBattleView);
+            Assert.Single(status.Battles);
+        }
+        else
+        {
+            Assert.Equal("north", session.State.ActiveNationId);
+            Assert.Equal("south", Assert.IsType<TacticalBattleView>(status.OpenBattleView).DefenderNationId);
+            var finished = session.BattleSurrender(true);
+            Assert.NotNull(finished.EndedBattleReport);
+            Assert.Null(finished.OpenBattleView);
+        }
+        Assert.Equal("south", session.State.ActiveNationId);
+    }
+
     [Fact]
     public void An_attack_on_the_humans_army_opens_the_battle_with_the_human_to_place_and_the_resumed_turn_matches_the_reference()
     {

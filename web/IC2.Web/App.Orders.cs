@@ -43,6 +43,7 @@ public partial class App
 
     private void AttachSession(GameSession session, SavePreferences? preferences = null)
     {
+        ResetBattleFlow();
         _session = session;
         _writeAutoOnDraw = false;
         _turnStartForces = preferences?.TurnStartForces ?? TurnStartForces(session.State);
@@ -57,6 +58,7 @@ public partial class App
         _inspectingNation = null;
         _diplomacyConfirmation = null;
         _session.StrategicUndoEnabled = true;
+        _session.TacticalUndoEnabled = true;
         _orderPreview = new OrderPreview(_session);
         _selected = null;
         RefreshSelection();
@@ -112,7 +114,7 @@ public partial class App
 
     private async Task PickTile(MouseEventArgs mouse)
     {
-        if (_turnInProgress)
+        if (_turnInProgress || BattleVisible)
             return;
         var tile = await JS.InvokeAsync<MapHit?>("ic2Map.hit", _canvas, mouse.ClientX, mouse.ClientY, _landingTiles is not null);
         if (tile is null)
@@ -123,7 +125,7 @@ public partial class App
     [JSInvokable]
     public Task ChooseMapTile(int x, int y) => InvokeAsync(() =>
     {
-        if (!_turnInProgress)
+        if (!_turnInProgress && !BattleVisible)
         {
             ChooseTile(x, y);
             StateHasChanged();

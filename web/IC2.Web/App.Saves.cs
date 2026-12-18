@@ -131,7 +131,7 @@ public partial class App
         var human = save.State.Nations.Where(nation => nation.Control == SeatControl.Human).ToArray();
         if (human.Length != 1)
             throw new InvalidOperationException("This save needs one human player.");
-        var session = new GameSession(opening.World, opening.Ruleset, opening.Scenario, save);
+        var session = new GameSession(opening.World, opening.Ruleset, opening.Scenario, save) { HumanBattles = _humanBattleMode };
         if (_mapReady && _campaign.Id != campaign.Id)
         {
             await JS.InvokeVoidAsync("ic2Map.destroy", _canvas);
