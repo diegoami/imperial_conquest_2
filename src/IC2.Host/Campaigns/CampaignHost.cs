@@ -32,6 +32,7 @@ public sealed partial class CampaignHost
     private string _stateHash;
     private string? _broken;
     private bool _paused;
+    private int _journalVersion;
 
     private CampaignHost(
         CampaignOptions options,
@@ -80,6 +81,10 @@ public sealed partial class CampaignHost
     public string? UnusableCheckpoint { get; private set; }
 
     public IReadOnlyList<(int Seq, string StateHash)> RecoveryTrace { get; private set; } = Array.Empty<(int Seq, string StateHash)>();
+
+    public int JournalVersion => Volatile.Read(ref _journalVersion);
+
+    public bool IsDeleted { get; private set; }
 
     public IReadOnlyList<JournalEntry> Journal
     {
@@ -340,6 +345,7 @@ public sealed partial class CampaignHost
         }
 
         _journal.AddRange(read.Entries.Select((entry, index) => entry with { Index = index + 1 }));
+        Volatile.Write(ref _journalVersion, _journalVersion + 1);
         Seq = read.Entries.Count == 0 ? 0 : read.Entries.Max(entry => entry.Seq);
         _paused = TurnClock.IsPaused(read.Entries);
         _stateHash = GameStateHash.Compute(_session.State);
@@ -451,6 +457,14 @@ public sealed partial class CampaignHost
         {
             _gate.Release();
         }
+    }
+
+    internal void Delete() => _store?.Delete();
+
+    public (int Version, IReadOnlyList<FeedEvent> Events) FeedIfChanged(int afterIndex, int knownVersion)
+    {
+        var version = JournalVersion;
+        return version == knownVersion ? (version, Array.Empty<FeedEvent>()) : (version, Feed(afterIndex));
     }
 
     public string ExportReplay(string targetDirectory)
@@ -633,7 +647,7 @@ public sealed partial class CampaignHost
         catch (Exception ex) when (ex is SaveWriteException or IOException or UnauthorizedAccessException)
         {
             file = null;
-            refusal = ex.Message;
+            refusal = "the checkpoint could not be written";
         }
 
         if (file is null)
@@ -663,27 +677,25 @@ public sealed partial class CampaignHost
     private void Remember(JournalEntry entry)
     {
         entry = Enrich(entry) with { Index = _journal.Count + 1 };
-        if (_store is null)
+        if (_store is not null)
         {
-            _journal.Add(entry);
-            return;
+            try
+            {
+                _store.AppendJournal(entry);
+            }
+            catch (IOException)
+            {
+                Volatile.Write(ref _broken, "the journal could not be written");
+                throw new CampaignBrokenException(CampaignId, "the journal could not be written");
+            }
+            catch (UnauthorizedAccessException)
+            {
+                Volatile.Write(ref _broken, "the journal could not be written");
+                throw new CampaignBrokenException(CampaignId, "the journal could not be written");
+            }
         }
 
-        try
-        {
-            _store.AppendJournal(entry);
-        }
-        catch (IOException ex)
-        {
-            Volatile.Write(ref _broken, $"the journal could not be written: {ex.Message}");
-            throw new CampaignBrokenException(CampaignId, $"the journal could not be written: {ex.Message}");
-        }
-        catch (UnauthorizedAccessException ex)
-        {
-            Volatile.Write(ref _broken, $"the journal could not be written: {ex.Message}");
-            throw new CampaignBrokenException(CampaignId, $"the journal could not be written: {ex.Message}");
-        }
-
+        Volatile.Write(ref _journalVersion, _journalVersion + 1);
         _journal.Add(entry);
     }
 

@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <ProjectReference Include="../IC2.Host/IC2.Host.csproj" />
+  </ItemGroup>
+
+</Project>

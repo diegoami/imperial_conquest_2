@@ -42,6 +42,23 @@ public sealed class GameHost : ICampaignSeatApi, ICampaignAdminApi
     private readonly Dictionary<string, IReadOnlyList<(int Seq, string StateHash)>> _traces = new(StringComparer.Ordinal);
     private readonly List<RecoveryIssue> _clockFailures = new();
 
+    public static GameHost Open(string gameDataDirectory, string? dataDirectory = null, IHostClock? clock = null) =>
+        new(GameDataRepository.Load(gameDataDirectory), dataDirectory, clock);
+
+    public static string FindGameData(string startDirectory)
+    {
+        for (var directory = new DirectoryInfo(startDirectory); directory is not null; directory = directory.Parent)
+        {
+            var candidate = Path.Combine(directory.FullName, "data");
+            if (File.Exists(Path.Combine(candidate, "scenarios", "toy-3city.json")))
+            {
+                return candidate;
+            }
+        }
+
+        throw new ArgumentException("The game data directory was not found above the executable; pass it explicitly.", nameof(startDirectory));
+    }
+
     public GameHost(GameDataRepository repository)
         : this(repository, dataDirectory: null)
     {
@@ -141,6 +158,63 @@ public sealed class GameHost : ICampaignSeatApi, ICampaignAdminApi
         }
     }
 
+    public async Task<CreatedCampaign> CreateCampaignAsync(CreateCampaignRequest request, CancellationToken cancellationToken)
+    {
+        var options = CampaignRequests.ToOptions(request);
+        var tokens = CampaignRequests.TokensFor(options.Seats.Where(pair => pair.Value != SeatKind.Computer).Select(pair => pair.Key));
+        CampaignInfo info;
+        try
+        {
+            info = await CreateCampaignAsync(options, tokens, cancellationToken).ConfigureAwait(false);
+        }
+        catch (IC2.Engine.Serialization.GameDataException ex)
+        {
+            throw new ArgumentException($"The game data does not hold what was asked for: {ex.Message}", ex);
+        }
+
+        return new CreatedCampaign(info, tokens);
+    }
+
+    public async Task<bool> CheckpointAsync(string campaignId, CancellationToken cancellationToken)
+    {
+        var campaign = await FindCampaignAsync(campaignId, cancellationToken).ConfigureAwait(false);
+        return await campaign.CheckpointAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    public (string CampaignId, string NationId)? ResolveSeat(string seatToken)
+    {
+        var hash = TokenHash.Of(seatToken);
+        return UnderGate(() => _seatsByTokenHash.TryGetValue(hash, out var seat) ? seat : ((string CampaignId, string NationId)?)null);
+    }
+
+    public bool DeleteCampaign(string campaignId)
+    {
+        CampaignHost? campaign;
+        _gate.Wait();
+        try
+        {
+            if (!_campaigns.Remove(campaignId, out campaign))
+            {
+                return false;
+            }
+
+            foreach (var hash in _seatsByTokenHash.Where(pair => pair.Value.CampaignId == campaignId).Select(pair => pair.Key).ToArray())
+            {
+                _seatsByTokenHash.Remove(hash);
+            }
+
+            _traces.Remove(campaignId);
+            _recovered.Remove(campaignId);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+
+        campaign!.Delete();
+        return true;
+    }
+
     public IReadOnlyList<CampaignInfo> ListCampaigns() => UnderGate(() =>
         _campaigns.Values.Select(campaign => campaign.Info).OrderBy(info => info.CampaignId, StringComparer.Ordinal).ToArray());
 
@@ -150,6 +224,8 @@ public sealed class GameHost : ICampaignSeatApi, ICampaignAdminApi
     public CampaignTurnView Turns(string campaignId) =>
         TryGet(campaignId)?.Turns() ?? throw new UnknownCampaignException(campaignId);
 
+    public (int Version, IReadOnlyList<FeedEvent> Events) FeedIfChanged(string campaignId, int afterIndex, int knownVersion) =>
+        TryGet(campaignId)?.FeedIfChanged(afterIndex, knownVersion) ?? throw new UnknownCampaignException(campaignId);
     public IReadOnlyList<FeedEvent> Feed(string campaignId, int afterIndex) =>
         TryGet(campaignId)?.Feed(afterIndex) ?? throw new UnknownCampaignException(campaignId);
 

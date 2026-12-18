@@ -26,7 +26,9 @@
       '$(MSBuildProjectName)' == 'IC2.Engine.Tests' OR
       '$(MSBuildProjectName)' == 'IC2.Data.Tests' OR
       '$(MSBuildProjectName)' == 'IC2.Host' OR
-      '$(MSBuildProjectName)' == 'IC2.Host.Tests'">
+      '$(MSBuildProjectName)' == 'IC2.Host.Tests' OR
+      '$(MSBuildProjectName)' == 'IC2.Server' OR
+      '$(MSBuildProjectName)' == 'IC2.Server.Tests'">
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>

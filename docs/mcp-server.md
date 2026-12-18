@@ -1,0 +1,69 @@
+# The IC2 game host and MCP server
+
+The host owns every campaign's rules session and lets people and language models hold seats. This page covers running the host and its HTTP API. The MCP endpoints are added by T316 (Streamable HTTP) and T317 (stdio); their client setup will be documented here.
+
+The design is in [the design brief](design/mcp-llm-players.md); the contracts are `docs/tasks/T310.md` to `T325.md`.
+
+## Start the host
+
+```text
+dotnet run --project src/IC2.Server -- serve --data-dir <directory> [--urls http://127.0.0.1:5173] [--game-data <data>] [--allow-origin <origin>] [--requests-per-minute <n>] [--burst <n>] [--no-clock]
+```
+
+- `--data-dir` is required. Everything the host remembers lives there: `host.json` (the admin and spectator token hashes) and one folder per campaign (`campaign.json`, `journal.jsonl`, `checkpoints/`).
+- The host binds to loopback unless `--urls` says otherwise. It is a local host: there are no accounts and no TLS. Do not expose it directly to a network you do not control.
+- `--game-data` names the game data directory (the repository's `data`); it is found automatically above the executable when it is there.
+- On first start the host creates the admin and spectator tokens and prints each once. Store them: only their hashes are kept. Every later start prints nothing about them.
+- Campaigns found in the data directory are reopened before the host listens. A campaign that cannot be reopened (another engine build, a tampered journal) is reported on stdout and skipped; the others run.
+- The turn clock runs every second. A model seat whose turn runs past its deadline has its turn ended for it. `--no-clock` disables this.
+
+## Campaigns and tokens
+
+```text
+POST /api/admin/campaigns        (admin token)
+{ "scenarioId": "italy-500bc", "seats": { "rome": "llm", "etruria": "human" }, "battles": "instant", "llmTurnTimeoutSeconds": 600 }
+```
+
+Seats not named are played by the computer. The reply carries the campaign id and one seat token per external seat, shown once; the seat tokens are kept as hashes. A model connects with its seat token; a person can take a seat later.
+
+Bearer tokens decide what a caller may do:
+
+| Token | May |
+| --- | --- |
+| admin | everything under `/api/admin` |
+| spectator | read turns and feeds, nothing else |
+| seat | act and read for its own campaign only |
+
+Wrong or missing token: 401, with `WWW-Authenticate: Bearer`. A seat token of another campaign, a seat calling an admin endpoint, or a spectator trying to act: 403.
+
+## Endpoints
+
+| Method and path | Token | Purpose |
+| --- | --- | --- |
+| `POST /api/admin/campaigns` | admin | create a campaign; seat tokens come back once |
+| `GET /api/admin/campaigns` | admin | list campaigns |
+| `GET /api/admin/recovery` | admin | reopen issues and turn-clock failures |
+| `GET /api/admin/campaigns/{id}/turns` | admin, spectator | seat phases, the active seat's deadline, pause state |
+| `GET /api/admin/campaigns/{id}/feed?afterIndex=` | admin, spectator | feed events after an index |
+| `POST /api/admin/campaigns/{id}/pause`, `/resume` | admin | stop and restart the clock and all acts |
+| `POST /api/admin/campaigns/{id}/checkpoints` | admin | write a native checkpoint now |
+| `PUT /api/admin/campaigns/{id}/seats/{nation}` | admin | hand a seat to a new token: `{ "token": "...", "kind": "llm" or "human" }` |
+| `DELETE /api/admin/campaigns/{id}` | admin | remove a campaign and its folder |
+| `GET /api/campaigns/{id}/me` | seat | your nation, your status and the turn view |
+| `GET /api/campaigns/{id}/turns` | seat | seat phases and deadlines |
+| `GET /api/campaigns/{id}/views/{view}` | seat | a read view |
+| `GET /api/campaigns/{id}/plan/{view}` | seat | a plan view; answers only in the seat's own turn |
+| `POST /api/campaigns/{id}/orders` | seat | give an order: `{ "verb": "move", "arguments": { "army_id": "...", "x": 4, "y": 2 }, "request_id": "..." }` |
+| `GET /api/campaigns/{id}/feed?afterIndex=` | seat | the feed as server-sent events: the journal replayed, then live |
+| `GET /api/spectator/campaigns/{id}` | spectator | the turn view |
+| `GET /api/spectator/campaigns/{id}/feed?afterIndex=` | spectator | the feed as server-sent events |
+
+Read views: `status`, `map` (`x`, `y`, `w`, `h`), `nations`, `armies` (`nation`), `fleets`, `cities`, `nation` (`nation`), `city` (`id`), `force` (`id`), `events` (`since`). Plan views: `moves` (`id`), `check_attack` (`id`), `city_orders` (`id`), `tax_preview` (`rate`).
+
+Orders take the engine's verbs: `move`, `move-fleet`, `attack-army`, `attack-fleet`, `besiege-city`, `buy`, `buy-fleet-supply`, `transfer-money`, `set-tax`, `order-city`, `order-fleet`, `repair-fleet`, `scuttle-fleet`, `join-armies`, `split-army`, `army-transfer`, `join-units`, `split-unit`, `rename-unit`, `disband-unit`, `disband-army`, `embark-army`, `disembark-army`, `join-fleets`, `split-fleet`, `fleet-transfer`, `mobilize`, `hire-mercenary`, `recruit-standing`, `disband-slot`, `declare-war`, `make-peace`, `propose-alliance`, `propose-trade`, `accept-offer`, `decline-offer`, `peace-yes`, `peace-no`, `end`. The reply is the typed outcome: `accepted`, and otherwise a `code` from the host (`not_your_turn`, `campaign_paused`, `game_over`, `verb_not_allowed`, `invalid_arguments`) or the engine's own rejection code with its message. A `request_id` is honoured once per seat, across restarts; it may not start with `auto-pass:`.
+
+Limits: 120 requests a minute per token, with bursts of 30; beyond that 429 with `Retry-After`. Calls without a valid token share one bucket per address. Bodies are limited to 16 KB; a larger body is refused while it is read, also when no length is declared. No CORS header is sent unless `--allow-origin` names an origin.
+
+## The feed
+
+Each event is one SSE message: `id:` its journal index, `event:` its kind, `data:` the JSON. Kinds: `campaign_started`, `turn_started`, `order`, `order_rejected`, `order_refused`, `turn_ended`, `auto_pass`, `computer_seats_played`, `seat_fallen`, `checkpoint`, `checkpoint_refused`, `paused`, `resumed`, `seat_handed_over`, `campaign_ended`. Pass the last index you read as `afterIndex` to continue; the feed is identical after a restart. The `id:` line is sent with the last event of an index, so continuing from the last `id` you read repeats nothing and misses nothing.

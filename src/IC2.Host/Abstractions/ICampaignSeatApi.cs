@@ -71,4 +71,5 @@ public interface ICampaignAdminApi
         CancellationToken cancellationToken);
 
     Task<int> ExpireTurnsAsync(CancellationToken cancellationToken);
+    bool DeleteCampaign(string campaignId);
 }
