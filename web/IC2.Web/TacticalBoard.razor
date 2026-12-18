@@ -66,7 +66,7 @@
         <aside class="tactical-information" aria-label="Battle information">
             @if (Board.Model.CurrentExchangeLines is { Count: > 0 } exchange)
             {
-                <p aria-label="Current exchange">@string.Join(" · ", exchange)</p>
+                <section aria-label="Current exchange"><p>@string.Join(" · ", exchange)</p></section>
             }
             <section aria-labelledby="tactical-unit">
                 <h2 id="tactical-unit">Unit details</h2>
