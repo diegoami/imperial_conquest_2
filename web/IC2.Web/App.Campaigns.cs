@@ -77,6 +77,7 @@ public partial class App
                 _openings[campaign.Id] = repository.Resolve(campaign.Id);
             ChooseCampaign(Campaigns[0]);
             _humanBattleMode = ParseBattleMode(await JS.InvokeAsync<string>("ic2.battleMode.read"));
+            _battlePauses = await JS.InvokeAsync<BattlePauseSettings>("ic2.battlePauses.read");
             await RefreshSaves();
             _message = string.Empty;
         }
@@ -129,7 +130,7 @@ public partial class App
             ulong? seed = _campaign.LocalDesktop ? null : Seed;
             AttachSession(new GameSession(opening.World, opening.Ruleset, opening.Scenario, seed, _seat,
                 humanBattles: _humanBattleMode));
-            _writeAutoOnDraw = !OpenStartingBattle();
+            _writeAutoOnDraw = !await OpenStartingBattle();
             _message = string.Empty;
         }
         catch (Exception error)

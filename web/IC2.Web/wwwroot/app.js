@@ -52,6 +52,18 @@
             read: () => localStorage.getItem("ic2.web.human-battles") ?? "Tactical",
             put: value => localStorage.setItem("ic2.web.human-battles", value)
         },
+        battlePauses: {
+            read() {
+                try {
+                    return JSON.parse(localStorage.getItem("ic2.web.battle-pauses")) ?? { shot: 0.1, attack: 0.2 };
+                } catch {
+                    return { shot: 0.1, attack: 0.2 };
+                }
+            },
+            put: value => localStorage.setItem("ic2.web.battle-pauses", JSON.stringify(value)),
+            reducedMotion: () => matchMedia("(prefers-reduced-motion: reduce)").matches,
+            frame: () => new Promise(resolve => requestAnimationFrame(resolve))
+        },
         scheme: {
             read: () => localStorage.getItem(schemeKey) ?? "",
             put(value) {

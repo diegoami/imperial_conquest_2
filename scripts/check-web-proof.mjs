@@ -363,6 +363,7 @@ try {
     await checkPeaceAutosave(openingBalance);
     await checkTacticalHandoff(openingBalance);
     await checkTacticalSaves();
+    await checkBattlePlayback(openingBalance);
     await checkReferenceWorld(page, url);
     await checkClassicalCampaign(page, url);
     assert.deepEqual(errors, [], "no browser errors");
@@ -640,7 +641,7 @@ async function checkPeaceAutosave(openingSave) {
 
 async function checkTacticalHandoff(openingSave) {
     for (const entry of ["map", "AI turn"]) {
-        const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+        const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
         const errors = [];
         page.on("pageerror", error => errors.push(error.message));
         try {
@@ -739,7 +740,7 @@ async function selectTacticalTarget(page) {
 
 async function checkTacticalSaves() {
     for (const exact of [false, true]) {
-        const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+        const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
         try {
             if (exact) {
                 const improved = readFileSync(new URL("../data/rulesets/improved.json", import.meta.url), "utf8");
@@ -837,6 +838,89 @@ async function checkTacticalSaves() {
         }
     }
     console.log("Faithful and Improved battle slots reopen under Instant, honor save restrictions, and round-trip native files.");
+}
+
+async function checkBattlePlayback(openingSave) {
+    let reference;
+    for (const mode of ["normal", "skip", "reduced"]) {
+        const page = await browser.newPage({ viewport: { width: 1440, height: 900 },
+            reducedMotion: mode === "reduced" ? "reduce" : "no-preference" });
+        try {
+            const button = name => page.getByRole("button", { name, exact: true });
+            const battle = page.getByRole("dialog", { name: "Tactical battle" });
+            const board = battle.getByRole("grid", { name: "Battlefield" });
+            const menu = page.getByRole("dialog", { name: "Save and load" });
+            await page.goto(url);
+            await button("Begin").click();
+            await button("Menu").click();
+            const setPause = async (label, value) => {
+                const input = menu.getByLabel(label);
+                await input.fill(value);
+                await input.press("Tab");
+            };
+            await setPause("Shot pause (seconds)", "0.75");
+            await setPause("Attack pause (seconds)", "0.9");
+            await page.getByLabel("Import save file").setInputFiles({
+                name: "before-playback.json", mimeType: "application/json",
+                buffer: Buffer.from(JSON.stringify(threatenedRome(openingSave)))
+            });
+            await page.getByText("Saved game imported.", { exact: true }).waitFor();
+            await selectTacticalTarget(page);
+            await button("Attack Etruscans").click();
+            if (mode === "skip")
+                await button("Skip playback").click();
+            await battle.getByRole("button", { name: "Save and load", exact: true }).waitFor();
+            await page.evaluate(() => {
+                window.sawBattleTravel = false;
+                const observer = new MutationObserver(() => {
+                    if (document.querySelector(".tactical-pose")) {
+                        window.sawBattleTravel = true;
+                        observer.disconnect();
+                    }
+                });
+                observer.observe(document.querySelector("#app"), { childList: true, subtree: true });
+            });
+            await board.getByRole("button", { name: /Friendly:/ }).first().click();
+            await board.getByRole("button", { name: "Column 14, row 3, empty", exact: true }).click();
+            if (mode === "skip")
+                await button("Skip playback").click();
+            await battle.getByText(/placed at \(13,2\)/).waitFor();
+            if (mode === "normal")
+                assert.equal(await page.evaluate(() => window.sawBattleTravel), true);
+            if (mode === "reduced")
+                assert.equal(await page.evaluate(() => window.sawBattleTravel), false);
+            const cells = await board.getByRole("button").evaluateAll(items => items.map(item => item.getAttribute("aria-label")));
+            await battle.getByRole("button", { name: "Save and load", exact: true }).click();
+            assert.equal(await menu.getByLabel("Shot pause (seconds)").inputValue(), "0.75");
+            assert.equal(await menu.getByLabel("Attack pause (seconds)").inputValue(), "0.9");
+            await menu.getByRole("button", { name: "Save slot 1", exact: true }).click();
+            await menu.getByText("Saved in this browser.", { exact: true }).waitFor();
+            const saved = await page.evaluate(() => window.ic2.saves.read("italy-500bc", 1).text);
+            await menu.getByRole("button", { name: "Close menu", exact: true }).click();
+            await battle.getByRole("button", { name: "Surrender", exact: true }).click();
+            await battle.getByRole("button", { name: "Confirm surrender", exact: true }).click();
+            if (mode === "skip")
+                await button("Skip playback").click();
+            await battle.getByRole("heading", { name: "Battle ended", exact: true }).waitFor();
+            await battle.getByRole("button", { name: /^Exchange log/ }).click();
+            const exchanges = await battle.getByRole("region", { name: "Battle exchanges" }).getByRole("listitem").allTextContents();
+            const outcome = { cells, saved, exchanges };
+            if (reference)
+                assert.deepEqual(outcome, reference, `${mode} uses the same board, save and exchange log`);
+            else
+                reference = outcome;
+
+            await page.reload();
+            await page.getByRole("button", { name: /^Continue · Rome · Turn 0 / }).click();
+            await battle.getByRole("button", { name: "Save and load", exact: true }).click();
+            assert.equal(await menu.getByLabel("Shot pause (seconds)").inputValue(), "0.75");
+            assert.equal(await menu.getByLabel("Attack pause (seconds)").inputValue(), "0.9");
+            assert.equal(await button("Skip playback").count(), 0, "restore does not replay the battle opening");
+        } finally {
+            await page.close();
+        }
+    }
+    console.log("Normal playback, Skip and reduced motion agree on the live board, native save and final exchange log.");
 }
 
 async function compareBalanceSheet(page, reference) {

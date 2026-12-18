@@ -432,21 +432,28 @@
     </footer>
     @if (BattleOverlayVisible && _session is { } battleSession)
     {
-        <div class="battle-overlay" role="dialog" aria-modal="true" aria-label="Tactical battle" tabindex="-1" @ref="_battleOverlay" inert="@_saveMenu">
-            @if (_battleResult is { } result)
+        <div class="battle-overlay" role="dialog" aria-modal="true" aria-label="Tactical battle" tabindex="-1" @ref="_battleOverlay" inert="@_saveMenu" @onkeydown="BattleOverlayKey">
+            @if (_battleResult is { } result && !PlayingBattle)
             {
                 <TacticalBattleResult Report="result" Session="battleSession" Entries="_battleHistory.ResultEntries"
                                       Busy="_battleBusy" CanUndo="battleSession.CanUndoTactical" Continue="ContinueAfterBattle"
                                       Undo="() => SubmitBattleOrder(game => game.BattleUndo())" />
             }
-            else if (_battleSnapshot is { } snapshot)
+            else if (DisplayedBattle is { } snapshot)
             {
-                <TacticalBoard @key="_battleId" Board="@WebTacticalBoard.FromSnapshot(battleSession, snapshot, HumanNation, _selectedBattleSlot)"
+                <TacticalBoard @key="_battleId" Board="@WebTacticalBoard.FromSnapshot(battleSession, snapshot, HumanNation, _selectedBattleSlot, PlayingBattle ? _battlePlayback : null)"
                                SelectUnit="slot => _selectedBattleSlot = slot" SubmitOrder="SubmitBattleOrder"
-                               CanUndo="@battleSession.CanUndoTactical" Busy="@(_battleBusy || _saveBusy)" Message="@_battleMessage">
+                               CanUndo="@battleSession.CanUndoTactical" Busy="@(_battleBusy || _saveBusy || PlayingBattle)" Message="@(PlayingBattle ? null : _battleMessage)">
                     <Information><TacticalExchangeLog Entries="_battleHistory.Entries" /></Information>
                     <Toolbar>
-                        <button class="icon-action" @onclick="OpenSaveMenu" data-save="open" disabled="@(_battleBusy || _saveBusy)"><CommandIcon Name="menu" /> Save and load</button>
+                        @if (PlayingBattle)
+                        {
+                            <button class="icon-action" @onclick="SkipBattlePlayback">Skip playback</button>
+                        }
+                        else
+                        {
+                            <button class="icon-action" @onclick="OpenSaveMenu" data-save="open" disabled="@(_battleBusy || _saveBusy)"><CommandIcon Name="menu" /> Save and load</button>
+                        }
                     </Toolbar>
                 </TacticalBoard>
             }
@@ -503,6 +510,16 @@
                         <option value="Tactical">Tactical</option>
                         <option value="Instant">Instant</option>
                     </select>
+                </div>
+                <div class="scheme-choice">
+                    <label for="battle-shot-pause">Shot pause (seconds)</label>
+                    <input id="battle-shot-pause" type="number" min="0" max="3" step="0.01"
+                           value="@_battlePauses.Shot.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                           @onchange="args => ChangeBattlePause(args, shot: true)" />
+                    <label for="battle-attack-pause">Attack pause (seconds)</label>
+                    <input id="battle-attack-pause" type="number" min="0" max="3" step="0.01"
+                           value="@_battlePauses.Attack.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                           @onchange="args => ChangeBattlePause(args, shot: false)" />
                 </div>
                 <p role="status">@_message</p>
             </section>
