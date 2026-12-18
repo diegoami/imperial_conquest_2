@@ -11,12 +11,12 @@ if (!target || (mode && mode !== "--pages"))
 
 const repo = fileURLToPath(new URL("../", import.meta.url));
 const root = resolve(target);
-const campaignSources = new Set(["italy-500bc", "mediterranean-270bc"].flatMap(id => [
-    `data/worlds/${id}.json`, `data/worlds/${id}.terrain.b64`,
-    `data/scenarios/${id}.json`, `data/rulesets/${id}.json`
-]));
+const campaignCatalog = "data/campaign-catalog.json";
+const catalogSource = `web/IC2.Web/wwwroot/${campaignCatalog}`;
+const { files: campaignFiles } = JSON.parse(readFileSync(join(repo, catalogSource), "utf8"));
+const campaignSources = new Set(campaignFiles);
 const appSources = new Set([
-    "index.html", "app.css", "app.js", "map.js", "nation-marks.js", "battle-art.js",
+    "index.html", "app.css", "app.js", "map.js", "nation-marks.js", "battle-art.js", campaignCatalog,
     // The desktop interface fonts, shipped with their licence and provenance (#2040, AC-25).
     "fonts/Cinzel.ttf", "fonts/SourceSans3.ttf", "fonts/OFL.txt"
 ]);
@@ -49,7 +49,8 @@ function scanGame(directory) {
         const known = appSources.has(base) || campaignSources.has(base) || battleSources.has(base) ||
             wasm.test(base) || runtimeScripts.test(base) || runtimeIcu.test(base);
         assert.ok(known, `unexpected game file in the published payload: ${file}`);
-        const source = campaignSources.has(base) ? base : battleSources.has(base) ? `assets/packs/authored/${base}` : null;
+        const source = base === campaignCatalog ? catalogSource
+            : campaignSources.has(base) ? base : battleSources.has(base) ? `assets/packs/authored/${base}` : null;
         if (source !== null) {
             const bytes = content(file);
             const unpacked = file.endsWith(".br") ? brotliDecompressSync(bytes)

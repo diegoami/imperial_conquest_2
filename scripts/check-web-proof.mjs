@@ -41,7 +41,8 @@ try {
     assert.equal(await page.locator("#seat").inputValue(), "rome");
     assert.equal(await page.getByRole("button", { name: /Desktop Classical/ }).count(), 0);
     assert.equal(await page.getByRole("button", { name: /^Continue/ }).count(), 0);
-    assert.match(await page.getByRole("button", { name: /Italy, 500 BC/ }).textContent(), /Italy, 500 BC.*\d+ seats/s);
+    const italy = page.locator(".campaign-card").filter({ has: page.getByText("Italy, 500 BC", { exact: true }) });
+    assert.match(await italy.textContent(), /Italy, 500 BC.*\d+ seats/s);
     await page.waitForFunction(() => {
         const thumbnail = document.querySelector("[data-campaign-thumbnail]");
         return thumbnail.getContext("2d").getImageData(0, 0, 1, 1).data[3] === 255;
