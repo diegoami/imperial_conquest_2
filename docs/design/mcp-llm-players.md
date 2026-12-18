@@ -74,8 +74,8 @@ Every view is a compact DTO serialised as JSON. None dumps `GameState`: a classi
 | Read | `events(since_seq)` | Events that involve the seat, then public news | Journal; `EventsPublished`; `State.NewsLog` |
 | Read | `rules(topic)` | How-to-play sections, the order reference, facts read from the loaded ruleset | `godot/UI/HowToPlay.cs`, linked the Godot-free way the engine tests link it; `Ruleset` |
 | Read | `battle` | The board, both sides' slots, the side to move, placement state, half-round counter, which sides the computer runs | `OpenTacticalBattle` (`TacticalBattleView`) |
-| Plan | `moves(unit_id)` | Tiles reachable this turn and the cost of each | One scratch dispatch of `MoveArmyCommand` or `MoveFleetCommand` per tile, as `web/IC2.Web/OrderPreview.cs` does |
-| Plan | `check_attack(attacker_id)` | Per target: legal, or the typed reason; strengths; whether war is declared and which agreements end; whether a battle would open on the board | `AttackLegality.Check`; `ArmyPower`; `SiegeStrength`; `FleetPower`; `RelationTransitions.DeclareWar`; `TacticalBattleSession.CanBeFought` |
+| Plan | `moves(unit_id)` | Tiles reachable this turn and the cost of each; only while the seat is active (D7) | One scratch dispatch of `MoveArmyCommand` or `MoveFleetCommand` per tile, as `web/IC2.Web/OrderPreview.cs` does |
+| Plan | `check_attack(attacker_id)` | Per target: legal, or the typed reason; strengths; whether war is declared and which agreements end; whether a battle would open on the board. Only while the seat is active (D7) | `AttackLegality.Check`; `ArmyPower`; `SiegeStrength`; `FleetPower`; `RelationTransitions.DeclareWar`; `TacticalBattleSession.CanBeFought` |
 | Plan | `city_orders(city_id)` | Fortify, recruit and ship quotes with refusal reasons; the current queue | `StandingRecruitmentCost`; `RecruitmentEligibility`; `CoastalCity`; the linked Godot-free dialog models |
 | Plan | `tax_preview(rate)` | Income at one rate | `TaxIncome.Compute` |
 
@@ -117,6 +117,7 @@ A refusal is typed: `unknown_seat`, `not_your_seat`, `seat_fallen`, `not_your_tu
 - **Battles** (D5, D5a). A field battle with an external seat on either side opens on the tactical board. While it is open, every strategic order is refused `battle_open`, and only the seat that owns the side to move gives battle orders, in its own turn or outside it: an LLM defending against another LLM, or against a computer seat whose attack suspended its AI turn. The engine plays a computer-controlled side itself, and finishes the suspended AI turn when the battle ends. A seat may switch on the Computer general for its own side. No clock runs while a battle is open, and the active seat's deadline moves forward by the battle's length, because `end` is refused until the battle closes. The admin can switch a side's Computer general on, or hand the seat to a person.
 - **Computer seats** play inside the same `Submit("end")`. The feed names the computer seats about to play and reports when they finish. The engine publishes their events in one batch on return, so there is no per-seat computer progress.
 - **Pause and resume** (admin): clocks stop, act calls are refused, reads and the feed continue.
+- **Automatic support** (D9): the optional automatic supply and purse top-up the apps offer stays off for host seats, as the engine default is. A model buys supply and pays its armies itself.
 - **Take over a seat** (admin): rotate the seat's token to a person and change its kind. The engine seat does not change.
 - **Reconnect**: a client keeps no session state. A seat re-reads `status` and `events(since_seq)`.
 - **Fallen seats**: a seat that is eliminated or deposed is reported `fallen` and played by the engine's AI where the rules say so. The campaign ends when the session reports `IsGameOver`: at once in a one-seat campaign (the host offers no watch mode), and when the last external seat falls in a campaign with several.
@@ -151,7 +152,7 @@ A refusal is typed: `unknown_seat`, `not_your_seat`, `seat_fallen`, `not_your_tu
 
 ## 11. Agent modes
 
-- **External MCP clients** (D2): any MCP client connects as a seat. `docs/mcp-server.md` will carry setup for common clients.
+- **External MCP clients** (D2, D10): any MCP client connects as a seat. Claude Code is verified and documented first; `docs/mcp-server.md` will carry its setup and mark other clients unverified until someone checks them.
 - **Scripted player** (required): a real MCP client that replays a JSON-lines script on each of its turns. It powers CI and acceptance and gives a deterministic replay.
 - **Built-in provider runner**: not built (D2). T323 keeps the contract in case the owner asks for it later.
 
@@ -166,8 +167,13 @@ A refusal is typed: `unknown_seat`, `not_your_seat`, `seat_fallen`, `not_your_tu
 | D5 | Battles | LLM seats fight field battles on the tactical board. |
 | D5a | Battle clock | None. A battle waits; the admin can switch on a side's Computer general or hand the seat over. |
 | D6 | UI | The diagnostic page now, the web client after Track A, desktop in-process. |
+| D7 | Planning | Reach and attack previews answer only in a seat's own turn. |
+| D8 | Undo | Not offered to remote seats. Orders are final. |
+| D9 | Automatic support | The apps' optional automatic supply and purse top-up stay off for host seats. |
+| D10 | First MCP client | Claude Code is verified and documented first and is the real player in T322. Other clients are marked unverified until someone checks them. |
+| D11 | Review and release | Task PRs get a fresh-context reviewer; the cross-family review is the milestone review. No milestone until the first LLM has played a campaign end to end. |
 
-Recorded from the owner's answers of 2026-12-18 on the plan PR. A change to any of them is a new docs PR on this section.
+Recorded from the owner's answers of 2026-12-18 on the plan PR (D1-D6, D5a) and after the first two merges (D7-D11). A change to any of them is a new docs PR on this section.
 
 ## 13. Tasks
 
