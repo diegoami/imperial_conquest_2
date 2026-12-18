@@ -21,11 +21,11 @@ node scripts/check-web-performance.mjs http://127.0.0.1:8765/wwwroot/ rendered/w
 
 Any free port works; 8765 is taken by other applications on some machines.
 
-The receipt records cold navigation, time from Begin to the first interactive map, time from Begin to the visible preparation line, and frame timing while panning and zooming a 400 × 220 Classical map with 300 test forces. If startup takes more than one second, the check requires the preparation line to appear within that first second. The performance targets are at most 10 seconds from Begin and at least 30 frames per second. The CI artifact includes a browser receipt and screenshots at the three target layout sizes.
+The receipt records cold navigation, time from Begin to the first interactive map, time from Begin to the visible preparation line, and frame timing while panning and zooming a 400 × 220 Classical map with 300 test forces. The tactical case measures selection response and three animated placements on a 14 × 12 board with 40 visible authored sprites. Its synthetic save keeps both armies in their placement rows and uses a 0.9-second attack pause to provide a repeatable motion sample. If startup takes more than one second, the check requires the preparation line to appear within that first second. The local gate requires at most 10 seconds from Begin and at least 30 frames per second for both map interaction and tactical playback. The CI artifact includes the measured browser receipt and screenshots.
 
 The release-candidate build of 2026-12-04 (main, with #2040-#2041) on the local i9-14900HX workstation (Chromium 141, Windows, 1440 x 900) recorded 6.8 seconds of cold navigation, 3.4 seconds from Begin to the first interactive map, the preparation line at 13 ms, and 59 frames per second (the display's vsync cap) with a 16.8 ms 95th-percentile frame time — passing both gates. [Local browser receipt](../artifacts/browser/v0.13.0/local-performance.json)
 
-Linux Chromium in CI runs the same gated check on every push and pull request that touches the browser; a recorded CI run measured 4.29 seconds of cold navigation, 2.35 seconds from Begin and 60 frames per second, with a 16.8 ms 95th-percentile frame time. [Linux browser run](https://github.com/diegoami/imperial_conquest_2/actions/runs/46222204172/job/141219221395)
+Linux Chromium in CI records the same measurements for browser changes. A v0.13.0 CI run measured 4.29 seconds of cold navigation, 2.35 seconds from Begin and 60 frames per second on the map, with a 16.8 ms 95th-percentile frame time. [Linux browser run](https://github.com/diegoami/imperial_conquest_2/actions/runs/46222204172/job/141219221395)
 
 ## End turn progress
 
