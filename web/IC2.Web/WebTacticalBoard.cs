@@ -18,14 +18,16 @@ public sealed class WebTacticalBoard
         && !Model.View.ComputerControlled[HumanSide] && !Model.View.ComputerGeneral[HumanSide];
 
     public static WebTacticalBoard FromSnapshot(
-        GameSession session, TacticalPresentationSnapshot snapshot, string humanNation, int? selectedSlot = null)
+        GameSession session, TacticalPresentationSnapshot snapshot, string humanNation, int? selectedSlot = null,
+        TacticalPlayback? playback = null)
     {
         var display = BattleDisplay.For(snapshot.View, session.State, session.Ruleset, session.World);
-        return FromSnapshot(snapshot, display, humanNation, selectedSlot);
+        return FromSnapshot(snapshot, display, humanNation, selectedSlot, playback);
     }
 
     public static WebTacticalBoard FromSnapshot(
-        TacticalPresentationSnapshot snapshot, BattleDisplay display, string humanNation, int? selectedSlot = null)
+        TacticalPresentationSnapshot snapshot, BattleDisplay display, string humanNation, int? selectedSlot = null,
+        TacticalPlayback? playback = null)
     {
         var view = snapshot.View;
         var side = humanNation == view.AttackerNationId ? 0
@@ -34,7 +36,10 @@ public sealed class WebTacticalBoard
         var selected = selectedSlot ?? view.Selected;
         if (selected < 0 || selected >= view.Slots.Count || selected / (view.Slots.Count / 2) != side)
             selected = -1;
-        var model = TacticalBattleViewModel.FromSnapshot(snapshot, display, selected, perspectiveSide: side);
+        var model = TacticalBattleViewModel.FromSnapshot(snapshot, display, selected, frame: playback?.CurrentFrame,
+            currentExchange: playback?.CurrentExchange, previousExchange: playback?.PreviousExchange, perspectiveSide: side,
+            resolvingHalfRound: playback?.ResolvingHalfRound ?? false, pose: playback?.Pose,
+            stage: playback?.Stage ?? TacticalPlaybackStage.Frame);
         return new WebTacticalBoard(model, side);
     }
 

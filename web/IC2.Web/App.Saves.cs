@@ -167,12 +167,15 @@ public partial class App
         }
         if (session.OpenTacticalBattle is { } battle)
         {
+            var openingFrames = session.InitialTacticalTimeline;
+            _battlePlayback.Begin(openingFrames);
+            _battlePlayback.Finish();
             _campaignAction = new CampaignAction(session);
             _actionLabel = "Field battle";
             UpdateTacticalDisplay(new SessionOutput([], false)
             {
                 OpenBattleView = battle,
-                TacticalTimeline = session.InitialTacticalTimeline,
+                TacticalTimeline = openingFrames,
             });
         }
         CloseSaveMenu();
