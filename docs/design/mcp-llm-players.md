@@ -8,7 +8,7 @@ This track runs beside Track A ([#2056](https://github.com/diegoami/imperial_con
 
 **Goal.** One authoritative game host owns each campaign's `GameSession`. LLMs, humans and the engine's own AI hold seats. Every external seat reads structured state, plans with the engine's own legality and cost functions, and acts through validated orders. Every submission is journaled and replayable.
 
-**Non-goals for this release.** Public hosting with accounts; fog of war or any other new rule; tactical battles for LLM seats; a remote desktop client; any change to a rule's outcome.
+**Non-goals for this track.** Public hosting with accounts; fog of war or any other new rule; tactical battles for LLM seats; a remote desktop client; any change to a rule's outcome.
 
 ## 2. What already exists (verified 2026-12-18 on `main` `74d59eb`)
 
@@ -18,11 +18,11 @@ This track runs beside Track A ([#2056](https://github.com/diegoami/imperial_con
 | `Submit` has no caller identity. Every order is issued as `State.ActiveNationId`; only the dispatcher checks the active seat. | `GameSession.Commands.cs` `IssueCommand`; `Core/Commands/CommandDispatcher.cs` | The host refuses an order unless the token's seat is the active seat. |
 | Hotseat works. With no `--seat` nation, `end` plays the computer seats and stops at the next `SeatControl.Human` seat. | `PausesHere`, `HandleEndSeated` | LLM and human seats are `Human` seats to the engine; one `Submit("end")` reaches the next external seat. |
 | The typed outcome is visible for one path only: `LastDialogCommandResult` is internal and is set by `IssueCommand`, not by `move`, `buy` or `transfer-money`. | `Presentation/DialogCommandDraft.cs` | T310 exposes a typed outcome for every order. |
-| Saving goes through `save <path>`. It is refused while a peace-treaty offer is pending or a battle is open, and pending offers are not saved. | `GameSession.Commands.cs` `HandleSave` | T310 adds an in-memory checkpoint with the same refusals. The journal, not the save, is the record (section 8). |
-| A session with one human seat and one with several differ when a seat falls: the first turns into watch mode, the second ends the game. | The two constructors; `ResumeFrom` | The host constructs a campaign as desktop New Game does and fixes the seat set at creation (section 4). |
-| There is no fog of war. The AI reads every nation's armies and cities; `Scenario.BlindHotseat` is read by nothing. | `Ai/AiView.cs`; `Model/Scenario.cs` | Every seat sees the full state in this release (decision D3). |
+| Saving goes through `save <path>`. It is refused while a peace-treaty offer is pending, and pending offers are not saved. (It also refuses during a suspended or mid-battle state, which instant battles never reach.) | `GameSession.Commands.cs` `HandleSave` | T310 adds an in-memory checkpoint with the same refusals. The journal, not the save, is the record (section 8). |
+| A session with a designated seat (`humanSeatNationId`) turns into watch mode when that seat falls. A session without one ends the game only when its last human seat falls. | The two constructors; `AnnounceAndAdoptWatchModeIfSeatIsLost`; `AnnounceGameOverIfNoHumanSeatRemains` | The host constructs a campaign as desktop New Game does and fixes the seat set at creation (section 4). |
+| There is no fog of war. The AI reads every nation's armies and cities. The engine reads `Scenario.BlindHotseat` nowhere; only the desktop's handoff screen uses it to hide the map. | `Ai/AiView.cs`; `Model/Scenario.cs`; `godot/Screens/HotseatHandoffDetector.cs` | Every seat sees the full state in this track (decision D3). |
 | There is no reachability API. The browser computes reach by dispatching one `MoveArmyCommand` per tile on a scratch dispatcher. | `web/IC2.Web/OrderPreview.cs` | The host reuses that technique; no terrain formula lives outside the engine (section 5). |
-| `HumanBattleMode` defaults to `Instant`. `Tactical` refuses every other verb and suspends an AI turn. | `GameSession.HumanBattles` | LLM seats play instant battles (decision D5). |
+| `HumanBattleMode` defaults to `Instant`. While a `Tactical` battle is open, the session refuses every verb but `help`, `quit`, `save` and `battle`, and an AI turn is suspended behind it. | `GameSession.HumanBattles`; `RouteVerb` | LLM seats play instant battles (decision D5). |
 | An indebted human seat is deposed to `SeatControl.Ai` by the engine. No API hands one chosen seat to the AI. | `DepositActiveHumanSeatIfItShouldFallAtTurnStart` | A fallen LLM seat is played by the engine's AI from then on. Other takeovers are not offered (section 7). |
 | The opening computer turns run inside the constructor. Their lines, battles and falls are flushed by the first `Submit`; their domain events are never published. | The constructor; `AdvanceToHumanSeat` | The host flushes the opening with one empty submission. Opening events are reported from lines, news, battles and falls. |
 | Saves carry the full state including seats (`schemaVersion` 1). `SaveManager` serialises and loads text. | `Persistence/SaveManager.cs` | Checkpoints are native saves. |
@@ -53,9 +53,9 @@ One `ICampaignSeatApi` serves in-process callers, the REST endpoints and the MCP
 
 ## 4. Campaigns, seats and authority
 
-- A **campaign** is a scenario id, a seed, a seat assignment and options, identified by a ULID. Its data lives under `<data-dir>/campaigns/<id>/`.
+- A **campaign** is a scenario id, a seed, a seat assignment and options, identified by a ULID. Its data lives under `<data-dir>/campaigns/<id>/`. A campaign may also open from a native save; the seat kinds are then given for the save's human seats, and the host uses the same resume constructor a checkpoint uses.
 - **Seat kinds**: `llm` and `human` are both `SeatControl.Human` to the engine; the kind only drives clocks and display. `computer` is `SeatControl.Ai`. A playable nation nobody takes is `computer`. The barbarian faction is never a seat.
-- **Construction** mirrors desktop New Game (`godot/UI/NewGameSelection.CreateSession`): exactly one external seat passes `humanSeatNationId`; two or more override the scenario's seats and pass `null`. The set of engine-human seats is fixed when the campaign is created. Who holds a seat, and its kind, can change.
+- **Construction** mirrors desktop New Game (`godot/UI/NewGameSelection.CreateSession`): exactly one external seat passes `humanSeatNationId`; two or more override the scenario's seats and pass `null`. The set of engine-human seats is fixed when the campaign is created. Who holds a seat, and its kind, can change. A campaign opened from a save takes the same route from its human seats.
 - **Authority**. An act call is refused unless the token's seat is the active nation, is `SeatControl.Human`, is not eliminated, and the campaign is running and not paused. A seat can read at any time. The host builds every engine line itself from typed arguments (section 5) and never forwards a client string to `Submit`.
 - **Tokens**. One 256-bit token per seat, plus a spectator token and an admin token per host. The host stores SHA-256 hashes, shows each token once, and the admin can rotate one.
 
@@ -70,7 +70,7 @@ Every view is a compact DTO serialised as JSON. None dumps `GameState`: a classi
 | Read | `nations`, `armies`, `fleets`, `cities` | Compact rows, filterable by nation | `State` |
 | Read | `nation`, `city`, `force` | Balance sheet, relations, recruitment slots, mercenaries; garrison, queue, fortification; units, supply, moves | `BalanceSheet.For`; `State` |
 | Read | `events(since_seq)` | Events that involve the seat, then public news | Journal; `EventsPublished`; `State.NewsLog` |
-| Read | `rules(topic)` | How-to-play sections, the order reference, facts read from the loaded ruleset | `godot/UI/HowToPlay.cs`, linked the Godot-free way the web and the engine tests link it; `Ruleset` |
+| Read | `rules(topic)` | How-to-play sections, the order reference, facts read from the loaded ruleset | `godot/UI/HowToPlay.cs`, linked the Godot-free way the engine tests link it; `Ruleset` |
 | Plan | `moves(unit_id)` | Tiles reachable this turn and the cost of each | One scratch dispatch of `MoveArmyCommand` or `MoveFleetCommand` per tile, as `web/IC2.Web/OrderPreview.cs` does |
 | Plan | `check_attack(attacker_id)` | Per target: legal, or the typed reason; strengths; whether war is declared and which agreements end | `AttackLegality.Check`; `ArmyPower`; `SiegeStrength`; `FleetPower`; `RelationTransitions.DeclareWar` |
 | Plan | `city_orders(city_id)` | Fortify, recruit and ship quotes with refusal reasons; the current queue | `StandingRecruitmentCost`; `RecruitmentEligibility`; `CoastalCity`; the linked Godot-free dialog models |
@@ -93,7 +93,7 @@ Every view is a compact DTO serialised as JSON. None dumps `GameState`: a classi
 
 A refusal is typed: `not_your_turn`, `campaign_paused`, `game_over`, `verb_not_allowed`, `invalid_arguments`, or the engine's own `RejectionCode` with its message. These verbs are never exposed: `save`, `load`, `quit`, `observe`, `observer-step`, `take-control`, `undo` and `battle *`.
 
-**Undo** is not offered to remote seats in this release. Orders are final, and the journal stays at one line per submission.
+**Undo** is not offered to remote seats in this track. Orders are final, and the journal stays at one line per submission.
 
 ## 6. MCP surface
 
@@ -109,18 +109,18 @@ A refusal is typed: `not_your_turn`, `campaign_paused`, `game_over`, `verb_not_a
 
 - **One actor per campaign.** Every engine call is serialised. Observers read an immutable snapshot taken after each submission.
 - **Seat states**: `waiting`, `active` (the clock runs), `passed`, `timed_out`, `computer`, `fallen`, `finished`.
-- **Turn clock** `[open D4]`: 10 minutes for `llm` seats and none for `human` seats by default, configurable per campaign and seat. When it expires, the host submits `end` for the seat and journals it as `auto_pass`. A pending peace offer lapses, exactly as it does on the seat's own `end`. No AI takeover in this release.
+- **Turn clock** `[open D4]`: 10 minutes for `llm` seats and none for `human` seats by default, configurable per campaign and seat. When it expires, the host submits `end` for the seat and journals it as `auto_pass`. A pending peace offer lapses, exactly as it does on the seat's own `end`. No AI takeover in this track.
 - **Computer seats** play inside the same `Submit("end")`. The feed names the computer seats about to play and reports when they finish. The engine publishes their events in one batch on return, so there is no per-seat computer progress.
 - **Pause and resume** (admin): clocks stop, act calls are refused, reads and the feed continue.
 - **Take over a seat** (admin): rotate the seat's token to a person and change its kind. The engine seat does not change.
 - **Reconnect**: a client keeps no session state. A seat re-reads `status` and `events(since_seq)`.
-- **Fallen seats**: a seat that is eliminated or deposed is reported `fallen` and played by the engine's AI where the rules say so. The campaign ends when the session reports `IsGameOver`.
+- **Fallen seats**: a seat that is eliminated or deposed is reported `fallen` and played by the engine's AI where the rules say so. The campaign ends when the session reports `IsGameOver`: at once in a one-seat campaign (the host offers no watch mode), and when the last external seat falls in a campaign with several.
 
 ## 8. Persistence, journal and replay
 
 ```
 <data-dir>/host.json                      admin and spectator token hashes, host options
-<data-dir>/campaigns/<id>/campaign.json   scenario, seed, seat kinds, options, engine version
+<data-dir>/campaigns/<id>/campaign.json   scenario or opening save, seed, seat kinds, options, engine assembly hash
 <data-dir>/campaigns/<id>/journal.jsonl   append-only: one entry per submission and per system event
 <data-dir>/campaigns/<id>/checkpoints/    native saves (SaveManager text), written atomically
 ```
@@ -128,7 +128,7 @@ A refusal is typed: `not_your_turn`, `campaign_paused`, `game_over`, `verb_not_a
 - **The journal is the record.** An entry carries `seq`, time, actor (seat or system), kind, `request_id`, the engine line, the outcome code, the turn index and the state hash (`GameStateHash.Compute`). One journal line is one `Submit`.
 - **Checkpoints** are native saves taken at each seat handoff when the engine permits. Where it refuses (a pending peace offer), no checkpoint is written and replay covers the gap, which also restores what a save cannot carry: the pending offer raised by the replayed lines.
 - **Recovery**: load the newest checkpoint, replay the entries after it, and verify the hash at every entry. A replay from turn 0 with no checkpoint reaches the same hash.
-- **Export**: `campaign.json` and `replay.txt` (the submission lines), so any campaign replays in a fresh host and compares by hash.
+- **Export**: `campaign.json` and `replay.txt` (the submission lines), so any campaign replays in a fresh host and compares by hash. Replay is deterministic only for the engine build that wrote the journal: `campaign.json` records a hash of the `IC2.Engine` assembly, and a different one is reported before anything is replayed.
 
 ## 9. Security
 
@@ -199,10 +199,10 @@ Contracts are `docs/tasks/T310.md` to `docs/tasks/T324.md`. T325 is held in rese
 | --- | --- |
 | `Submit` trusts its caller. | The host is the only caller and gates every line on seat authority. Tests cover the whole authority matrix. |
 | Session state that saves do not carry (a pending peace offer). | The journal replays the lines that raised it. Checkpoints are only a bound on replay time. |
-| The opening computer turns publish no events. | Accepted for this release. Their lines, battles, falls and news are reported. An engine follow-up could publish them. |
+| The opening computer turns publish no events. | Accepted for this track. Their lines, battles, falls and news are reported. An engine follow-up could publish them. |
 | No engine reachability API; the host copies the browser's scratch-dispatch technique. | Plan equals act is tested (every planned move executes at the planned cost). Consolidating it into the engine is a follow-up once Track A has merged. |
 | Computer seats play inside one call, with no per-seat progress. | The feed announces the computer seats together. A per-seat callback would be an engine seam, if the UI needs it. |
-| The MCP SDK's API is unknown until T316 starts. | T316 begins with a protocol test through the SDK's HTTP test client. |
+| The MCP SDK's API is unknown until T316 starts. | T316 begins with a protocol test through the SDK's client transport, or a raw `HttpClient` if that is unavailable. |
 | Track A may change `GameSession` too. | T310 adds two members and changes no existing line of behaviour. Track B edits no web file. |
 | Player-authored text reaches other models. | It is JSON data; the primer says so; length and line caps apply. |
 | Long classical turns on a big map. | The actor serialises them; watchers never block the actor; views are windowed and filtered. |
