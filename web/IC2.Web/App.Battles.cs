@@ -125,7 +125,7 @@ public partial class App
 
     private async Task SubmitBattleOrder(Func<GameSession, SessionOutput> submit)
     {
-        if (_battleBusy || _campaignAction is not { } action)
+        if (_battleBusy || _saveBusy || _saveMenu || _campaignAction is not { } action)
             return;
         _battleBusy = true;
         try
