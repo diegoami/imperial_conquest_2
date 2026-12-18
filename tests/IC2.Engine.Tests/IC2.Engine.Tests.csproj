@@ -296,6 +296,7 @@
     -->
     <Compile Include="../../godot/UI/Dialogs/StrategyDialogModels.cs" Link="Ui/StrategyDialogModels.cs" />
     <Compile Include="../../godot/UI/Dialogs/TaxationDialogModel.cs" Link="Ui/TaxationDialogModel.cs" />
+    <Compile Include="../../web/IC2.Web/CampaignAction.cs" Link="Web/CampaignAction.cs" />
   </ItemGroup>
 
 </Project>
