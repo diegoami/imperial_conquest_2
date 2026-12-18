@@ -690,7 +690,20 @@ async function checkTacticalHandoff(openingSave) {
             await battle.getByRole("button", { name: "Surrender", exact: true }).click();
             await battle.getByRole("button", { name: "Confirm surrender", exact: true }).click();
             await battle.getByRole("heading", { name: "Battle ended", exact: true }).waitFor();
+            const romeLosses = battle.getByRole("table", { name: "Rome" }).getByRole("row", { name: /^Total / });
+            const troopCounts = (await romeLosses.getByRole("cell").allTextContents()).map(text => Number(text.replace(/[^0-9]/g, "")));
+            assert.deepEqual(troopCounts, [1000, 0, 1000]);
+            await battle.getByRole("button", { name: /^Exchange log/ }).click();
+            assert.ok(await battle.getByText("Rome surrendered.", { exact: true }).isVisible());
             assert.equal(await readAutosave(), before, "the result must be acknowledged before autosave");
+            if (entry === "map") {
+                await battle.getByRole("button", { name: "Undo", exact: true }).click();
+                await battle.getByRole("grid", { name: "Battlefield" }).waitFor();
+                assert.equal(await battle.getByText("Rome surrendered.", { exact: true }).count(), 0);
+                await battle.getByRole("button", { name: "Surrender", exact: true }).click();
+                await battle.getByRole("button", { name: "Confirm surrender", exact: true }).click();
+                await battle.getByRole("heading", { name: "Battle ended", exact: true }).waitFor();
+            }
             await battle.getByRole("button", { name: "Continue", exact: true }).click();
             await battle.waitFor({ state: "hidden" });
             await page.getByRole("heading", { name: entry === "map" ? "Turn 0 report" : "Turn 1 report" }).waitFor();
