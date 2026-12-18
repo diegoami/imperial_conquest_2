@@ -1,5 +1,6 @@
 using IC2.Engine.Ai;
 using IC2.Engine.Battle.Tactical;
+using IC2.Engine.Model;
 using IC2.Engine.Presentation;
 using Microsoft.AspNetCore.Components;
 
@@ -74,7 +75,9 @@ public partial class App
     {
         try
         {
-            foreach (var seat in action.Events.OfType<AiTurnDecided>().Select(item => item.NationId))
+            var aiSeats = action.Events.OfType<AiTurnDecided>().Select(item => item.NationId)
+                .Where(seat => action.Before.NationById(seat)?.Control == SeatControl.Ai);
+            foreach (var seat in aiSeats)
             {
                 if (!_shownAiSeats.Add(seat) || _skipProgress)
                     continue;
