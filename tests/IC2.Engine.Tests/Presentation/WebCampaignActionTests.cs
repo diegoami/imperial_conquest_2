@@ -1,3 +1,4 @@
+using System.Reflection;
 using IC2.Engine.Core;
 using IC2.Engine.Presentation;
 using IC2.Engine.Tests.Movement;
@@ -32,9 +33,11 @@ public sealed class WebCampaignActionTests
         Assert.Equal(published.SelectMany(batch => batch), turn.Events);
         Assert.Equal(new[] { war, opened, closed }.SelectMany(output => output.StrategicTimeline.Steps), turn.Steps);
 
-        var captured = turn.Events.Count;
-        session.Submit("end");
-        Assert.Equal(captured, turn.Events.Count);
+        // A leaked capture writes into a detached list, so checking turn.Events cannot detect it.
+        var eventField = typeof(GameSession).GetField(nameof(GameSession.EventsPublished), BindingFlags.Instance | BindingFlags.NonPublic);
+        var handlers = Assert.IsType<Action<IReadOnlyList<DomainEvent>>>(eventField!.GetValue(session));
+        Action<IReadOnlyList<DomainEvent>> observer = published.Add;
+        Assert.Equal(observer, Assert.Single(handlers.GetInvocationList()));
     }
 
     [Fact]
