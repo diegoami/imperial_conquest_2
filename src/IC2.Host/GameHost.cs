@@ -67,7 +67,12 @@ public sealed class GameHost : ICampaignSeatApi, ICampaignAdminApi
         CancellationToken cancellationToken)
     {
         var campaignId = CampaignIds.NewId();
-        var hashes = TokenHashes(options, seatTokens);
+        var hashes = TokenHashes(options, seatTokens).ToArray();
+        if (hashes.Select(entry => entry.Hash).Distinct(StringComparer.Ordinal).Count() != hashes.Length)
+        {
+            throw new ArgumentException("Two seats share one token.", nameof(seatTokens));
+        }
+
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
@@ -221,7 +226,17 @@ public sealed class GameHost : ICampaignSeatApi, ICampaignAdminApi
 
     private async Task DiscardAsync(CampaignStore? store, string campaignId)
     {
-        store?.Delete();
+        try
+        {
+            store?.Delete();
+        }
+        catch (IOException)
+        {
+        }
+        catch (UnauthorizedAccessException)
+        {
+        }
+
         await _gate.WaitAsync().ConfigureAwait(false);
         try
         {
@@ -266,13 +281,7 @@ public sealed class GameHost : ICampaignSeatApi, ICampaignAdminApi
             {
                 _issues.Add(new RecoveryIssue(ex.CampaignId, ex.Message));
             }
-            catch (Exception ex) when (ex is IOException
-                or UnauthorizedAccessException
-                or JsonException
-                or ArgumentException
-                or InvalidOperationException
-                or KeyNotFoundException
-                or GameDataException)
+            catch (Exception ex) when (ex is not OutOfMemoryException)
             {
                 _issues.Add(new RecoveryIssue(store.CampaignId, ex.Message));
             }

@@ -237,6 +237,20 @@ public sealed class CampaignStore
                 .FirstOrDefault();
     }
 
+    public void DiscardCheckpoint(Checkpoint checkpoint)
+    {
+        try
+        {
+            File.Delete(checkpoint.Path);
+        }
+        catch (IOException)
+        {
+        }
+        catch (UnauthorizedAccessException)
+        {
+        }
+    }
+
     public void DeleteCheckpointsExcept(int seq)
     {
         if (!System.IO.Directory.Exists(CheckpointDirectory))

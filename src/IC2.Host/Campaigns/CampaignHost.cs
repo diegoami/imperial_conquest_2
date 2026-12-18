@@ -207,15 +207,16 @@ public sealed partial class CampaignHost
         var from = 0;
         if (store.LatestCheckpoint() is { } checkpoint)
         {
-            if (OpenFromCheckpoint(store, repository, record, options, seats, checkpoint, read) is { } fromCheckpoint)
+            if (OpenFromCheckpoint(store, repository, record, options, seats, checkpoint, read, out var problem) is { } fromCheckpoint)
             {
                 host = fromCheckpoint;
                 from = checkpoint.Seq;
             }
             else
             {
+                store.DiscardCheckpoint(checkpoint);
                 host.UnusableCheckpoint =
-                    $"the checkpoint at seq {checkpoint.Seq} could not be used; the campaign was replayed from the opening.";
+                    $"the checkpoint at seq {checkpoint.Seq} could not be used ({problem}); the campaign was replayed from the opening.";
             }
         }
 
@@ -251,11 +252,14 @@ public sealed partial class CampaignHost
         CampaignOptions options,
         IReadOnlyDictionary<string, SeatAssignment> seats,
         Checkpoint checkpoint,
-        JournalRead read)
+        JournalRead read,
+        out string? problem)
     {
+        problem = null;
         var at = read.Entries.LastOrDefault(entry => entry.Seq == checkpoint.Seq);
         if (at is null)
         {
+            problem = "no journal entry holds its state";
             return null;
         }
 
@@ -269,20 +273,16 @@ public sealed partial class CampaignHost
             var host = new CampaignHost(options, session, seats, record.TokenHashes, store, record);
             if (host._stateHash != at.StateHash)
             {
+                problem = $"it holds another state than journal entry {at.Seq}$";
                 return null;
             }
 
             host.OpenFromCheckpointLines(read, checkpoint.Seq);
             return host;
         }
-        catch (Exception ex) when (ex is IOException
-            or System.Text.Json.JsonException
-            or ArgumentException
-            or InvalidOperationException
-            or KeyNotFoundException
-            or GameDataException
-            or RecoveryException)
+        catch (Exception ex) when (ex is not OutOfMemoryException)
         {
+            problem = ex.Message;
             return null;
         }
     }
@@ -598,12 +598,7 @@ public sealed partial class CampaignHost
             _store.WriteCheckpoint(Seq, save!);
             file = _store.CheckpointName(Seq);
         }
-        catch (IOException ex)
-        {
-            file = null;
-            refusal = ex.Message;
-        }
-        catch (UnauthorizedAccessException ex)
+        catch (Exception ex) when (ex is SaveWriteException or IOException or UnauthorizedAccessException)
         {
             file = null;
             refusal = ex.Message;
@@ -617,7 +612,17 @@ public sealed partial class CampaignHost
             return false;
         }
 
-        _store.DeleteCheckpointsExcept(Seq);
+        try
+        {
+            _store.DeleteCheckpointsExcept(Seq);
+        }
+        catch (IOException)
+        {
+        }
+        catch (UnauthorizedAccessException)
+        {
+        }
+
         Remember(new JournalEntry(
             Seq, DateTimeOffset.UtcNow, "checkpoint", "host", null, null, null, true, null, null, turn, _stateHash, null, file));
         return true;

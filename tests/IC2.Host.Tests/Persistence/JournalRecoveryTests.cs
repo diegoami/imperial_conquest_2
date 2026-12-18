@@ -296,7 +296,7 @@ public sealed class JournalRecoveryTests
             var replay = campaign.ExportReplay(target);
 
             Assert.Equal(campaign.SubmittedLines, File.ReadAllLines(replay));
-            var exported = HostJson.Deserialize<CampaignRecord>(File.ReadAllText(Path.Combine(target, "campaign.json")))!;
+            var exported = HostJson.DeserializeStorage<CampaignRecord>(File.ReadAllText(Path.Combine(target, "campaign.json")))!;
             Assert.Equal(campaign.Record().EngineHash, exported.EngineHash);
             Assert.Equal(expected, campaign.StateHash);
 
@@ -384,7 +384,7 @@ public sealed class JournalRecoveryTests
             new CampaignOptions("toy-3city", null, Kinds(("north", SeatKind.Llm))), Tokens(("north", NorthToken)), None);
         await host.SubmitOrderAsync(NorthToken, "end", null, null, None);
         var recordPath = Path.Combine(sandbox.HostData, "campaigns", info.CampaignId, "campaign.json");
-        var record = HostJson.Deserialize<CampaignRecord>(File.ReadAllText(recordPath))!;
+        var record = HostJson.DeserializeStorage<CampaignRecord>(File.ReadAllText(recordPath))!;
         File.WriteAllText(recordPath, HostJson.SerializeStorage(record with { EngineHash = new string('f', 64) }));
 
         var reopened = new GameHost(sandbox.Repository, sandbox.HostData);
@@ -435,6 +435,61 @@ public sealed class JournalRecoveryTests
         Assert.Throws<UnknownSeatTokenException>(() => reopened.Status(NorthToken + "x"));
         Assert.DoesNotContain(NorthToken, File.ReadAllText(Path.Combine(sandbox.HostData, "campaigns", info.CampaignId, "campaign.json")));
     }
+
+    [Fact]
+    public async Task Two_seats_sharing_one_token_reserve_nothing()
+    {
+        using var sandbox = new Sandbox();
+        var host = new GameHost(sandbox.Repository, sandbox.HostData);
+        var info = await host.CreateCampaignAsync(
+            new CampaignOptions("toy-3city", null, Kinds(("north", SeatKind.Llm))), Tokens(("north", NorthToken)), None);
+
+        await Assert.ThrowsAsync<ArgumentException>(() => host.CreateCampaignAsync(
+            new CampaignOptions("example-tiny-duel", null, Kinds(("north-realm", SeatKind.Llm), ("south-realm", SeatKind.Llm))),
+            Tokens(("north-realm", NorthToken), ("south-realm", NorthToken)), None));
+
+        Assert.Equal("north", host.Status(NorthToken).You.NationId);
+        Assert.Equal(info.CampaignId, host.ListCampaigns().Single().CampaignId);
+        await Assert.ThrowsAsync<ArgumentException>(() => host.CreateCampaignAsync(
+            new CampaignOptions("toy-3city", null, Kinds(("north", SeatKind.Llm))), Tokens(("north", NorthToken)), None));
+        var fresh = await host.CreateCampaignAsync(
+            new CampaignOptions("toy-3city", null, Kinds(("north", SeatKind.Llm))), Tokens(("north", SouthToken)), None);
+        Assert.Equal("north", host.Status(SouthToken).You.NationId);
+        Assert.Equal(2, host.ListCampaigns().Count);
+        Assert.Equal(2, Directory.GetDirectories(Path.Combine(sandbox.HostData, "campaigns")).Length);
+    }
+
+    [Fact]
+    public async Task A_checkpoint_that_cannot_be_written_is_journalled_as_refused()
+    {
+        using var sandbox = new Sandbox();
+        var host = new GameHost(sandbox.Repository, sandbox.HostData);
+        var info = await host.CreateCampaignAsync(
+            new CampaignOptions("toy-3city", null, Kinds(("north", SeatKind.Llm))), Tokens(("north", NorthToken)), None);
+        await host.SubmitOrderAsync(NorthToken, "set-tax", Args(("rate", 20)), null, None);
+        var directory = Path.Combine(sandbox.HostData, "campaigns", info.CampaignId, "checkpoints");
+        var blocked = Path.Combine(directory, "00000002.json.tmp");
+        System.IO.Directory.CreateDirectory(blocked);
+        try
+        {
+            var end = await host.SubmitOrderAsync(NorthToken, "end", null, null, None);
+
+            Assert.True(end.Accepted, end.Code);
+            var refused = host.Campaign(info.CampaignId).Journal.Last(entry => entry.Kind == "checkpoint_refused");
+            Assert.Equal(2, refused.Seq);
+            Assert.False(string.IsNullOrEmpty(refused.Message));
+            Assert.False(await host.Campaign(info.CampaignId).CheckpointAsync());
+            Assert.Empty(Directory.GetFiles(directory, "*.json"));
+        }
+        finally
+        {
+            System.IO.Directory.Delete(blocked, recursive: true);
+        }
+
+        Assert.True(await host.Campaign(info.CampaignId).CheckpointAsync());
+        Assert.Single(Directory.GetFiles(directory, "*.json"));
+    }
+
 
     private static async Task<OrderOutcome> BringTheFightAsync(GameHost host, string campaignId)
     {
