@@ -131,7 +131,7 @@ A refusal is typed: `unknown_seat`, `not_your_seat`, `seat_fallen`, `not_your_tu
 <data-dir>/campaigns/<id>/checkpoints/    native saves (SaveManager text), written atomically
 ```
 
-- **The journal is the record.** An entry carries `seq`, time, actor (seat or system), kind, `request_id`, the engine line, the outcome code, the turn index and the state hash (`GameStateHash.Compute`). One journal line is one `Submit`, battle orders included.
+- **The journal is the record.** An entry carries `seq`, time, actor (seat or system), kind, `request_id`, the engine line, the outcome code, the turn index and the state hash (`GameStateHash.Compute`). One journal line is one `Submit`, battle orders included. Seat tokens are stored as hashes in `campaign.json`, and a `request_id` is honoured once per seat, across restarts too.
 - **Checkpoints** are native saves taken at each seat handoff and at each battle half-round start when the engine permits. Where it refuses (a pending peace offer, a suspended AI turn, a battle between half-rounds), no checkpoint is written and replay covers the gap, which also restores what a save cannot carry: the pending offer raised by the replayed lines.
 - **Recovery**: load the newest checkpoint, replay the entries after it, and verify the hash at every entry. A replay from turn 0 with no checkpoint reaches the same hash. `HumanBattles` is set again on every resume.
 - **Export**: `campaign.json` and `replay.txt` (the submission lines), so any campaign replays in a fresh host and compares by hash. Replay is deterministic only for the engine build that wrote the journal: `campaign.json` records a hash of the `IC2.Engine` assembly, and a different one is reported before anything is replayed.
