@@ -128,3 +128,18 @@ Open and recent tasks only. Merged tasks (T01–T191 and others) are in their cl
 - [T294](tasks/T294.md) — Seeded random maps with five regional styles (contract and decomposition)
 - [T295](tasks/T295.md) — Intermittent ConqueredHumanTreasuryTests failure under suite load (#1816)
 - [T296](tasks/T296.md) — Pin the continuous observer's followed nation (`--observe-follow`)
+
+## Web tactical battles
+
++- [T298](tasks/T298.md) — Prepare deterministic tactical battle proof scenarios (#2057)
+- [T299](tasks/T299.md) — Collect complete session submissions for resumable web turns (#2058)
+- [T300](tasks/T300.md) — Project engine tactical state for the browser (#2059)
+- [T301](tasks/T301.md) — Render the battle board, rosters, and input controls (#2060)
+- [T302](tasks/T302.md) — Resume the campaign turn loop around tactical battles (#2061)
+- [T303](tasks/T303.md) — Show tactical exchanges and acknowledge results (#2062)
+- [T304](tasks/T304.md) — Restore battle saves and apply the approved save policy (#2063)
+- [T305](tasks/T305.md) — Play tactical movement and combat timelines (#2064)
+- [T306](tasks/T306.md) — Apply battle art and the four web color schemes (#2065)
+- [T307](tasks/T307.md) — Verify battle access, narrow layouts, and map return (#2066)
+- [T308](tasks/T308.md) — Prove browser parity through the tactical life cycle (#2067)
+- [T309](tasks/T309.md) — Measure tactical performance and run full regression (#2068)
