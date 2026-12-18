@@ -223,10 +223,14 @@ public partial class App
                 return null;
             var enemy = NationName(target.Nation);
             var action = target.Kind == "city" ? $"Besiege {PieceName(target)}" : $"Attack {enemy}";
-            var resolution = verb == "attack-army" && _session.HumanBattles == HumanBattleMode.Tactical &&
-                TacticalBattleSession.CanBeFought(battleState, force.Id, target.Id, rules)
-                ? "You will command the field battle." : "The battle resolves immediately.";
-            var consequence = atWar ? resolution : $"{DescribeDeclaration(state, battleState, target.Nation)} {resolution}";
+            var tactical = verb == "attack-army" && _session.HumanBattles == HumanBattleMode.Tactical &&
+                TacticalBattleSession.CanBeFought(battleState, force.Id, target.Id, rules);
+            var consequence = atWar ? "The battle resolves immediately." : DescribeDeclaration(state, battleState, target.Nation);
+            if (tactical)
+            {
+                const string tacticalNotice = "You will command the field battle.";
+                consequence = atWar ? tacticalNotice : $"{consequence} {tacticalNotice}";
+            }
             var combatRefusal = rejection?.Code == BesiegeCityRejections.AttackerHasNoStrength
                 ? "This army has no siege strength."
                 : rejection?.Message;
