@@ -12,21 +12,14 @@ public static class ReadViews
     public const int MaximumMapWidth = 80;
     public const int MaximumMapHeight = 50;
 
-    private static readonly Dictionary<string, char> Glyphs = new(StringComparer.Ordinal)
+    private static readonly Dictionary<string, char> Glyphs = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["sea"] = '~',
-        ["shallows"] = '-',
-        ["shallow"] = '-',
-        ["plain"] = '.',
-        ["plains"] = '.',
-        ["forest"] = 'f',
-        ["mountain"] = 'M',
-        ["mountains"] = 'M',
-        ["hill"] = 'h',
-        ["hills"] = 'h',
-        ["river"] = '=',
-        ["swamp"] = 's',
-        ["desert"] = 'd',
+        ["Sea"] = '~',
+        ["Plain"] = '.',
+        ["Desert"] = ',',
+        ["Forest"] = '"',
+        ["Mountains"] = '^',
+        ["River"] = '=',
     };
 
     public static CampaignStatusView Status(CampaignSnapshot snapshot, string nationId)
@@ -40,9 +33,12 @@ public static class ReadViews
             decisions.Add(new DecisionView("peace_treaty", $"{peace.WinnerNationId}:{peace.LoserNationId}", string.Join(" ", peace.Lines)));
         }
 
-        if (snapshot.PendingOffer is { } offer && offer.ProposingNationId != nationId)
+        if (snapshot.ActiveNationId == nationId && snapshot.PendingOffer is { } offer)
         {
-            decisions.Add(new DecisionView("diplomatic_offer", offer.ProposingNationId, $"{offer.ProposingNationId} proposes {offer.ProposedRelationCode}."));
+            decisions.Add(new DecisionView(
+                "diplomatic_offer",
+                offer.ProposingNationId,
+                $"{Name(state, offer.ProposingNationId)} proposes {RelationName(snapshot.Ruleset, offer.ProposedRelationCode)}."));
         }
 
         return new CampaignStatusView(
@@ -91,18 +87,27 @@ public static class ReadViews
         height = Math.Clamp(height <= 0 ? MaximumMapHeight : height, 1, Math.Min(MaximumMapHeight, world.Height - y));
 
         var cells = world.Terrain.Decode(world.Width, world.Height);
-        var glyphs = new Dictionary<char, string>();
+        var idsByGlyph = new Dictionary<char, string>();
+        var spare = new Queue<char>("123456789");
         var rows = new List<string>(height);
         for (var row = y; row < y + height; row++)
         {
             var line = new StringBuilder(width);
             for (var column = x; column < x + width; column++)
             {
-                var tileType = world.TileTypeByCode(cells[(row * world.Width) + column]);
-                var glyph = tileType is null ? '?' : GlyphFor(tileType.Id);
-                if (tileType is not null)
+                var glyph = '?';
+                if (world.TileTypeByCode(cells[(row * world.Width) + column]) is { } tileType)
                 {
-                    glyphs[glyph] = tileType.Id;
+                    glyph = GlyphFor(tileType);
+                    if (idsByGlyph.TryGetValue(glyph, out var seen) && seen != tileType.Id)
+                    {
+                        glyph = spare.TryDequeue(out var digit) ? digit : glyph;
+                    }
+
+                    if (!idsByGlyph.ContainsKey(glyph))
+                    {
+                        idsByGlyph[glyph] = tileType.Id;
+                    }
                 }
 
                 line.Append(glyph);
@@ -135,7 +140,7 @@ public static class ReadViews
             world.Width,
             world.Height,
             rows,
-            glyphs.OrderBy(pair => pair.Key).Select(pair => $"{pair.Key} {pair.Value}").ToArray(),
+            idsByGlyph.OrderBy(pair => pair.Key).Select(pair => $"{pair.Key} {pair.Value}").ToArray(),
             markers.OrderBy(marker => marker.Y).ThenBy(marker => marker.X).ThenBy(marker => marker.Kind, StringComparer.Ordinal).ToArray());
     }
 
@@ -218,6 +223,7 @@ public static class ReadViews
         return new CityView(
             City(state, city),
             CoastalCity.IsCoastal(city, snapshot.World),
+            IC2.Slice.UI.FortifyCityModel.ForCity(state, city, snapshot.Ruleset).CurrentPercent,
             city.Garrison.Select(Unit).ToArray(),
             state.Nations
                 .SelectMany(nation => nation.RecruitmentSlots.Select((slot, index) => (nation.Id, slot, index)))
@@ -279,33 +285,27 @@ public static class ReadViews
             return null;
         }
 
-        var code = relations.Get(from, to);
-        var codes = ruleset.Diplomacy.StateCodes;
-        if (code == codes.Peace)
-        {
-            return "peace";
-        }
-
-        if (code == codes.Trade)
-        {
-            return "trade";
-        }
-
-        if (code == codes.Alliance)
-        {
-            return "alliance";
-        }
-
-        if (code == codes.War)
-        {
-            return "war";
-        }
-
-        return code < 0 ? "cooldown" : code.ToString(CultureInfo.InvariantCulture);
+        return RelationName(ruleset, relations.Get(from, to));
     }
 
-    private static char GlyphFor(string tileTypeId) =>
-        Glyphs.TryGetValue(tileTypeId, out var glyph) ? glyph : tileTypeId[0];
+    private static string? RelationName(Ruleset ruleset, int code)
+    {
+        var codes = ruleset.Diplomacy.StateCodes;
+        return code switch
+        {
+            var value when value == codes.Peace => "peace",
+            var value when value == codes.Trade => "trade",
+            var value when value == codes.Alliance => "alliance",
+            var value when value == codes.War => "war",
+            var value when value < 0 => "cooldown",
+            _ => code.ToString(CultureInfo.InvariantCulture),
+        };
+    }
+
+    private static char GlyphFor(TileType tileType) =>
+        Glyphs.TryGetValue(tileType.Name, out var glyph)
+            ? glyph
+            : tileType.Name.Length > 0 ? char.ToLowerInvariant(tileType.Name[0]) : '?';
 
     private static bool Inside(int x, int y, int left, int top, int width, int height) =>
         x >= left && x < left + width && y >= top && y < top + height;

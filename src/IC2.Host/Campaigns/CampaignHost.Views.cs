@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Reflection;
 using IC2.Engine.Core;
@@ -10,6 +11,10 @@ namespace IC2.Host.Campaigns;
 public sealed partial class CampaignHost
 {
     public const int EventLogCapacity = 512;
+    public const int NewsLines = 20;
+    private const int EventTextLimit = 400;
+
+    private static readonly ConcurrentDictionary<Type, (string Name, PropertyInfo Property)[]> EventProperties = new();
 
     public CampaignStatusView Status(string nationId) => ReadViews.Status(Snapshot, nationId);
 
@@ -31,22 +36,30 @@ public sealed partial class CampaignHost
 
     public EventsView Events(string nationId, int sinceSeq)
     {
+        (int Seq, IReadOnlyList<DomainEvent> Events, IReadOnlyDictionary<string, IReadOnlySet<string>> Watched)[] log;
+        CampaignSnapshot snapshot;
         _gate.Wait();
         try
         {
-            var ids = SeatInvolvement.IdsOf(Snapshot.State, nationId);
-            var events = _eventLog
-                .Where(entry => entry.Seq > sinceSeq)
-                .SelectMany(entry => entry.Events
-                    .Where(domainEvent => SeatInvolvement.Involves(domainEvent, ids))
-                    .Select(domainEvent => new EventView(entry.Seq, domainEvent.Kind, Describe(domainEvent))))
-                .ToArray();
-            return new EventsView(sinceSeq, events.Length == 0 ? sinceSeq : events[^1].Seq, events);
+            log = _eventLog.ToArray();
+            snapshot = Snapshot;
         }
         finally
         {
             _gate.Release();
         }
+
+        var events = log
+            .Where(entry => entry.Seq > sinceSeq && entry.Watched.ContainsKey(nationId))
+            .SelectMany(entry => entry.Events
+                .Where(domainEvent => SeatInvolvement.Involves(domainEvent, entry.Watched[nationId]))
+                .Select(domainEvent => new EventView(entry.Seq, domainEvent.Kind, Describe(domainEvent))))
+            .ToArray();
+        return new EventsView(
+            sinceSeq,
+            snapshot.Seq,
+            events,
+            snapshot.State.NewsLog.Slots.Select(slot => slot.Text).TakeLast(NewsLines).ToArray());
     }
 
     public PlanResult<MovesView> Moves(string nationId, string unitId) =>
@@ -63,41 +76,49 @@ public sealed partial class CampaignHost
 
     private PlanResult<T> Plan<T>(string nationId, Func<CampaignSnapshot, PlanResult<T>> build) where T : class
     {
-        if (Authority.RefuseAct(nationId, Snapshot) is { } refusal)
+        var snapshot = Snapshot;
+        if (Authority.RefuseAct(nationId, snapshot) is { } refusal)
         {
             return new PlanResult<T>(null, new PlanRefusal(refusal.Code, refusal.Message));
         }
 
-        return build(Snapshot);
+        return build(snapshot);
     }
 
     private static IReadOnlyDictionary<string, string> Describe(DomainEvent domainEvent)
     {
-        var values = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var property in domainEvent.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance))
-        {
-            if (property.GetIndexParameters().Length > 0 || (property.PropertyType == typeof(string) && property.Name == "Kind"))
-            {
-                continue;
-            }
+        var properties = EventProperties.GetOrAdd(
+            domainEvent.GetType(),
+            type => type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
+                .Where(property => property.GetIndexParameters().Length == 0 && property.Name is not ("Kind" or "IsNewsWorthy"))
+                .Select(property => (Camel(property.Name), property))
+                .ToArray());
 
+        var values = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var (name, property) in properties)
+        {
             var value = property.GetValue(domainEvent);
             if (value is string text)
             {
-                values[property.Name] = text;
+                values[name] = Limit(text);
             }
             else if (value is int or long or bool or ulong)
             {
-                values[property.Name] = Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty;
+                values[name] = Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty;
             }
-            else if (value is System.Collections.IEnumerable items
-                && items.Cast<object>().All(item => item is int or long or bool or ulong or string))
+            else if (value is System.Collections.IEnumerable items && items.Cast<object>()
+                .All(item => item is int or long or bool or ulong or string))
             {
-                values[property.Name] = string.Join(
-                    ',', items.Cast<object>().Select(item => Convert.ToString(item, CultureInfo.InvariantCulture)));
+                values[name] = Limit(string.Join(
+                    ',', items.Cast<object>().Select(item => Convert.ToString(item, CultureInfo.InvariantCulture))));
             }
         }
 
         return values;
     }
+
+    private static string Camel(string name) =>
+        name.Length == 0 || char.IsLower(name[0]) ? name : char.ToLowerInvariant(name[0]) + name[1..];
+
+    private static string Limit(string text) => text.Length <= EventTextLimit ? text : text[..EventTextLimit];
 }

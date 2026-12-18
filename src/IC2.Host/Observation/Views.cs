@@ -94,13 +94,13 @@ public sealed record NationView(
     IReadOnlyList<TrainingView> Training,
     IReadOnlyList<MercenaryView> Mercenaries);
 
-public sealed record CityView(CityRow City, bool Coastal, IReadOnlyList<UnitView> Garrison, IReadOnlyList<TrainingView> Training);
+public sealed record CityView(CityRow City, bool Coastal, int FortificationPercent, IReadOnlyList<UnitView> Garrison, IReadOnlyList<TrainingView> Training);
 
 public sealed record ForceView(string Kind, string Id, string Nation, int X, int Y, int Moves, IReadOnlyList<UnitView> Units);
 
 public sealed record EventView(int Seq, string Kind, IReadOnlyDictionary<string, string> Properties);
 
-public sealed record EventsView(int SinceSeq, int NextSeq, IReadOnlyList<EventView> Events);
+public sealed record EventsView(int SinceSeq, int NextSeq, IReadOnlyList<EventView> Events, IReadOnlyList<string> News);
 
 public sealed record PlanRefusal(string Code, string Message);
 

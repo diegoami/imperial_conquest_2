@@ -141,6 +141,8 @@ public sealed class GameHost : ICampaignSeatApi, ICampaignAdminApi
 
     private T WithSeat<T>(string seatToken, Func<CampaignHost, string, T> call)
     {
+        CampaignHost campaign;
+        string nationId;
         _gate.Wait();
         try
         {
@@ -149,12 +151,14 @@ public sealed class GameHost : ICampaignSeatApi, ICampaignAdminApi
                 throw new UnknownSeatTokenException();
             }
 
-            return call(_campaigns[seat.CampaignId], seat.NationId);
+            nationId = seat.NationId;            campaign = _campaigns[seat.CampaignId];
         }
         finally
         {
             _gate.Release();
         }
+
+        return call(campaign, nationId);
     }
 
     public async Task<OrderOutcome> SubmitOrderAsync(

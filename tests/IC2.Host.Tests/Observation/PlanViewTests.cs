@@ -31,6 +31,9 @@ public sealed class PlanViewTests
     private static Task<(GameHost Host, string CampaignId)> NewToyAsync() =>
         NewCampaignAsync(new CampaignOptions("toy-3city", null, Kinds(("north", SeatKind.Llm))), Tokens(("north", NorthToken)));
 
+    private static Task<OrderOutcome> OrderAsync(GameHost host, string verb, params (string Name, JsonNode? Value)[] arguments) =>
+        host.SubmitOrderAsync(NorthToken, verb, Args(arguments), null, None);
+
     [Fact]
     public async Task Reach_equals_what_the_engine_does_tile_by_tile()
     {
@@ -66,23 +69,24 @@ public sealed class PlanViewTests
             Assert.Equal(tile.Cost, army.Moves - after.Moves);
         }
 
-        var omitted = new List<(int X, int Y)>();
-        for (var dx = -army.Moves; dx <= army.Moves && omitted.Count < 8; dx++)
+        var omittedAll = new List<(int X, int Y)>();
+        for (var dx = -army.Moves; dx <= army.Moves; dx++)
         {
-            for (var dy = -army.Moves; dy <= army.Moves && omitted.Count < 8; dy++)
+            for (var dy = -army.Moves; dy <= army.Moves; dy++)
             {
                 var x = army.X + dx;
                 var y = army.Y + dy;
                 if ((dx == 0 && dy == 0) || x < 0 || y < 0 || x >= world.Width || y >= world.Height
-                    || moves.Tiles.Any(tile => tile.X == x && tile.Y == y) || (dx + dy) % 2 != 0)
+                    || moves.Tiles.Any(tile => tile.X == x && tile.Y == y))
                 {
                     continue;
                 }
 
-                omitted.Add((x, y));
+                omittedAll.Add((x, y));
             }
         }
 
+        var omitted = Enumerable.Range(0, 8).Select(index => omittedAll[(index * omittedAll.Count) / 8]).ToArray();
         Assert.NotEmpty(omitted);
         foreach (var (x, y) in omitted)
         {
@@ -133,6 +137,7 @@ public sealed class PlanViewTests
             return false;
         }
     }
+
     [Fact]
     public async Task Attack_options_match_what_the_engine_accepts_and_refuses()
     {
@@ -150,30 +155,43 @@ public sealed class PlanViewTests
             Assert.True(option.Legal, option.Code);
             Assert.True(option.DeclaresWar);
             Assert.Contains("north:south", option.WarBeginsWith);
+            Assert.Contains("north:south", option.AgreementsEnded);
             Assert.True(option.AttackerStrength > 0);
             Assert.True(option.DefenderStrength > 0);
             Assert.DoesNotContain(beforeWar.Options, o => o.TargetId == "south-far" || o.TargetId == "arx");
-            var accepted = await war.SubmitOrderAsync(
-                NorthToken, "attack-army", Args(("army_id", "north-army-1"), ("target_army_id", "south-army-1")), null, None);
+            var accepted = await OrderAsync(war, "attack-army", ("army_id", "north-army-1"), ("target_army_id", "south-army-1"));
             Assert.True(accepted.Accepted, accepted.Code);
             Assert.Equal("war", war.Nations(NorthToken).Single(row => row.Id == "south").RelationToYou);
 
-            var (far, _) = await NewCampaignAsync(new CampaignOptions(null, null, kinds, OpeningSavePath: save), tokens);
-            var farOutcome = await far.SubmitOrderAsync(
-                NorthToken, "attack-army", Args(("army_id", "north-army-1"), ("target_army_id", "south-far")), null, None);
+            var (other, otherId) = await NewCampaignAsync(new CampaignOptions(null, null, kinds, OpeningSavePath: save), tokens);
+            var farOutcome = await OrderAsync(other, "attack-army", ("army_id", "north-army-1"), ("target_army_id", "south-far"));
             Assert.Equal(("battle.not-adjacent", false), (farOutcome.Code, farOutcome.Accepted));
-
-            var own = await far.SubmitOrderAsync(
-                NorthToken, "besiege-city", Args(("army_id", "north-port"), ("city_id", "arx")), null, None);
+            var own = await OrderAsync(other, "besiege-city", ("army_id", "north-port"), ("city_id", "arx"));
             Assert.Equal(("battle.own-city", false), (own.Code, own.Accepted));
 
-            var embarked = await far.SubmitOrderAsync(
-                NorthToken, "embark-army", Args(("army_id", "north-port"), ("fleet_id", "north-fleet-1")), null, None);
+            Assert.True((await OrderAsync(other, "declare-war", ("nation_id", "south"))).Accepted);
+            Assert.Contains(other.Events(NorthToken, 0).News, line => line.Contains("DECLARES WAR", StringComparison.Ordinal));
+            Assert.Empty(other.Events(NorthToken, 0).Events);
+            Assert.All(other.CheckAttack(NorthToken, "north-army-1").Value!.Options, o => Assert.False(o.DeclaresWar));
+
+            var siege = other.CheckAttack(NorthToken, "north-sieger").Value!.Options.Single(o => o.TargetId == "meridia");
+            Assert.True(siege.Legal, siege.Code);
+            Assert.True(siege.AttackerStrength > 0);
+            Assert.True(siege.DefenderStrength > 0);
+            Assert.True((await OrderAsync(other, "besiege-city", ("army_id", "north-sieger"), ("city_id", "meridia"))).Accepted);
+
+            var fleet = other.CheckAttack(NorthToken, "north-fleet-1").Value!.Options.Single(o => o.TargetId == "south-fleet-1");
+            Assert.True(fleet.Legal, fleet.Code);
+            Assert.True(fleet.AttackerStrength > 0);
+            Assert.True(fleet.DefenderStrength > 0);
+            Assert.True((await OrderAsync(other, "attack-fleet", ("fleet_id", "north-fleet-1"), ("target_fleet_id", "south-fleet-1"))).Accepted);
+
+            var (aboard, _) = await NewCampaignAsync(new CampaignOptions(null, null, kinds, OpeningSavePath: save), tokens);
+            var embarked = await OrderAsync(aboard, "embark-army", ("army_id", "north-port"), ("fleet_id", "north-fleet-1"));
             Assert.True(embarked.Accepted, embarked.Code);
-            var embarkedOption = far.CheckAttack(NorthToken, "north-port").Value!.Options.Single(o => o.TargetId == "south-port");
+            var embarkedOption = aboard.CheckAttack(NorthToken, "north-port").Value!.Options.Single(o => o.TargetId == "south-port");
             Assert.Equal(("battle.attacker-embarked", false), (embarkedOption.Code, embarkedOption.Legal));
-            var refused = await far.SubmitOrderAsync(
-                NorthToken, "attack-army", Args(("army_id", "north-port"), ("target_army_id", "south-port")), null, None);
+            var refused = await OrderAsync(aboard, "attack-army", ("army_id", "north-port"), ("target_army_id", "south-port"));
             Assert.Equal(("battle.attacker-embarked", false), (refused.Code, refused.Accepted));
         }
         finally
@@ -185,69 +203,53 @@ public sealed class PlanViewTests
     [Fact]
     public async Task Quotes_equal_the_engine_and_an_order_costs_what_was_quoted()
     {
-        var (fortifyHost, fortifyId) = await NewToyAsync();
-        var quote = fortifyHost.CityOrders(NorthToken, "arx").Value!;
-        var ruleset = fortifyHost.Campaign(fortifyId).Snapshot.Ruleset;
-        var recruit = quote.Recruit.Single(r => r.UnitTypeId == "heavy_infantry");
-        Assert.Equal(StandingRecruitmentCost.InitialCost(recruit.MaxTroops, "heavy_infantry", ruleset), recruit.CostForMax);
-        Assert.Equal(StandingRecruitmentCost.QuarterlyCost(recruit.MaxTroops, "heavy_infantry", ruleset), recruit.QuarterlyForMax);
+        var (host, campaignId) = await NewToyAsync();
+        var quote = host.CityOrders(NorthToken, "arx").Value!;
+        var ruleset = host.Campaign(campaignId).Snapshot.Ruleset;
+        var treasury = host.Status(NorthToken).You.Treasury;
+        var heavy = quote.Recruit.Single(r => r.UnitTypeId == "heavy_infantry");
+        Assert.Equal(StandingRecruitmentCost.InitialCost(heavy.MaxTroops, "heavy_infantry", ruleset), heavy.CostForMax);
+        Assert.Equal(StandingRecruitmentCost.QuarterlyCost(heavy.MaxTroops, "heavy_infantry", ruleset), heavy.QuarterlyForMax);
         Assert.Equal(ruleset.Naval.BuildCostPerShip, quote.Fleet.CostPerShip);
 
-        var before = fortifyHost.Status(NorthToken).You.Treasury;
-        var fortify = await fortifyHost.SubmitOrderAsync(
-            NorthToken, "order-city", Args(("city_id", "arx"), ("order_id", "fortify"), ("points", 1)), null, None);
-        Assert.Equal(quote.Fortify.Refusal is null, fortify.Accepted);
-        if (fortify.Accepted)
-        {
-            Assert.Equal(quote.Fortify.CostPerPoint, before - fortifyHost.Status(NorthToken).You.Treasury);
-        }
+        var fortify = await OrderAsync(host, "order-city", ("city_id", "arx"), ("order_id", "fortify"), ("points", 1));
+        Assert.True(fortify.Accepted, fortify.Code);
+        Assert.Equal(quote.Fortify.CostPerPoint, treasury - host.Status(NorthToken).You.Treasury);
 
         var (recruitHost, _) = await NewToyAsync();
-        var recruitOutcome = await recruitHost.SubmitOrderAsync(
-            NorthToken, "recruit-standing",
-            Args(("city_id", "arx"), ("unit_type_id", "heavy_infantry"), ("troops", recruit.MaxTroops)), null, None);
-        if (recruit.CostForMax <= before)
-        {
-            Assert.True(recruitOutcome.Accepted, recruitOutcome.Code);
-            Assert.Equal(recruit.CostForMax, before - recruitHost.Status(NorthToken).You.Treasury);
-        }
-        else
-        {
-            Assert.Equal(("recruitment.insufficient-treasury", false), (recruitOutcome.Code, recruitOutcome.Accepted));
-        }
-
-        var fleetOutcome = await recruitHost.SubmitOrderAsync(
-            NorthToken, "order-fleet",
-            Args(("city_id", quote.Fleet.BuildCityId ?? "portus"), ("ships", quote.Fleet.MinShips), ("new_fleet_id", "north-fleet-new")), null, None);
-        Assert.Equal(quote.Fleet.BuildCityId is not null, fleetOutcome.Accepted);
-        Assert.True(quote.Fleet.BuildCityId is not null || quote.Fleet.Refusal is not null);
+        var affordable = quote.Recruit.Where(r => r.CostForMax > 0 && r.CostForMax <= treasury).OrderBy(r => r.CostForMax).First();
+        var recruit = await OrderAsync(recruitHost, "recruit-standing", ("city_id", "arx"), ("unit_type_id", affordable.UnitTypeId), ("troops", affordable.MaxTroops));
+        Assert.True(recruit.Accepted, recruit.Code);
+        Assert.Equal(affordable.CostForMax, treasury - recruitHost.Status(NorthToken).You.Treasury);
+        var (brokeHost, _) = await NewToyAsync();
+        var unaffordable = quote.Recruit.Where(r => r.CostForMax > treasury).OrderByDescending(r => r.CostForMax).First();
+        var refused = await OrderAsync(brokeHost, "recruit-standing", ("city_id", "arx"), ("unit_type_id", unaffordable.UnitTypeId), ("troops", unaffordable.MaxTroops));
+        Assert.Equal(("recruitment.insufficient-treasury", false), (refused.Code, refused.Accepted));
 
         var (ships, _) = await NewCampaignAsync(
             new CampaignOptions("italy-500bc", 42UL, Kinds(("rome", SeatKind.Llm))), Tokens(("rome", NorthToken)));
         var shipQuote = ships.CityOrders(NorthToken, ships.Status(NorthToken).You.CapitalCityId!).Value!.Fleet;
         Assert.NotNull(shipQuote.BuildCityId);
         var shipTreasury = ships.Status(NorthToken).You.Treasury;
-        var shipOutcome = await ships.SubmitOrderAsync(
-            NorthToken, "order-fleet",
-            Args(("city_id", shipQuote.BuildCityId), ("ships", shipQuote.MinShips), ("new_fleet_id", "fleet-rome-new")), null, None);
+        var shipOutcome = await OrderAsync(ships, "order-fleet", ("city_id", shipQuote.BuildCityId), ("ships", shipQuote.MinShips), ("new_fleet_id", "fleet-rome-new"));
 
         Assert.True(shipOutcome.Accepted, shipOutcome.Code);
         Assert.Equal(shipQuote.MinShips * shipQuote.CostPerShip, shipTreasury - ships.Status(NorthToken).You.Treasury);
     }
 
     [Fact]
-    public async Task The_tax_preview_equals_the_engine_and_a_quoted_rate_is_accepted()
+    public async Task The_tax_preview_follows_the_engines_range()
     {
         var (host, campaignId) = await NewToyAsync();
         var nation = host.Campaign(campaignId).Snapshot.State.NationById("north")!;
         var ruleset = host.Campaign(campaignId).Snapshot.Ruleset;
 
-        var preview = host.TaxPreview(NorthToken, 20).Value!;
-
-        Assert.Equal(IC2.Engine.Economy.TaxIncome.Compute(nation.TaxBase, 20, ruleset), preview.Income);
-        Assert.Equal(nation.Treasury, preview.Treasury);
-        Assert.Equal(OrderCodes.InvalidArguments, host.TaxPreview(NorthToken, 101).Refusal!.Code);
-        Assert.True((await host.SubmitOrderAsync(NorthToken, "set-tax", Args(("rate", 20)), null, None)).Accepted);
+        Assert.Equal(IC2.Engine.Economy.TaxIncome.Compute(nation.TaxBase, 40, ruleset), host.TaxPreview(NorthToken, 40).Value!.Income);
+        Assert.Equal(nation.Treasury, host.TaxPreview(NorthToken, 40).Value!.Treasury);
+        Assert.Equal(OrderCodes.InvalidArguments, host.TaxPreview(NorthToken, 41).Refusal!.Code);
+        Assert.Equal(OrderCodes.InvalidArguments, host.TaxPreview(NorthToken, -1).Refusal!.Code);
+        Assert.True((await OrderAsync(host, "set-tax", ("rate", 40))).Accepted);
+        Assert.Equal("economy.tax-rate-out-of-range", (await OrderAsync(host, "set-tax", ("rate", 41))).Code);
     }
 
     [Fact]
@@ -258,18 +260,23 @@ public sealed class PlanViewTests
             Tokens(("north-realm", NorthToken), ("south-realm", SouthToken)));
 
         Assert.Equal(OrderCodes.NotYourTurn, host.Moves(SouthToken, "south-army-1").Refusal!.Code);
+        Assert.Equal(OrderCodes.NotYourTurn, host.Moves(SouthToken, "ghost").Refusal!.Code);
         Assert.Equal(OrderCodes.NotYourTurn, host.CheckAttack(SouthToken, "south-army-1").Refusal!.Code);
         Assert.Equal(OrderCodes.NotYourTurn, host.CityOrders(SouthToken, "south-capital").Refusal!.Code);
         Assert.Equal(OrderCodes.NotYourTurn, host.TaxPreview(SouthToken, 10).Refusal!.Code);
         Assert.Equal(OrderCodes.NotYourUnit, host.Moves(NorthToken, "south-army-1").Refusal!.Code);
+        Assert.Equal(OrderCodes.NotYourUnit, host.CheckAttack(NorthToken, "south-army-1").Refusal!.Code);
         Assert.Equal(OrderCodes.NotYourCity, host.CityOrders(NorthToken, "south-capital").Refusal!.Code);
         Assert.Equal(OrderCodes.InvalidArguments, host.Moves(NorthToken, "ghost").Refusal!.Code);
+        Assert.Equal(OrderCodes.InvalidArguments, host.CityOrders(NorthToken, "rome").Refusal!.Code);
         Assert.NotNull(host.Moves(NorthToken, "north-army-1").Value);
+        Assert.Equal(0, host.Campaign(host.ListCampaigns().Single().CampaignId).Seq);
     }
 
     private static string AdjacentSave(string directory)
     {
         var toy = Repository.Resolve("toy-3city");
+        var codes = toy.Ruleset.Diplomacy.StateCodes;
         var armies = toy.World.StartingArmies.ToList();
         var world = toy.World with
         {
@@ -278,9 +285,19 @@ public sealed class PlanViewTests
                 armies.Single(army => army.Id == "north-army-1") with { X = 3, Y = 2 },
                 armies.Single(army => army.Id == "south-army-1") with { X = 4, Y = 2 },
                 Army("north-port", "north", 1, 2),
+                Army("north-sieger", "north", 3, 3) with
+                {
+                    Units = ValueList.Of(
+                        new UnitSlot(0, "light_infantry", 5000, 6, "Reserve"),
+                        new UnitSlot(0, "archers", 2000, 6, "Bows")),
+                },
                 Army("south-port", "south", 1, 3),
                 Army("south-far", "south", 5, 4),
             }),
+            StartingFleets = ValueList.From(toy.World.StartingFleets.Select(fleet =>
+                fleet.Id == "south-fleet-1" ? fleet with { X = 0, Y = 2 } : fleet)),
+            StartingRelations = DiplomaticRelations.Uniform(ValueList.Of("north", "south"), codes.Peace)
+                .WithRelation("north", "south", codes.Trade),
         };
         var hotseat = toy.Scenario with
         {

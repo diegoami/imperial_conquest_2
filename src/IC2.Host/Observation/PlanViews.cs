@@ -1,7 +1,7 @@
 using IC2.Engine.Battle.Commands;
+using IC2.Engine.Cities.Capture;
 using IC2.Engine.Core;
-using IC2.Engine.Diplomacy;
-using IC2.Engine.Economy;
+using IC2.Engine.Diplomacy.Commands;
 using IC2.Engine.Model;
 using IC2.Engine.Movement;
 using IC2.Engine.Movement.Commands;
@@ -15,12 +15,13 @@ namespace IC2.Host.Observation;
 
 public static class PlanViews
 {
+    private static readonly SystemRegistry Registry = SystemRegistry.FromEngineAssembly();
+
     public static PlanResult<MovesView> Moves(CampaignSnapshot snapshot, string nationId, string unitId)
     {
         var state = snapshot.State;
         var world = snapshot.World;
-        var dispatcher = new CommandDispatcher(
-            SystemRegistry.FromEngineAssembly(), snapshot.Ruleset, world, NullEventSink.Instance);
+        var dispatcher = Dispatcher(snapshot);
 
         if (state.ArmyById(unitId) is { } army)
         {
@@ -69,6 +70,7 @@ public static class PlanViews
     {
         var state = snapshot.State;
         var ruleset = snapshot.Ruleset;
+        var dispatcher = Dispatcher(snapshot);
         var options = new List<AttackOption>();
         if (state.ArmyById(attackerId) is { } army)
         {
@@ -82,17 +84,18 @@ public static class PlanViews
                 && AttackLegality.AreAdjacent(army.X, army.Y, target.X, target.Y)))
             {
                 options.Add(Option(
-                    target.Id, "army", target.Nation, state, ruleset, nationId, target.Nation,
+                    target.Id, "army", target.Nation, state, ruleset, dispatcher, nationId,
                     strength, ArmyPower.Compute(target.Units, target.Morale, ruleset),
                     candidate => AttackLegality.Check(candidate, ruleset, new AttackArmyCommand(nationId, army.Id, target.Id))));
             }
 
+            var siegeStrength = SiegeStrength.Attacker(army.Units, army.Morale, ruleset, ruleset.ArcherUnitTypeId);
             foreach (var city in state.Cities.Where(city => city.Owner != nationId
                 && AttackLegality.AreAdjacent(army.X, army.Y, city.X, city.Y)))
             {
                 options.Add(Option(
-                    city.Id, "city", city.Owner, state, ruleset, nationId, city.Owner,
-                    strength, null,
+                    city.Id, "city", city.Owner, state, ruleset, dispatcher, nationId,
+                    siegeStrength, DefenderStrength(state, ruleset, city),
                     candidate => AttackLegality.Check(candidate, ruleset, new BesiegeCityCommand(nationId, army.Id, city.Id))));
             }
 
@@ -111,7 +114,8 @@ public static class PlanViews
                 && AttackLegality.AreAdjacent(fleet.X, fleet.Y, target.X, target.Y)))
             {
                 options.Add(Option(
-                    target.Id, "fleet", target.Nation, state, ruleset, nationId, target.Nation, null, null,
+                    target.Id, "fleet", target.Nation, state, ruleset, dispatcher, nationId,
+                    FleetStrength(ruleset, fleet), FleetStrength(ruleset, target),
                     candidate => AttackLegality.Check(candidate, ruleset, new AttackFleetCommand(nationId, fleet.Id, target.Id))));
             }
 
@@ -170,14 +174,39 @@ public static class PlanViews
             return Refuse<TaxPreviewView>(OrderCodes.UnknownSeat, $"'{nationId}' holds no seat in this campaign.");
         }
 
-        if (rate < 0 || rate > 100)
+        var taxation = TaxationDialogModel.ForActiveNation(snapshot.State, snapshot.Ruleset);
+        if (rate < taxation.MinimumRate || rate > taxation.MaximumRate)
         {
-            return Refuse<TaxPreviewView>(OrderCodes.InvalidArguments, "'rate' must be between 0 and 100.");
+            return Refuse<TaxPreviewView>(
+                OrderCodes.InvalidArguments, $"'rate' must be between {taxation.MinimumRate} and {taxation.MaximumRate}.");
         }
 
         return new PlanResult<TaxPreviewView>(
-            new TaxPreviewView(rate, TaxIncome.Compute(nation.TaxBase, rate, snapshot.Ruleset), nation.Treasury, nation.TaxBase),
+            new TaxPreviewView(rate, taxation.IncomeFor(rate), nation.Treasury, nation.TaxBase),
             null);
+    }
+
+    private static CommandDispatcher Dispatcher(CampaignSnapshot snapshot) =>
+        new(Registry, snapshot.Ruleset, snapshot.World, NullEventSink.Instance);
+
+    private static int FleetStrength(Ruleset ruleset, FleetState fleet) =>
+        FleetPower.Compute(fleet.Ships, fleet.ConditionPercent, SplitMix64Rng.ForStream(0, "host.strength-preview"), ruleset);
+
+    private static int? DefenderStrength(GameState state, Ruleset ruleset, CityState city)
+    {
+        if (state.NationById(city.Owner) is not { } owner
+            || ruleset.CityOrders.Orders.FirstOrDefault(order => order.Id == FortifyCityModel.FortifyOrderId) is not { } fortify)
+        {
+            return null;
+        }
+
+        return CompleteDefenderStrength.Compute(
+            city,
+            fortify,
+            CapitalOwnership.IsAnyNationsCapital(state, city.Id),
+            city.Owner != city.Allegiance,
+            owner,
+            ruleset);
     }
 
     private static IReadOnlyList<MoveOption> Reach(
@@ -214,11 +243,12 @@ public static class PlanViews
     }
 
     private static AttackOption Option(
-        string targetId, string kind, string targetNation,
-        GameState state, Ruleset ruleset, string nationId, string targetNationId,
+        string targetId, string kind, string targetNationId,
+        GameState state, Ruleset ruleset, CommandDispatcher dispatcher, string nationId,
         int? attackerStrength, int? defenderStrength,
         Func<GameState, CommandRejection?> check)
     {
+
         var codes = ruleset.Diplomacy.StateCodes;
         var declaresWar = !IsAtWar(state, codes, nationId, targetNationId);
         var begins = new List<string>();
@@ -226,7 +256,8 @@ public static class PlanViews
         var candidate = state;
         if (declaresWar)
         {
-            candidate = RelationTransitions.DeclareWar(state, ruleset, nationId, targetNationId);
+            var declared = dispatcher.Dispatch(state, new DeclareWarCommand(nationId, targetNationId));
+            candidate = declared.IsAccepted ? declared.State : state;
             var nations = state.Relations.NationIds;
             foreach (var a in nations)
             {
@@ -255,7 +286,7 @@ public static class PlanViews
 
         var rejection = check(candidate);
         return new AttackOption(
-            targetId, kind, targetNation, rejection is null, rejection?.Code.Value, rejection?.Message,
+            targetId, kind, targetNationId, rejection is null, rejection?.Code.Value, rejection?.Message,
             attackerStrength, defenderStrength, declaresWar, begins, ends, OpensBattle: false);
     }
 
