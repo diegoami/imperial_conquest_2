@@ -106,8 +106,11 @@ new MutationObserver(() => {
     focusedMenu = menu;
     if (menu)
         menu.querySelector('[data-save="close"]').focus();
-    else if (wasOpen)
-        document.querySelector('[data-save="open"]')?.focus();
+    else if (wasOpen) {
+        const opener = document.querySelector('.battle-overlay [data-save="open"]') ??
+            document.querySelector('[data-save="open"]');
+        opener?.focus();
+    }
 }).observe(document.querySelector("#app"), { childList: true, subtree: true });
 
 document.addEventListener("keydown", event => {

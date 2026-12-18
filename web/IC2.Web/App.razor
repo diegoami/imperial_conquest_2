@@ -432,7 +432,7 @@
     </footer>
     @if (BattleOverlayVisible && _session is { } battleSession)
     {
-        <div class="battle-overlay" role="dialog" aria-modal="true" aria-label="Tactical battle" tabindex="-1" @ref="_battleOverlay">
+        <div class="battle-overlay" role="dialog" aria-modal="true" aria-label="Tactical battle" tabindex="-1" @ref="_battleOverlay" inert="@_saveMenu">
             @if (_battleResult is { } result)
             {
                 <TacticalBattleResult Report="result" Session="battleSession" Entries="_battleHistory.ResultEntries"
@@ -443,8 +443,11 @@
             {
                 <TacticalBoard @key="_battleId" Board="@WebTacticalBoard.FromSnapshot(battleSession, snapshot, HumanNation, _selectedBattleSlot)"
                                SelectUnit="slot => _selectedBattleSlot = slot" SubmitOrder="SubmitBattleOrder"
-                               CanUndo="@battleSession.CanUndoTactical" Busy="@_battleBusy" Message="@_battleMessage">
+                               CanUndo="@battleSession.CanUndoTactical" Busy="@(_battleBusy || _saveBusy)" Message="@_battleMessage">
                     <Information><TacticalExchangeLog Entries="_battleHistory.Entries" /></Information>
+                    <Toolbar>
+                        <button class="icon-action" @onclick="OpenSaveMenu" data-save="open" disabled="@(_battleBusy || _saveBusy)"><CommandIcon Name="menu" /> Save and load</button>
+                    </Toolbar>
                 </TacticalBoard>
             }
         </div>
@@ -470,7 +473,7 @@
                             <label for="@($"slot-name-{index}")">Slot @index name</label>
                             <input id="@($"slot-name-{index}")" @bind="_slotNames[index]" maxlength="55"/>
                         }
-                        <span>@(saved is null ? "Empty" : $"{saved.Nation} · Turn {saved.Turn} · {saved.Year} BC")</span>
+                        <span>@(saved is null ? "Empty" : $"{saved.Nation} · Turn {saved.Turn} · {saved.Year} BC{(saved.Battle ? " · Battle" : "")}")</span>
                         @if (index != 0)
                         {
                             <button class="icon-action" @onclick="() => StoreSave(index, true)" disabled="@(_saveBusy || _session.IsGameOver)"><CommandIcon Name="save" /> Save slot @index</button>
@@ -479,10 +482,10 @@
                     </div>
                 }
                 <div class="save-actions">
-                    <button class="icon-action" @onclick="ExportSave" disabled="@_session.IsGameOver"><CommandIcon Name="down" /> Export save</button>
+                    <button class="icon-action" @onclick="ExportSave" disabled="@(_saveBusy || _session.IsGameOver)"><CommandIcon Name="down" /> Export save</button>
                     <label for="save-import" class="icon-action"><CommandIcon Name="up" /> Import save file</label>
-                    <InputFile OnChange="ImportSave" id="save-import" accept=".json,application/json" />
-                    <button class="icon-action" @onclick="QuitToStart"><CommandIcon Name="back" /> Quit to campaign start</button>
+                    <InputFile OnChange="ImportSave" id="save-import" accept=".json,application/json" disabled="@_saveBusy" />
+                    <button class="icon-action" @onclick="QuitToStart" disabled="@_saveBusy"><CommandIcon Name="back" /> Quit to campaign start</button>
                 </div>
                 <div class="scheme-choice">
                     <label for="scheme">Colour scheme</label>
@@ -609,7 +612,7 @@
         }
         if (BattleOverlayVisible)
         {
-            if (_focusBattle)
+            if (_focusBattle && !_saveMenu)
             {
                 _focusBattle = false;
                 await _battleOverlay.FocusAsync(preventScroll: true);
