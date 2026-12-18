@@ -84,6 +84,8 @@ public sealed class GameHost : ICampaignSeatApi, ICampaignAdminApi
         }
     }
 
+    internal CampaignHost Campaign(string campaignId) => _campaigns[campaignId];
+
     public async Task<OrderOutcome> SubmitOrderAsync(
         string seatToken,
         string? verb,

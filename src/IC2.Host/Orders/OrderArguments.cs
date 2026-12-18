@@ -71,7 +71,7 @@ public sealed class OrderArguments
     public int? OptionalNumber(string name, bool nonNegative = true) =>
         NumberOrNull(name, nonNegative, required: false);
 
-    public string? Indexes(string name, int minimum)
+    public string? Indexes(string name, int minimum, bool spaced = false)
     {
         _consumed.Add(name);
         if (_arguments is null || !_arguments.TryGetPropertyValue(name, out var node) || node is not JsonArray array)
@@ -99,7 +99,7 @@ public sealed class OrderArguments
             return null;
         }
 
-        return Join(values);
+        return string.Join(spaced ? " " : ",", values.Select(value => value.ToString(CultureInfo.InvariantCulture)));
     }
 
     public string? OptionalIndexes(string name)
@@ -234,6 +234,4 @@ public sealed class OrderArguments
 
     private bool IsMissing(string name) => _arguments is null || !_arguments.ContainsKey(name);
 
-    private static string Join(IEnumerable<int> values) =>
-        string.Join(',', values.Select(value => value.ToString(CultureInfo.InvariantCulture)));
 }

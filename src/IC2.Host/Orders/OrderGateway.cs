@@ -66,7 +66,7 @@ public static class OrderGateway
             ["besiege-city"] = a => J("besiege-city", a.Id("army_id"), a.Id("city_id")),
             ["disband-army"] = a => J("disband-army", a.Id("army_id")),
             ["join-armies"] = a => J("join-armies", a.Id("army_id"), a.Id("absorbed_army_id")),
-            ["join-units"] = a => J("join-units", a.Id("army_id"), a.Indexes("unit_indexes", 2)),
+            ["join-units"] = a => J("join-units", a.Id("army_id"), a.Indexes("unit_indexes", 2, spaced: true)),
             ["split-army"] = a => J(
                 "split-army",
                 a.Id("army_id"),
