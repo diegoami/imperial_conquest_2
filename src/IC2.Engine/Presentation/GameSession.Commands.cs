@@ -79,6 +79,7 @@ public sealed partial class GameSession
         var nationsBeforeDispatch = State.Nations;
         var result = _dispatcher.Dispatch(State, command);
         LastDialogCommandResult = result;
+        LastOrderResult = result;
         if (result.IsRejected)
         {
             return new[] { $"{command.Kind} rejected ({result.Code}): {result.Rejection!.Message}" };
@@ -179,6 +180,7 @@ public sealed partial class GameSession
 
         if (!accept)
         {
+            LastOrderResult = CommandResult.Accepted(State, "diplomacy.decline-peace-treaty", ValueList<DomainEvent>.Empty);
             return new[] { "Peace treaty declined. The war continues." };
         }
 
@@ -559,6 +561,7 @@ public sealed partial class GameSession
                 return new[] { usage };
         }
 
+        LastBattleOrderResult = result;
         _pendingTacticalTimeline.AddRange(result.Timeline);
         RetainTacticalUndo(undoBefore, result);
         var lines = new List<string>(result.Lines);
@@ -1079,6 +1082,7 @@ public sealed partial class GameSession
             : destinationBefore;
 
         var result = _dispatcher.Dispatch(State, command);
+        LastOrderResult = result;
         if (result.IsRejected)
         {
             return new[] { $"{command.Kind} rejected ({result.Code}): {result.Rejection!.Message}" };
@@ -1458,26 +1462,12 @@ public sealed partial class GameSession
         }
 
         // T126: an AI seat's turn is in progress behind an open battle; the continuation is not saved, so nothing is.
-        if (_undoConclusion is not null)
-            return new[] { "Acknowledge or Undo the battle result before saving." };
-        if (_lap is not null)
-        {
-            return new[] { "Finish the battle first: the turn is in progress." };
-        }
-
-        if (_pendingPeaceTreatyOffers.Count > 0)
-        {
-            return new[] { "Answer the pending peace treaty offer (peace-yes / peace-no) before saving." };
-        }
-
-        if (_battle is { CanSave: false })
-        {
-            return new[] { "Save at the start of a half-round, before giving any battle order." };
-        }
+        if (!TryBuildSaveGame(out var save, out var refusal))
+            return new[] { refusal };
 
         try
         {
-            SaveManager.WriteFile(path, BuildSaveGame());
+            SaveManager.WriteFile(path, save);
         }
         catch (SaveWriteException ex)
         {
