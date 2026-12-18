@@ -260,7 +260,7 @@ button:disabled { opacity: .5; cursor: default; }
 .tactical-grid { min-width: calc(44px * var(--battle-columns)); max-width: 48rem; padding: 2px; }
 .tactical-row { display: grid; grid-template-columns: repeat(var(--battle-columns), minmax(44px, 1fr)); }
 .tactical-cell {
-    display: grid; place-items: center; width: 100%; aspect-ratio: 1; padding: 0; border: 1px solid var(--line);
+    display: grid; place-items: center; width: 100%; height: auto; aspect-ratio: 1; padding: 0; border: 1px solid var(--line);
     border-radius: 0; background: var(--panel); box-shadow: none; font-size: .75rem; font-variant-numeric: tabular-nums;
 }
 .tactical-cell.friendly { color: var(--good); }
