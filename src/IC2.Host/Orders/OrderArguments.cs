@@ -8,8 +8,8 @@ public sealed class OrderArguments
 {
     private const int Limit = 1_000_000;
 
-    private static readonly Regex IdPattern = new("^[a-z0-9][a-z0-9_-]{0,63}$", RegexOptions.Compiled | RegexOptions.CultureInvariant);
-    private static readonly Regex UnitStepPattern = new("^[ab][0-9]{1,6}:[ab]$", RegexOptions.Compiled | RegexOptions.CultureInvariant);
+    private static readonly Regex IdPattern = new(@"\A[a-z0-9][a-z0-9_-]{0,63}\z", RegexOptions.Compiled | RegexOptions.CultureInvariant);
+    private static readonly Regex UnitStepPattern = new(@"\A[ab][0-9]{1,6}:[ab]\z", RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
     private readonly JsonObject? _arguments;
     private readonly HashSet<string> _names = new(StringComparer.Ordinal);

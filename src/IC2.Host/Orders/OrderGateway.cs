@@ -7,8 +7,6 @@ public sealed record OrderRefusal(string Code, string Message);
 
 public static class OrderGateway
 {
-    public const string VerbNotAllowed = "verb_not_allowed";
-    public const string InvalidArguments = "invalid_arguments";
     public const int MaximumNameLength = 64;
 
     public static IReadOnlyDictionary<string, string> VerbByKind { get; } =
@@ -98,7 +96,7 @@ public static class OrderGateway
             ["peace-yes"] = a => "peace-yes",
             ["peace-no"] = a => "peace-no",
             ["buy"] = Buy,
-            ["buy-fleet-supply"] = a => J("buy-fleet-supply", a.Id("fleet_id"), a.Id("city_id"), a.Number("tons")),
+            ["buy-fleet-supply"] = BuyFleetSupply,
             ["transfer-money"] = a => J(
                 "transfer-money",
                 a.Id("unit_id"),
@@ -138,7 +136,7 @@ public static class OrderGateway
         if (verb is null || !Lines.TryGetValue(verb, out var build))
         {
             line = string.Empty;
-            return new OrderRefusal(VerbNotAllowed, $"'{verb}' is not an order a seat can give.");
+            return new OrderRefusal(OrderCodes.VerbNotAllowed, $"'{verb}' is not an order a seat can give.");
         }
 
         var parsed = new OrderArguments(verb, arguments);
@@ -147,7 +145,7 @@ public static class OrderGateway
         if (parsed.Error is { } error)
         {
             line = string.Empty;
-            return new OrderRefusal(InvalidArguments, error);
+            return new OrderRefusal(OrderCodes.InvalidArguments, error);
         }
 
         return null;
@@ -169,6 +167,13 @@ public static class OrderGateway
 
         return J("buy", a.Id("army_id"), "army", a.Id("provider_army_id"), a.Number("tons"));
     }
+
+    private static string BuyFleetSupply(OrderArguments a) =>
+        a.Has("city_id")
+            ? J("buy-fleet-supply", a.Id("fleet_id"), a.Id("city_id"), a.Number("tons"))
+            : a.Has("provider_fleet_id")
+                ? J("buy-fleet-supply", a.Id("fleet_id"), "fleet", a.Id("provider_fleet_id"), a.Number("tons"))
+                : J("buy-fleet-supply", a.Id("fleet_id"), "army", a.Id("provider_army_id"), a.Number("tons"));
 
     private static string Disembark(OrderArguments a)
     {

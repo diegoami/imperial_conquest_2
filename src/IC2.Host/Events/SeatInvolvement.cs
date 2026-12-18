@@ -7,7 +7,12 @@ namespace IC2.Host.Events;
 
 public static class SeatInvolvement
 {
-    private static readonly ConcurrentDictionary<Type, PropertyInfo[]> StringProperties = new();
+    private static readonly HashSet<string> IdNames = new(StringComparer.Ordinal)
+    {
+        "Nation", "Owner", "NewOwner", "OldOwner", "AttackerNation", "DefenderNation", "Winner", "Loser", "A", "B",
+    };
+
+    private static readonly ConcurrentDictionary<Type, PropertyInfo[]> IdProperties = new();
 
     public static IReadOnlySet<string> IdsOf(GameState state, string nationId)
     {
@@ -32,10 +37,11 @@ public static class SeatInvolvement
 
     public static bool Involves(DomainEvent domainEvent, IReadOnlySet<string> ids)
     {
-        var properties = StringProperties.GetOrAdd(
+        var properties = IdProperties.GetOrAdd(
             domainEvent.GetType(),
             type => type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
-                .Where(property => property.PropertyType == typeof(string))
+                .Where(property => property.PropertyType == typeof(string)
+                    && (property.Name.EndsWith("Id", StringComparison.Ordinal) || IdNames.Contains(property.Name)))
                 .ToArray());
 
         foreach (var property in properties)

@@ -31,7 +31,7 @@ public sealed class OrderGatewayTests
     {
         var refusal = OrderGateway.TryBuild(verb, Args(("path", "C:\\tmp\\a.json"), ("army_id", "north-army-1")), out var line);
 
-        Assert.Equal(OrderGateway.VerbNotAllowed, refusal?.Code);
+        Assert.Equal(OrderCodes.VerbNotAllowed, refusal?.Code);
         Assert.Equal(string.Empty, line);
     }
 
@@ -40,7 +40,7 @@ public sealed class OrderGatewayTests
     {
         var refusal = OrderGateway.TryBuild(null, null, out var line);
 
-        Assert.Equal(OrderGateway.VerbNotAllowed, refusal?.Code);
+        Assert.Equal(OrderCodes.VerbNotAllowed, refusal?.Code);
         Assert.Equal(string.Empty, line);
     }
 
@@ -48,6 +48,7 @@ public sealed class OrderGatewayTests
     {
         "x C:\\tmp\\a.json",
         "a\nb",
+        "a\n",
         "a b",
         "../x",
         "a/b",
@@ -57,6 +58,8 @@ public sealed class OrderGatewayTests
         string.Empty,
         " save",
         "a=b",
+        "a\t",
+        "légo",
     };
 
     [Theory]
@@ -65,7 +68,7 @@ public sealed class OrderGatewayTests
     {
         var refusal = OrderGateway.TryBuild("move", Args(("army_id", id), ("x", 4), ("y", 2)), out var line);
 
-        Assert.Equal(OrderGateway.InvalidArguments, refusal?.Code);
+        Assert.Equal(OrderCodes.InvalidArguments, refusal?.Code);
         Assert.Equal(string.Empty, line);
     }
 
@@ -75,10 +78,14 @@ public sealed class OrderGatewayTests
         AssertLine("move north-army-1 4 2", "move", Args(("army_id", "north-army-1"), ("x", 4), ("y", "2")));
         AssertLine("move-fleet north-fleet-1 0 5", "move-fleet", Args(("fleet_id", "north-fleet-1"), ("x", 0), ("y", 5)));
         AssertLine("attack-army north-army-1 south-army-1", "attack-army", Args(("army_id", "north-army-1"), ("target_army_id", "south-army-1")));
+        AssertLine("attack-fleet north-fleet-1 south-fleet-1", "attack-fleet", Args(("fleet_id", "north-fleet-1"), ("target_fleet_id", "south-fleet-1")));
         AssertLine("besiege-city north-army-1 meridia", "besiege-city", Args(("army_id", "north-army-1"), ("city_id", "meridia")));
         AssertLine("buy north-army-1 portus 50", "buy", Args(("army_id", "north-army-1"), ("city_id", "portus"), ("tons", 50)));
         AssertLine("buy north-army-1 fleet north-fleet-1 50", "buy", Args(("army_id", "north-army-1"), ("fleet_id", "north-fleet-1"), ("tons", 50)));
         AssertLine("buy north-army-1 army north-army-2 50", "buy", Args(("army_id", "north-army-1"), ("provider_army_id", "north-army-2"), ("tons", 50)));
+        AssertLine("buy-fleet-supply north-fleet-1 portus 5", "buy-fleet-supply", Args(("fleet_id", "north-fleet-1"), ("city_id", "portus"), ("tons", 5)));
+        AssertLine("buy-fleet-supply north-fleet-1 fleet north-fleet-2 5", "buy-fleet-supply", Args(("fleet_id", "north-fleet-1"), ("provider_fleet_id", "north-fleet-2"), ("tons", 5)));
+        AssertLine("buy-fleet-supply north-fleet-1 army north-army-1 5", "buy-fleet-supply", Args(("fleet_id", "north-fleet-1"), ("provider_army_id", "north-army-1"), ("tons", 5)));
         AssertLine("army-transfer north-army-1 north-army-2", "army-transfer", Args(("army_id", "north-army-1"), ("partner_army_id", "north-army-2")));
         AssertLine(
             "army-transfer north-army-1 north-army-2 units=0,1 supply=10 back-money=5 unit-steps=a0:b,a1:a",
@@ -113,6 +120,7 @@ public sealed class OrderGatewayTests
         Refused("move", Args(("army_id", 7), ("x", 4), ("y", 2)));
         Refused("move", Args(("army_id", "north-army-1"), ("x", 4), ("y", 2), ("path", "C:\\tmp\\a.json")));
         Refused("move", Args(("army_id", "north-army-1"), ("x", 4), ("y", 2), ("request_id", "r1")));
+        Refused("move", Args(("army_id", "north-army-1"), ("x", new JsonArray(4)), ("y", 2)));
         Refused("set-tax", Args(("rate", true)));
         Refused("set-tax", null);
         Refused("end", Args(("x", 1)));
@@ -120,9 +128,12 @@ public sealed class OrderGatewayTests
         Refused("rename-unit", Args(("army_id", "north-army-1"), ("unit_index", 0), ("name", " Legio")));
         Refused("rename-unit", Args(("army_id", "north-army-1"), ("unit_index", 0), ("name", "Légio")));
         Refused("rename-unit", Args(("army_id", "north-army-1"), ("unit_index", 0), ("name", string.Empty)));
+        Refused("rename-unit", Args(("army_id", "north-army-1"), ("unit_index", 0), ("name", new string('a', 65))));
         Refused("disembark-army", Args(("army_id", "north-army-1"), ("x", 1)));
         Refused("buy", Args(("army_id", "north-army-1"), ("tons", 5)));
+        Refused("buy-fleet-supply", Args(("fleet_id", "north-fleet-1"), ("tons", 5)));
         Refused("army-transfer", Args(("army_id", "north-army-1"), ("partner_army_id", "north-army-2"), ("unit_steps", new JsonArray("x0:b"))));
+        Refused("army-transfer", Args(("army_id", "north-army-1"), ("partner_army_id", "north-army-2"), ("unit_steps", new JsonArray("a0:b\n"))));
         Refused("join-units", Args(("army_id", "north-army-1"), ("unit_indexes", new JsonArray(0))));
         Refused("join-units", Args(("army_id", "north-army-1"), ("unit_indexes", new JsonArray("a", "b"))));
     }
@@ -132,7 +143,7 @@ public sealed class OrderGatewayTests
     {
         var kinds = typeof(ICommand).Assembly.GetTypes()
             .Where(type => !type.IsInterface && !type.IsAbstract && typeof(ICommand).IsAssignableFrom(type))
-            .Select(KindOf)
+            .Select(CommandKindOfType)
             .Where(kind => !AiOnlyKinds.Contains(kind))
             .OrderBy(kind => kind, StringComparer.Ordinal)
             .ToArray();
@@ -144,7 +155,7 @@ public sealed class OrderGatewayTests
         Assert.All(OrderGateway.Verbs, verb => Assert.True(OrderGateway.IsOrderVerb(verb)));
     }
 
-    private static string KindOf(Type commandType)
+    private static string CommandKindOfType(Type commandType)
     {
         var constructor = commandType.GetConstructors().OrderByDescending(c => c.GetParameters().Length).First();
         var arguments = constructor.GetParameters().Select(PlaceholderFor).ToArray();
@@ -188,13 +199,14 @@ public sealed class OrderGatewayTests
 
         Assert.Null(refusal);
         Assert.Equal(expected, line);
+        Assert.DoesNotContain(line, character => character is '\n' or '\r' or '\t');
     }
 
     private static void Refused(string verb, JsonObject? arguments)
     {
         var refusal = OrderGateway.TryBuild(verb, arguments, out var line);
 
-        Assert.Equal(OrderGateway.InvalidArguments, refusal?.Code);
+        Assert.Equal(OrderCodes.InvalidArguments, refusal?.Code);
         Assert.Equal(string.Empty, line);
     }
 }

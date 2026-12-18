@@ -13,18 +13,24 @@ namespace IC2.Host.Campaigns;
 public sealed class CampaignHost
 {
     private readonly SemaphoreSlim _gate = new(1, 1);
-    private readonly GameSession _session;
     private readonly List<string> _lines = new();
+    private readonly GameSession _session;
     private IReadOnlyList<DomainEvent> _lastEvents = Array.Empty<DomainEvent>();
+    private volatile CampaignSnapshot _snapshot;
 
-    private CampaignHost(string campaignId, CampaignOptions options, GameSession session, SeatAuthority authority)
+    private CampaignHost(
+        string campaignId,
+        CampaignOptions options,
+        GameSession session,
+        IReadOnlyDictionary<string, SeatAssignment> seats,
+        IReadOnlyDictionary<string, string> seatTokens)
     {
         CampaignId = campaignId;
         Options = options;
         _session = session;
-        Authority = authority;
+        Authority = new SeatAuthority(seats, seatTokens);
         _session.EventsPublished += batch => _lastEvents = batch;
-        Snapshot = Capture();
+        _snapshot = Capture();
     }
 
     public string CampaignId { get; }
@@ -35,23 +41,40 @@ public sealed class CampaignHost
 
     public IReadOnlyList<string> OpeningLines { get; private set; } = Array.Empty<string>();
 
-    public IReadOnlyList<string> SubmittedLines => _lines;
-
     public int Seq { get; private set; }
 
-    public CampaignSnapshot Snapshot { get; private set; }
+    public CampaignSnapshot Snapshot => _snapshot;
 
-    internal GameSession Session => _session;
+    public IReadOnlyList<string> SubmittedLines
+    {
+        get
+        {
+            _gate.Wait();
+            try
+            {
+                return _lines.ToArray();
+            }
+            finally
+            {
+                _gate.Release();
+            }
+        }
+    }
 
-    public CampaignInfo Info => new(
-        CampaignId,
-        _session.State.ScenarioId,
-        Authority.Seats.ToDictionary(pair => pair.Key, pair => pair.Value.Kind, StringComparer.Ordinal),
-        _session.State.Calendar.TurnIndex,
-        Snapshot.ActiveNationId,
-        Snapshot.IsGameOver);
-
-    public string ScenarioId => _session.State.ScenarioId;
+    public CampaignInfo Info
+    {
+        get
+        {
+            var snapshot = Snapshot;
+            return new CampaignInfo(
+                CampaignId,
+                snapshot.State.ScenarioId,
+                Authority.Seats.ToDictionary(pair => pair.Key, pair => pair.Value.Kind, StringComparer.Ordinal),
+                snapshot.State.Calendar.TurnIndex,
+                snapshot.ActiveNationId,
+                snapshot.IsGameOver);
+        }
+    }
 
     public static CampaignHost Start(
         string campaignId,
@@ -59,9 +82,15 @@ public sealed class CampaignHost
         IReadOnlyDictionary<string, string> seatTokens,
         GameDataRepository repository)
     {
-        var seats = CampaignSeats.Resolve(options, repository);
-        var session = CampaignSessions.Open(options, repository);
-        var host = new CampaignHost(campaignId, options, session, new SeatAuthority(seats, seatTokens));
+        if (options.Battles == HumanBattleMode.Tactical)
+        {
+            throw new ArgumentOutOfRangeException(nameof(options), "Tactical battles are not hosted before T325.");
+        }
+
+        var save = options.OpeningSavePath is { } path ? SaveManager.LoadFile(path, repository) : null;
+        var seats = CampaignSeats.Resolve(options, save, repository);
+        var session = CampaignSessions.Open(options, repository, save);
+        var host = new CampaignHost(campaignId, options, session, seats, seatTokens);
         host.OpeningLines = host.FlushOpening();
         return host;
     }
@@ -87,14 +116,12 @@ public sealed class CampaignHost
     private IReadOnlyList<string> FlushOpening()
     {
         var output = _session.Submit(string.Empty);
-        return output.Lines.Where(line => line.Length > 0 && !line.StartsWith("> ", StringComparison.Ordinal)).ToArray();
+        return Rendered(output).ToArray();
     }
 
     private OrderOutcome Submit(string nationId, string? verb, JsonObject? arguments, string? requestId)
     {
-        var before = Snapshot;
-        var hash = GameStateHash.Compute(_session.State);
-        var refusal = Authority.RefuseAct(nationId, before);
+        var refusal = Authority.RefuseAct(nationId, Snapshot);
         if (refusal is null)
         {
             refusal = OrderGateway.TryBuild(verb, arguments, out var line);
@@ -104,7 +131,9 @@ public sealed class CampaignHost
             }
         }
 
-        return new OrderOutcome(false, verb, refusal.Code, refusal.Message, Array.Empty<string>(), Array.Empty<string>(), Seq, hash, requestId);
+        return new OrderOutcome(
+            false, verb, refusal.Code, refusal.Message, Array.Empty<string>(), Array.Empty<string>(),
+            Seq, GameStateHash.Compute(Snapshot.State), requestId);
     }
 
     private OrderOutcome SubmitLine(string nationId, string verb, string line, string? requestId)
@@ -113,12 +142,13 @@ public sealed class CampaignHost
         var output = _session.Submit(line);
         _lines.Add(line);
         Seq++;
-        Snapshot = Capture();
+        _snapshot = Capture();
 
         var typed = _session.LastOrderResult;
         bool accepted;
         string? code = null;
         string? message = null;
+        var rendered = Rendered(output).ToArray();
         if (verb == "end")
         {
             accepted = true;
@@ -129,11 +159,18 @@ public sealed class CampaignHost
             code = typed.Code?.Value;
             message = typed.Rejection?.Message;
         }
+        else if (output.OpenBattleView is not null)
+        {
+            accepted = false;
+            code = OrderCodes.BattleOpen;
+            message = "The order opened a battle on the board.";
+        }
         else
         {
             accepted = false;
-            code = "refused";
-            message = output.Lines.Skip(1).FirstOrDefault(line2 => line2.Length > 0) ?? "The engine refused the order.";
+            var first = rendered.FirstOrDefault(text => text.Length > 0) ?? "The engine refused the order.";
+            code = first.StartsWith("Usage:", StringComparison.Ordinal) ? OrderCodes.InvalidArguments : OrderCodes.SessionRefused;
+            message = first;
         }
 
         return new OrderOutcome(
@@ -141,7 +178,7 @@ public sealed class CampaignHost
             verb,
             accepted ? null : code,
             message,
-            output.Lines.Skip(1).ToArray(),
+            rendered,
             SeatInvolvement.Kinds(_lastEvents, ids),
             Seq,
             GameStateHash.Compute(_session.State),
@@ -180,25 +217,46 @@ public sealed class CampaignHost
             state.PendingOffer,
             seats);
     }
+
+    private static IEnumerable<string> Rendered(SessionOutput output) =>
+        output.Lines.Where(line => line.Length > 0 && !line.StartsWith("> ", StringComparison.Ordinal));
 }
 
-public static class CampaignSeats
+internal static class CampaignSeats
 {
-    public static IReadOnlyDictionary<string, SeatAssignment> Resolve(CampaignOptions options, GameDataRepository repository)
+    public static IReadOnlyDictionary<string, SeatAssignment> Resolve(CampaignOptions options, ResolvedSave? save, GameDataRepository repository)
     {
-        if (options.OpeningSavePath is { } path)
+        if (save is not null)
         {
-            var save = SaveManager.LoadFile(path, repository).Save;
-            var humans = save.State.Nations
+            if (save.Save.Battle is not null)
+            {
+                throw new ArgumentException("A save with an open battle cannot be opened before T325.", nameof(options));
+            }
+
+            var humans = save.Save.State.Nations
                 .Where(nation => nation.Control == SeatControl.Human)
                 .Select(nation => nation.Id)
-                .OrderBy(id => id, StringComparer.Ordinal)
-                .ToArray();
-            if (!humans.ToHashSet(StringComparer.Ordinal).SetEquals(options.Seats.Keys))
+                .ToHashSet(StringComparer.Ordinal);
+            if (humans.Count == 0)
+            {
+                throw new ArgumentException("A save with no human seat cannot be opened as a campaign.", nameof(options));
+            }
+
+            if (options.ScenarioId is { } named && named != save.Save.ScenarioId)
+            {
+                throw new ArgumentException($"The save is scenario '{save.Save.ScenarioId}', not '{named}'.", nameof(options));
+            }
+
+            if (!humans.SetEquals(options.Seats.Keys))
             {
                 throw new ArgumentException(
-                    $"The save's human seats are [{string.Join(", ", humans)}]; kinds were given for [{string.Join(", ", options.Seats.Keys)}].",
+                    $"The save's human seats are [{string.Join(", ", humans.OrderBy(id => id, StringComparer.Ordinal))}]; kinds were given for [{string.Join(", ", options.Seats.Keys.OrderBy(id => id, StringComparer.Ordinal))}].",
                     nameof(options));
+            }
+
+            if (options.Seats.Any(pair => pair.Value == SeatKind.Computer))
+            {
+                throw new ArgumentException("Every human seat of the save needs an external seat.", nameof(options));
             }
 
             return options.Seats.ToDictionary(
@@ -242,7 +300,7 @@ public static class CampaignSeats
             throw new ArgumentException("A campaign needs at least one external seat.", nameof(options));
         }
 
-        foreach (var nationId in playable.Where(nationId => !seats.ContainsKey(nationId)))
+        foreach (var nationId in playable.Where(nationId => nationId != barbarians && !seats.ContainsKey(nationId)))
         {
             seats[nationId] = new SeatAssignment(nationId, SeatKind.Computer);
         }
@@ -251,20 +309,24 @@ public static class CampaignSeats
     }
 }
 
-public static class CampaignSessions
+internal static class CampaignSessions
 {
-    public static GameSession Open(CampaignOptions options, GameDataRepository repository)
+    public static GameSession Open(CampaignOptions options, GameDataRepository repository, ResolvedSave? save)
     {
-        if (options.OpeningSavePath is { } path)
+        if (save is not null)
         {
-            var resolved = SaveManager.LoadFile(path, repository);
-            return new GameSession(resolved.World, resolved.Ruleset, resolved.Scenario, resolved.Save)
+            return new GameSession(save.World, save.Ruleset, save.Scenario, save.Save)
             {
                 HumanBattles = options.Battles,
             };
         }
 
         var campaign = repository.Resolve(options.ScenarioId!);
+        return Build(campaign, options);
+    }
+
+    public static GameSession Build(ResolvedScenario campaign, CampaignOptions options)
+    {
         var humans = options.Seats
             .Where(pair => pair.Value != SeatKind.Computer)
             .Select(pair => pair.Key)

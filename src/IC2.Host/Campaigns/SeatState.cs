@@ -7,5 +7,5 @@ public sealed record SeatState(
     bool Eliminated,
     bool IsActive)
 {
-    public bool HasFallen => !IsEngineHuman || Eliminated;
+    public bool HasFallen => Kind != SeatKind.Computer && (!IsEngineHuman || Eliminated);
 }
