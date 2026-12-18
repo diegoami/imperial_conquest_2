@@ -780,13 +780,15 @@ public sealed partial class GameSession
     /// #719: leader names the players typed at New Game, by nation id, replacing the leader the New Game draw
     /// picked. A blank name keeps the drawn one. <see langword="null"/> renames nobody.
     /// </param>
+    /// <param name="humanBattles">The field battle mode, applied before the opening AI lap.</param>
     /// <exception cref="ArgumentException">
     /// <paramref name="humanSeatNationId"/> names a nation <paramref name="scenario"/> assigns no seat to.
     /// </exception>
     public GameSession(
         World world, Ruleset ruleset, Scenario scenario, ulong? seedOverride = null,
         string? humanSeatNationId = null, IReadOnlyDictionary<string, string>? leaderNames = null,
-        World? embeddedWorld = null, Scenario? embeddedScenario = null)
+        World? embeddedWorld = null, Scenario? embeddedScenario = null,
+        HumanBattleMode humanBattles = HumanBattleMode.Instant)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(ruleset);
@@ -826,6 +828,7 @@ public sealed partial class GameSession
         World = world;
         Ruleset = ruleset;
         Scenario = scenario;
+        HumanBattles = humanBattles;
 
         _registry = SystemRegistry.FromEngineAssembly();
         _dispatcher = new CommandDispatcher(_registry, ruleset, world, NullEventSink.Instance)
@@ -1458,7 +1461,7 @@ public sealed partial class GameSession
     /// <see cref="HumanBattleMode.Instant"/> (<c>--human-battles</c>); the Godot UI sets <see cref="HumanBattleMode.Tactical"/>
     /// (T127).
     /// </summary>
-    public HumanBattleMode HumanBattles { get; init; } = HumanBattleMode.Instant;
+    public HumanBattleMode HumanBattles { get; set; } = HumanBattleMode.Instant;
 
     /// <summary>
     /// T25 (plan #474): the same <see cref="Battle.BattleResult"/> list the most recent <see cref="Submit"/>

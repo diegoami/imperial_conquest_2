@@ -378,7 +378,7 @@
         document.addEventListener("keydown", event => {
             if (!view.camera || !root.isConnected || event.defaultPrevented ||
                 event.ctrlKey || event.metaKey || event.altKey ||
-                document.querySelector(".save-menu") ||
+                document.querySelector(".save-menu, .battle-overlay") ||
                 event.target.closest("input, select, textarea, [contenteditable]"))
                 return;
             const key = event.key.toLowerCase();

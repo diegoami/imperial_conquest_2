@@ -15,7 +15,7 @@ public sealed class WebTacticalBoard
     public TacticalBattleViewModel Model { get; }
     public int HumanSide { get; }
     public bool CanOrder => Model.View.SideToMove == HumanSide && !Model.View.IsOver
-        && !Model.View.ComputerControlled[HumanSide];
+        && !Model.View.ComputerControlled[HumanSide] && !Model.View.ComputerGeneral[HumanSide];
 
     public static WebTacticalBoard FromSnapshot(
         GameSession session, TacticalPresentationSnapshot snapshot, string humanNation, int? selectedSlot = null)

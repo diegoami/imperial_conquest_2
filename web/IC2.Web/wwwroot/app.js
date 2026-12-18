@@ -48,6 +48,10 @@
 
     window.ic2 = {
         nextPaint: () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+        battleMode: {
+            read: () => localStorage.getItem("ic2.web.human-battles") ?? "Tactical",
+            put: value => localStorage.setItem("ic2.web.human-battles", value)
+        },
         scheme: {
             read: () => localStorage.getItem(schemeKey) ?? "",
             put(value) {
@@ -113,7 +117,7 @@ document.addEventListener("keydown", event => {
             event.preventDefault();
             focusedMenu.querySelector('[data-save="close"]').click();
         } else if (key === "tab") {
-            const controls = [...focusedMenu.querySelectorAll("button:not(:disabled), input:not(:disabled)")];
+            const controls = [...focusedMenu.querySelectorAll("button:not(:disabled), input:not(:disabled), select:not(:disabled)")];
             const boundary = event.shiftKey ? controls[0] : controls.at(-1);
             if (document.activeElement === boundary) {
                 event.preventDefault();
@@ -122,7 +126,7 @@ document.addEventListener("keydown", event => {
         }
         return;
     }
-    if (event.defaultPrevented || event.altKey ||
+    if (event.defaultPrevented || event.altKey || document.querySelector(".battle-overlay") ||
         (key !== "escape" && event.target.closest("input, select, textarea, [contenteditable]")))
         return;
     const support = event.target.closest(".support-order[open]");

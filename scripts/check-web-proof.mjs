@@ -13,9 +13,14 @@ const { chromium } = require("playwright");
 const normalizeLines = text => text.replaceAll("\r\n", "\n");
 const desktop = normalizeLines(readFileSync(desktopSavePath, "utf8"));
 const browser = await chromium.launch({ channel: process.env.IC2_BROWSER_CHANNEL });
+async function newInstantPage() {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await page.addInitScript(() => localStorage.setItem("ic2.web.human-battles", "Instant"));
+    return page;
+}
 
 try {
-    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    const page = await newInstantPage();
     await traceMapDrawing(page);
     const errors = [];
     page.on("pageerror", error => {
@@ -349,13 +354,14 @@ try {
     assert.deepEqual(declined.relations, withOffer.save.state.relations, "decline leaves relations unchanged");
     await checkAllianceWarWarnings(page, openingBalance);
     await checkIdleForcesAfterReload(openingBalance);
-    const historyPage = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    const historyPage = await newInstantPage();
     try {
         await checkReportHistory(historyPage, beforeEnd);
     } finally {
         await historyPage.close();
     }
     await checkPeaceAutosave(openingBalance);
+    await checkTacticalHandoff(openingBalance);
     await checkReferenceWorld(page, url);
     await checkClassicalCampaign(page, url);
     assert.deepEqual(errors, [], "no browser errors");
@@ -420,7 +426,7 @@ async function checkIdleForcesAfterReload(openingSave) {
     const armies = fixture.save.state.armies;
     const roman = armies.find(army => army.id === "army-rome");
     armies.push({ ...roman, id: "rome-reserve", x: 104, y: 103, moves: 6 });
-    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    const page = await newInstantPage();
     try {
         await page.goto(url);
         await page.getByRole("button", { name: "Begin", exact: true }).click();
@@ -559,8 +565,7 @@ async function checkReportHistory(page, beforeEnd) {
     console.log("Historical report selection, event stepping, pin clicks, and pin lifetime passed.");
 }
 
-async function checkPeaceAutosave(openingSave) {
-    const campaign = "italy-500bc";
+function threatenedRome(openingSave) {
     const fixture = JSON.parse(openingSave);
     const state = fixture.save.state;
     const roman = state.armies.find(army => army.id === "army-rome");
@@ -574,9 +579,18 @@ async function checkPeaceAutosave(openingSave) {
     const rome = state.relations.nationIds.indexOf("rome");
     const etruria = state.relations.nationIds.indexOf("etruria");
     state.relations.matrix[rome][etruria] = state.relations.matrix[etruria][rome] = 3;
+    return fixture;
+}
+
+async function checkPeaceAutosave(openingSave) {
+    const campaign = "italy-500bc";
+    const fixture = threatenedRome(openingSave);
+    const state = fixture.save.state;
+    const rome = state.relations.nationIds.indexOf("rome");
+    const etruria = state.relations.nationIds.indexOf("etruria");
 
     for (const [answer, relation] of [["Accept peace", -18], ["Decline peace", 3]]) {
-        const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+        const page = await newInstantPage();
         try {
             await page.route(`**/data/rulesets/${campaign}.json`, async route => {
                 const response = await route.fetch();
@@ -621,6 +635,81 @@ async function checkPeaceAutosave(openingSave) {
         }
     }
     console.log("Peace offers block saving until answered, then either reply autosaves and survives Continue.");
+}
+
+async function checkTacticalHandoff(openingSave) {
+    for (const entry of ["map", "AI turn"]) {
+        const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+        const errors = [];
+        page.on("pageerror", error => errors.push(error.message));
+        try {
+            const button = name => page.getByRole("button", { name, exact: true });
+            await page.goto(url);
+            await button("Begin").click();
+            await button("Menu").click();
+            const mode = page.getByLabel("Human field battles");
+            assert.equal(await mode.inputValue(), "Tactical");
+            await page.getByLabel("Import save file").setInputFiles({
+                name: "before-field-battle.json",
+                mimeType: "application/json",
+                buffer: Buffer.from(JSON.stringify(threatenedRome(openingSave)))
+            });
+            await page.getByText("Saved game imported.", { exact: true }).waitFor();
+            await page.waitForFunction(() => JSON.parse(window.ic2.saves.read("italy-500bc", 0).text)
+                .save.state.armies.some(army => army.id === "rome-reserve"));
+            const readAutosave = () => page.evaluate(() => window.ic2.saves.read("italy-500bc", 0).text);
+            const before = await readAutosave();
+            if (entry === "map") {
+                await button("Show army-rome").click();
+                const canvas = page.locator(".map-viewport");
+                const box = await canvas.boundingBox();
+                const camera = await readCamera(page);
+                await page.mouse.click(box.x + box.width / 2 + (102.5 - camera.x) * camera.scale,
+                    box.y + box.height / 2 + (105.5 - camera.y) * camera.scale);
+                await page.getByText("You will command the field battle.", { exact: true }).waitFor();
+                await button("Menu").click();
+                await mode.selectOption("Instant");
+                await button("Close menu").click();
+                await page.getByText("The battle resolves immediately.", { exact: true }).waitFor();
+                await button("Menu").click();
+                await mode.selectOption("Tactical");
+                await button("Close menu").click();
+            }
+            const camera = await readCamera(page);
+            if (entry === "map")
+                await button("Attack Etruscans").click();
+            else
+                await page.getByRole("button", { name: /End turn/ }).click();
+
+            const battle = page.getByRole("dialog", { name: "Tactical battle" });
+            await battle.getByRole("grid", { name: "Battlefield" }).waitFor();
+            await page.keyboard.press("Home");
+            await page.keyboard.press("e");
+            assert.deepEqual(await readCamera(page), camera, "campaign shortcuts are inactive on the board");
+            assert.equal(await readAutosave(), before, "the current autosave survives an open battle");
+            await battle.getByRole("button", { name: "Surrender", exact: true }).click();
+            await battle.getByRole("button", { name: "Confirm surrender", exact: true }).click();
+            await battle.getByRole("heading", { name: "Battle ended", exact: true }).waitFor();
+            assert.equal(await readAutosave(), before, "the result must be acknowledged before autosave");
+            await battle.getByRole("button", { name: "Continue", exact: true }).click();
+            await battle.waitFor({ state: "hidden" });
+            await page.getByRole("heading", { name: entry === "map" ? "Turn 0 report" : "Turn 1 report" }).waitFor();
+            assert.equal(await page.getByLabel("Report history").locator("option").count(), 1);
+            assert.deepEqual(await readCamera(page), camera, "the battle returns to the same camera");
+
+            const peace = button("Decline peace");
+            if (await peace.isVisible())
+                await peace.click();
+            if (entry === "AI turn")
+                await page.waitForFunction(() => window.ic2.saves.read("italy-500bc", 0)?.summary.turn === 1);
+            else
+                assert.equal(await readAutosave(), before, "a map battle does not create a turn-start autosave");
+            assert.deepEqual(errors, []);
+        } finally {
+            await page.close();
+        }
+    }
+    console.log("Tactical field battles open from the map and AI turns, preserve the camera, and delay autosave until the AI lap returns.");
 }
 
 async function compareBalanceSheet(page, reference) {

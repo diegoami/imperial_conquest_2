@@ -4,7 +4,7 @@
 @using IC2.Engine.Battle
 
 <div class="frame">
-    <header class="topbar" inert="@_saveMenu">
+    <header class="topbar" inert="@CampaignInert">
         <strong class="brand">Open Imperial Conquest</strong>
         @if (_session is not null)
         {
@@ -96,7 +96,7 @@
     }
     else
     {
-        <main class="stage" inert="@_saveMenu">
+        <main class="stage" inert="@CampaignInert">
             <section class="map" aria-label="Strategic map" @ref="_map">
                 <canvas class="map-viewport" tabindex="0"
                         aria-label="Strategic map. Drag to pan. Use arrow keys to place the map cursor and Enter to select or order."
@@ -406,7 +406,7 @@
             </aside>
         </main>
     }
-    <footer class="statusbar" aria-label="Campaign commands" inert="@_saveMenu">
+    <footer class="statusbar" aria-label="Campaign commands" inert="@CampaignInert">
         @if (_session is not null)
         {
             <div class="map-controls command-tools" role="group" aria-label="Map camera" @ref="_cameraControls">
@@ -430,6 +430,29 @@
             </div>
         }
     </footer>
+    @if (BattleOverlayVisible && _session is { } battleSession)
+    {
+        <div class="battle-overlay" role="dialog" aria-modal="true" aria-label="Tactical battle" tabindex="-1" @ref="_battleOverlay">
+            @if (_battleResult is { } result)
+            {
+                <section class="tactical" aria-labelledby="battle-result-heading">
+                    <h1 id="battle-result-heading">Battle ended</h1>
+                    <p>@NationName(result.WinnerNationId) defeated @NationName(result.LoserNationId).</p>
+                    <button class="primary" disabled="@_battleBusy" @onclick="ContinueAfterBattle">Continue</button>
+                    @if (battleSession.CanUndoTactical)
+                    {
+                        <button disabled="@_battleBusy" @onclick="() => SubmitBattleOrder(game => game.BattleUndo())">Undo</button>
+                    }
+                </section>
+            }
+            else if (_battleSnapshot is { } snapshot)
+            {
+                <TacticalBoard @key="_battleId" Board="@WebTacticalBoard.FromSnapshot(battleSession, snapshot, HumanNation, _selectedBattleSlot)"
+                               SelectUnit="slot => _selectedBattleSlot = slot" SubmitOrder="SubmitBattleOrder"
+                               CanUndo="@battleSession.CanUndoTactical" Busy="@_battleBusy" Message="@_battleMessage" />
+            }
+        </div>
+    }
     @if (_saveMenu && _session is not null)
     {
         <div class="menu-backdrop">
@@ -473,6 +496,13 @@
                         {
                             <option value="@scheme.Id">@scheme.Name</option>
                         }
+                    </select>
+                </div>
+                <div class="scheme-choice">
+                    <label for="human-battles">Human field battles</label>
+                    <select id="human-battles" value="@_humanBattleMode.ToString()" @onchange="ChooseBattleMode">
+                        <option value="Tactical">Tactical</option>
+                        <option value="Instant">Instant</option>
                     </select>
                 </div>
                 <p role="status">@_message</p>
@@ -581,6 +611,15 @@
             await RenderThumbnails();
             return;
         }
+        if (BattleOverlayVisible)
+        {
+            if (_focusBattle)
+            {
+                _focusBattle = false;
+                await _battleOverlay.FocusAsync(preventScroll: true);
+            }
+            return;
+        }
         if (_turnInProgress)
             return;
 
@@ -642,6 +681,11 @@
         {
             _pendingCamera = null;
             await JS.InvokeVoidAsync("ic2Map.restoreCamera", _canvas, camera);
+        }
+        if (_restoreMapFocus)
+        {
+            _restoreMapFocus = false;
+            await _canvas.FocusAsync(preventScroll: true);
         }
         // A peace reply triggers another render. Keep the turn-start save queued until then.
         if (_writeAutoOnDraw && !_session.HasPendingPeaceOffers && !_saveBusy)

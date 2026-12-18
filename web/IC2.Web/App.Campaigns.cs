@@ -33,6 +33,7 @@ public partial class App
     private string? _inspectingNation;
     private (GameState State, string Verb, string Target, string Warning)? _diplomacyConfirmation;
     private bool _thumbnailPending;
+    private HumanBattleMode _humanBattleMode = HumanBattleMode.Tactical;
 
     private ResolvedScenario? ChosenOpening => _openings.GetValueOrDefault(_campaign.Id);
     private IEnumerable<NationDefinition> Seats => ChosenOpening?.World.Nations.Where(nation =>
@@ -75,6 +76,7 @@ public partial class App
             foreach (var campaign in Campaigns)
                 _openings[campaign.Id] = repository.Resolve(campaign.Id);
             ChooseCampaign(Campaigns[0]);
+            _humanBattleMode = ParseBattleMode(await JS.InvokeAsync<string>("ic2.battleMode.read"));
             await RefreshSaves();
             _message = string.Empty;
         }
@@ -125,8 +127,9 @@ public partial class App
             await JS.InvokeVoidAsync("ic2.nextPaint");
             HumanNation = _seat;
             ulong? seed = _campaign.LocalDesktop ? null : Seed;
-            AttachSession(new GameSession(opening.World, opening.Ruleset, opening.Scenario, seed, _seat));
-            _writeAutoOnDraw = true;
+            AttachSession(new GameSession(opening.World, opening.Ruleset, opening.Scenario, seed, _seat,
+                humanBattles: _humanBattleMode));
+            _writeAutoOnDraw = !OpenStartingBattle();
             _message = string.Empty;
         }
         catch (Exception error)
@@ -144,10 +147,22 @@ public partial class App
         if (_mapReady)
             await JS.InvokeVoidAsync("ic2Map.destroy", _canvas);
         _session = null;
+        ResetBattleFlow();
         _mapReady = false;
         _thumbnailPending = true;
         await RefreshSaves();
         _message = string.Empty;
+    }
+
+    private static HumanBattleMode ParseBattleMode(string? mode) =>
+        mode == nameof(HumanBattleMode.Instant) ? HumanBattleMode.Instant : HumanBattleMode.Tactical;
+
+    private async Task ChooseBattleMode(ChangeEventArgs args)
+    {
+        _humanBattleMode = ParseBattleMode(args.Value?.ToString());
+        if (_session is { } session)
+            session.HumanBattles = _humanBattleMode;
+        await JS.InvokeVoidAsync("ic2.battleMode.put", _humanBattleMode.ToString());
     }
 
     private readonly record struct ForcePosition(string Kind, string Id, int X, int Y, int Moves);
