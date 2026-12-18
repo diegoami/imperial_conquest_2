@@ -4,8 +4,9 @@ import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { checkBattleMap, checkClassicalCampaign, checkMap, checkReferenceWorld, readCamera, traceMapDrawing } from "./check-web-map.mjs";
 import { selectTacticalTarget, threatenedRome } from "./check-web-tactical-fixture.mjs";
+import { checkBrowserTacticalCombat, checkToyTacticalReference, tacticalNativeProof } from "./check-web-tactical-parity.mjs";
 
-const [url, desktopSavePath, modulesRoot, moveReferencePath, balanceReferencePath] = process.argv.slice(2);
+const [url, desktopSavePath, modulesRoot, moveReferencePath, balanceReferencePath, cli] = process.argv.slice(2);
 if (!url || !desktopSavePath || !modulesRoot) {
     throw new Error("Usage: node scripts/check-web-proof.mjs <url> <desktop-save> <playwright-root>");
 }
@@ -13,6 +14,7 @@ const require = createRequire(resolve(modulesRoot, "package.json"));
 const { chromium } = require("playwright");
 const normalizeLines = text => text.replaceAll("\r\n", "\n");
 const desktop = normalizeLines(readFileSync(desktopSavePath, "utf8"));
+const nativeTactical = cli && tacticalNativeProof(cli, "rendered/web-proof-screenshots/tactical-parity");
 const browser = await chromium.launch({ channel: process.env.IC2_BROWSER_CHANNEL });
 async function newInstantPage() {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
@@ -366,6 +368,10 @@ try {
     await checkTacticalSaves();
     await checkBattlePlayback(openingBalance);
     await checkBattleArt(openingBalance);
+    if (nativeTactical) {
+        checkToyTacticalReference(nativeTactical);
+        await checkBrowserTacticalCombat(browser, url, openingBalance, nativeTactical);
+    }
     await checkReferenceWorld(page, url);
     await checkClassicalCampaign(page, url);
     assert.deepEqual(errors, [], "no browser errors");
@@ -699,11 +705,18 @@ async function checkTacticalHandoff(openingSave) {
             assert.deepEqual(await readCamera(page), camera, "the battle returns to the same camera");
 
             const peace = button("Decline peace");
-            if (await peace.isVisible())
+            const peaceOffered = await peace.isVisible();
+            if (peaceOffered)
                 await peace.click();
-            if (entry === "AI turn")
+            if (entry === "AI turn") {
                 await page.waitForFunction(() => window.ic2.saves.read("italy-500bc", 0)?.summary.turn === 1);
-            else
+                if (nativeTactical) {
+                    const orders = ["end", "battle surrender yes"];
+                    if (peaceOffered)
+                        orders.push("peace-no");
+                    nativeTactical("ai-interruption", before, orders, await readAutosave());
+                }
+            } else
                 assert.equal(await readAutosave(), before, "a map battle does not create a turn-start autosave");
             assert.deepEqual(errors, []);
         } finally {
@@ -791,6 +804,8 @@ async function checkTacticalSaves() {
             await board.waitFor();
             await openBattleMenu();
             const reopened = await store(2);
+            if (nativeTactical)
+                nativeTactical(exact ? "improved-reopen" : "faithful-reopen", saved, [], reopened, "instant");
             if (exact) {
                 assert.equal(reopened, saved, "Improved reopens exactly");
             } else {

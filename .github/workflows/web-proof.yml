@@ -62,7 +62,8 @@ permissions:
 jobs:
   browser-parity:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    # Allow for package setup, the full strategic and tactical proof, accessibility, and performance.
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -98,7 +99,7 @@ jobs:
           server=$!
           trap 'kill "$server"' EXIT
           curl -fsS --retry 5 --retry-connrefused http://127.0.0.1:8765/wwwroot/ >/dev/null
-          node scripts/check-web-proof.mjs http://127.0.0.1:8765/wwwroot/ rendered/desktop-proof.json rendered/web-proof-tests rendered/web-move-reference.txt rendered/web-desktop-reference.txt
+          node scripts/check-web-proof.mjs http://127.0.0.1:8765/wwwroot/ rendered/desktop-proof.json rendered/web-proof-tests rendered/web-move-reference.txt rendered/web-desktop-reference.txt src/IC2.Cli/bin/Release/net10.0/IC2.Cli.dll
           node scripts/check-web-access.mjs http://127.0.0.1:8765/wwwroot/ rendered/web-proof-tests rendered/web-proof-screenshots
           node scripts/check-web-performance.mjs http://127.0.0.1:8765/wwwroot/ rendered/web-proof-tests rendered/web-proof-screenshots/performance.json
       - uses: actions/upload-artifact@v4
