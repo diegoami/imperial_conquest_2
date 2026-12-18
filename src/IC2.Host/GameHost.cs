@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using IC2.Engine.Serialization;
 using IC2.Host.Abstractions;
 using IC2.Host.Campaigns;
+using IC2.Host.Observation;
 using IC2.Host.Orders;
 
 namespace IC2.Host;
@@ -96,6 +97,65 @@ public sealed class GameHost : ICampaignSeatApi, ICampaignAdminApi
     }
 
     internal CampaignHost Campaign(string campaignId) => _campaigns[campaignId];
+
+    public CampaignStatusView Status(string seatToken) => WithSeat(seatToken, (campaign, nationId) => campaign.Status(nationId));
+
+    public MapView Map(string seatToken, int x, int y, int width, int height) =>
+        WithSeat(seatToken, (campaign, _) => campaign.Map(x, y, width, height));
+
+    public IReadOnlyList<NationRow> Nations(string seatToken) =>
+        WithSeat(seatToken, (campaign, nationId) => campaign.Nations(nationId));
+
+    public IReadOnlyList<ArmyRow> Armies(string seatToken, string? nationId) =>
+        WithSeat(seatToken, (campaign, _) => campaign.Armies(nationId));
+
+    public IReadOnlyList<FleetRow> Fleets(string seatToken, string? nationId) =>
+        WithSeat(seatToken, (campaign, _) => campaign.Fleets(nationId));
+
+    public IReadOnlyList<CityRow> Cities(string seatToken, string? nationId) =>
+        WithSeat(seatToken, (campaign, _) => campaign.Cities(nationId));
+
+    public NationView? Nation(string seatToken, string nationId) =>
+        WithSeat(seatToken, (campaign, _) => campaign.Nation(nationId));
+
+    public CityView? City(string seatToken, string cityId) =>
+        WithSeat(seatToken, (campaign, _) => campaign.City(cityId));
+
+    public ForceView? Force(string seatToken, string unitId) =>
+        WithSeat(seatToken, (campaign, _) => campaign.Force(unitId));
+
+    public EventsView Events(string seatToken, int sinceSeq) =>
+        WithSeat(seatToken, (campaign, nationId) => campaign.Events(nationId, sinceSeq));
+
+    public PlanResult<MovesView> Moves(string seatToken, string unitId) =>
+        WithSeat(seatToken, (campaign, nationId) => campaign.Moves(nationId, unitId));
+
+    public PlanResult<AttackOptionsView> CheckAttack(string seatToken, string attackerId) =>
+        WithSeat(seatToken, (campaign, nationId) => campaign.CheckAttack(nationId, attackerId));
+
+    public PlanResult<CityOrdersView> CityOrders(string seatToken, string cityId) =>
+        WithSeat(seatToken, (campaign, nationId) => campaign.CityOrders(nationId, cityId));
+
+    public PlanResult<TaxPreviewView> TaxPreview(string seatToken, int rate) =>
+        WithSeat(seatToken, (campaign, nationId) => campaign.TaxPreview(nationId, rate));
+
+    private T WithSeat<T>(string seatToken, Func<CampaignHost, string, T> call)
+    {
+        _gate.Wait();
+        try
+        {
+            if (!_seatsByToken.TryGetValue(seatToken, out var seat))
+            {
+                throw new UnknownSeatTokenException();
+            }
+
+            return call(_campaigns[seat.CampaignId], seat.NationId);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
 
     public async Task<OrderOutcome> SubmitOrderAsync(
         string seatToken,

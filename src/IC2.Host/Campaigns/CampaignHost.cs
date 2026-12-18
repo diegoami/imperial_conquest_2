@@ -10,10 +10,11 @@ using IC2.Host.Orders;
 
 namespace IC2.Host.Campaigns;
 
-public sealed class CampaignHost
+public sealed partial class CampaignHost
 {
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly List<string> _lines = new();
+    private readonly List<(int Seq, IReadOnlyList<DomainEvent> Events)> _eventLog = new();
     private readonly GameSession _session;
     private IReadOnlyList<DomainEvent> _lastEvents = Array.Empty<DomainEvent>();
     private volatile CampaignSnapshot _snapshot;
@@ -143,6 +144,11 @@ public sealed class CampaignHost
         _lines.Add(line);
         Seq++;
         _snapshot = Capture();
+        _eventLog.Add((Seq, _lastEvents));
+        if (_eventLog.Count > EventLogCapacity)
+        {
+            _eventLog.RemoveAt(0);
+        }
 
         var typed = _session.LastOrderResult;
         bool accepted;
@@ -210,6 +216,8 @@ public sealed class CampaignHost
             CampaignId,
             Seq,
             state,
+            _session.World,
+            _session.Ruleset,
             active,
             _session.IsGameOver,
             _session.OpenTacticalBattle,

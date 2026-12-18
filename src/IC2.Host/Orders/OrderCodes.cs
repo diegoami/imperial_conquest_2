@@ -13,4 +13,6 @@ public static class OrderCodes
     public const string UnknownSeat = "unknown_seat";
     public const string NotYourSeat = "not_your_seat";
     public const string SeatFallen = "seat_fallen";
+    public const string NotYourUnit = "not_your_unit";
+    public const string NotYourCity = "not_your_city";
 }

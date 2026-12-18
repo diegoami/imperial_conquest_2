@@ -7,6 +7,8 @@ public sealed record CampaignSnapshot(
     string CampaignId,
     int Seq,
     GameState State,
+    World World,
+    Ruleset Ruleset,
     string? ActiveNationId,
     bool IsGameOver,
     TacticalBattleView? OpenBattle,

@@ -1,0 +1,270 @@
+using IC2.Engine.Battle.Commands;
+using IC2.Engine.Core;
+using IC2.Engine.Diplomacy;
+using IC2.Engine.Economy;
+using IC2.Engine.Model;
+using IC2.Engine.Movement;
+using IC2.Engine.Movement.Commands;
+using IC2.Engine.Naval.Commands;
+using IC2.Engine.Strength;
+using IC2.Host.Campaigns;
+using IC2.Host.Orders;
+using IC2.Slice.UI;
+
+namespace IC2.Host.Observation;
+
+public static class PlanViews
+{
+    public static PlanResult<MovesView> Moves(CampaignSnapshot snapshot, string nationId, string unitId)
+    {
+        var state = snapshot.State;
+        var world = snapshot.World;
+        var dispatcher = new CommandDispatcher(
+            SystemRegistry.FromEngineAssembly(), snapshot.Ruleset, world, NullEventSink.Instance);
+
+        if (state.ArmyById(unitId) is { } army)
+        {
+            if (army.Nation != nationId)
+            {
+                return Refuse<MovesView>(OrderCodes.NotYourUnit, $"'{unitId}' is not an army of '{nationId}'.");
+            }
+
+            return new PlanResult<MovesView>(
+                new MovesView(
+                    army.Id,
+                    "army",
+                    army.Moves,
+                    Reach(
+                        army.X, army.Y, army.Moves, world,
+                        (x, y) => dispatcher.Dispatch(state, new MoveArmyCommand(nationId, army.Id, x, y, MoveWalkPolicy.HumanSecondWalk)),
+                        result => result.Events.OfType<ArmyMoved>().FirstOrDefault()?.MovesSpent,
+                        result => result.State.ArmyById(army.Id) is { } moved ? (moved.X, moved.Y) : null)),
+                null);
+        }
+
+        if (state.FleetById(unitId) is { } fleet)
+        {
+            if (fleet.Nation != nationId)
+            {
+                return Refuse<MovesView>(OrderCodes.NotYourUnit, $"'{unitId}' is not a fleet of '{nationId}'.");
+            }
+
+            return new PlanResult<MovesView>(
+                new MovesView(
+                    fleet.Id,
+                    "fleet",
+                    fleet.Moves,
+                    Reach(
+                        fleet.X, fleet.Y, fleet.Moves, world,
+                        (x, y) => dispatcher.Dispatch(state, new MoveFleetCommand(nationId, fleet.Id, x, y, MoveWalkPolicy.HumanSecondWalk)),
+                        result => result.State.FleetById(fleet.Id) is { } moved ? fleet.Moves - moved.Moves : null,
+                        result => result.State.FleetById(fleet.Id) is { } moved ? (moved.X, moved.Y) : null)),
+                null);
+        }
+
+        return Refuse<MovesView>(OrderCodes.InvalidArguments, $"'{unitId}' is not an army or a fleet.");
+    }
+
+    public static PlanResult<AttackOptionsView> CheckAttack(CampaignSnapshot snapshot, string nationId, string attackerId)
+    {
+        var state = snapshot.State;
+        var ruleset = snapshot.Ruleset;
+        var options = new List<AttackOption>();
+        if (state.ArmyById(attackerId) is { } army)
+        {
+            if (army.Nation != nationId)
+            {
+                return Refuse<AttackOptionsView>(OrderCodes.NotYourUnit, $"'{attackerId}' is not an army of '{nationId}'.");
+            }
+
+            var strength = ArmyPower.Compute(army.Units, army.Morale, ruleset);
+            foreach (var target in state.Armies.Where(target => target.Nation != nationId
+                && AttackLegality.AreAdjacent(army.X, army.Y, target.X, target.Y)))
+            {
+                options.Add(Option(
+                    target.Id, "army", target.Nation, state, ruleset, nationId, target.Nation,
+                    strength, ArmyPower.Compute(target.Units, target.Morale, ruleset),
+                    candidate => AttackLegality.Check(candidate, ruleset, new AttackArmyCommand(nationId, army.Id, target.Id))));
+            }
+
+            foreach (var city in state.Cities.Where(city => city.Owner != nationId
+                && AttackLegality.AreAdjacent(army.X, army.Y, city.X, city.Y)))
+            {
+                options.Add(Option(
+                    city.Id, "city", city.Owner, state, ruleset, nationId, city.Owner,
+                    strength, null,
+                    candidate => AttackLegality.Check(candidate, ruleset, new BesiegeCityCommand(nationId, army.Id, city.Id))));
+            }
+
+            return new PlanResult<AttackOptionsView>(new AttackOptionsView(army.Id, "army", options), null);
+        }
+
+        if (state.FleetById(attackerId) is { } fleet)
+        {
+            if (fleet.Nation != nationId)
+            {
+                return Refuse<AttackOptionsView>(OrderCodes.NotYourUnit, $"'{attackerId}' is not a fleet of '{nationId}'.");
+            }
+
+            foreach (var target in state.Fleets.Where(target => target.Nation != nationId
+                && !target.IsUnderConstruction
+                && AttackLegality.AreAdjacent(fleet.X, fleet.Y, target.X, target.Y)))
+            {
+                options.Add(Option(
+                    target.Id, "fleet", target.Nation, state, ruleset, nationId, target.Nation, null, null,
+                    candidate => AttackLegality.Check(candidate, ruleset, new AttackFleetCommand(nationId, fleet.Id, target.Id))));
+            }
+
+            return new PlanResult<AttackOptionsView>(new AttackOptionsView(fleet.Id, "fleet", options), null);
+        }
+
+        return Refuse<AttackOptionsView>(OrderCodes.InvalidArguments, $"'{attackerId}' is not an army or a fleet.");
+    }
+
+    public static PlanResult<CityOrdersView> CityOrders(CampaignSnapshot snapshot, string nationId, string cityId)
+    {
+        var state = snapshot.State;
+        if (state.CityById(cityId) is not { } city)
+        {
+            return Refuse<CityOrdersView>(OrderCodes.InvalidArguments, $"'{cityId}' is not a city.");
+        }
+
+        if (city.Owner != nationId)
+        {
+            return Refuse<CityOrdersView>(OrderCodes.NotYourCity, $"'{cityId}' belongs to '{city.Owner}', not '{nationId}'.");
+        }
+
+        var ruleset = snapshot.Ruleset;
+        var fortify = FortifyCityModel.ForCity(state, city, ruleset);
+        var recruit = RecruitUnitDialogModel.ForActiveNation(state, ruleset, snapshot.World);
+        var fleet = BuildFleetDialogModel.ForActiveNation(state, ruleset, snapshot.World);
+        return new PlanResult<CityOrdersView>(
+            new CityOrdersView(
+                city.Id,
+                new FortifyQuote(
+                    fortify.CurrentPercent,
+                    fortify.MaxPercent,
+                    fortify.MaxPoints,
+                    fortify.MaxPoints > 0 ? fortify.CostFor(1) : 0,
+                    fortify.RefusalMessage),
+                recruit.UnitTypes.Select(type =>
+                {
+                    var bounds = recruit.TroopBoundsFor(type.Id);
+                    return new RecruitQuote(
+                        type.Id,
+                        bounds.Minimum,
+                        bounds.Maximum,
+                        recruit.InitialCostFor(bounds.Maximum, type.Id),
+                        recruit.QuarterlyCostFor(bounds.Maximum, type.Id),
+                        recruit.RecruitRefusalReasonAt(city.Id));
+                }).ToArray(),
+                new FleetQuote(
+                    fleet.MinShips, fleet.MaxShips, ruleset.Naval.BuildCostPerShip, fleet.BuildCity?.Id, fleet.PreOpenRefusalMessage)),
+            null);
+    }
+
+    public static PlanResult<TaxPreviewView> TaxPreview(CampaignSnapshot snapshot, string nationId, int rate)
+    {
+        if (snapshot.State.NationById(nationId) is not { } nation)
+        {
+            return Refuse<TaxPreviewView>(OrderCodes.UnknownSeat, $"'{nationId}' holds no seat in this campaign.");
+        }
+
+        if (rate < 0 || rate > 100)
+        {
+            return Refuse<TaxPreviewView>(OrderCodes.InvalidArguments, "'rate' must be between 0 and 100.");
+        }
+
+        return new PlanResult<TaxPreviewView>(
+            new TaxPreviewView(rate, TaxIncome.Compute(nation.TaxBase, rate, snapshot.Ruleset), nation.Treasury, nation.TaxBase),
+            null);
+    }
+
+    private static IReadOnlyList<MoveOption> Reach(
+        int originX, int originY, int moves, World world,
+        Func<int, int, CommandResult> dispatch,
+        Func<CommandResult, int?> cost,
+        Func<CommandResult, (int X, int Y)?> arrived)
+    {
+        var tiles = new List<MoveOption>();
+        for (var dx = -moves; dx <= moves; dx++)
+        {
+            for (var dy = -moves; dy <= moves; dy++)
+            {
+                var x = originX + dx;
+                var y = originY + dy;
+                if ((dx == 0 && dy == 0) || x < 0 || y < 0 || x >= world.Width || y >= world.Height)
+                {
+                    continue;
+                }
+
+                var result = dispatch(x, y);
+                var position = result.IsAccepted ? arrived(result) : null;
+                var spent = result.IsAccepted ? cost(result) : null;
+                if (position is not { } at || at.X != x || at.Y != y || spent is not { } spentMoves || spentMoves <= 0)
+                {
+                    continue;
+                }
+
+                tiles.Add(new MoveOption(x, y, spentMoves));
+            }
+        }
+
+        return tiles.OrderBy(tile => tile.Cost).ThenBy(tile => tile.Y).ThenBy(tile => tile.X).ToArray();
+    }
+
+    private static AttackOption Option(
+        string targetId, string kind, string targetNation,
+        GameState state, Ruleset ruleset, string nationId, string targetNationId,
+        int? attackerStrength, int? defenderStrength,
+        Func<GameState, CommandRejection?> check)
+    {
+        var codes = ruleset.Diplomacy.StateCodes;
+        var declaresWar = !IsAtWar(state, codes, nationId, targetNationId);
+        var begins = new List<string>();
+        var ends = new List<string>();
+        var candidate = state;
+        if (declaresWar)
+        {
+            candidate = RelationTransitions.DeclareWar(state, ruleset, nationId, targetNationId);
+            var nations = state.Relations.NationIds;
+            foreach (var a in nations)
+            {
+                foreach (var b in nations.Where(b => string.CompareOrdinal(a, b) < 0))
+                {
+                    var before = state.Relations.Get(a, b);
+                    var now = candidate.Relations.Get(a, b);
+                    if (before == now)
+                    {
+                        continue;
+                    }
+
+                    var pair = $"{a}:{b}";
+                    if (now == codes.War)
+                    {
+                        begins.Add(pair);
+                    }
+
+                    if (before == codes.Trade || before == codes.Alliance)
+                    {
+                        ends.Add(pair);
+                    }
+                }
+            }
+        }
+
+        var rejection = check(candidate);
+        return new AttackOption(
+            targetId, kind, targetNation, rejection is null, rejection?.Code.Value, rejection?.Message,
+            attackerStrength, defenderStrength, declaresWar, begins, ends, OpensBattle: false);
+    }
+
+    private static bool IsAtWar(GameState state, RelationStateCodes codes, string a, string b)
+    {
+        var relations = state.Relations;
+        return relations.IndexOf(a) >= 0 && relations.IndexOf(b) >= 0 && relations.Get(a, b) == codes.War;
+    }
+
+    private static PlanResult<T> Refuse<T>(string code, string message) where T : class =>
+        new(null, new PlanRefusal(code, message));
+}
