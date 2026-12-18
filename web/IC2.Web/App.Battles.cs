@@ -137,7 +137,8 @@ public partial class App
         try
         {
             var output = action.Submit(submit);
-            _battleMessage = output.Lines.Skip(1).FirstOrDefault(line => !string.IsNullOrWhiteSpace(line));
+            _battleMessage = output.Lines.SkipWhile(line => !line.StartsWith("> ", StringComparison.Ordinal))
+                .Skip(1).FirstOrDefault(line => !string.IsNullOrWhiteSpace(line));
             await RouteCampaignOutput(output);
         }
         finally
