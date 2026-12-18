@@ -67,31 +67,55 @@ public sealed class GameHost : ICampaignSeatApi, ICampaignAdminApi
         CancellationToken cancellationToken)
     {
         var campaignId = CampaignIds.NewId();
-        var store = _dataDirectory is { } directory ? CampaignStore.Create(directory, campaignId) : null;
-        var campaign = CampaignHost.Start(campaignId, options, seatTokens, _repository, store);
+        var hashes = TokenHashes(options, seatTokens);
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            var external = campaign.Authority.Seats.Where(pair => pair.Value.IsExternal).ToArray();
-            foreach (var (nationId, _) in external)
+            if (hashes.Any(entry => _seatsByTokenHash.ContainsKey(entry.Hash)))
             {
-                if (_seatsByTokenHash.ContainsKey(TokenHash.Of(seatTokens[nationId])))
-                {
-                    throw new ArgumentException("The token is already used by another seat.", nameof(seatTokens));
-                }
+                throw new ArgumentException("The token is already used by another seat.", nameof(seatTokens));
             }
 
-            foreach (var (nationId, _) in external)
+            foreach (var (nationId, hash) in hashes)
             {
-                _seatsByTokenHash.Add(TokenHash.Of(seatTokens[nationId]), (campaign.CampaignId, nationId));
+                _seatsByTokenHash.Add(hash, (campaignId, nationId));
             }
-
-            _campaigns.Add(campaign.CampaignId, campaign);
-            return campaign.Info;
         }
         finally
         {
             _gate.Release();
+        }
+
+        CampaignStore? store = null;
+        CampaignHost campaign;
+        try
+        {
+            store = _dataDirectory is { } directory ? CampaignStore.Create(directory, campaignId) : null;
+            campaign = CampaignHost.Start(campaignId, options, seatTokens, _repository, store);
+        }
+        catch
+        {
+            await DiscardAsync(store, campaignId).ConfigureAwait(false);
+            throw;
+        }
+
+        try
+        {
+            await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+            try
+            {
+                _campaigns.Add(campaign.CampaignId, campaign);
+                return campaign.Info;
+            }
+            finally
+            {
+                _gate.Release();
+            }
+        }
+        catch
+        {
+            await DiscardAsync(store, campaignId).ConfigureAwait(false);
+            throw;
         }
     }
 
@@ -186,6 +210,32 @@ public sealed class GameHost : ICampaignSeatApi, ICampaignAdminApi
         return await campaign.AutoPassAsync(nationId, requestId, cancellationToken).ConfigureAwait(false);
     }
 
+    private static IEnumerable<(string NationId, string Hash)> TokenHashes(
+        CampaignOptions options,
+        IReadOnlyDictionary<string, string> seatTokens) =>
+        options.Seats
+            .Where(pair => pair.Value != SeatKind.Computer)
+            .Select(pair => (pair.Key, seatTokens.TryGetValue(pair.Key, out var token)
+                ? TokenHash.Of(token)
+                : throw new ArgumentException($"Seat '{pair.Key}' has no token.", nameof(seatTokens))));
+
+    private async Task DiscardAsync(CampaignStore? store, string campaignId)
+    {
+        store?.Delete();
+        await _gate.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            foreach (var hash in _seatsByTokenHash.Where(pair => pair.Value.CampaignId == campaignId).Select(pair => pair.Key).ToArray())
+            {
+                _seatsByTokenHash.Remove(hash);
+            }
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
     private void Reopen()
     {
         foreach (var store in CampaignStore.OpenAll(_dataDirectory!))
@@ -206,12 +256,18 @@ public sealed class GameHost : ICampaignSeatApi, ICampaignAdminApi
                     _issues.Add(new RecoveryIssue(
                         campaign.CampaignId, $"the last journal line was truncated after seq {after}; it was dropped."));
                 }
+
+                if (campaign.UnusableCheckpoint is { } unusable)
+                {
+                    _issues.Add(new RecoveryIssue(campaign.CampaignId, unusable));
+                }
             }
             catch (RecoveryException ex)
             {
                 _issues.Add(new RecoveryIssue(ex.CampaignId, ex.Message));
             }
             catch (Exception ex) when (ex is IOException
+                or UnauthorizedAccessException
                 or JsonException
                 or ArgumentException
                 or InvalidOperationException
@@ -236,7 +292,9 @@ public sealed class GameHost : ICampaignSeatApi, ICampaignAdminApi
             }
 
             nationId = seat.NationId;
-            campaign = _campaigns[seat.CampaignId];
+            campaign = _campaigns.TryGetValue(seat.CampaignId, out var found)
+                ? found
+                : throw new UnknownCampaignException(seat.CampaignId);
         }
         finally
         {

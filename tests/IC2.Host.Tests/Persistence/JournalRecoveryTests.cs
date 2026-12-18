@@ -78,11 +78,17 @@ public sealed class JournalRecoveryTests
         Assert.Equal(expectedHash, GameStateHash.Compute(again.Snapshot.State));
         Assert.Equal(lines.Select(line => line.Line), again.SubmittedLines);
         Assert.Equal(lastCheckpoint, again.RecoveredFromSeq);
-        Assert.Equal(
-            lines.Where(line => line.Seq > lastCheckpoint).Select(line => (line.Seq, line.StateHash)),
-            reopened.RecoveryTrace(id)!);
+        var replayed = lines.Where(line => line.Seq > lastCheckpoint).Select(line => (line.Seq, line.StateHash)).ToArray();
+        Assert.True(replayed.Length >= 2, "replayed entries: " + replayed.Length);
+        Assert.Equal(replayed, reopened.RecoveryTrace(id)!);
         Assert.True(again.Snapshot.PendingPeaceOffers.ContainsKey("north"));
-        Assert.Equal("peace-no", (await reopened.SubmitOrderAsync(NorthToken, "peace-no", null, null, None)).Verb);
+        Assert.Equal(expectedSeq, reopened.Status(NorthToken).Seq);
+        Assert.Empty(again.Events(NorthToken, 0).Events);
+        var passAgain = await reopened.AutoPassAsync(NorthToken, "auto-pass-1", None);
+        Assert.True(passAgain.Accepted);
+        Assert.Equal(expectedSeq, reopened.Campaign(id).Seq);
+        var peaceNo = await reopened.SubmitOrderAsync(NorthToken, "peace-no", null, null, None);
+        Assert.True(peaceNo.Accepted, peaceNo.Code);
         Assert.Equal(expectedSeq + 1, reopened.Campaign(id).Seq);
     }
 
@@ -127,6 +133,143 @@ public sealed class JournalRecoveryTests
 
         Assert.Empty(reopened.RecoveryIssues);
         Assert.Equal(0, reopened.Campaign(info.CampaignId).RecoveredFromSeq);
+        Assert.Equal(expected, reopened.Campaign(info.CampaignId).StateHash);
+
+        await reopened.SubmitOrderAsync(NorthToken, "set-tax", Args(("rate", 20)), null, None);
+        Assert.True(await reopened.Campaign(info.CampaignId).CheckpointAsync());
+        var checkpoints = Directory.GetFiles(Path.Combine(sandbox.HostData, "campaigns", info.CampaignId, "checkpoints"));
+        Assert.Single(checkpoints);
+        Assert.EndsWith("00000001.json", checkpoints[0], StringComparison.Ordinal);
+
+        var twice = new GameHost(sandbox.Repository, sandbox.HostData);
+
+        Assert.Empty(twice.RecoveryIssues);
+        Assert.Equal(1, twice.Campaign(info.CampaignId).RecoveredFromSeq);
+        Assert.Empty(twice.RecoveryTrace(info.CampaignId)!);
+        Assert.Equal(reopened.Campaign(info.CampaignId).StateHash, twice.Campaign(info.CampaignId).StateHash);
+        Assert.Equal(1, twice.Campaign(info.CampaignId).Seq);
+        Assert.Equal(1, twice.Status(NorthToken).Seq);
+        Assert.Equal(reopened.Campaign(info.CampaignId).SubmittedLines, twice.Campaign(info.CampaignId).SubmittedLines);
+    }
+
+    [Fact]
+    public async Task A_two_seat_campaign_reopens_with_both_tokens()
+    {
+        using var sandbox = new Sandbox();
+        var host = new GameHost(sandbox.Repository, sandbox.HostData);
+        var info = await host.CreateCampaignAsync(
+            new CampaignOptions("example-tiny-duel", null, Kinds(("north-realm", SeatKind.Llm), ("south-realm", SeatKind.Llm))),
+            Tokens(("north-realm", NorthToken), ("south-realm", SouthToken)), None);
+        await host.SubmitOrderAsync(NorthToken, "end", null, null, None);
+        await host.SubmitOrderAsync(SouthToken, "move", Args(("army_id", "south-army-1"), ("x", 3), ("y", 2)), null, None);
+        await host.SubmitOrderAsync(SouthToken, "end", null, null, None);
+        var expected = host.Campaign(info.CampaignId).StateHash;
+
+        var reopened = new GameHost(sandbox.Repository, sandbox.HostData);
+
+        Assert.Empty(reopened.RecoveryIssues);
+        Assert.Equal("north-realm", reopened.Status(NorthToken).You.NationId);
+        Assert.Equal("south-realm", reopened.Status(SouthToken).You.NationId);
+        Assert.Equal(expected, reopened.Campaign(info.CampaignId).StateHash);
+        Assert.Equal(3, reopened.Campaign(info.CampaignId).SubmittedLines.Count);
+    }
+
+    [Fact]
+    public async Task Without_a_data_directory_nothing_touches_the_disk()
+    {
+        using var sandbox = new Sandbox();
+        var before = Directory.GetDirectories(Environment.CurrentDirectory).Length;
+        var host = new GameHost(sandbox.Repository);
+
+        await host.CreateCampaignAsync(
+            new CampaignOptions("toy-3city", null, Kinds(("north", SeatKind.Llm))), Tokens(("north", NorthToken)), None);
+        await host.SubmitOrderAsync(NorthToken, "set-tax", Args(("rate", 20)), "request-1", None);
+        var blank = await host.SubmitOrderAsync(NorthToken, "set-tax", Args(("rate", 20)), string.Empty, None);
+        var blankAgain = await host.SubmitOrderAsync(NorthToken, "set-tax", Args(("rate", 20)), string.Empty, None);
+
+        Assert.Empty(host.RecoveryIssues);
+        Assert.Empty(host.RecoveredCampaignIds);
+        Assert.Equal(before, Directory.GetDirectories(Environment.CurrentDirectory).Length);
+        Assert.Equal(2, blank.Seq);
+        Assert.Equal(3, blankAgain.Seq);
+        var repeat = await host.SubmitOrderAsync(NorthToken, "set-tax", Args(("rate", 20)), "request-1", None);
+        Assert.True(repeat.Accepted);
+        Assert.Equal(1, repeat.Seq);
+    }
+
+    [Fact]
+    public async Task A_refused_create_leaves_no_directory_and_no_token()
+    {
+        using var sandbox = new Sandbox();
+        var host = new GameHost(sandbox.Repository, sandbox.HostData);
+        var info = await host.CreateCampaignAsync(
+            new CampaignOptions("toy-3city", null, Kinds(("north", SeatKind.Llm))), Tokens(("north", NorthToken)), None);
+
+        await Assert.ThrowsAsync<ArgumentException>(() => host.CreateCampaignAsync(
+            new CampaignOptions("toy-3city", null, Kinds(("north", SeatKind.Llm))), Tokens(("north", NorthToken)), None));
+        await Assert.ThrowsAsync<ArgumentException>(() => host.CreateCampaignAsync(
+            new CampaignOptions("toy-3city", null, Kinds(("rome", SeatKind.Llm))), Tokens(("rome", SouthToken)), None));
+        await Assert.ThrowsAsync<ArgumentException>(() => host.CreateCampaignAsync(
+            new CampaignOptions("toy-3city", null, Kinds(("south", SeatKind.Llm))), Tokens(), None));
+
+        Assert.Equal(new[] { Path.Combine(sandbox.HostData, "campaigns", info.CampaignId) }, Directory.GetDirectories(Path.Combine(sandbox.HostData, "campaigns")));
+        var reopened = new GameHost(sandbox.Repository, sandbox.HostData);
+        Assert.Empty(reopened.RecoveryIssues);
+        Assert.Equal(new[] { info.CampaignId }, reopened.RecoveredCampaignIds);
+        Assert.Equal("north", reopened.Status(NorthToken).You.NationId);
+        Assert.Throws<UnknownSeatTokenException>(() => reopened.Status(SouthToken));
+    }
+
+    [Fact]
+    public async Task An_unusable_checkpoint_falls_back_to_the_opening()
+    {
+        using var sandbox = new Sandbox();
+        var host = new GameHost(sandbox.Repository, sandbox.HostData);
+        var info = await host.CreateCampaignAsync(
+            new CampaignOptions("toy-3city", null, Kinds(("north", SeatKind.Llm))), Tokens(("north", NorthToken)), None);
+        await host.SubmitOrderAsync(NorthToken, "set-tax", Args(("rate", 20)), null, None);
+        await host.SubmitOrderAsync(NorthToken, "end", null, null, None);
+        var expected = host.Campaign(info.CampaignId).StateHash;
+        var checkpoint = Assert.Single(Directory.GetFiles(Path.Combine(sandbox.HostData, "campaigns", info.CampaignId, "checkpoints")));
+        File.WriteAllText(checkpoint, "{ not a save");
+
+        var reopened = new GameHost(sandbox.Repository, sandbox.HostData);
+
+        var issue = Assert.Single(reopened.RecoveryIssues);
+        Assert.Contains("the checkpoint at seq 2", issue.Message, StringComparison.Ordinal);
+        Assert.Equal(new[] { info.CampaignId }, reopened.RecoveredCampaignIds);
+        Assert.Equal(0, reopened.Campaign(info.CampaignId).RecoveredFromSeq);
+        Assert.Equal(2, reopened.RecoveryTrace(info.CampaignId)!.Count);
+        Assert.Equal(expected, reopened.Campaign(info.CampaignId).StateHash);
+    }
+
+    [Fact]
+    public async Task A_journal_that_cannot_be_written_stops_the_campaign()
+    {
+        using var sandbox = new Sandbox();
+        var host = new GameHost(sandbox.Repository, sandbox.HostData);
+        var info = await host.CreateCampaignAsync(
+            new CampaignOptions("toy-3city", null, Kinds(("north", SeatKind.Llm))), Tokens(("north", NorthToken)), None);
+        await host.SubmitOrderAsync(NorthToken, "set-tax", Args(("rate", 20)), null, None);
+        var expected = host.Campaign(info.CampaignId).StateHash;
+        var journal = Path.Combine(sandbox.HostData, "campaigns", info.CampaignId, "journal.jsonl");
+        File.SetAttributes(journal, File.GetAttributes(journal) | FileAttributes.ReadOnly);
+
+        try
+        {
+            await Assert.ThrowsAsync<CampaignBrokenException>(() =>
+                host.SubmitOrderAsync(NorthToken, "set-tax", Args(("rate", 10)), null, None));
+            await Assert.ThrowsAsync<CampaignBrokenException>(() =>
+                host.SubmitOrderAsync(NorthToken, "end", null, null, None));
+            Assert.Contains("journal", host.Campaign(info.CampaignId).BrokenReason, StringComparison.Ordinal);
+        }
+        finally
+        {
+            File.SetAttributes(journal, File.GetAttributes(journal) & ~FileAttributes.ReadOnly);
+        }
+
+        var reopened = new GameHost(sandbox.Repository, sandbox.HostData);
+        Assert.Empty(reopened.RecoveryIssues);
         Assert.Equal(expected, reopened.Campaign(info.CampaignId).StateHash);
     }
 
@@ -220,9 +363,9 @@ public sealed class JournalRecoveryTests
         Assert.Equal(lines.Length, File.ReadAllLines(journal).Length);
 
         var tampered = File.ReadAllLines(journal)
-            .Select(line => HostJson.Deserialize<JournalEntry>(line)!)
+            .Select(line => HostJson.DeserializeStorage<JournalEntry>(line)!)
             .Select(entry => entry.Seq == added.Seq && entry.HasLine ? entry with { StateHash = new string('0', 64) } : entry);
-        File.WriteAllLines(journal, tampered.Select(entry => HostJson.Serialize(entry)));
+        File.WriteAllLines(journal, tampered.Select(entry => HostJson.SerializeStorage(entry)));
 
         var refused = new GameHost(sandbox.Repository, sandbox.HostData);
 
@@ -242,7 +385,7 @@ public sealed class JournalRecoveryTests
         await host.SubmitOrderAsync(NorthToken, "end", null, null, None);
         var recordPath = Path.Combine(sandbox.HostData, "campaigns", info.CampaignId, "campaign.json");
         var record = HostJson.Deserialize<CampaignRecord>(File.ReadAllText(recordPath))!;
-        File.WriteAllText(recordPath, HostJson.Serialize(record with { EngineHash = new string('f', 64) }));
+        File.WriteAllText(recordPath, HostJson.SerializeStorage(record with { EngineHash = new string('f', 64) }));
 
         var reopened = new GameHost(sandbox.Repository, sandbox.HostData);
 

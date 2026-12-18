@@ -14,7 +14,21 @@ public static class HostJson
         Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
     };
 
+    private static readonly JsonSerializerOptions Storage = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        DefaultIgnoreCondition = JsonIgnoreCondition.Never,
+        WriteIndented = false,
+        RespectRequiredConstructorParameters = true,
+        RespectNullableAnnotations = true,
+        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
+    };
+
     public static string Serialize<T>(T value) => JsonSerializer.Serialize(value, Value);
 
     public static T? Deserialize<T>(string json) => JsonSerializer.Deserialize<T>(json, Value);
+
+    public static string SerializeStorage<T>(T value) => JsonSerializer.Serialize(value, Storage);
+
+    public static T? DeserializeStorage<T>(string json) => JsonSerializer.Deserialize<T>(json, Storage);
 }

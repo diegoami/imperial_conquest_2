@@ -11,6 +11,11 @@ using IC2.Host.Persistence;
 
 namespace IC2.Host.Campaigns;
 
+public sealed class CampaignBrokenException(string campaignId, string message) : Exception(message)
+{
+    public string CampaignId { get; } = campaignId;
+}
+
 public sealed partial class CampaignHost
 {
     private readonly SemaphoreSlim _gate = new(1, 1);
@@ -20,14 +25,13 @@ public sealed partial class CampaignHost
         _eventLog = new();
     private readonly GameSession _session;
     private readonly CampaignStore? _store;
-    private readonly IReadOnlyDictionary<string, string> _seatTokens;
     private readonly CampaignRecord _record;
     private IReadOnlyList<DomainEvent> _lastEvents = Array.Empty<DomainEvent>();
     private volatile CampaignSnapshot _snapshot;
     private string _stateHash;
+    private string? _broken;
 
     private CampaignHost(
-        string campaignId,
         CampaignOptions options,
         GameSession session,
         IReadOnlyDictionary<string, SeatAssignment> seats,
@@ -35,11 +39,10 @@ public sealed partial class CampaignHost
         CampaignStore? store,
         CampaignRecord record)
     {
-        CampaignId = campaignId;
         Options = options;
+        CampaignId = record.CampaignId;
         _session = session;
         _store = store;
-        _seatTokens = seatTokens;
         _record = record;
         Authority = new SeatAuthority(seats, seatTokens);
         _session.EventsPublished += batch => _lastEvents = batch;
@@ -61,13 +64,31 @@ public sealed partial class CampaignHost
 
     public string StateHash => _stateHash;
 
-    public IReadOnlyList<JournalEntry> Journal => _journal;
+    public string? BrokenReason => Volatile.Read(ref _broken);
 
     public int? RecoveredFromSeq { get; private set; }
 
     public int? TruncatedAfterSeq { get; private set; }
 
+    public string? UnusableCheckpoint { get; private set; }
+
     public IReadOnlyList<(int Seq, string StateHash)> RecoveryTrace { get; private set; } = Array.Empty<(int Seq, string StateHash)>();
+
+    public IReadOnlyList<JournalEntry> Journal
+    {
+        get
+        {
+            _gate.Wait();
+            try
+            {
+                return _journal.ToArray();
+            }
+            finally
+            {
+                _gate.Release();
+            }
+        }
+    }
 
     public IReadOnlyList<string> SubmittedLines
     {
@@ -127,7 +148,7 @@ public sealed partial class CampaignHost
 
         var save = options.OpeningSavePath is { } path ? SaveManager.LoadFile(path, repository) : null;
         var seats = CampaignSeats.Resolve(options, save, repository);
-        _ = new SeatAuthority(seats, seatTokens);
+        var authority = new SeatAuthority(seats, seatTokens);
         var session = CampaignSessions.Open(options, repository, save);
         var record = new CampaignRecord(
             CampaignStore.FormatVersion,
@@ -140,9 +161,9 @@ public sealed partial class CampaignHost
             options.Seats,
             options.Battles,
             EngineFingerprint.Current,
-            seats.Values.Where(seat => seat.IsExternal)
+            authority.Seats.Values.Where(seat => seat.IsExternal)
                 .ToDictionary(seat => seat.NationId, seat => TokenHash.Of(seatTokens[seat.NationId]), StringComparer.Ordinal));
-        var host = new CampaignHost(campaignId, options, session, seats, seatTokens, store, record);
+        var host = new CampaignHost(options, session, seats, seatTokens, store, record);
         host.OpeningLines = host.FlushOpening();
         if (store is not null)
         {
@@ -179,66 +200,134 @@ public sealed partial class CampaignHost
         var started = read.Entries.FirstOrDefault(entry => entry.Kind == "campaign_started")
             ?? throw new RecoveryException(id, "the journal has no campaign start entry.");
         var options = new CampaignOptions(record.OptionsScenarioId, record.Seed, record.Seats, record.Battles, record.OpeningSavePath);
-        var save = record.OpeningSavePath is { } openingPath ? SaveManager.LoadFile(openingPath, repository) : null;
-        var seats = CampaignSeats.Resolve(options, save, repository);
+        var opening = new Lazy<ResolvedSave?>(() =>
+            record.OpeningSavePath is { } openingPath ? SaveManager.LoadFile(openingPath, repository) : null);
+        var seats = CampaignSeats.Resolve(options, opening.Value, repository);
+        var host = OpenFromZero(store, repository, record, options, seats, opening.Value, started);
         var from = 0;
-        CampaignHost host;
         if (store.LatestCheckpoint() is { } checkpoint)
         {
-            var at = read.Entries.LastOrDefault(entry => entry.Seq == checkpoint.Seq && entry.StateHash.Length > 0)
-                ?? throw new RecoveryException(id, $"the checkpoint at seq {checkpoint.Seq} has no journal entry; the campaign was not opened.");
+            if (OpenFromCheckpoint(store, repository, record, options, seats, checkpoint, read) is { } fromCheckpoint)
+            {
+                host = fromCheckpoint;
+                from = checkpoint.Seq;
+            }
+            else
+            {
+                host.UnusableCheckpoint =
+                    $"the checkpoint at seq {checkpoint.Seq} could not be used; the campaign was replayed from the opening.";
+            }
+        }
+
+        host.Replay(read, from);
+        return host;
+    }
+
+    private static CampaignHost OpenFromZero(
+        CampaignStore store,
+        GameDataRepository repository,
+        CampaignRecord record,
+        CampaignOptions options,
+        IReadOnlyDictionary<string, SeatAssignment> seats,
+        ResolvedSave? opening,
+        JournalEntry started)
+    {
+        var session = CampaignSessions.Open(options, repository, opening);
+        var host = new CampaignHost(options, session, seats, record.TokenHashes, store, record);
+        host.OpeningLines = host.FlushOpening();
+        if (host._stateHash != started.StateHash)
+        {
+            throw new RecoveryException(
+                record.CampaignId, "the opening does not replay to the recorded start state; the campaign was not opened.");
+        }
+
+        return host;
+    }
+
+    private static CampaignHost? OpenFromCheckpoint(
+        CampaignStore store,
+        GameDataRepository repository,
+        CampaignRecord record,
+        CampaignOptions options,
+        IReadOnlyDictionary<string, SeatAssignment> seats,
+        Checkpoint checkpoint,
+        JournalRead read)
+    {
+        var at = read.Entries.LastOrDefault(entry => entry.Seq == checkpoint.Seq);
+        if (at is null)
+        {
+            return null;
+        }
+
+        try
+        {
             var resolved = SaveManager.LoadFile(checkpoint.Path, repository);
             var session = new GameSession(resolved.World, resolved.Ruleset, resolved.Scenario, resolved.Save)
             {
                 HumanBattles = record.Battles,
             };
-            host = new CampaignHost(id, options, session, seats, record.TokenHashes, store, record);
+            var host = new CampaignHost(options, session, seats, record.TokenHashes, store, record);
             if (host._stateHash != at.StateHash)
             {
-                throw new RecoveryException(
-                    id, $"the checkpoint at seq {checkpoint.Seq} holds another state than its journal entry; the campaign was not opened.");
+                return null;
             }
 
-            from = checkpoint.Seq;
+            host.OpenFromCheckpointLines(read, checkpoint.Seq);
+            return host;
         }
-        else
+        catch (Exception ex) when (ex is IOException
+            or System.Text.Json.JsonException
+            or ArgumentException
+            or InvalidOperationException
+            or KeyNotFoundException
+            or GameDataException
+            or RecoveryException)
         {
-            var session = CampaignSessions.Open(options, repository, save);
-            host = new CampaignHost(id, options, session, seats, record.TokenHashes, store, record);
-            host.OpeningLines = host.FlushOpening();
-            if (host._stateHash != started.StateHash)
-            {
-                throw new RecoveryException(id, "the opening does not replay to the recorded start state; the campaign was not opened.");
-            }
+            return null;
         }
+    }
 
-        host._lines.AddRange(read.Entries
-            .Where(entry => entry.Seq <= from && entry.HasLine)
-            .OrderBy(entry => entry.Seq)
-            .Select(entry => entry.Line!));
+    private void OpenFromCheckpointLines(JournalRead read, int seq)
+    {
+        _gate.Wait();
+        try
+        {
+            _lines.AddRange(read.Entries
+                .Where(entry => entry.Seq <= seq && entry.HasLine)
+                .OrderBy(entry => entry.Seq)
+                .Select(entry => entry.Line!));
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    private void Replay(JournalRead read, int from)
+    {
         var trace = new List<(int Seq, string StateHash)>();
         foreach (var entry in read.Entries.Where(entry => entry.Seq > from && entry.HasLine).OrderBy(entry => entry.Seq))
         {
-            host._session.Submit(entry.Line!);
-            host._lines.Add(entry.Line!);
-            host.Seq = entry.Seq;
-            host._snapshot = host.Capture();
-            host._stateHash = GameStateHash.Compute(host._session.State);
-            if (host._stateHash != entry.StateHash)
+            _session.Submit(entry.Line!);
+            _lines.Add(entry.Line!);
+            Seq = entry.Seq;
+            _stateHash = GameStateHash.Compute(_session.State);
+            if (_stateHash != entry.StateHash)
             {
                 throw new RecoveryException(
-                    id, $"journal entry {entry.Seq} replays to another state; the campaign was not opened.");
+                    CampaignId, $"journal entry {entry.Seq} replays to another state; the campaign was not opened.");
             }
 
-            trace.Add((entry.Seq, host._stateHash));
+            trace.Add((entry.Seq, _stateHash));
         }
 
-        host._journal.AddRange(read.Entries);
-        host.Seq = read.Entries.Count == 0 ? 0 : read.Entries.Max(entry => entry.Seq);
-        host.RecoveredFromSeq = from;
-        host.RecoveryTrace = trace;
-        host.TruncatedAfterSeq = read.TruncatedAfterSeq;
-        return host;
+        _journal.AddRange(read.Entries);
+        Seq = read.Entries.Count == 0 ? 0 : read.Entries.Max(entry => entry.Seq);
+        _stateHash = GameStateHash.Compute(_session.State);
+        _snapshot = Capture();
+        RecoveredFromSeq = from;
+        RecoveryTrace = trace;
+        TruncatedAfterSeq = read.TruncatedAfterSeq;
     }
 
     public async Task<OrderOutcome> SubmitOrderAsync(
@@ -251,6 +340,11 @@ public sealed partial class CampaignHost
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            if (_broken is { } broken)
+            {
+                throw new CampaignBrokenException(CampaignId, broken);
+            }
+
             return Submit(nationId, verb, arguments, requestId);
         }
         finally
@@ -267,16 +361,28 @@ public sealed partial class CampaignHost
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            var refusal = Authority.RefuseAct(nationId, Snapshot);
-            if (refusal is not null)
+            if (_broken is { } broken)
             {
-                var refused = new OrderOutcome(false, "end", refusal.Code, refusal.Message, Array.Empty<string>(), Array.Empty<string>(), Seq, _stateHash, requestId);
-                Remember(new JournalEntry(Seq, DateTimeOffset.UtcNow, "refused", nationId, requestId, "end", null, false, refusal.Code, refusal.Message,
-                    Snapshot.State.Calendar.TurnIndex, _stateHash, null, null));
-                return refused;
+                throw new CampaignBrokenException(CampaignId, broken);
             }
 
-            return SubmitLine(nationId, "end", "end", requestId, "auto_pass");
+            var key = RequestKey(requestId);
+            if (key is not null && Executed(key, nationId) is { } again)
+            {
+                return again;
+            }
+
+            if (Authority.RefuseAct(nationId, Snapshot) is { } refusal)
+            {
+                return Refused(nationId, "end", key, refusal);
+            }
+
+            if (OrderGateway.TryBuild("end", null, out var line) is { } notBuilt)
+            {
+                return Refused(nationId, "end", key, notBuilt);
+            }
+
+            return SubmitLine(nationId, "end", line, key, "auto_pass");
         }
         finally
         {
@@ -289,13 +395,15 @@ public sealed partial class CampaignHost
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            var refusal = Authority.RefuseAct(nationId, Snapshot);
-            if (refusal is not null)
+            if (_broken is { } broken)
             {
-                return new OrderOutcome(false, null, refusal.Code, refusal.Message, Array.Empty<string>(), Array.Empty<string>(), Seq, _stateHash, null);
+                throw new CampaignBrokenException(CampaignId, broken);
             }
 
-            return SubmitLine(nationId, line.Split(' ')[0], line, null, "order");
+            var verb = line.Split(' ')[0];
+            return Authority.RefuseAct(nationId, Snapshot) is { } refusal
+                ? Refused(nationId, verb, null, refusal)
+                : SubmitLine(nationId, verb, line, null, "order");
         }
         finally
         {
@@ -308,6 +416,11 @@ public sealed partial class CampaignHost
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            if (_broken is { } broken)
+            {
+                throw new CampaignBrokenException(CampaignId, broken);
+            }
+
             return Checkpoint();
         }
         finally
@@ -335,9 +448,13 @@ public sealed partial class CampaignHost
         return Rendered(output).ToArray();
     }
 
+    private static string? RequestKey(string? requestId) =>
+        string.IsNullOrWhiteSpace(requestId) ? null : requestId;
+
     private OrderOutcome Submit(string nationId, string? verb, JsonObject? arguments, string? requestId)
     {
-        if (requestId is not null && Executed(requestId, nationId) is { } again)
+        var key = RequestKey(requestId);
+        if (key is not null && Executed(key, nationId) is { } again)
         {
             return again;
         }
@@ -348,10 +465,15 @@ public sealed partial class CampaignHost
             refusal = OrderGateway.TryBuild(verb, arguments, out var line);
             if (refusal is null)
             {
-                return SubmitLine(nationId, verb!, line, requestId, "order");
+                return SubmitLine(nationId, verb!, line, key, "order");
             }
         }
 
+        return Refused(nationId, verb, key, refusal);
+    }
+
+    private OrderOutcome Refused(string nationId, string? verb, string? requestId, OrderRefusal refusal)
+    {
         Remember(new JournalEntry(
             Seq, DateTimeOffset.UtcNow, "refused", nationId, requestId, verb, null, false, refusal.Code, refusal.Message,
             Snapshot.State.Calendar.TurnIndex, _stateHash, null, null));
@@ -462,25 +584,69 @@ public sealed partial class CampaignHost
         }
 
         var turn = _session.State.Calendar.TurnIndex;
-        if (_session.TryBuildSaveGame(out var save, out var refusal))
+        if (!_session.TryBuildSaveGame(out var save, out var refusal))
         {
-            _store.WriteCheckpoint(Seq, save!);
-            _store.DeleteCheckpointsExcept(Seq);
             Remember(new JournalEntry(
-                Seq, DateTimeOffset.UtcNow, "checkpoint", "host", null, null, null, true, null, null, turn, _stateHash, null,
-                _store.CheckpointName(Seq)));
-            return true;
+                Seq, DateTimeOffset.UtcNow, "checkpoint_refused", "host", null, null, null, false, null, refusal, turn, _stateHash, null,
+                null));
+            return false;
         }
 
+        string? file;
+        try
+        {
+            _store.WriteCheckpoint(Seq, save!);
+            file = _store.CheckpointName(Seq);
+        }
+        catch (IOException ex)
+        {
+            file = null;
+            refusal = ex.Message;
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            file = null;
+            refusal = ex.Message;
+        }
+
+        if (file is null)
+        {
+            Remember(new JournalEntry(
+                Seq, DateTimeOffset.UtcNow, "checkpoint_refused", "host", null, null, null, false, null, refusal, turn, _stateHash, null,
+                null));
+            return false;
+        }
+
+        _store.DeleteCheckpointsExcept(Seq);
         Remember(new JournalEntry(
-            Seq, DateTimeOffset.UtcNow, "checkpoint_refused", "host", null, null, null, false, null, refusal, turn, _stateHash, null, null));
-        return false;
+            Seq, DateTimeOffset.UtcNow, "checkpoint", "host", null, null, null, true, null, null, turn, _stateHash, null, file));
+        return true;
     }
 
     private void Remember(JournalEntry entry)
     {
+        if (_store is null)
+        {
+            _journal.Add(entry);
+            return;
+        }
+
+        try
+        {
+            _store.AppendJournal(entry);
+        }
+        catch (IOException ex)
+        {
+            Volatile.Write(ref _broken, $"the journal could not be written: {ex.Message}");
+            throw new CampaignBrokenException(CampaignId, $"the journal could not be written: {ex.Message}");
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            Volatile.Write(ref _broken, $"the journal could not be written: {ex.Message}");
+            throw new CampaignBrokenException(CampaignId, $"the journal could not be written: {ex.Message}");
+        }
+
         _journal.Add(entry);
-        _store?.AppendJournal(entry);
     }
 
     private CampaignSnapshot Capture()

@@ -1,12 +1,11 @@
-using System.Text.Json;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using IC2.Engine.Model;
 using IC2.Engine.Persistence;
 using IC2.Engine.Presentation;
-using IC2.Engine.Serialization;
 using IC2.Host.Campaigns;
 using IC2.Host.Observation;
 
@@ -86,8 +85,26 @@ public static class AtomicFile
     public static void WriteAllText(string path, string text)
     {
         var temporary = path + ".tmp";
-        File.WriteAllText(temporary, text, new UTF8Encoding(false));
-        File.Move(temporary, path, overwrite: true);
+        try
+        {
+            using (var stream = new FileStream(temporary, FileMode.Create, FileAccess.Write, FileShare.None))
+            {
+                var bytes = new UTF8Encoding(false).GetBytes(text);
+                stream.Write(bytes, 0, bytes.Length);
+                stream.Flush(flushToDisk: true);
+            }
+
+            File.Move(temporary, path, overwrite: true);
+        }
+        catch
+        {
+            if (File.Exists(temporary))
+            {
+                File.Delete(temporary);
+            }
+
+            throw;
+        }
     }
 
     public static void AppendLine(string path, string line)
@@ -109,18 +126,18 @@ public sealed class CampaignStore
     private CampaignStore(string campaignId, string directory)
     {
         CampaignId = campaignId;
-        Directory = directory;
+        DirectoryPath = directory;
     }
 
     public string CampaignId { get; }
 
-    public string Directory { get; }
+    public string DirectoryPath { get; }
 
-    public string JournalPath => Path.Combine(Directory, JournalFileName);
+    public string JournalPath => Path.Combine(DirectoryPath, JournalFileName);
 
-    public string RecordPath => Path.Combine(Directory, RecordFileName);
+    public string RecordPath => Path.Combine(DirectoryPath, RecordFileName);
 
-    public string CheckpointDirectory => Path.Combine(Directory, CheckpointDirectoryName);
+    public string CheckpointDirectory => Path.Combine(DirectoryPath, CheckpointDirectoryName);
 
     public static string CampaignDirectory(string dataDirectory, string campaignId) =>
         Path.Combine(dataDirectory, "campaigns", campaignId);
@@ -146,12 +163,20 @@ public sealed class CampaignStore
         }
     }
 
-    public CampaignRecord ReadRecord() => HostJson.Deserialize<CampaignRecord>(File.ReadAllText(RecordPath))
+    public void Delete()
+    {
+        if (System.IO.Directory.Exists(DirectoryPath))
+        {
+            System.IO.Directory.Delete(DirectoryPath, recursive: true);
+        }
+    }
+
+    public CampaignRecord ReadRecord() => HostJson.DeserializeStorage<CampaignRecord>(File.ReadAllText(RecordPath))
         ?? throw new RecoveryException(CampaignId, "campaign.json is empty");
 
-    public void WriteRecord(CampaignRecord record) => AtomicFile.WriteAllText(RecordPath, HostJson.Serialize(record));
+    public void WriteRecord(CampaignRecord record) => AtomicFile.WriteAllText(RecordPath, HostJson.SerializeStorage(record));
 
-    public void AppendJournal(JournalEntry entry) => AtomicFile.AppendLine(JournalPath, HostJson.Serialize(entry));
+    public void AppendJournal(JournalEntry entry) => AtomicFile.AppendLine(JournalPath, HostJson.SerializeStorage(entry));
 
     public JournalRead ReadJournal()
     {
@@ -164,28 +189,17 @@ public sealed class CampaignStore
                 continue;
             }
 
-            JournalEntry? entry;
-            try
+            if (ReadEntry(lines[index]) is not { } entry)
             {
-                entry = HostJson.Deserialize<JournalEntry>(lines[index]);
-            }
-            catch (JsonException)
-            {
-                entry = null;
+                if (index == lines.Length - 1)
+                {
+                    return new JournalRead(entries, entries.Count == 0 ? 0 : entries[^1].Seq, index);
+                }
+
+                throw new RecoveryException(CampaignId, $"journal line {index + 1} is unreadable; the campaign was not opened.");
             }
 
-            if (entry is not null)
-            {
-                entries.Add(entry);
-                continue;
-            }
-
-            if (index == lines.Length - 1)
-            {
-                return new JournalRead(entries, entries.Count == 0 ? 0 : entries[^1].Seq, index);
-            }
-
-            throw new RecoveryException(CampaignId, $"journal line {index + 1} is unreadable; the campaign was not opened.");
+            entries.Add(entry);
         }
 
         return new JournalRead(entries, null, lines.Length);
@@ -202,9 +216,7 @@ public sealed class CampaignStore
     public void WriteCheckpoint(int seq, SaveGame save)
     {
         System.IO.Directory.CreateDirectory(CheckpointDirectory);
-        AtomicFile.WriteAllText(
-            Path.Combine(CheckpointDirectory, CheckpointName(seq)),
-            SaveManager.Serialize(save));
+        SaveManager.WriteFile(Path.Combine(CheckpointDirectory, CheckpointName(seq)), save);
     }
 
     public Checkpoint? LatestCheckpoint()
@@ -241,20 +253,25 @@ public sealed class CampaignStore
         }
     }
 
-    public void DeleteCheckpoints()
-    {
-        if (System.IO.Directory.Exists(CheckpointDirectory))
-        {
-            System.IO.Directory.Delete(CheckpointDirectory, recursive: true);
-        }
-    }
-
     public static string Export(string targetDirectory, CampaignRecord record, IEnumerable<string> lines)
     {
         System.IO.Directory.CreateDirectory(targetDirectory);
-        AtomicFile.WriteAllText(Path.Combine(targetDirectory, RecordFileName), HostJson.Serialize(record));
+        AtomicFile.WriteAllText(Path.Combine(targetDirectory, RecordFileName), HostJson.SerializeStorage(record));
         var replay = Path.Combine(targetDirectory, "replay.txt");
-        AtomicFile.WriteAllText(replay, string.Join('\n', lines) + (lines.Any() ? "\n" : string.Empty));
+        var all = lines.ToArray();
+        AtomicFile.WriteAllText(replay, all.Length == 0 ? string.Empty : string.Join("\n", all) + "\n");
         return replay;
+    }
+
+    private static JournalEntry? ReadEntry(string line)
+    {
+        try
+        {
+            return HostJson.DeserializeStorage<JournalEntry>(line);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
     }
 }
