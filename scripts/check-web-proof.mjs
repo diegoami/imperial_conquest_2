@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { checkClassicalCampaign, checkMap, checkReferenceWorld, readCamera, traceMapDrawing } from "./check-web-map.mjs";
@@ -364,6 +364,7 @@ try {
     await checkTacticalHandoff(openingBalance);
     await checkTacticalSaves();
     await checkBattlePlayback(openingBalance);
+    await checkBattleArt(openingBalance);
     await checkReferenceWorld(page, url);
     await checkClassicalCampaign(page, url);
     assert.deepEqual(errors, [], "no browser errors");
@@ -921,6 +922,98 @@ async function checkBattlePlayback(openingSave) {
         }
     }
     console.log("Normal playback, Skip and reduced motion agree on the live board, native save and final exchange log.");
+}
+
+async function checkBattleArt(openingSave) {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
+    const screenshots = resolve("rendered/web-proof-screenshots");
+    const schemes = ["parchment", "dark", "high-contrast", "slate"];
+    mkdirSync(screenshots, { recursive: true });
+
+    try {
+        const fixture = threatenedRome(openingSave);
+        const [rome, etruria] = ["army-rome", "army-etruria"].map(id => fixture.save.state.armies.find(army => army.id === id));
+        rome.units = [{ ...rome.units[0], unitTypeId: "light_cavalry", troops: 6000, quality: 7 }];
+        etruria.units = [{ ...etruria.units[0], unitTypeId: "light_infantry", troops: 6000 }];
+        const button = name => page.getByRole("button", { name, exact: true });
+        const battle = page.getByRole("dialog", { name: "Tactical battle" });
+        const board = battle.getByRole("grid", { name: "Battlefield" });
+        const menu = page.getByRole("dialog", { name: "Save and load" });
+        const friendly = board.locator(".tactical-cell.friendly");
+        const enemy = board.locator(".tactical-cell.enemy");
+        const cell = (x, y) => board.getByRole("button", { name: new RegExp(`^Column ${x}, row ${y},`) });
+        const position = async unit => {
+            const label = await unit.getAttribute("aria-label");
+            const [, x, y] = label.match(/^Column (\d+), row (\d+),/);
+            return [Number(x), Number(y)];
+        };
+        const waitForSprites = () => page.waitForFunction(() => {
+            const sprites = document.querySelectorAll(".tactical-grid img");
+            return sprites.length === 2 && [...sprites].every(image => image.complete && image.naturalWidth === 32);
+        });
+        const capture = async (stage, requiresTarget) => {
+            for (const scheme of schemes) {
+                await battle.getByRole("button", { name: "Save and load", exact: true }).click();
+                await menu.getByLabel("Colour scheme").selectOption(scheme);
+                await menu.getByRole("button", { name: "Close menu", exact: true }).click();
+                await page.waitForFunction(value => document.documentElement.dataset.scheme === value, scheme);
+                await waitForSprites();
+                assert.equal(await friendly.locator(".tactical-counter").evaluate(element => getComputedStyle(element).borderRadius), "50%");
+                assert.equal(await enemy.locator(".tactical-counter").evaluate(element => getComputedStyle(element).borderRadius), "0px");
+                assert.match(await friendly.evaluate(element => getComputedStyle(element.parentElement).backgroundImage), /battle\/ground\.bmp/);
+                assert.match(await friendly.getAttribute("aria-label"), /selected/);
+                if (requiresTarget) {
+                    assert.match(await enemy.getAttribute("aria-label"), /target/);
+                    assert.equal(await enemy.evaluate(element => getComputedStyle(element).outlineStyle), "dashed");
+                }
+                await page.screenshot({ path: resolve(screenshots, `battle-${stage}-${scheme}.png`) });
+            }
+        };
+
+        await page.goto(url);
+        await button("Begin").click();
+        await button("Menu").click();
+        await page.getByLabel("Import save file").setInputFiles({
+            name: "battle-art.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(fixture))
+        });
+        await page.getByText("Saved game imported.", { exact: true }).waitFor();
+        await selectTacticalTarget(page);
+        await button("Attack Etruscans").click();
+        await waitForSprites();
+        await friendly.click();
+        const [defenderColumn] = await position(enemy);
+        await cell(defenderColumn, 3).click();
+        await battle.getByText(/placed at/).waitFor();
+        await capture("placement", false);
+
+        await battle.getByRole("button", { name: "End half-round", exact: true }).click();
+        let targeted = false;
+        for (let round = 0; round < 6 && !targeted; round++) {
+            await friendly.click();
+            const [x, y] = await position(friendly);
+            const [ex, ey] = await position(enemy);
+            const moves = Number((await battle.getByText(/^Moves: \d+$/).textContent()).split(":")[1]);
+            const gap = Math.max(Math.abs(ex - x), Math.abs(ey - y));
+            const approach = Math.min(gap - 1, moves - 1);
+            if (approach > 0) {
+                const advance = (start, end) => start + Math.sign(end - start) * Math.min(Math.abs(end - start), approach);
+                await cell(advance(x, ex), advance(y, ey)).click();
+                await battle.getByText(/moved to|refused:/i).waitFor();
+            }
+            const [afterX, afterY] = await position(friendly);
+            if (Math.max(Math.abs(ex - afterX), Math.abs(ey - afterY)) === 1) {
+                await enemy.click();
+                targeted = (await enemy.getAttribute("aria-label")).includes(", target");
+            }
+            if (!targeted)
+                await battle.getByRole("button", { name: "End half-round", exact: true }).click();
+        }
+        assert.ok(targeted, "the art fixture reached a legal melee target");
+        await capture("melee-target", true);
+    } finally {
+        await page.close();
+    }
+    console.log("Authored battle counters, selection and a queued melee target passed across all four colour schemes.");
 }
 
 async function compareBalanceSheet(page, reference) {

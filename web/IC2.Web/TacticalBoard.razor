@@ -1,5 +1,6 @@
 @using IC2.Slice.Screens
 @using System.Globalization
+@inject IJSRuntime BattleArtJs
 
 <section class="tactical" aria-labelledby="tactical-heading" @onkeydown="BattleShortcut">
     <header class="tactical-header" inert="@_confirmSurrender">
@@ -47,7 +48,7 @@
                                         @oncontextmenu="() => Activate(cell, rightClick: true)" @oncontextmenu:preventDefault>
                                     @if (cell.Slot >= 0 && Board.Model.Pose?.Glyph.Slot != cell.Slot)
                                     {
-                                        <span aria-hidden="true">@PieceMark(cell)</span>
+                                        @Counter(cell, PieceMark(cell))
                                     }
                                 </button>
                             </div>
@@ -58,7 +59,7 @@
                 {
                     <div class="tactical-pose @(pose.Glyph.Side == Board.HumanSide ? "friendly" : "enemy")"
                          style="@PoseStyle(pose)" aria-hidden="true">
-                        <span>@PieceMark(pose.Glyph.TypeId, pose.Glyph.Slot)</span>
+                        @Counter(Board.Model.VisualUnits[^1].Cell, PieceMark(pose.Glyph.TypeId, pose.Glyph.Slot))
                     </div>
                 }
             </div>
@@ -173,6 +174,7 @@
             _restoreSurrenderFocus = false;
             await _surrenderButton.FocusAsync();
         }
+        await UpdateBattleArt();
     }
 
     private int CellIndex(int x, int y) => x * Board.Model.BoardHeight + y;
@@ -188,6 +190,17 @@
         var initials = string.Concat(typeId.Split('_', StringSplitOptions.RemoveEmptyEntries).Select(word => char.ToUpperInvariant(word[0])));
         return $"{initials} {slot + 1}";
     }
+
+    private RenderFragment Counter(BattleCellView cell, string mark) => @<span class="tactical-counter" aria-hidden="true">
+        @if (PieceArt(cell) is { } source)
+        {
+            <img class="tactical-sprite" src="@source" alt="" draggable="false" />
+        }
+        else
+        {
+            @mark
+        }
+    </span>;
 
     private string PoseStyle(TacticalPose pose) => string.Create(CultureInfo.InvariantCulture,
         $"left:{(pose.X + .5) * 100 / Board.Model.BoardWidth}%;top:{(pose.Y + .5) * 100 / Board.Model.BoardHeight}%;opacity:{pose.Opacity}");
