@@ -442,6 +442,7 @@
             else if (DisplayedBattle is { } snapshot)
             {
                 <TacticalBoard @key="_battleId" Board="@WebTacticalBoard.FromSnapshot(battleSession, snapshot, HumanNation, _selectedBattleSlot, PlayingBattle ? _battlePlayback : null)"
+                               World="battleSession.World"
                                SelectUnit="slot => _selectedBattleSlot = slot" SubmitOrder="SubmitBattleOrder"
                                CanUndo="@battleSession.CanUndoTactical" Busy="@(_battleBusy || _saveBusy || PlayingBattle)" Message="@(PlayingBattle ? null : _battleMessage)">
                     <Information><TacticalExchangeLog Entries="_battleHistory.Entries" /></Information>

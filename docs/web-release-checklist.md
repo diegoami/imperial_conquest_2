@@ -9,7 +9,7 @@ dotnet publish web/IC2.Web/IC2.Web.csproj -c Release -o rendered/web-proof
 node scripts/check-web-publish.mjs rendered/web-proof/wwwroot
 ```
 
-The browser package contains the authored Italy and Classical campaign inputs, the compiled engine and Blazor runtime, and the War Room HTML, CSS and JavaScript. Campaign card thumbnails, map terrain and marks are drawn in Canvas. The [map data and art notes](../web/README.md#map-data-and-art) identify their sources. The Pages job also verifies the observer shell. Its recording poster is served from the existing observer release and has the [observer recording provenance](observer-recordings.md).
+The browser package contains the authored Italy and Classical campaign inputs, the compiled engine and Blazor runtime, the War Room HTML, CSS and JavaScript, and the authored tactical ground and unit BMPs. Campaign card thumbnails, map terrain and marks are drawn in Canvas. The [map data and art notes](../web/README.md#map-data-and-art) and [battle art inventory](../web/README.md#battle-art) identify their sources. The Pages job also verifies the observer shell. Its recording poster is served from the existing observer release and has the [observer recording provenance](observer-recordings.md).
 
 ## Load time and frame rate
 

@@ -27,6 +27,7 @@ on:
       - 'godot/Assets/BattleAssetKeys.cs'
       - 'godot/Assets/BattleIconTint.cs'
       - 'godot/Assets/MarkerTint.cs'
+      - 'assets/packs/authored/battle/**'
   pull_request:
     paths:
       - 'web/**'
@@ -52,6 +53,7 @@ on:
       - 'godot/Assets/BattleAssetKeys.cs'
       - 'godot/Assets/BattleIconTint.cs'
       - 'godot/Assets/MarkerTint.cs'
+      - 'assets/packs/authored/battle/**'
   workflow_dispatch:
 
 permissions:
