@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Globalization;
 using System.Reflection;
+using IC2.Engine.Battle;
 using IC2.Engine.Core;
 using IC2.Host.Events;
 using IC2.Host.Observation;
@@ -36,7 +37,8 @@ public sealed partial class CampaignHost
 
     public EventsView Events(string nationId, int sinceSeq)
     {
-        (int Seq, IReadOnlyList<DomainEvent> Events, IReadOnlyDictionary<string, IReadOnlySet<string>> Watched)[] log;
+        (int Seq, IReadOnlyList<DomainEvent> Events, IReadOnlyDictionary<string, IReadOnlySet<string>> Watched, IReadOnlyList<string> News)[]
+            log;
         CampaignSnapshot snapshot;
         _gate.Wait();
         try
@@ -50,10 +52,9 @@ public sealed partial class CampaignHost
         }
 
         var events = log
-            .Where(entry => entry.Seq > sinceSeq && entry.Watched.ContainsKey(nationId))
-            .SelectMany(entry => entry.Events
-                .Where(domainEvent => SeatInvolvement.Involves(domainEvent, entry.Watched[nationId]))
-                .Select(domainEvent => new EventView(entry.Seq, domainEvent.Kind, Describe(domainEvent))))
+            .Where(entry => entry.Seq > sinceSeq)
+            .SelectMany(entry => SeatEvents(entry, nationId)
+                .Concat(entry.News.Select(text => new EventView(entry.Seq, "news", NewsText(text)))))
             .ToArray();
         return new EventsView(
             sinceSeq,
@@ -61,6 +62,18 @@ public sealed partial class CampaignHost
             events,
             snapshot.State.NewsLog.Slots.Select(slot => slot.Text).TakeLast(NewsLines).ToArray());
     }
+
+    private static IEnumerable<EventView> SeatEvents(
+        (int Seq, IReadOnlyList<DomainEvent> Events, IReadOnlyDictionary<string, IReadOnlySet<string>> Watched, IReadOnlyList<string> News) entry,
+        string nationId) =>
+        entry.Watched.TryGetValue(nationId, out var ids)
+            ? entry.Events
+                .Where(domainEvent => SeatInvolvement.Involves(domainEvent, ids))
+                .Select(domainEvent => new EventView(entry.Seq, domainEvent.Kind, Describe(domainEvent)))
+            : Array.Empty<EventView>();
+
+    private static IReadOnlyDictionary<string, string> NewsText(string text) =>
+        new Dictionary<string, string>(StringComparer.Ordinal) { ["text"] = text };
 
     public PlanResult<MovesView> Moves(string nationId, string unitId) =>
         Plan(nationId, snapshot => PlanViews.Moves(snapshot, nationId, unitId));
@@ -87,6 +100,21 @@ public sealed partial class CampaignHost
 
     private static IReadOnlyDictionary<string, string> Describe(DomainEvent domainEvent)
     {
+        var values = new Dictionary<string, string>(StringComparer.Ordinal);
+        if (domainEvent is BattleResolved resolved)
+        {
+            var result = resolved.Result;
+            values["attackerId"] = result.AttackerId;
+            values["defenderId"] = result.DefenderId;
+            values["attackerNationId"] = result.AttackerNationId;
+            values["defenderNationId"] = result.DefenderNationId;
+            values["attackerPower"] = Convert.ToString(result.AttackerPower, CultureInfo.InvariantCulture);
+            values["defenderPower"] = Convert.ToString(result.DefenderPower, CultureInfo.InvariantCulture);
+            values["winnerId"] = result.WinnerId;
+            values["winnerNationId"] = result.WinnerNationId;
+            return values;
+        }
+
         var properties = EventProperties.GetOrAdd(
             domainEvent.GetType(),
             type => type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
@@ -94,7 +122,7 @@ public sealed partial class CampaignHost
                 .Select(property => (Camel(property.Name), property))
                 .ToArray());
 
-        var values = new Dictionary<string, string>(StringComparer.Ordinal);
+
         foreach (var (name, property) in properties)
         {
             var value = property.GetValue(domainEvent);

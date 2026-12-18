@@ -1,5 +1,4 @@
 using IC2.Engine.Battle.Commands;
-using IC2.Engine.Cities.Capture;
 using IC2.Engine.Core;
 using IC2.Engine.Diplomacy.Commands;
 using IC2.Engine.Model;
@@ -95,7 +94,7 @@ public static class PlanViews
             {
                 options.Add(Option(
                     city.Id, "city", city.Owner, state, ruleset, dispatcher, nationId,
-                    siegeStrength, DefenderStrength(state, ruleset, city),
+                    siegeStrength, null,
                     candidate => AttackLegality.Check(candidate, ruleset, new BesiegeCityCommand(nationId, army.Id, city.Id))));
             }
 
@@ -115,7 +114,7 @@ public static class PlanViews
             {
                 options.Add(Option(
                     target.Id, "fleet", target.Nation, state, ruleset, dispatcher, nationId,
-                    FleetStrength(ruleset, fleet), FleetStrength(ruleset, target),
+                    null, null,
                     candidate => AttackLegality.Check(candidate, ruleset, new AttackFleetCommand(nationId, fleet.Id, target.Id))));
             }
 
@@ -189,27 +188,7 @@ public static class PlanViews
     private static CommandDispatcher Dispatcher(CampaignSnapshot snapshot) =>
         new(Registry, snapshot.Ruleset, snapshot.World, NullEventSink.Instance);
 
-    private static int FleetStrength(Ruleset ruleset, FleetState fleet) =>
-        FleetPower.Compute(fleet.Ships, fleet.ConditionPercent, SplitMix64Rng.ForStream(0, "host.strength-preview"), ruleset);
-
-    private static int? DefenderStrength(GameState state, Ruleset ruleset, CityState city)
-    {
-        if (state.NationById(city.Owner) is not { } owner
-            || ruleset.CityOrders.Orders.FirstOrDefault(order => order.Id == FortifyCityModel.FortifyOrderId) is not { } fortify)
-        {
-            return null;
-        }
-
-        return CompleteDefenderStrength.Compute(
-            city,
-            fortify,
-            CapitalOwnership.IsAnyNationsCapital(state, city.Id),
-            city.Owner != city.Allegiance,
-            owner,
-            ruleset);
-    }
-
-    private static IReadOnlyList<MoveOption> Reach(
+private static IReadOnlyList<MoveOption> Reach(
         int originX, int originY, int moves, World world,
         Func<int, int, CommandResult> dispatch,
         Func<CommandResult, int?> cost,
@@ -287,7 +266,10 @@ public static class PlanViews
         var rejection = check(candidate);
         return new AttackOption(
             targetId, kind, targetNationId, rejection is null, rejection?.Code.Value, rejection?.Message,
-            attackerStrength, defenderStrength, declaresWar, begins, ends, OpensBattle: false);
+            attackerStrength, defenderStrength, rejection is null && declaresWar,
+            rejection is null ? begins : Array.Empty<string>(),
+            rejection is null ? ends : Array.Empty<string>(),
+            OpensBattle: false);
     }
 
     private static bool IsAtWar(GameState state, RelationStateCodes codes, string a, string b)

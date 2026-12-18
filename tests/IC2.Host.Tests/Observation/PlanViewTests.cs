@@ -162,6 +162,8 @@ public sealed class PlanViewTests
             var accepted = await OrderAsync(war, "attack-army", ("army_id", "north-army-1"), ("target_army_id", "south-army-1"));
             Assert.True(accepted.Accepted, accepted.Code);
             Assert.Equal("war", war.Nations(NorthToken).Single(row => row.Id == "south").RelationToYou);
+            Assert.Contains(war.Events(SouthToken, 0).Events, e => e.Kind == "battle.resolved" && e.Properties["defenderNationId"] == "south");
+            Assert.Contains(war.Events(SouthToken, 0).Events, e => e.Kind == "news" && e.Properties["text"].Contains("SOUTHERN", StringComparison.Ordinal));
 
             var (other, otherId) = await NewCampaignAsync(new CampaignOptions(null, null, kinds, OpeningSavePath: save), tokens);
             var farOutcome = await OrderAsync(other, "attack-army", ("army_id", "north-army-1"), ("target_army_id", "south-far"));
@@ -170,20 +172,22 @@ public sealed class PlanViewTests
             Assert.Equal(("battle.own-city", false), (own.Code, own.Accepted));
 
             Assert.True((await OrderAsync(other, "declare-war", ("nation_id", "south"))).Accepted);
+            Assert.Contains(other.Events(NorthToken, 0).Events, e => e.Kind == "news" && e.Properties["text"].Contains("DECLARES WAR", StringComparison.Ordinal));
+            Assert.Contains(other.Events(SouthToken, 0).Events, e => e.Kind == "news" && e.Properties["text"].Contains("DECLARES WAR", StringComparison.Ordinal));
             Assert.Contains(other.Events(NorthToken, 0).News, line => line.Contains("DECLARES WAR", StringComparison.Ordinal));
-            Assert.Empty(other.Events(NorthToken, 0).Events);
+            Assert.Equal(3, other.Events(NorthToken, 0).NextSeq);
             Assert.All(other.CheckAttack(NorthToken, "north-army-1").Value!.Options, o => Assert.False(o.DeclaresWar));
 
             var siege = other.CheckAttack(NorthToken, "north-sieger").Value!.Options.Single(o => o.TargetId == "meridia");
             Assert.True(siege.Legal, siege.Code);
             Assert.True(siege.AttackerStrength > 0);
-            Assert.True(siege.DefenderStrength > 0);
+            Assert.Null(siege.DefenderStrength);
             Assert.True((await OrderAsync(other, "besiege-city", ("army_id", "north-sieger"), ("city_id", "meridia"))).Accepted);
 
             var fleet = other.CheckAttack(NorthToken, "north-fleet-1").Value!.Options.Single(o => o.TargetId == "south-fleet-1");
             Assert.True(fleet.Legal, fleet.Code);
-            Assert.True(fleet.AttackerStrength > 0);
-            Assert.True(fleet.DefenderStrength > 0);
+            Assert.Null(fleet.AttackerStrength);
+            Assert.Null(fleet.DefenderStrength);
             Assert.True((await OrderAsync(other, "attack-fleet", ("fleet_id", "north-fleet-1"), ("target_fleet_id", "south-fleet-1"))).Accepted);
 
             var (aboard, _) = await NewCampaignAsync(new CampaignOptions(null, null, kinds, OpeningSavePath: save), tokens);

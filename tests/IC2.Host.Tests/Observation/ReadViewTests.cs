@@ -142,6 +142,14 @@ public sealed class ReadViewTests
         Assert.True(J(host.Armies(NorthToken, "rome")).Length <= 8192, "armies");
         Assert.True(J(host.Fleets(NorthToken, "rome")).Length <= 8192, "fleets");
         Assert.True(J(host.Cities(NorthToken, "rome")).Length <= 8192, "cities: " + J(host.Cities(NorthToken, "rome")).Length);
+        Assert.True(J(host.Nations(NorthToken)).Length <= 8192, "nations: " + J(host.Nations(NorthToken)).Length);
+        var corner = host.Map(NorthToken, 0, 0, 80, 80);
+        var coast = host.Map(NorthToken, 95, 100, 12, 12);
+        Assert.Contains(corner.Legend, entry => entry.EndsWith(" sea_calm") || entry.EndsWith(" sea_rough"));
+        Assert.Equal(corner.Legend.Count, corner.Legend.Select(entry => entry[0]).Distinct().Count());
+        Assert.Equal(
+            corner.Legend.First(entry => entry.EndsWith(" plain"))[0],
+            coast.Legend.First(entry => entry.EndsWith(" plain"))[0]);
         Assert.Equal(1, host.Status(NorthToken).Seq);
     }
 

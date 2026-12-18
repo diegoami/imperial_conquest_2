@@ -14,7 +14,7 @@ public sealed partial class CampaignHost
 {
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly List<string> _lines = new();
-    private readonly List<(int Seq, IReadOnlyList<DomainEvent> Events, IReadOnlyDictionary<string, IReadOnlySet<string>> Watched)> _eventLog = new();
+    private readonly List<(int Seq, IReadOnlyList<DomainEvent> Events, IReadOnlyDictionary<string, IReadOnlySet<string>> Watched, IReadOnlyList<string> News)> _eventLog = new();
     private readonly GameSession _session;
     private IReadOnlyList<DomainEvent> _lastEvents = Array.Empty<DomainEvent>();
     private volatile CampaignSnapshot _snapshot;
@@ -143,11 +143,16 @@ public sealed partial class CampaignHost
             .Where(seat => seat.IsExternal)
             .ToDictionary(seat => seat.NationId, seat => SeatInvolvement.IdsOf(_session.State, seat.NationId), StringComparer.Ordinal);
         var ids = SeatInvolvement.IdsOf(_session.State, nationId);
+        var newsBefore = _session.State.NewsLog.Slots.ToHashSet(ReferenceEqualityComparer.Instance);
         var output = _session.Submit(line);
         _lines.Add(line);
         Seq++;
         _snapshot = Capture();
-        _eventLog.Add((Seq, _lastEvents, watchedIds));
+        var news = _session.State.NewsLog.Slots
+            .Where(slot => !newsBefore.Contains(slot))
+            .Select(slot => slot.Text)
+            .ToArray();
+        _eventLog.Add((Seq, _lastEvents, watchedIds, news));
 
         if (_eventLog.Count > EventLogCapacity)
         {

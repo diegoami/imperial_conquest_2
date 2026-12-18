@@ -87,8 +87,8 @@ public static class ReadViews
         height = Math.Clamp(height <= 0 ? MaximumMapHeight : height, 1, Math.Min(MaximumMapHeight, world.Height - y));
 
         var cells = world.Terrain.Decode(world.Width, world.Height);
+        var glyphByCode = GlyphMap(world);
         var idsByGlyph = new Dictionary<char, string>();
-        var spare = new Queue<char>("123456789");
         var rows = new List<string>(height);
         for (var row = y; row < y + height; row++)
         {
@@ -98,12 +98,7 @@ public static class ReadViews
                 var glyph = '?';
                 if (world.TileTypeByCode(cells[(row * world.Width) + column]) is { } tileType)
                 {
-                    glyph = GlyphFor(tileType);
-                    if (idsByGlyph.TryGetValue(glyph, out var seen) && seen != tileType.Id)
-                    {
-                        glyph = spare.TryDequeue(out var digit) ? digit : glyph;
-                    }
-
+                    glyph = glyphByCode[tileType.Code];
                     if (!idsByGlyph.ContainsKey(glyph))
                     {
                         idsByGlyph[glyph] = tileType.Id;
@@ -300,6 +295,25 @@ public static class ReadViews
             var value when value < 0 => "cooldown",
             _ => code.ToString(CultureInfo.InvariantCulture),
         };
+    }
+
+    private static Dictionary<int, char> GlyphMap(World world)
+    {
+        var map = new Dictionary<int, char>();
+        var taken = new HashSet<char>();
+        var spare = new Queue<char>("123456789");
+        foreach (var tileType in world.TileTypes.OrderBy(type => type.Code))
+        {
+            var glyph = GlyphFor(tileType);
+            if (!taken.Add(glyph))
+            {
+                glyph = spare.TryDequeue(out var digit) ? digit : glyph;
+            }
+
+            map[tileType.Code] = glyph;
+        }
+
+        return map;
     }
 
     private static char GlyphFor(TileType tileType) =>
