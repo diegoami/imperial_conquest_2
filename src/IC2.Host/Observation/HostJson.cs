@@ -15,4 +15,6 @@ public static class HostJson
     };
 
     public static string Serialize<T>(T value) => JsonSerializer.Serialize(value, Value);
+
+    public static T? Deserialize<T>(string json) => JsonSerializer.Deserialize<T>(json, Value);
 }
