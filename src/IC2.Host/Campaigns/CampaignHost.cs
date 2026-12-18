@@ -150,6 +150,8 @@ public sealed partial class CampaignHost
         IHostClock? clock = null)
     {
         var now = clock?.UtcNow ?? DateTimeOffset.UtcNow;
+        CampaignTurnLimits.Validate(options.LlmTurnTimeoutSeconds, nameof(options.LlmTurnTimeoutSeconds));
+        CampaignTurnLimits.Validate(options.HumanTurnTimeoutSeconds, nameof(options.HumanTurnTimeoutSeconds));
         if (options.Battles == HumanBattleMode.Tactical)
         {
             throw new ArgumentOutOfRangeException(nameof(options), "Tactical battles are not hosted before T325.");
@@ -467,6 +469,10 @@ public sealed partial class CampaignHost
 
     private OrderOutcome Submit(string nationId, string? verb, JsonObject? arguments, string? requestId)
     {
+        if (requestId is not null && requestId.StartsWith(AutoPassPrefix, StringComparison.Ordinal))
+        {
+            return Refused(nationId, verb, requestId, InvalidRequestId());
+        }
         var key = RequestKey(requestId);
         if (key is not null && Executed(key, nationId) is { } again)
         {
@@ -486,6 +492,9 @@ public sealed partial class CampaignHost
         return Refused(nationId, verb, key, refusal);
     }
 
+    private static OrderRefusal InvalidRequestId() =>
+        new(OrderCodes.InvalidArguments, "'request_id' may not start with '" + AutoPassPrefix + "'.");
+
     private OrderOutcome Refused(string nationId, string? verb, string? requestId, OrderRefusal refusal)
     {
         Remember(new JournalEntry(
@@ -495,15 +504,16 @@ public sealed partial class CampaignHost
             false, verb, refusal.Code, refusal.Message, Array.Empty<string>(), Array.Empty<string>(), Seq, _stateHash, requestId);
     }
 
-    private OrderOutcome? Executed(string requestId, string nationId)
-    {
-        var entry = _journal.LastOrDefault(candidate =>
-            candidate.RequestId == requestId && candidate.Actor == nationId && candidate.Executed);
-        if (entry is null)
-        {
-            return null;
-        }
+    private OrderOutcome? Executed(string requestId, string nationId, string? kind = null) =>
+        _journal.LastOrDefault(candidate =>
+                candidate.RequestId == requestId && candidate.Actor == nationId && candidate.Executed
+                && (kind is null || candidate.Kind == kind))
+            is { } entry
+            ? OutcomeOf(entry, requestId)
+            : null;
 
+    private static OrderOutcome OutcomeOf(JournalEntry entry, string requestId)
+    {
         var accepted = entry.Accepted == true;
         return new OrderOutcome(
             accepted,
@@ -716,7 +726,6 @@ public sealed partial class CampaignHost
 
         return played.ToArray();
     }
-
 
     private CampaignSnapshot Capture()
     {

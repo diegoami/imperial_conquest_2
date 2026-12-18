@@ -11,11 +11,8 @@ public sealed class SeatAuthority
 
     public SeatAuthority(IReadOnlyDictionary<string, SeatAssignment> seats, IReadOnlyDictionary<string, string> tokens)
     {
-        foreach (var (nationId, seat) in seats)
-        {
-            _seats[nationId] = seat;
-        }
-
+        Adopt(seats);
+        var hashes = new Dictionary<string, string>(StringComparer.Ordinal);
         var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (var seat in seats.Values.Where(seat => seat.IsExternal))
         {
@@ -35,35 +32,25 @@ public sealed class SeatAuthority
                 throw new ArgumentException("Two seats share one token.", nameof(tokens));
             }
 
-            _tokenHashes[seat.NationId] = hash;
+            hashes[seat.NationId] = hash;
         }
+
+        Bind(hashes);
     }
 
-    private SeatAuthority(IReadOnlyDictionary<string, SeatAssignment> seats, IReadOnlyDictionary<string, string> hashes, bool fromHashes)
+    private SeatAuthority(IReadOnlyDictionary<string, SeatAssignment> seats) => Adopt(seats);
+
+    public static SeatAuthority FromHashes(IReadOnlyDictionary<string, SeatAssignment> seats, IReadOnlyDictionary<string, string> hashes)
     {
-        foreach (var (nationId, seat) in seats)
+        var authority = new SeatAuthority(seats);
+        if (hashes.Values.Distinct(StringComparer.Ordinal).Count() != hashes.Count)
         {
-            _seats[nationId] = seat;
+            throw new ArgumentException("Two seats share one token.", nameof(hashes));
         }
 
-        foreach (var (nationId, hash) in hashes)
-        {
-            if (!_seats.TryGetValue(nationId, out var seat) || !seat.IsExternal)
-            {
-                throw new ArgumentException($"Nation '{nationId}' holds no external seat.", nameof(hashes));
-            }
-
-            _tokenHashes[nationId] = hash;
-        }
-
-        if (_tokenHashes.Count != _seats.Values.Count(seat => seat.IsExternal))
-        {
-            throw new ArgumentException("Every external seat needs exactly one token.", nameof(hashes));
-        }
+        authority.Bind(hashes);
+        return authority;
     }
-
-    public static SeatAuthority FromHashes(IReadOnlyDictionary<string, SeatAssignment> seats, IReadOnlyDictionary<string, string> hashes) =>
-        new(seats, hashes, fromHashes: true);
 
     public IReadOnlyDictionary<string, SeatAssignment> Seats => _seats;
 
@@ -125,12 +112,38 @@ public sealed class SeatAuthority
             throw new ArgumentException("A seat can be handed to a person or a model, not to the computer.", nameof(kind));
         }
 
-        if (_tokenHashes.Values.Any(hash => hash == tokenHash && _tokenHashes.FirstOrDefault(pair => pair.Value == hash).Key != nationId))
+        if (_tokenHashes.Any(pair => pair.Value == tokenHash && pair.Key != nationId))
         {
             throw new ArgumentException("The token is already used by another seat.", nameof(tokenHash));
         }
 
         _seats[nationId] = seat with { Kind = kind };
         _tokenHashes[nationId] = tokenHash;
+    }
+
+    private void Adopt(IReadOnlyDictionary<string, SeatAssignment> seats)
+    {
+        foreach (var (nationId, seat) in seats)
+        {
+            _seats[nationId] = seat;
+        }
+    }
+
+    private void Bind(IReadOnlyDictionary<string, string> hashes)
+    {
+        foreach (var (nationId, hash) in hashes)
+        {
+            if (!_seats.TryGetValue(nationId, out var seat) || !seat.IsExternal)
+            {
+                throw new ArgumentException($"Nation '{nationId}' holds no external seat.", nameof(hashes));
+            }
+
+            _tokenHashes[nationId] = hash;
+        }
+
+        if (_tokenHashes.Count != _seats.Values.Count(seat => seat.IsExternal))
+        {
+            throw new ArgumentException("Every external seat needs exactly one token.", nameof(hashes));
+        }
     }
 }

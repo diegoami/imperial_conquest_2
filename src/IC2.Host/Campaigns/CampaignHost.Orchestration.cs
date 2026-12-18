@@ -1,21 +1,29 @@
 using IC2.Host.Orchestration;
+using IC2.Host.Orders;
 using IC2.Host.Persistence;
 
 namespace IC2.Host.Campaigns;
 
 public sealed partial class CampaignHost
 {
+    public const string AutoPassPrefix = "auto-pass:";
+
     public bool IsPaused => _paused;
 
     public CampaignTurnView Turns() => TurnViews.Build(CampaignId, Snapshot, Authority.Seats, Journal, TurnLimits, Clock.UtcNow);
 
-    public IReadOnlyList<FeedEvent> Feed(int afterSeq) => Orchestration.Feed.From(Journal, afterSeq);
+    public IReadOnlyList<FeedEvent> Feed(int afterIndex) => FeedBuilder.From(Journal, afterIndex);
 
     public async Task<bool> ExpireTurnAsync(CancellationToken cancellationToken = default)
     {
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            if (_broken is not null)
+            {
+                return false;
+            }
+
             var snapshot = Snapshot;
             if (snapshot.IsGameOver || snapshot.IsPaused || snapshot.ActiveNationId is not { } active)
             {
@@ -27,25 +35,28 @@ public sealed partial class CampaignHost
                 return false;
             }
 
-            var schedule = TurnClock.For(_journal, seat.Kind, TurnLimits, Clock.UtcNow);
-            if (!schedule.Expired)
+            if (!TurnClock.For(_journal, active, seat.Kind, TurnLimits, Clock.UtcNow).Expired)
             {
                 return false;
             }
 
-            var key = $"auto-pass:{snapshot.State.Calendar.TurnIndex}:{active}";
-            if (Executed(key, active) is not null)
+            var key = AutoPassPrefix + snapshot.State.Calendar.TurnIndex + ":" + active;
+            if (Executed(key, active, "auto_pass") is not null)
             {
                 return false;
             }
 
-            if (Authority.RefuseAct(active, snapshot) is { } refusal)
+            if (Authority.RefuseAct(active, snapshot) is not null)
             {
-                _ = Refused(active, "end", key, refusal);
                 return false;
             }
 
-            _ = SubmitLine(active, "end", "end", key, "auto_pass");
+            if (OrderGateway.TryBuild("end", null, out var line) is not null)
+            {
+                return false;
+            }
+
+            _ = SubmitLine(active, "end", line, key, "auto_pass");
             return true;
         }
         finally
@@ -54,9 +65,9 @@ public sealed partial class CampaignHost
         }
     }
 
-    public async Task PauseAsync(CancellationToken cancellationToken = default) => await SetPausedAsync(true, cancellationToken).ConfigureAwait(false);
+    public Task PauseAsync(CancellationToken cancellationToken = default) => SetPausedAsync(true, cancellationToken);
 
-    public async Task ResumeAsync(CancellationToken cancellationToken = default) => await SetPausedAsync(false, cancellationToken).ConfigureAwait(false);
+    public Task ResumeAsync(CancellationToken cancellationToken = default) => SetPausedAsync(false, cancellationToken);
 
     public async Task HandOverSeatAsync(
         string nationId,
@@ -73,26 +84,30 @@ public sealed partial class CampaignHost
                 throw new CampaignBrokenException(CampaignId, broken);
             }
 
-            var hash = TokenHash.Of(newToken);
-            Authority.Reassign(nationId, kind, hash);
-            _record = _record with
+            Authority.Reassign(nationId, kind, TokenHash.Of(newToken));
+            _snapshot = Capture();
+            try
             {
-                Seats = Authority.Seats.ToDictionary(pair => pair.Key, pair => pair.Value.Kind, StringComparer.Ordinal),
-                TokenHashes = Authority.TokenHashes,
-            };
-            if (_store is not null)
-            {
-                _store.WriteRecord(_record);
-            }
+                _record = _record with
+                {
+                    Seats = Authority.Seats.ToDictionary(pair => pair.Key, pair => pair.Value.Kind, StringComparer.Ordinal),
+                    TokenHashes = Authority.TokenHashes,
+                };
+                if (_store is not null)
+                {
+                    _store.WriteRecord(_record);
+                }
 
-            Remember(new JournalEntry(
-                Seq, Clock.UtcNow, "seat_handed_over", nationId, null, null, null, true, kind.ToString().ToLowerInvariant(), null,
-                Snapshot.State.Calendar.TurnIndex, _stateHash, null, null));
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            Volatile.Write(ref _broken, $"the journal could not be written: {ex.Message}");
-            throw new CampaignBrokenException(CampaignId, $"the journal could not be written: {ex.Message}");
+                Remember(new JournalEntry(
+                    Seq, Clock.UtcNow, "seat_handed_over", nationId, null, null, null, true, kind.ToString().ToLowerInvariant(), null,
+                    Snapshot.State.Calendar.TurnIndex, _stateHash, null, null));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                var reason = $"the handover of '{nationId}' could not be stored: {ex.Message}";
+                Volatile.Write(ref _broken, reason);
+                throw new CampaignBrokenException(CampaignId, reason);
+            }
         }
         finally
         {
@@ -115,16 +130,11 @@ public sealed partial class CampaignHost
                 return;
             }
 
-            _paused = paused;
-            _snapshot = Capture();
             Remember(new JournalEntry(
                 Seq, Clock.UtcNow, paused ? "paused" : "resumed", "host", null, null, null, true, null, null,
                 Snapshot.State.Calendar.TurnIndex, _stateHash, null, null));
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            Volatile.Write(ref _broken, $"the journal could not be written: {ex.Message}");
-            throw new CampaignBrokenException(CampaignId, $"the journal could not be written: {ex.Message}");
+            _paused = paused;
+            _snapshot = Capture();
         }
         finally
         {

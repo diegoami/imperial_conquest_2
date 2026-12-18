@@ -57,7 +57,7 @@ public interface ICampaignAdminApi
 
     CampaignTurnView Turns(string campaignId);
 
-    IReadOnlyList<FeedEvent> Feed(string campaignId, int afterSeq);
+    IReadOnlyList<FeedEvent> Feed(string campaignId, int afterIndex);
 
     Task PauseAsync(string campaignId, CancellationToken cancellationToken);
 

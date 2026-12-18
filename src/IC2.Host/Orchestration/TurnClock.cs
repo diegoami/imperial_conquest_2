@@ -1,3 +1,4 @@
+using IC2.Host.Campaigns;
 using IC2.Host.Persistence;
 
 namespace IC2.Host.Orchestration;
@@ -21,10 +22,31 @@ public sealed class ManualHostClock(DateTimeOffset now) : IHostClock
 
 public sealed record TurnSchedule(DateTimeOffset? TurnStartedUtc, DateTimeOffset? DeadlineUtc, TimeSpan? Remaining, bool Expired);
 
+public sealed record CampaignTurnLimits(int? LlmSeconds, int? HumanSeconds)
+{
+    public const int MinimumSeconds = 1;
+
+    public int? TimeoutFor(SeatKind kind) => kind switch
+    {
+        SeatKind.Llm => LlmSeconds,
+        SeatKind.Human => HumanSeconds,
+        _ => null,
+    };
+
+    public static void Validate(int? seconds, string name)
+    {
+        if (seconds is { } value && value < MinimumSeconds)
+        {
+            throw new ArgumentOutOfRangeException(name, $"A turn timeout is at least {MinimumSeconds} second, or null for none.");
+        }
+    }
+}
+
 public static class TurnClock
 {
     public static TurnSchedule For(
         IReadOnlyList<JournalEntry> journal,
+        string? activeSeat,
         SeatKind? activeKind,
         CampaignTurnLimits limits,
         DateTimeOffset now)
@@ -35,7 +57,7 @@ public static class TurnClock
             return new TurnSchedule(null, null, null, false);
         }
 
-        var started = TurnStartedUtc(journal);
+        var started = TurnStartedUtc(journal, activeSeat);
         if (started is not { } start)
         {
             return new TurnSchedule(null, null, null, false);
@@ -45,16 +67,17 @@ public static class TurnClock
         var budget = TimeSpan.FromSeconds(seconds);
         if (IsPaused(journal))
         {
-            return new TurnSchedule(start, null, budget - elapsed > TimeSpan.Zero ? budget - elapsed : TimeSpan.Zero, false);
+            var remaining = budget - elapsed;
+            return new TurnSchedule(start, null, remaining > TimeSpan.Zero ? remaining : TimeSpan.Zero, false);
         }
 
-        var remaining = budget - elapsed;
-        return remaining > TimeSpan.Zero
-            ? new TurnSchedule(start, now + remaining, remaining, false)
+        var left = budget - elapsed;
+        return left > TimeSpan.Zero
+            ? new TurnSchedule(start, now + left, left, false)
             : new TurnSchedule(start, null, TimeSpan.Zero, true);
     }
 
-    public static DateTimeOffset? TurnStartedUtc(IReadOnlyList<JournalEntry> journal)
+    public static DateTimeOffset? TurnStartedUtc(IReadOnlyList<JournalEntry> journal, string? activeSeat)
     {
         for (var index = journal.Count - 1; index >= 0; index--)
         {
@@ -65,6 +88,11 @@ public static class TurnClock
             }
 
             if (entry is { Executed: true, Verb: "end" })
+            {
+                return entry.TimeUtc;
+            }
+
+            if (entry.Kind == "seat_handed_over" && entry.Actor == activeSeat)
             {
                 return entry.TimeUtc;
             }
@@ -123,16 +151,4 @@ public static class TurnClock
         var high = to < end ? to : end;
         return high > low ? high - low : TimeSpan.Zero;
     }
-}
-
-public sealed record CampaignTurnLimits(int? LlmSeconds, int? HumanSeconds)
-{
-    public static CampaignTurnLimits Default { get; } = new(600, null);
-
-    public int? TimeoutFor(SeatKind kind) => kind switch
-    {
-        SeatKind.Llm => LlmSeconds,
-        SeatKind.Human => HumanSeconds,
-        _ => null,
-    };
 }

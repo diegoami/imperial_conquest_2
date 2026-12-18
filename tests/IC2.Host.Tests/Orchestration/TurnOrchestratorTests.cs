@@ -63,7 +63,7 @@ public sealed class TurnOrchestratorTests
         Assert.Equal(SeatPhase.Active, Seat(after, "north").Phase);
         Assert.Equal(Start.AddSeconds(2), Seat(after, "north").DeadlineUtc!.Value);
         Assert.Contains(host.Feed(id, 0), feed => feed.Kind == "auto_pass" && feed.Actor == "north");
-        Assert.Contains(host.Feed(id, 0), feed => feed.Kind == "turn_started" && feed.Actor == "north");
+        Assert.Contains(host.Feed(id, 0), feed => feed.Kind == "turn_started" && feed.Actor == "north" && feed.Seq == pass.Seq);
     }
 
     [Fact]
@@ -252,12 +252,12 @@ public sealed class TurnOrchestratorTests
     public async Task The_turn_clock_auto_passes_on_its_own()
     {
         using var sandbox = new HostSandbox();
-        var host = new GameHost(sandbox.Repository, null, new ManualHostClock(Start));
-        var info = await host.CreateCampaignAsync(Timed(0), Tokens(("north-realm", NorthToken), ("south-realm", SouthToken)), None);
+        var host = new GameHost(sandbox.Repository);
+        var info = await host.CreateCampaignAsync(Timed(1), Tokens(("north-realm", NorthToken), ("south-realm", SouthToken)), None);
 
         using (host.StartTurnClock(TimeSpan.FromMilliseconds(40)))
         {
-            for (var attempt = 0; attempt < 100 && !host.Campaign(info.CampaignId).Journal.Any(entry => entry.Kind == "auto_pass"); attempt++)
+            for (var attempt = 0; attempt < 500 && !host.Campaign(info.CampaignId).Journal.Any(entry => entry.Kind == "auto_pass"); attempt++)
             {
                 await Task.Delay(20);
             }
@@ -267,6 +267,94 @@ public sealed class TurnOrchestratorTests
         Assert.Contains(journal, entry => entry.Kind == "auto_pass");
         Assert.Equal(journal.Count(entry => entry.HasLine), journal.Count(entry => entry.Kind == "auto_pass"));
         Assert.Contains(host.Turns(info.CampaignId).Seats, seat => seat.Phase == SeatPhase.TimedOut);
+    }
+
+    [Fact]
+    public async Task A_broken_campaign_stops_only_its_own_clock()
+    {
+        using var sandbox = new HostSandbox();
+        var clock = new ManualHostClock(Start);
+        var host = new GameHost(sandbox.Repository, sandbox.HostData, clock);
+        var broken = await host.CreateCampaignAsync(Timed(60), Tokens(("north-realm", NorthToken), ("south-realm", SouthToken)), None);
+        var ticking = await host.CreateCampaignAsync(Timed(1), Tokens(("north-realm", "ticking-north-0123456789"), ("south-realm", "ticking-south-0123456789")), None);
+        var journal = Path.Combine(sandbox.HostData, "campaigns", broken.CampaignId, "journal.jsonl");
+        File.SetAttributes(journal, File.GetAttributes(journal) | FileAttributes.ReadOnly);
+        try
+        {
+            await Assert.ThrowsAsync<CampaignBrokenException>(() =>
+                host.SubmitOrderAsync(NorthToken, "end", null, null, None));
+            clock.Advance(TimeSpan.FromSeconds(5));
+
+            Assert.Equal(1, await host.ExpireTurnsAsync());
+            Assert.Contains(host.Campaign(ticking.CampaignId).Journal, entry => entry.Kind == "auto_pass");
+            Assert.False(await host.Campaign(broken.CampaignId).ExpireTurnAsync());
+        }
+        finally
+        {
+            File.SetAttributes(journal, File.GetAttributes(journal) & ~FileAttributes.ReadOnly);
+        }
+    }
+
+    [Fact]
+    public async Task A_client_cannot_take_the_auto_pass_key_as_its_request_id()
+    {
+        using var sandbox = new HostSandbox();
+        var clock = new ManualHostClock(Start);
+        var host = new GameHost(sandbox.Repository, null, clock);
+        var info = await host.CreateCampaignAsync(Timed(1), Tokens(("north-realm", NorthToken), ("south-realm", SouthToken)), None);
+
+        var refused = await host.SubmitOrderAsync(
+            NorthToken, "set-tax", Args(("rate", 20)), CampaignHost.AutoPassPrefix + "0:north-realm", None);
+
+        Assert.Equal((OrderCodes.InvalidArguments, false), (refused.Code, refused.Accepted));
+        clock.Advance(TimeSpan.FromSeconds(30));
+
+        Assert.True(await host.Campaign(info.CampaignId).ExpireTurnAsync());
+        Assert.Equal(SeatPhase.TimedOut, Seat(host.Turns(info.CampaignId), "north-realm").Phase);
+    }
+
+    [Fact]
+    public async Task Handing_a_seat_to_the_token_of_another_campaigns_seat_changes_nothing()
+    {
+        using var sandbox = new HostSandbox();
+        var host = new GameHost(sandbox.Repository, sandbox.HostData, new ManualHostClock(Start));
+        var first = await host.CreateCampaignAsync(Timed(60), Tokens(("north-realm", NorthToken), ("south-realm", SouthToken)), None);
+        var second = await host.CreateCampaignAsync(
+            Timed(60), Tokens(("north-realm", "second-north-0123456789"), ("south-realm", "second-south-0123456789")), None);
+
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            host.HandOverSeatAsync(first.CampaignId, "north-realm", SeatKind.Human, "second-south-0123456789", None));
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            host.HandOverSeatAsync(first.CampaignId, "north-realm", SeatKind.Human, SouthToken, None));
+
+        Assert.Equal("north-realm", host.Status(NorthToken).You.NationId);
+        Assert.Equal("south-realm", host.Status("second-south-0123456789").You.NationId);
+        Assert.DoesNotContain(host.Campaign(first.CampaignId).Journal, entry => entry.Kind == "seat_handed_over");
+        Assert.Equal(2, host.ListCampaigns().Count);
+    }
+
+    [Fact]
+    public async Task A_timeout_below_one_second_is_refused_and_turns_survive_a_restart()
+    {
+        using var sandbox = new HostSandbox();
+        var clock = new ManualHostClock(Start);
+        var host = new GameHost(sandbox.Repository, sandbox.HostData, clock);
+
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => host.CreateCampaignAsync(
+            new CampaignOptions("example-tiny-duel", null, Kinds(("north-realm", SeatKind.Llm), ("south-realm", SeatKind.Llm)), LlmTurnTimeoutSeconds: -5),
+            Tokens(("north-realm", NorthToken), ("south-realm", SouthToken)), None));
+
+        var info = await host.CreateCampaignAsync(Timed(30), Tokens(("north-realm", NorthToken), ("south-realm", SouthToken)), None);
+        await host.SubmitOrderAsync(NorthToken, "end", null, null, None);
+        clock.Advance(TimeSpan.FromSeconds(3));
+        var before = host.Turns(info.CampaignId);
+
+        var reopened = new GameHost(sandbox.Repository, sandbox.HostData, clock);
+
+        var after = reopened.Turns(info.CampaignId);
+        Assert.Equal(before.Seats.Select(seat => (seat.NationId, seat.Phase, seat.Kind)), after.Seats.Select(seat => (seat.NationId, seat.Phase, seat.Kind)));
+        Assert.Equal(before.Seats.Select(seat => seat.DeadlineUtc), after.Seats.Select(seat => seat.DeadlineUtc));
+        Assert.Equal(before.Seats.Select(seat => seat.TurnStartedUtc), after.Seats.Select(seat => seat.TurnStartedUtc));
     }
 
     private static SaveGame Eliminated(IC2.Engine.Serialization.ResolvedScenario toy, bool hotseat, string nation)

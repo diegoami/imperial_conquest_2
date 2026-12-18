@@ -49,7 +49,7 @@ public static class TurnViews
     {
         var active = snapshot.ActiveNationId;
         var activeKind = active is not null && seats.TryGetValue(active, out var activeSeat) ? activeSeat.Kind : (SeatKind?)null;
-        var schedule = TurnClock.For(journal, activeKind, limits, now);
+        var schedule = TurnClock.For(journal, active, activeKind, limits, now);
         var lastEnd = new Dictionary<string, bool>(StringComparer.Ordinal);
         foreach (var entry in journal)
         {
@@ -111,7 +111,7 @@ public static class TurnViews
     }
 }
 
-public static class Feed
+public static class FeedBuilder
 {
     public static IReadOnlyList<FeedEvent> From(IReadOnlyList<JournalEntry> journal, int afterIndex)
     {
@@ -195,7 +195,8 @@ public static class Feed
             previousGameOver = true;
         }
 
-        if (active is not null && active != previousActive && !previousGameOver)
+        var turnEnded = entry is { Executed: true, Verb: "end" } && entry.GameOver != true;
+        if (active is not null && (turnEnded || active != previousActive) && !previousGameOver)
         {
             events.Add(new FeedEvent(entry.Index, entry.Seq, entry.TimeUtc, "turn_started", active, Data()));
         }
