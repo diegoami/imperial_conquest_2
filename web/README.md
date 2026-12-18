@@ -21,6 +21,12 @@ Open `http://127.0.0.1:8765/wwwroot/`. The publish output is a static site. Keep
 
 The **Browser proof** workflow publishes the static files and checks map zoom, pan, minimap, camera history and label layout in Chromium. It runs the native CLI with the same scenario, seed and orders, then compares the full canonical save text before and after reload. It uses an authored campaign and requires no private fixtures.
 
+### Campaign catalog
+
+The public browser chooser offers all 16 listed authored openings across Italy, the Mediterranean, the Near East, Persia, the Diadochi, India and China. Each opening uses its own rules, nation roster and save slots. The chooser draws previews from the authored terrain and loads full campaign inputs when you start or restore an opening.
+
+The [catalog generator](../scripts/generate-web-campaign-catalog.mjs) holds the public allowlist and uses the scenario records, terrain and [campaign guides](../docs/campaign-guides.md) to generate the catalog and package input list. Run `node scripts/generate-web-campaign-catalog.mjs` after changing those inputs. Browser proof checks the catalog and opens every public campaign.
+
 ### Play Desktop Classical locally
 
 Build the opt-in preview and start its loopback server from the repository root.
@@ -41,6 +47,23 @@ Click a piece to inspect it. The dock uses the desktop information model for cit
 Select **Supply army** or **Supply fleet** to choose a nearby provider and transfer supplies or purse funds. Paid supplies show a cost before you buy. **Repair fleet** shows the cost and resulting condition before confirmation and uses the fleet's remaining moves.
 
 The terrain and rivers come from [the authored Italy world](../data/worlds/italy-500bc.json) and its companion terrain grid. [The browser renderer](IC2.Web/wwwroot/map.js) draws the map symbols and relief in Canvas with the desktop game's world-preview terrain colours. Territories are not coloured: land keeps its terrain colour at every zoom, with no nation wash and no border lines, on the map or the minimap. City influence still shows in the tile details, assigned to the nearest city by land distance. City and force markers display their actual nations, and the minimap shows one dot per city in its owner's colour. This world has no road layer.
+
+### Battle art
+
+The browser packages the ground and three unit sizes from the [authored asset pack](../assets/packs/authored/manifest.json). The source is each matching file under `assets/packs/authored/battle/`. The pack was produced by the [authored asset generator](../scripts/generate-authored-assets.py) from the project's art prompts and the asset specification. The browser decodes the BMPs and applies the desktop battle palette's three colour substitutions. Shape and screen-reader labels distinguish the player's forces and the enemy.
+
+| Published file under `battle/` | Authored pack contents |
+| --- | --- |
+| `ground.bmp` | Battlefield grass tile |
+| `unit_archers_small.bmp`, `unit_archers_medium.bmp`, `unit_archers_large.bmp` | Archers |
+| `unit_heavy_cavalry_small.bmp`, `unit_heavy_cavalry_medium.bmp`, `unit_heavy_cavalry_large.bmp` | Heavy cavalry |
+| `unit_heavy_chariot_small.bmp`, `unit_heavy_chariot_medium.bmp`, `unit_heavy_chariot_large.bmp` | Heavy chariots |
+| `unit_heavy_infantry_small.bmp`, `unit_heavy_infantry_medium.bmp`, `unit_heavy_infantry_large.bmp` | Heavy infantry |
+| `unit_light_cavalry_small.bmp`, `unit_light_cavalry_medium.bmp`, `unit_light_cavalry_large.bmp` | Light cavalry |
+| `unit_light_chariot_small.bmp`, `unit_light_chariot_medium.bmp`, `unit_light_chariot_large.bmp` | Light chariots |
+| `unit_light_infantry_small.bmp`, `unit_light_infantry_medium.bmp`, `unit_light_infantry_large.bmp` | Light infantry |
+
+The [publish scan](../scripts/check-web-publish.mjs) compares the packaged images byte for byte with this authored pack, including any compressed copies.
 
 ## Publish the preview
 

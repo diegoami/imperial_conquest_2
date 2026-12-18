@@ -11,14 +11,19 @@ if (!target || (mode && mode !== "--pages"))
 
 const repo = fileURLToPath(new URL("../", import.meta.url));
 const root = resolve(target);
-const campaignSources = new Set(["italy-500bc", "mediterranean-270bc"].flatMap(id => [
-    `data/worlds/${id}.json`, `data/worlds/${id}.terrain.b64`,
-    `data/scenarios/${id}.json`, `data/rulesets/${id}.json`
-]));
+const campaignCatalog = "data/campaign-catalog.json";
+const catalogSource = `web/IC2.Web/wwwroot/${campaignCatalog}`;
+const { files: campaignFiles } = JSON.parse(readFileSync(join(repo, catalogSource), "utf8"));
+const campaignSources = new Set(campaignFiles);
 const appSources = new Set([
-    "index.html", "app.css", "app.js", "map.js", "nation-marks.js",
+    "index.html", "app.css", "app.js", "map.js", "nation-marks.js", "battle-art.js", campaignCatalog,
     // The desktop interface fonts, shipped with their licence and provenance (#2040, AC-25).
     "fonts/Cinzel.ttf", "fonts/SourceSans3.ttf", "fonts/OFL.txt"
+]);
+const battleSources = new Set([
+    "battle/ground.bmp",
+    ...["archers", "heavy_cavalry", "heavy_chariot", "heavy_infantry", "light_cavalry", "light_chariot", "light_infantry"]
+        .flatMap(unit => ["large", "medium", "small"].map(size => `battle/unit_${unit}_${size}.bmp`))
 ]);
 const wasm = /^_framework\/[a-z0-9_.-]+\.wasm$/i;
 const runtimeScripts = /^_framework\/(blazor\.webassembly|dotnet(?:\.(?:runtime|native))?)(?:\.[a-z0-9]+)?\.js$/;
@@ -35,20 +40,22 @@ function filesUnder(directory, prefix = "") {
 function scanGame(directory) {
     const files = new Set(filesUnder(directory));
     const content = path => readFileSync(join(directory, path));
-    for (const required of [...appSources, ...campaignSources])
+    for (const required of [...appSources, ...campaignSources, ...battleSources])
         assert.ok(files.has(required), `missing published file: ${required}`);
     for (const file of files) {
         const base = file.replace(/\.(?:br|gz)$/, "");
         if (file !== base)
             assert.ok(files.has(base), `compressed asset has no uncompressed partner: ${file}`);
-        const known = appSources.has(base) || campaignSources.has(base) ||
+        const known = appSources.has(base) || campaignSources.has(base) || battleSources.has(base) ||
             wasm.test(base) || runtimeScripts.test(base) || runtimeIcu.test(base);
         assert.ok(known, `unexpected game file in the published payload: ${file}`);
-        if (campaignSources.has(base)) {
+        const source = base === campaignCatalog ? catalogSource
+            : campaignSources.has(base) ? base : battleSources.has(base) ? `assets/packs/authored/${base}` : null;
+        if (source !== null) {
             const bytes = content(file);
             const unpacked = file.endsWith(".br") ? brotliDecompressSync(bytes)
                 : file.endsWith(".gz") ? gunzipSync(bytes) : bytes;
-            assert.ok(unpacked.equals(readFileSync(join(repo, base))), `published campaign data differs: ${file}`);
+            assert.ok(unpacked.equals(readFileSync(join(repo, source))), `published authored file differs: ${file}`);
         }
         if (file === base && wasm.test(base))
             assert.equal(content(file).subarray(0, 4).toString("hex"), "0061736d", `WASM signature for ${file}`);
@@ -57,7 +64,7 @@ function scanGame(directory) {
         "published game includes the Blazor bootstrap");
     const entrypoint = content("index.html").toString("utf8").match(/src="(_framework\/blazor\.webassembly\.[a-z0-9]+\.js)"/);
     assert.ok(entrypoint && files.has(entrypoint[1]), "HTML references the emitted fingerprinted bootstrap");
-    console.log(`Published game scan passed: ${files.size} files, ${campaignSources.size} authored campaign inputs, no packaged images.`);
+    console.log(`Published game scan passed: ${files.size} files, ${campaignSources.size} authored campaign inputs, ${battleSources.size} authored battle images.`);
 }
 
 if (mode === "--pages") {

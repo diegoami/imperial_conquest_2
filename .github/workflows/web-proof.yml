@@ -6,6 +6,9 @@ on:
     paths:
       - 'web/**'
       - 'scripts/check-web-*.mjs'
+      - 'scripts/generate-web-campaign-catalog.mjs'
+      - 'scripts/generate-web-tactical-proof.cs'
+      - 'tests/fixtures/cli/tactical-battle.txt'
       - '.github/workflows/web-proof.yml'
       - 'src/**'
       - 'data/**'
@@ -20,10 +23,19 @@ on:
       - 'godot/UI/Dialogs/FleetCityDialogModels.cs'
       - 'godot/UI/Dialogs/TaxationDialogModel.cs'
       - 'godot/UI/Dialogs/StrategyDialogModels.cs'
+      - 'godot/Screens/TacticalBattleViewModel.cs'
+      - 'godot/Screens/TacticalPlayback.cs'
+      - 'godot/Assets/BattleAssetKeys.cs'
+      - 'godot/Assets/BattleIconTint.cs'
+      - 'godot/Assets/MarkerTint.cs'
+      - 'assets/packs/authored/battle/**'
   pull_request:
     paths:
       - 'web/**'
       - 'scripts/check-web-*.mjs'
+      - 'scripts/generate-web-campaign-catalog.mjs'
+      - 'scripts/generate-web-tactical-proof.cs'
+      - 'tests/fixtures/cli/tactical-battle.txt'
       - '.github/workflows/web-proof.yml'
       - 'src/**'
       - 'data/**'
@@ -38,6 +50,12 @@ on:
       - 'godot/UI/Dialogs/FleetCityDialogModels.cs'
       - 'godot/UI/Dialogs/TaxationDialogModel.cs'
       - 'godot/UI/Dialogs/StrategyDialogModels.cs'
+      - 'godot/Screens/TacticalBattleViewModel.cs'
+      - 'godot/Screens/TacticalPlayback.cs'
+      - 'godot/Assets/BattleAssetKeys.cs'
+      - 'godot/Assets/BattleIconTint.cs'
+      - 'godot/Assets/MarkerTint.cs'
+      - 'assets/packs/authored/battle/**'
   workflow_dispatch:
 
 permissions:
@@ -46,7 +64,8 @@ permissions:
 jobs:
   browser-parity:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    # Allow for package setup, the full strategic and tactical proof, accessibility, and performance.
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -57,8 +76,11 @@ jobs:
           node-version: '22'
       - name: Check nation marks and colour separation
         run: node scripts/check-web-nation-marks.mjs
+      - name: Generate and verify deterministic tactical references
+        run: dotnet run --file scripts/generate-web-tactical-proof.cs
       - name: Publish the browser app and run the desktop reference
         run: |
+          node scripts/generate-web-campaign-catalog.mjs --check
           dotnet publish web/IC2.Web/IC2.Web.csproj -c Release -o rendered/web-proof
           node scripts/check-web-publish.mjs rendered/web-proof/wwwroot
           printf '%s\n' balance 'move army-rome 101 105' end 'save rendered/desktop-proof.json' > rendered/web-proof-orders.txt
@@ -80,7 +102,8 @@ jobs:
           server=$!
           trap 'kill "$server"' EXIT
           curl -fsS --retry 5 --retry-connrefused http://127.0.0.1:8765/wwwroot/ >/dev/null
-          node scripts/check-web-proof.mjs http://127.0.0.1:8765/wwwroot/ rendered/desktop-proof.json rendered/web-proof-tests rendered/web-move-reference.txt rendered/web-desktop-reference.txt
+          node scripts/check-web-proof.mjs http://127.0.0.1:8765/wwwroot/ rendered/desktop-proof.json rendered/web-proof-tests rendered/web-move-reference.txt rendered/web-desktop-reference.txt src/IC2.Cli/bin/Release/net10.0/IC2.Cli.dll
+          node scripts/check-web-campaigns.mjs http://127.0.0.1:8765/wwwroot/ rendered/web-proof-tests
           node scripts/check-web-access.mjs http://127.0.0.1:8765/wwwroot/ rendered/web-proof-tests rendered/web-proof-screenshots
           node scripts/check-web-performance.mjs http://127.0.0.1:8765/wwwroot/ rendered/web-proof-tests rendered/web-proof-screenshots/performance.json
       - uses: actions/upload-artifact@v4

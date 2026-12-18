@@ -1,0 +1,20 @@
+@if (Entries.Count > 0)
+{
+    <section class="tactical-exchanges" aria-label="Battle exchanges">
+        <button type="button" aria-expanded="@(_expanded ? "true" : "false")" @onclick="() => _expanded = !_expanded">Exchange log (@Entries.Count)</button>
+        @if (_expanded)
+        {
+            <ol>
+                @foreach (var entry in Entries)
+                {
+                    <li>@entry</li>
+                }
+            </ol>
+        }
+    </section>
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<string> Entries { get; set; } = [];
+    private bool _expanded;
+}
