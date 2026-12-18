@@ -125,6 +125,20 @@ new MutationObserver(() => {
     }
 }).observe(document.querySelector("#app"), { childList: true, subtree: true });
 
+function containTab(event, dialog) {
+    const controls = [...dialog.querySelectorAll("button, input, select, textarea, a[href], summary, [tabindex]")]
+        .filter(control => !control.disabled && control.tabIndex >= 0 && !control.closest("[inert]") && control.getClientRects().length);
+    const first = controls[0];
+    const last = controls.at(-1);
+    if (!first)
+        return;
+    const active = document.activeElement;
+    if (!dialog.contains(active) || (event.shiftKey ? active === first || active === dialog : active === last)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+    }
+}
+
 document.addEventListener("keydown", event => {
     const key = event.key.toLowerCase();
     if (focusedMenu) {
@@ -132,16 +146,19 @@ document.addEventListener("keydown", event => {
             event.preventDefault();
             focusedMenu.querySelector('[data-save="close"]').click();
         } else if (key === "tab") {
-            const controls = [...focusedMenu.querySelectorAll("button:not(:disabled), input:not(:disabled), select:not(:disabled)")];
-            const boundary = event.shiftKey ? controls[0] : controls.at(-1);
-            if (document.activeElement === boundary) {
-                event.preventDefault();
-                (event.shiftKey ? controls.at(-1) : controls[0]).focus();
-            }
+            containTab(event, focusedMenu);
         }
         return;
     }
-    if (event.defaultPrevented || event.altKey || document.querySelector(".battle-overlay") ||
+    const battle = document.querySelector(".battle-overlay");
+    if (battle) {
+        if (key === "tab")
+            containTab(event, battle.querySelector(".tactical-dialog") ?? battle);
+        else if (event.target.closest(".tactical-cell") && (key.startsWith("arrow") || key === "home" || key === "end"))
+            event.preventDefault();
+        return;
+    }
+    if (event.defaultPrevented || event.altKey ||
         (key !== "escape" && event.target.closest("input, select, textarea, [contenteditable]")))
         return;
     const support = event.target.closest(".support-order[open]");
