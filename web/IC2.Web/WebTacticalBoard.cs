@@ -1,4 +1,3 @@
-using IC2.Engine.Model;
 using IC2.Engine.Presentation;
 using IC2.Slice.Screens;
 
@@ -18,12 +17,10 @@ public sealed class WebTacticalBoard
     public bool CanOrder => Model.View.SideToMove == HumanSide && !Model.View.IsOver
         && !Model.View.ComputerControlled[HumanSide];
 
-    public static WebTacticalBoard FromView(
-        GameSession session, TacticalBattleView view, string humanNation, int? selectedSlot = null)
+    public static WebTacticalBoard FromSnapshot(
+        GameSession session, TacticalPresentationSnapshot snapshot, string humanNation, int? selectedSlot = null)
     {
-        var display = BattleDisplay.For(view, session.State, session.Ruleset, session.World);
-        var snapshot = new TacticalPresentationSnapshot(view, display.BoardWidth, display.BoardHeight, false,
-            ValueList<int>.Empty, ValueList<int>.Empty);
+        var display = BattleDisplay.For(snapshot.View, session.State, session.Ruleset, session.World);
         return FromSnapshot(snapshot, display, humanNation, selectedSlot);
     }
 

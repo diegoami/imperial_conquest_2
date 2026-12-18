@@ -15,8 +15,9 @@ public sealed class WebTacticalBoardTests
         session.TacticalUndoEnabled = true;
         var orders = File.ReadAllLines(Path.Combine(ModelTestPaths.RepositoryRoot, "tests", "fixtures", "cli", "tactical-battle.txt"));
         session.Submit(orders[0]);
-        var opening = session.Submit(orders[1]).OpenBattleView!;
-        var board = WebTacticalBoard.FromView(session, opening, "north");
+        var opening = session.Submit(orders[1]);
+        var board = WebTacticalBoard.FromSnapshot(session, opening.TacticalTimeline[^1].After, "north");
+        Assert.Equal(opening.OpenBattleView, board.Model.View);
 
         Assert.Equal(0, board.HumanSide);
         Assert.Equal(14, board.Model.BoardWidth);
@@ -29,8 +30,8 @@ public sealed class WebTacticalBoardTests
 
         foreach (var order in orders.Skip(2).TakeWhile(order => !order.StartsWith("battle attack ", StringComparison.Ordinal)))
             session.Submit(order);
-        var targeted = session.BattleAttack(0, 20).OpenBattleView!;
-        var combat = WebTacticalBoard.FromView(session, targeted, "north", selectedSlot: 0);
+        var targeted = session.BattleAttack(0, 20);
+        var combat = WebTacticalBoard.FromSnapshot(session, targeted.TacticalTimeline[^1].After, "north", selectedSlot: 0);
         var actor = Assert.Single(combat.Model.Cells, cell => cell.Selected);
         var target = Assert.Single(combat.Model.Cells, cell => cell.Target);
         Assert.Contains("Friendly", combat.CellLabel(actor));
@@ -40,7 +41,7 @@ public sealed class WebTacticalBoardTests
 
         var rewound = session.BattleUndo();
         Assert.True(rewound.TacticalRewound);
-        var reconciled = WebTacticalBoard.FromView(session, rewound.OpenBattleView!, "north");
+        var reconciled = WebTacticalBoard.FromSnapshot(session, rewound.TacticalTimeline[^1].After, "north");
         Assert.DoesNotContain(reconciled.Model.Cells, cell => cell.Selected || cell.Target);
     }
 
@@ -49,8 +50,9 @@ public sealed class WebTacticalBoardTests
     {
         var session = TacticalSessionTestbed.ToySession(HumanBattleMode.Tactical, armies: TacticalSessionTestbed.WeakAttacker());
         session.Submit("declare-war south");
-        var view = session.Submit("end").OpenBattleView!;
-        var board = WebTacticalBoard.FromView(session, view, "north", selectedSlot: 0);
+        var output = session.Submit("end");
+        var board = WebTacticalBoard.FromSnapshot(session, output.TacticalTimeline[^1].After, "north", selectedSlot: 0);
+        Assert.Equal(output.OpenBattleView, board.Model.View);
 
         Assert.Equal(1, board.HumanSide);
         Assert.True(board.CanOrder);
@@ -59,5 +61,21 @@ public sealed class WebTacticalBoardTests
         Assert.Equal(0, Assert.Single(board.Model.EnemyRows).Slot);
         var defender = Assert.Single(board.Model.Cells, cell => cell.Slot == 20);
         Assert.Contains("Friendly", board.CellLabel(board.CellAt(defender.X, defender.Y)));
+    }
+
+    [Fact]
+    public void Pending_general_placements_are_off_the_board_even_with_retained_coordinates()
+    {
+        var session = TacticalSessionTestbed.ToySession(HumanBattleMode.Tactical);
+        var output = session.Submit("attack-army north-army-1 south-army-1");
+        var pending = Assert.Single(output.TacticalTimeline, frame => frame.After.PendingPlacementSlots.Count > 0).After;
+        var board = WebTacticalBoard.FromSnapshot(session, pending, "north");
+
+        Assert.All(pending.PendingPlacementSlots, slot =>
+        {
+            var unit = pending.View.Slots[slot];
+            Assert.True(unit.IsLive);
+            Assert.NotEqual(slot, board.Model.SlotAt(unit.X, unit.Y));
+        });
     }
 }
