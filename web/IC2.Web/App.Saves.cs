@@ -129,7 +129,6 @@ public partial class App
 
     private async Task RestoreGame(Campaign campaign, string text, SavePreferences? preferences, bool importing)
     {
-        var opening = _openings[campaign.Id];
         using var document = JsonDocument.Parse(text);
         var root = document.RootElement;
         if (!root.TryGetProperty(SaveFormat.VersionField, out var version) ||
@@ -139,6 +138,7 @@ public partial class App
             throw new InvalidOperationException($"This save file is from a different version. Choose a version {SaveFormat.CurrentVersion} save.");
         if (!payload.TryGetProperty("scenarioId", out var scenario) || scenario.GetString() != campaign.Id)
             throw new InvalidOperationException("This save belongs to a different campaign. Open that campaign before importing its save.");
+        var opening = await LoadOpening(campaign);
         var save = SaveManager.Load(SavePath, text, opening.World, opening.Ruleset);
         var human = save.State.Nations.Where(nation => nation.Control == SeatControl.Human).ToArray();
         if (human.Length != 1)

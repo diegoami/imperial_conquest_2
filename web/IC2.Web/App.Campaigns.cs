@@ -1,3 +1,4 @@
+using System.Net.Http.Json;
 using IC2.Engine.Diplomacy;
 using IC2.Engine.Model;
 using IC2.Engine.Movement;
@@ -10,20 +11,16 @@ namespace IC2.Web;
 
 public partial class App
 {
-    private sealed record Campaign(string Id, string Title, string Brief,
-        string? WorldId = null, string? RulesetId = null, bool LocalDesktop = false);
-
-    private static readonly Campaign[] PublicCampaigns =
-    [
-        new("italy-500bc", "Italy, 500 BC",
-            "Unite Italy as Rome or hold the peninsula against it. The Greek cities and Carthage contest the southern coast."),
-        new("mediterranean-270bc", "Classical Mediterranean, 270 BC",
-            "Rome has taken Tarentum. Carthage and Syracuse watch the Strait of Messina, where the Mamertines hold a foothold.")
-    ];
+    private const string CampaignDataRoot = "/ic2-data";
+    private sealed record CampaignSeat(string Id, string Name);
+    private sealed record CampaignPreview(int Width, int Height, byte[] Terrain);
+    private sealed record CampaignCatalog(Campaign[] Campaigns);
+    private sealed record Campaign(string Id, string Title, string Brief, string WorldId, string RulesetId,
+        string TerrainFile, CampaignSeat[]? Seats = null, CampaignPreview? Preview = null, bool LocalDesktop = false);
 
     private readonly Dictionary<string, ResolvedScenario> _openings = new(StringComparer.Ordinal);
-    private Campaign[] Campaigns { get; set; } = PublicCampaigns;
-    private Campaign _campaign = PublicCampaigns[0];
+    private Campaign[] Campaigns { get; set; } = [];
+    private Campaign _campaign = default!;
     private string _seat = "rome";
     private string HumanNation { get; set; } = "rome";
     private bool _loadingCampaigns = true;
@@ -35,46 +32,38 @@ public partial class App
     private bool _thumbnailPending;
     private HumanBattleMode _humanBattleMode = HumanBattleMode.Tactical;
 
-    private ResolvedScenario? ChosenOpening => _openings.GetValueOrDefault(_campaign.Id);
-    private IEnumerable<NationDefinition> Seats => ChosenOpening?.World.Nations.Where(nation =>
-        nation.Id != ChosenOpening.Scenario.Barbarians?.NationId) ?? [];
+    private IReadOnlyList<CampaignSeat> Seats => _campaign?.Seats ?? [];
 
     protected override async Task OnInitializedAsync()
     {
-        const string root = "/ic2-data";
         try
         {
+            var catalog = await Http.GetFromJsonAsync<CampaignCatalog>("data/campaign-catalog.json")
+                ?? throw new InvalidOperationException("The campaign catalog is unavailable.");
+            Campaigns = catalog.Campaigns;
             #if LOCAL_CLASSICAL
             if (Http.BaseAddress?.IsLoopback == true)
             {
-                Campaigns =
+                Campaign[] desktop =
                 [
                     new("classical-mediterranean", "Desktop Classical Faithful",
                         "The desktop map and Faithful rules, with 334 cities and a total-conquest victory.",
-                        RulesetId: "classical-faithful", LocalDesktop: true),
+                        "classical-mediterranean", "classical-faithful", "classical-mediterranean.terrain.b64", LocalDesktop: true),
                     new("example-classical-improved", "Desktop Classical Improved",
                         "The desktop map with the Improved rules and a domination victory.",
-                        WorldId: "classical-mediterranean", RulesetId: "improved", LocalDesktop: true),
-                    .. PublicCampaigns
+                        "classical-mediterranean", "improved", "classical-mediterranean.terrain.b64", LocalDesktop: true)
                 ];
+                var local = new List<Campaign>();
+                foreach (var campaign in desktop)
+                {
+                    var opening = await LoadOpening(campaign);
+                    var seats = opening.World.Nations.Where(nation => nation.Id != opening.Scenario.Barbarians?.NationId)
+                        .Select(nation => new CampaignSeat(nation.Id, nation.Name)).ToArray();
+                    local.Add(campaign with { Seats = seats });
+                }
+                Campaigns = [.. local, .. Campaigns];
             }
             #endif
-            var files = Campaigns.SelectMany(campaign => new[]
-            {
-                $"worlds/{campaign.WorldId ?? campaign.Id}.json", $"worlds/{campaign.WorldId ?? campaign.Id}.terrain.b64",
-                $"rulesets/{campaign.RulesetId ?? campaign.Id}.json", $"scenarios/{campaign.Id}.json"
-            }.Select(document => (Document: document, campaign.LocalDesktop))).Distinct();
-            await Task.WhenAll(files.Select(async document =>
-            {
-                var directory = document.LocalDesktop ? "local-classical" : "data";
-                var data = await Http.GetByteArrayAsync($"{directory}/{document.Document}");
-                var path = Path.Combine(root, document.Document);
-                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-                File.WriteAllBytes(path, data);
-            }));
-            var repository = GameDataRepository.Load(root);
-            foreach (var campaign in Campaigns)
-                _openings[campaign.Id] = repository.Resolve(campaign.Id);
             ChooseCampaign(Campaigns[0]);
             _humanBattleMode = ParseBattleMode(await JS.InvokeAsync<string>("ic2.battleMode.read"));
             _battlePauses = await JS.InvokeAsync<BattlePauseSettings>("ic2.battlePauses.read");
@@ -91,6 +80,29 @@ public partial class App
         }
     }
 
+    private async Task<ResolvedScenario> LoadOpening(Campaign campaign)
+    {
+        if (_openings.TryGetValue(campaign.Id, out var cached))
+            return cached;
+
+        string[] files =
+        [
+            $"worlds/{campaign.WorldId}.json", $"worlds/{campaign.TerrainFile}",
+            $"rulesets/{campaign.RulesetId}.json", $"scenarios/{campaign.Id}.json"
+        ];
+        var source = campaign.LocalDesktop ? "local-classical" : "data";
+        await Task.WhenAll(files.Select(async file =>
+        {
+            var path = Path.Combine(CampaignDataRoot, file);
+            if (File.Exists(path))
+                return;
+            var data = await Http.GetByteArrayAsync($"{source}/{file}");
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllBytes(path, data);
+        }));
+        return _openings[campaign.Id] = GameDataRepository.Load(CampaignDataRoot).Resolve(campaign.Id);
+    }
+
     private void ChooseCampaign(Campaign campaign)
     {
         _campaign = campaign;
@@ -105,6 +117,12 @@ public partial class App
         _thumbnailPending = false;
         foreach (var campaign in Campaigns)
         {
+            if (campaign.Preview is { } preview)
+            {
+                await JS.InvokeVoidAsync("ic2Map.thumbnail", campaign.Id, preview.Width, preview.Height,
+                    preview.Terrain, new[] { 0 });
+                continue;
+            }
             if (!_openings.TryGetValue(campaign.Id, out var opening))
                 continue;
             var world = opening.World;
@@ -117,7 +135,7 @@ public partial class App
 
     private async Task Begin()
     {
-        if (_starting || ChosenOpening is not { } opening || string.IsNullOrEmpty(_seat))
+        if (_starting || string.IsNullOrEmpty(_seat))
             return;
 
         _starting = true;
@@ -126,8 +144,9 @@ public partial class App
         {
             StateHasChanged();
             await JS.InvokeVoidAsync("ic2.nextPaint");
+            var opening = await LoadOpening(_campaign);
             HumanNation = _seat;
-            ulong? seed = _campaign.LocalDesktop ? null : Seed;
+            ulong? seed = _campaign.Id is "italy-500bc" or "mediterranean-270bc" ? Seed : null;
             AttachSession(new GameSession(opening.World, opening.Ruleset, opening.Scenario, seed, _seat,
                 humanBattles: _humanBattleMode));
             _writeAutoOnDraw = !await OpenStartingBattle();
