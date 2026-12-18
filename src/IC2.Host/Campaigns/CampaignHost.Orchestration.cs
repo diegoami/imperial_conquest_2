@@ -19,7 +19,7 @@ public sealed partial class CampaignHost
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            if (_broken is not null)
+            if (_broken is not null || IsDeleted)
             {
                 return false;
             }
@@ -130,7 +130,7 @@ public sealed partial class CampaignHost
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                var reason = $"the handover of '{nationId}' could not be stored: {ex.Message}";
+                var reason = "the handover could not be stored";
                 Volatile.Write(ref _broken, reason);
                 throw new CampaignBrokenException(CampaignId, reason);
             }

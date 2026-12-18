@@ -162,7 +162,16 @@ public sealed class GameHost : ICampaignSeatApi, ICampaignAdminApi
     {
         var options = CampaignRequests.ToOptions(request);
         var tokens = CampaignRequests.TokensFor(options.Seats.Where(pair => pair.Value != SeatKind.Computer).Select(pair => pair.Key));
-        var info = await CreateCampaignAsync(options, tokens, cancellationToken).ConfigureAwait(false);
+        CampaignInfo info;
+        try
+        {
+            info = await CreateCampaignAsync(options, tokens, cancellationToken).ConfigureAwait(false);
+        }
+        catch (IC2.Engine.Serialization.GameDataException ex)
+        {
+            throw new ArgumentException($"The game data does not hold what was asked for: {ex.Message}", ex);
+        }
+
         return new CreatedCampaign(info, tokens);
     }
 
@@ -180,10 +189,11 @@ public sealed class GameHost : ICampaignSeatApi, ICampaignAdminApi
 
     public bool DeleteCampaign(string campaignId)
     {
+        CampaignHost? campaign;
         _gate.Wait();
         try
         {
-            if (!_campaigns.Remove(campaignId, out var campaign))
+            if (!_campaigns.Remove(campaignId, out campaign))
             {
                 return false;
             }
@@ -194,13 +204,15 @@ public sealed class GameHost : ICampaignSeatApi, ICampaignAdminApi
             }
 
             _traces.Remove(campaignId);
-            campaign.Delete();
-            return true;
+            _recovered.Remove(campaignId);
         }
         finally
         {
             _gate.Release();
         }
+
+        campaign!.Delete();
+        return true;
     }
 
     public IReadOnlyList<CampaignInfo> ListCampaigns() => UnderGate(() =>
@@ -212,6 +224,8 @@ public sealed class GameHost : ICampaignSeatApi, ICampaignAdminApi
     public CampaignTurnView Turns(string campaignId) =>
         TryGet(campaignId)?.Turns() ?? throw new UnknownCampaignException(campaignId);
 
+    public (int Version, IReadOnlyList<FeedEvent> Events) FeedIfChanged(string campaignId, int afterIndex, int knownVersion) =>
+        TryGet(campaignId)?.FeedIfChanged(afterIndex, knownVersion) ?? throw new UnknownCampaignException(campaignId);
     public IReadOnlyList<FeedEvent> Feed(string campaignId, int afterIndex) =>
         TryGet(campaignId)?.Feed(afterIndex) ?? throw new UnknownCampaignException(campaignId);
 

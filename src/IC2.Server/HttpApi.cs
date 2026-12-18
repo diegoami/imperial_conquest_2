@@ -1,10 +1,11 @@
 using System.Text.Json.Nodes;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using IC2.Host;
 using IC2.Host.Campaigns;
-using IC2.Host.Observation;
 using IC2.Host.Orchestration;
+using IC2.Host.Observation;
 using IC2.Host.Persistence;
 using Microsoft.AspNetCore.RateLimiting;
 
@@ -12,9 +13,7 @@ namespace IC2.Server;
 
 public sealed record HandOverRequest(string Token, string Kind);
 
-public sealed record OrderRequest(string? Verb, JsonElement? Arguments, string? RequestId);
-
-public sealed record RequestKey(string? RequestId);
+public sealed record OrderRequest(string? Verb, JsonElement? Arguments, [property: JsonPropertyName("request_id")] string? RequestId);
 
 public sealed class HttpError(int status, string code, string message) : Exception(message)
 {
@@ -33,7 +32,7 @@ public static class HttpApi
         {
             limiter.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
             limiter.AddPolicy(RatePolicy, context => RateLimitPartition.GetTokenBucketLimiter(
-                Partition(context),
+                (string)context.Items[PartitionKey]!,
                 _ => new TokenBucketRateLimiterOptions
                 {
                     TokenLimit = options.Burst,
@@ -55,24 +54,30 @@ public static class HttpApi
         }
     }
 
-    public static void UsePipeline(WebApplication app, ServerOptions options)
+    public static void UsePipeline(WebApplication app, ServerOptions options, GameHost host, HostTokens tokens)
     {
         app.UseExceptionHandler(error => error.Run(async context =>
         {
             var failure = context.Features.Get<Microsoft.AspNetCore.Diagnostics.IExceptionHandlerFeature>()?.Error;
-            var error2 = failure switch
+            var known = failure switch
             {
-                HttpError known => known,
+                HttpError http => http,
                 ArgumentException argument => new HttpError(400, "invalid_request", argument.Message),
                 KeyNotFoundException missing => new HttpError(400, "invalid_request", missing.Message),
+                BadHttpRequestException tooLarge => new HttpError(400, "body_too_large", $"The body is larger than {options.MaximumBodyBytes} bytes."),
                 UnknownSeatTokenException => new HttpError(401, "unauthorized", "A seat token is required."),
                 UnknownCampaignException gone => new HttpError(404, "unknown_campaign", gone.Message),
-                CampaignBrokenException broken => new HttpError(409, "campaign_broken", broken.Message),
+                CampaignBrokenException => new HttpError(409, "campaign_broken", "The campaign is suspended because its journal could not be written."),
                 _ => new HttpError(500, "internal", "The server could not handle the request."),
             };
-            context.Response.StatusCode = error2.Status;
+            if (known.Status == 401)
+            {
+                context.Response.Headers.WWWAuthenticate = "Bearer";
+            }
+
+            context.Response.StatusCode = known.Status;
             context.Response.ContentType = "application/json";
-            await context.Response.WriteAsync(HostJson.Serialize(new { error = new { code = error2.Code, message = error2.Message } }));
+            await context.Response.WriteAsync(HostJson.Serialize(new { error = new { code = known.Code, message = known.Message } }));
         }));
 
         if (options.AllowOrigin is not null)
@@ -82,31 +87,46 @@ public static class HttpApi
 
         app.Use(async (context, next) =>
         {
-            if (context.Request.ContentLength > options.MaximumBodyBytes)
+            var maximum = context.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpMaxRequestBodySizeFeature>();
+            if (maximum is not null && !maximum.IsReadOnly)
             {
-                context.Response.StatusCode = StatusCodes.Status400BadRequest;
-                context.Response.ContentType = "application/json";
-                await context.Response.WriteAsync(HostJson.Serialize(new
-                {
-                    error = new { code = "body_too_large", message = $"The body is larger than {options.MaximumBodyBytes} bytes." },
-                }));
-                return;
+                maximum.MaxRequestBodySize = options.MaximumBodyBytes;
             }
 
+            context.Items[PartitionKey] = Partition(context, tokens, host);
             await next();
+            if (!context.Response.HasStarted && context.Response.StatusCode == StatusCodes.Status400BadRequest)
+            {
+                context.Response.ContentType = "application/json";
+                await context.Response.WriteAsync(HostJson.Serialize(new { error = new { code = "invalid_request", message = "The request could not be read." } }));
+            }
         });
 
         app.UseRateLimiter();
+    }
+
+    private const string PartitionKey = "ic2.partition";
+
+    private static string Partition(HttpContext context, HostTokens tokens, GameHost host)
+    {
+        var token = Bearer(context);
+        if (token is not null && (HostTokenStore.RoleOf(tokens, token) is not null || host.ResolveSeat(token) is not null))
+        {
+            return "token:" + TokenHash.Of(token);
+        }
+
+        return "ip:" + (context.Connection.RemoteIpAddress?.ToString() ?? "unknown");
     }
 
     public static void Map(WebApplication app, ServerOptions options, GameHost host, HostTokens tokens)
     {
         var api = app.MapGroup("/api").RequireRateLimiting(RatePolicy);
 
-        api.MapPost("/admin/campaigns", async (CreateCampaignRequest request, HttpContext context, CancellationToken ct) =>
+        api.MapPost("/admin/campaigns", async (HttpRequest request, HttpContext context, CancellationToken ct) =>
         {
             Require(context, tokens, host, "admin");
-            var created = await host.CreateCampaignAsync(request, ct);
+            var created = await host.CreateCampaignAsync(
+                await ReadBody<CreateCampaignRequest>(request, options.MaximumBodyBytes, ct) ?? throw new HttpError(400, "invalid_json", "A body is required."), ct);
             return Json(new { campaign = created.Info, seatTokens = created.SeatTokens });
         });
 
@@ -155,16 +175,21 @@ public static class HttpApi
         });
 
         api.MapPut("/admin/campaigns/{campaignId}/seats/{nationId}", async (
-            string campaignId, string nationId, HandOverRequest request, HttpContext context, CancellationToken ct) =>
+            string campaignId, string nationId, HttpRequest request, HttpContext context, CancellationToken ct) =>
         {
             Require(context, tokens, host, "admin");
-            if (!Enum.TryParse<SeatKind>(request.Kind, ignoreCase: true, out var kind) || !Enum.IsDefined(kind) || kind == SeatKind.Computer)
+            var handOver = await ReadBody<HandOverRequest>(request, options.MaximumBodyBytes, ct) ?? throw new HttpError(400, "invalid_json", "A body is required.");
+            if (!Enum.TryParse<SeatKind>(handOver.Kind, ignoreCase: true, out var kind) || !Enum.IsDefined(kind) || kind == SeatKind.Computer)
             {
                 throw new HttpError(400, "invalid_request", "'kind' is llm or human.");
             }
 
-            ArgumentException.ThrowIfNullOrWhiteSpace(request.Token);
-            await host.HandOverSeatAsync(campaignId, nationId, kind, request.Token, ct);
+            if (string.IsNullOrWhiteSpace(handOver.Token))
+            {
+                throw new HttpError(400, "invalid_request", "'token' is required.");
+            }
+
+            await host.HandOverSeatAsync(campaignId, nationId, kind, handOver.Token, ct);
             return Results.NoContent();
         });
 
@@ -176,33 +201,33 @@ public static class HttpApi
 
         api.MapGet("/campaigns/{campaignId}/me", (string campaignId, HttpContext context) =>
         {
-            var token = Seat(context, tokens, host, campaignId, write: false);
+            var token = Seat(context, tokens, host, campaignId);
             var status = host.Status(token);
             return Json(new { campaignId, nationId = status.You.NationId, status, turns = host.Turns(campaignId) });
         });
 
         api.MapGet("/campaigns/{campaignId}/turns", (string campaignId, HttpContext context) =>
         {
-            Seat(context, tokens, host, campaignId, write: false);
+            Seat(context, tokens, host, campaignId);
             return Json(host.Turns(campaignId));
         });
 
         api.MapGet("/campaigns/{campaignId}/views/{view}", (string campaignId, string view, HttpContext context) =>
         {
-            var token = Seat(context, tokens, host, campaignId, write: false);
+            var token = Seat(context, tokens, host, campaignId);
             return Json(Read(host, token, view, context.Request.Query));
         });
 
         api.MapGet("/campaigns/{campaignId}/plan/{view}", (string campaignId, string view, HttpContext context) =>
         {
-            var token = Seat(context, tokens, host, campaignId, write: false);
+            var token = Seat(context, tokens, host, campaignId);
             return Json(Plan(host, token, view, context.Request.Query));
         });
 
         api.MapPost("/campaigns/{campaignId}/orders", async (string campaignId, HttpRequest request, HttpContext context, CancellationToken ct) =>
         {
-            var token = Seat(context, tokens, host, campaignId, write: true);
-            var body = await ReadBody<OrderRequest>(request, ct) ?? throw new HttpError(400, "invalid_json", "A body is required.");
+            var token = Seat(context, tokens, host, campaignId);
+            var body = await ReadBody<OrderRequest>(request, options.MaximumBodyBytes, ct) ?? throw new HttpError(400, "invalid_json", "A body is required.");
             if (body.Arguments is { ValueKind: not (JsonValueKind.Object or JsonValueKind.Null) })
             {
                 throw new HttpError(400, "invalid_request", "'arguments' must be an object.");
@@ -214,23 +239,20 @@ public static class HttpApi
 
         api.MapGet("/campaigns/{campaignId}/feed", async (string campaignId, int? afterIndex, HttpContext context, CancellationToken ct) =>
         {
-            Seat(context, tokens, host, campaignId, write: false);
-            await WriteFeedAsync(context.Response, afterIndex ?? 0, cursor => host.Feed(campaignId, cursor), ct);
-            return Results.Empty;
+            Seat(context, tokens, host, campaignId);
+            await WriteFeedAsync(context.Response, (cursor, version) => host.FeedIfChanged(campaignId, cursor, version), afterIndex ?? 0, ct);
         });
 
         api.MapGet("/spectator/campaigns/{campaignId}", (string campaignId, HttpContext context) =>
         {
             Require(context, tokens, host, "spectator");
-            var turns = host.Turns(campaignId);
-            return Json(turns);
+            return Json(host.Turns(campaignId));
         });
 
         api.MapGet("/spectator/campaigns/{campaignId}/feed", async (string campaignId, int? afterIndex, HttpContext context, CancellationToken ct) =>
         {
             Require(context, tokens, host, "spectator");
-            await WriteFeedAsync(context.Response, afterIndex ?? 0, cursor => host.Feed(campaignId, cursor), ct);
-            return Results.Empty;
+            await WriteFeedAsync(context.Response, (cursor, version) => host.FeedIfChanged(campaignId, cursor, version), afterIndex ?? 0, ct);
         });
 
         if (options.EnableFaultEndpoint)
@@ -256,13 +278,15 @@ public static class HttpApi
             return;
         }
 
-        throw new HttpError(
-            role is null && token is not null && host.ResolveSeat(token) is null ? 401 : 403,
-            role is null && token is not null && host.ResolveSeat(token) is null ? "unauthorized" : "forbidden",
-            role is null && token is not null && host.ResolveSeat(token) is null ? "A valid bearer token is required." : "This token may not do that.");
+        if (token is null || (role is null && host.ResolveSeat(token) is null))
+        {
+            throw new HttpError(401, "unauthorized", "A valid bearer token is required.");
+        }
+
+        throw new HttpError(403, "forbidden", "This token may not do that.");
     }
 
-    private static string Seat(HttpContext context, HostTokens tokens, GameHost host, string campaignId, bool write)
+    private static string Seat(HttpContext context, HostTokens tokens, GameHost host, string campaignId)
     {
         var token = Bearer(context);
         if (token is not null && HostTokenStore.RoleOf(tokens, token) is { } role)
@@ -286,11 +310,16 @@ public static class HttpApi
         return token;
     }
 
-    private static async Task<T?> ReadBody<T>(HttpRequest request, CancellationToken ct)
+    private static async Task<T?> ReadBody<T>(HttpRequest request, long maximum, CancellationToken ct)
     {
+        if (request.ContentLength > maximum)
+        {
+            throw new HttpError(400, "body_too_large", $"The body is larger than {maximum} bytes.");
+        }
+
         try
         {
-            return await JsonSerializer.DeserializeAsync<T>(request.Body, new JsonSerializerOptions(JsonSerializerDefaults.Web), ct);
+            return await JsonSerializer.DeserializeAsync<T>(new CappedStream(request.Body, maximum), new JsonSerializerOptions(JsonSerializerDefaults.Web), ct);
         }
         catch (JsonException)
         {
@@ -332,22 +361,22 @@ public static class HttpApi
             ? parsed
             : fallback;
 
-    private static string Partition(HttpContext context)
-    {
-        var token = Bearer(context);
-        return token is null ? "ip:" + context.Connection.RemoteIpAddress : "token:" + TokenHash.Of(token);
-    }
-
-    private static async Task WriteFeedAsync(HttpResponse response, int cursor, Func<int, IReadOnlyList<FeedEvent>> next, CancellationToken ct)
+    private static async Task WriteFeedAsync(HttpResponse response, Func<int, int, (int Version, IReadOnlyList<FeedEvent> Events)> next, int cursor, CancellationToken ct)
     {
         response.ContentType = "text/event-stream";
         response.Headers.CacheControl = "no-cache";
+        var version = -1;
         var keepAlive = DateTimeOffset.UtcNow;
         while (!ct.IsCancellationRequested)
         {
-            foreach (var feed in next(cursor))
+            var (seen, events) = next(cursor, version);
+            version = seen;
+            for (var index = 0; index < events.Count; index++)
             {
-                await response.WriteAsync($"id: {feed.Index}\nevent: {feed.Kind}\ndata: {HostJson.Serialize(feed)}\n\n", ct);
+                var feed = events[index];
+                var last = index == events.Count - 1 || events[index + 1].Index != feed.Index;
+                await response.WriteAsync(
+                    (last ? $"id: {feed.Index}\n" : string.Empty) + $"event: {feed.Kind}\ndata: {HostJson.Serialize(feed)}\n\n", ct);
                 cursor = feed.Index;
             }
 
@@ -360,6 +389,55 @@ public static class HttpApi
             }
 
             await Task.Delay(250, ct);
+        }
+    }
+
+    private sealed class CappedStream(Stream inner, long maximum) : Stream
+    {
+        private long _read;
+
+        public override bool CanRead => true;
+
+        public override bool CanSeek => false;
+
+        public override bool CanWrite => false;
+
+        public override long Length => throw new NotSupportedException();
+
+        public override long Position
+        {
+            get => throw new NotSupportedException();
+            set => throw new NotSupportedException();
+        }
+
+        public override void Flush() => throw new NotSupportedException();
+
+        public override int Read(byte[] buffer, int offset, int count) => Read(buffer.AsSpan(offset, count));
+
+        public override int Read(Span<byte> buffer)
+        {
+            var read = inner.Read(buffer[..Allowed(buffer.Length)]);
+            return Count(read);
+        }
+
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            var read = await inner.ReadAsync(buffer[..Allowed(buffer.Length)], cancellationToken);
+            return Count(read);
+        }
+
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+
+        public override void SetLength(long value) => throw new NotSupportedException();
+
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+
+        private int Allowed(int requested) => (int)Math.Min(requested, maximum - _read + 1);
+
+        private int Count(int read)
+        {
+            _read += read;
+            return _read > maximum ? throw new HttpError(400, "body_too_large", $"The body is larger than {maximum} bytes.") : read;
         }
     }
 }

@@ -23,6 +23,12 @@ public partial class Program
         for (var index = 0; index < args.Length; index++)
         {
             string Next() => index + 1 < args.Length ? args[++index] : throw new ArgumentException($"'{args[index]}' needs a value.");
+
+            int Whole(string text, string name) =>
+                int.TryParse(text, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var parsed) && parsed > 0
+                    ? parsed
+                    : throw new ArgumentException($"'{name}' needs a whole number.");
+
             switch (args[index])
             {
                 case "serve":
@@ -43,10 +49,10 @@ public partial class Program
                     gameData = Next();
                     break;
                 case "--requests-per-minute":
-                    perMinute = int.Parse(Next(), System.Globalization.CultureInfo.InvariantCulture);
+                    perMinute = Whole(Next(), "--requests-per-minute");
                     break;
                 case "--burst":
-                    burst = int.Parse(Next(), System.Globalization.CultureInfo.InvariantCulture);
+                    burst = Whole(Next(), "--burst");
                     break;
                 case "--no-clock":
                     clock = false;
@@ -59,6 +65,11 @@ public partial class Program
 
                     throw new ArgumentException($"Unknown argument '{args[index]}'.");
             }
+        }
+
+        if (perMinute < 60)
+        {
+            throw new ArgumentException("--requests-per-minute is at least 60.");
         }
 
         return new ServerOptions
@@ -81,12 +92,8 @@ public partial class Program
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { Args = [] });
         builder.Logging.ClearProviders();
         builder.Logging.SetMinimumLevel(LogLevel.Warning);
-        if (options.Urls is { } urls)
-        {
-            builder.WebHost.UseUrls(urls);
-        }
+        builder.WebHost.UseUrls(options.Urls ?? "http://127.0.0.1:5173");
 
-        
         var host = GameHost.Open(options.GameDataDirectory, options.DataDirectory);
         var tokens = HostTokenStore.Open(options);
         builder.Services.AddSingleton(host);
@@ -95,7 +102,7 @@ public partial class Program
         HttpApi.AddServices(builder.Services, options);
 
         var app = builder.Build();
-        HttpApi.UsePipeline(app, options);
+        HttpApi.UsePipeline(app, options, host, tokens);
         HttpApi.Map(app, options, host, tokens);
 
         if (tokens.NewlyIssued.Count > 0)
@@ -114,7 +121,8 @@ public partial class Program
 
         if (options.StartClock)
         {
-            _ = host.StartTurnClock(TimeSpan.FromSeconds(1));
+            var clock = host.StartTurnClock(TimeSpan.FromSeconds(1));
+            app.Lifetime.ApplicationStopping.Register(clock.Dispose);
         }
 
         return app;

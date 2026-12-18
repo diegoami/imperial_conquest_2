@@ -29,13 +29,16 @@ public sealed class HttpApiTests
         var status = await client.GetJsonAsync($"api/campaigns/{campaignId}/me", north);
         Assert.Equal("north-realm", status.GetProperty("status").GetProperty("you").GetProperty("nationId").GetString());
 
-        var tax = await client.PostJsonAsync($"api/campaigns/{campaignId}/orders", north, new { verb = "set-tax", arguments = new { rate = 20 }, requestId = (string?)null });
+        var tax = await client.PostJsonAsync($"api/campaigns/{campaignId}/orders", north, new { verb = "set-tax", arguments = new { rate = 20 }, request_id = (string?)null });
         Assert.True(tax.GetProperty("accepted").GetBoolean());
-        var end = await client.PostJsonAsync($"api/campaigns/{campaignId}/orders", north, new { verb = "end", requestId = "turn-1" });
+        var end = await client.PostJsonAsync($"api/campaigns/{campaignId}/orders", north, new { verb = "end", request_id = "turn-1" });
         Assert.True(end.GetProperty("accepted").GetBoolean());
 
         var firstEvents = await first;
-        var secondEvents = await factory.CaptureFeedAsync(campaignId, north, 6);
+        var ids = new List<int>();
+        var secondEvents = await factory.CaptureFeedAsync(campaignId, north, 6, ids);
+        Assert.Equal(new[] { 1, 2, 3, 4 }, ids);
+        Assert.Empty(await factory.CaptureFeedAsync(campaignId, north, int.MaxValue, afterIndex: ids[^1], stopAfterQuietMilliseconds: 800));
 
         Assert.Equal(
             new[] { "campaign_started", "turn_started", "order", "turn_ended", "turn_started", "checkpoint" },
@@ -50,6 +53,11 @@ public sealed class HttpApiTests
         var plan = await client.GetJsonAsync($"api/campaigns/{campaignId}/plan/moves?id=south-army-1", created.South);
         Assert.Equal(JsonValueKind.Object, plan.ValueKind);
         Assert.NotEqual(JsonValueKind.Null, plan.GetProperty("value").ValueKind);
+        var resumed = await factory.CaptureFeedAsync(campaignId, north, 1, afterIndex: 1);
+        Assert.Equal(("order", "north-realm"), (resumed[0].Kind, resumed[0].Actor));
+        var fromId = await factory.CaptureFeedAsync(campaignId, north, 2, afterIndex: ids[^3]);
+        Assert.Equal(new[] { ("turn_ended", "north-realm"), ("turn_started", "south-realm") }, fromId.Select(e => (e.Kind, e.Actor)));
+
         var adminTurns = await client.GetJsonAsync($"api/admin/campaigns/{campaignId}/turns", admin);
         Assert.Equal(2, adminTurns.GetProperty("seats").GetArrayLength());
     }
@@ -64,7 +72,11 @@ public sealed class HttpApiTests
         var first = await CreateDuelAsync(client, admin);
         var second = await CreateDuelAsync(client, admin);
 
-        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync($"api/campaigns/{first.CampaignId}/me")).StatusCode);
+        var anonymous = await client.GetAsync($"api/campaigns/{first.CampaignId}/me");
+        Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
+        Assert.Equal("Bearer", string.Join(",", anonymous.Headers.WwwAuthenticate.Select(scheme => scheme.Scheme)));
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("api/admin/campaigns")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync($"api/spectator/campaigns/{first.CampaignId}")).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync($"api/campaigns/{first.CampaignId}/me", "not-a-token")).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.SendJsonAsync($"api/campaigns/{first.CampaignId}/orders", "not-a-token", new { verb = "end" })).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync($"api/campaigns/{second.CampaignId}/me", first.North)).StatusCode);
@@ -78,7 +90,7 @@ public sealed class HttpApiTests
         Assert.Equal("north-realm", watched.GetProperty("activeNationId").GetString());
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync($"api/spectator/campaigns/{second.CampaignId}", spectator)).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync($"api/admin/campaigns/{first.CampaignId}/turns", spectator)).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsync($"api/admin/campaigns/{first.CampaignId}/pause", new StringContent("", Encoding.UTF8, "application/json"))).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.PostAsync($"api/admin/campaigns/{first.CampaignId}/pause", new StringContent("", Encoding.UTF8, "application/json"))).StatusCode);
 
         var hostJson = File.ReadAllText(Path.Combine(factory.DataDirectory, "host.json"));
         Assert.DoesNotContain(admin, hostJson, StringComparison.Ordinal);
@@ -93,10 +105,10 @@ public sealed class HttpApiTests
         using var client = factory.CreateClient();
         var created = await CreateDuelAsync(client, factory.AdminToken);
 
-        var again = await client.PostJsonAsync($"api/campaigns/{created.CampaignId}/orders", created.North, new { verb = "set-tax", arguments = new { rate = 20 }, requestId = "same" });
-        var repeated = await client.PostJsonAsync($"api/campaigns/{created.CampaignId}/orders", created.North, new { verb = "set-tax", arguments = new { rate = 30 }, requestId = "same" });
+        var again = await client.PostJsonAsync($"api/campaigns/{created.CampaignId}/orders", created.North, new { verb = "set-tax", arguments = new { rate = 20 }, request_id = "same" });
+        var repeated = await client.PostJsonAsync($"api/campaigns/{created.CampaignId}/orders", created.North, new { verb = "set-tax", arguments = new { rate = 30 }, request_id = "same" });
         var concurrent = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ =>
-            client.PostJsonAsync($"api/campaigns/{created.CampaignId}/orders", created.North, new { verb = "set-tax", arguments = new { rate = 10 }, requestId = "race" })));
+            client.PostJsonAsync($"api/campaigns/{created.CampaignId}/orders", created.North, new { verb = "set-tax", arguments = new { rate = 10 }, request_id = "race" })));
 
         Assert.Equal(again.GetRawText(), repeated.GetRawText());
         Assert.Equal(1, again.GetProperty("seq").GetInt32());
@@ -117,8 +129,7 @@ public sealed class HttpApiTests
         Assert.Equal(HttpStatusCode.BadRequest, malformed.StatusCode);
         Assert.Contains("invalid_json", await malformed.Content.ReadAsStringAsync(), StringComparison.Ordinal);
 
-        var oversized = new ByteArrayContent(new byte[20 * 1024]);
-        oversized.Headers.ContentType = new MediaTypeHeaderValue("application/json");
+        var oversized = new StringContent(Oversized(), Encoding.UTF8, "application/json");
         var tooLarge = await client.PostAsync($"api/campaigns/{created.CampaignId}/orders", oversized, created.North);
         Assert.Equal(HttpStatusCode.BadRequest, tooLarge.StatusCode);
         Assert.Contains("body_too_large", await tooLarge.Content.ReadAsStringAsync(), StringComparison.Ordinal);
@@ -129,7 +140,7 @@ public sealed class HttpApiTests
         Assert.Equal("verb_not_allowed", unknownVerb.GetProperty("code").GetString());
         var injectedId = await client.PostJsonAsync($"api/campaigns/{created.CampaignId}/orders", created.North, new { verb = "move", arguments = new { army_id = "north-army-1 C:\\tmp\\a.json", x = 1, y = 2 } });
         Assert.Equal("invalid_arguments", injectedId.GetProperty("code").GetString());
-        var reservedKey = await client.PostJsonAsync($"api/campaigns/{created.CampaignId}/orders", created.North, new { verb = "end", requestId = "auto-pass:0:north-realm" });
+        var reservedKey = await client.PostJsonAsync($"api/campaigns/{created.CampaignId}/orders", created.North, new { verb = "end", request_id = "auto-pass:0:north-realm" });
         Assert.Equal("invalid_arguments", reservedKey.GetProperty("code").GetString());
 
         var fault = await client.GetAsync("api/admin/fault");
@@ -227,6 +238,43 @@ public sealed class HttpApiTests
         }
     }
 
+    [Fact]
+    public async Task Bad_input_is_a_typed_400_and_options_are_validated()
+    {
+        using var factory = new ServerFactory();
+        using var client = factory.CreateClient();
+        var admin = factory.AdminToken;
+
+        var unknownScenario = await client.SendJsonAsync("api/admin/campaigns", admin, new { scenarioId = "no-such-scenario", seats = new Dictionary<string, string> { ["rome"] = "llm" } });
+        Assert.Equal(HttpStatusCode.BadRequest, unknownScenario.StatusCode);
+        Assert.Contains("invalid_request", await unknownScenario.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+
+        var wrongShape = await client.SendJsonAsync("api/admin/campaigns", admin, new { scenarioId = 5, seats = new Dictionary<string, string>() });
+        Assert.Equal(HttpStatusCode.BadRequest, wrongShape.StatusCode);
+        var wrongShapeBody = await wrongShape.Content.ReadAsStringAsync();
+        Assert.Contains("\"error\"", wrongShapeBody, StringComparison.Ordinal);
+        Assert.Contains("code", wrongShapeBody, StringComparison.Ordinal);
+
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        var chunked = new HttpRequestMessage(HttpMethod.Post, "api/admin/campaigns") { Content = new StringContent(Oversized(), Encoding.UTF8, "application/json") };
+        chunked.Headers.Authorization = new AuthenticationHeaderValue("Bearer", admin);
+        chunked.Headers.TransferEncodingChunked = true;
+        using var chunkedResponse = await client.SendAsync(chunked, cts.Token);
+        Assert.Equal(HttpStatusCode.BadRequest, chunkedResponse.StatusCode);
+        Assert.Contains("body_too_large", await chunkedResponse.Content.ReadAsStringAsync(cts.Token), StringComparison.Ordinal);
+        Assert.Empty((await client.GetJsonAsync("api/admin/campaigns", admin)).EnumerateArray());
+
+        var unauthenticated = await Task.WhenAll(Enumerable.Range(0, 45).Select(index =>
+            client.GetAsync("api/campaigns/any/me", "guess-" + index)));
+        Assert.Contains(unauthenticated, response => response.StatusCode == HttpStatusCode.TooManyRequests);
+
+        Assert.Equal(".", Program.ParseOptions(["serve", "--data-dir", ".", "--environment=Development", "--contentRoot=x"]).DataDirectory);
+        Assert.Throws<ArgumentException>(() => Program.ParseOptions(["serve", "--data-dir", ".", "--requests-per-minute", "30"]));
+        Assert.Throws<ArgumentException>(() => Program.ParseOptions(["serve", "--data-dir", ".", "--burst", "0"]));
+        Assert.Throws<ArgumentException>(() => Program.ParseOptions(["serve", "--data-dir", ".", "--nonsense"]));
+        Assert.Throws<ArgumentException>(() => Program.ParseOptions(["serve"]));
+    }
+
     internal static string GameData()
     {
         for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
@@ -240,6 +288,8 @@ public sealed class HttpApiTests
 
         throw new DirectoryNotFoundException("game data");
     }
+
+    private static string Oversized() => "{\"scenarioId\":\"" + new string('x', 20 * 1024) + "\"}";
 
     private static async Task<Created> CreateDuelAsync(HttpClient client, string admin)
     {
@@ -363,10 +413,11 @@ internal sealed class ServerFactory : WebApplicationFactory<Program>
 
     public string SpectatorToken { get; }
 
-    public async Task<List<(int Index, string Kind, string Actor)>> CaptureFeedAsync(string campaignId, string token, int count)
+    public async Task<List<(int Index, string Kind, string Actor)>> CaptureFeedAsync(
+        string campaignId, string token, int count, List<int>? ids = null, int afterIndex = 0, int stopAfterQuietMilliseconds = 0)
     {
         using var client = CreateClient();
-        using var request = new HttpRequestMessage(HttpMethod.Get, $"api/campaigns/{campaignId}/feed?afterIndex=0");
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"api/campaigns/{campaignId}/feed?afterIndex={afterIndex}");
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead);
         await using var stream = await response.Content.ReadAsStreamAsync();
@@ -374,10 +425,25 @@ internal sealed class ServerFactory : WebApplicationFactory<Program>
         var events = new List<(int Index, string Kind, string Actor)>();
         while (events.Count < count)
         {
-            var line = await reader.ReadLineAsync();
+            using var quiet = stopAfterQuietMilliseconds > 0 ? new CancellationTokenSource(stopAfterQuietMilliseconds) : null;
+            string? line;
+            try
+            {
+                line = await reader.ReadLineAsync(quiet?.Token ?? CancellationToken.None);
+            }
+            catch (OperationCanceledException) when (quiet is not null && quiet.IsCancellationRequested)
+            {
+                break;
+            }
+
             if (line is null)
             {
                 break;
+            }
+
+            if (line.StartsWith("id: ", StringComparison.Ordinal) && ids is not null)
+            {
+                ids.Add(int.Parse(line["id: ".Length..], System.Globalization.CultureInfo.InvariantCulture));
             }
 
             if (line.StartsWith("data: ", StringComparison.Ordinal))

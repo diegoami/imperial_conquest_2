@@ -7,6 +7,7 @@ namespace IC2.Host;
 public sealed record CreateCampaignRequest(
     string? ScenarioId,
     IReadOnlyDictionary<string, string> Seats,
+    [property: System.Text.Json.Serialization.JsonIgnore]
     string? OpeningSavePath = null,
     ulong? Seed = null,
     string Battles = "instant",
