@@ -1,0 +1,181 @@
+using IC2.Engine.Ai;
+using IC2.Engine.Battle.Tactical;
+using IC2.Engine.Model;
+using IC2.Engine.Presentation;
+using Microsoft.AspNetCore.Components;
+
+namespace IC2.Web;
+
+public partial class App
+{
+    private CampaignAction? _campaignAction;
+    private string? _actionLabel;
+    private SessionOutput? _latestActionOutput;
+    private readonly HashSet<string> _shownAiSeats = new(StringComparer.Ordinal);
+    private TacticalPresentationSnapshot? _battleSnapshot;
+    private TacticalBattleReport? _battleResult;
+    private string? _battleId;
+    private string? _battleMessage;
+    private int _selectedBattleSlot = -1;
+    private bool _battleBusy;
+    private bool _focusBattle;
+    private bool _restoreMapFocus;
+    private bool _showingAiProgress;
+    private ElementReference _battleOverlay;
+
+    private bool BattleVisible => _battleSnapshot is not null || _battleResult is not null;
+    private bool BattleOverlayVisible => BattleVisible && !_showingAiProgress;
+    private bool CampaignInert => _saveMenu || BattleOverlayVisible;
+
+    private void ResetBattleFlow()
+    {
+        _campaignAction = null;
+        _actionLabel = null;
+        _latestActionOutput = null;
+        _shownAiSeats.Clear();
+        _battleSnapshot = null;
+        _battleResult = null;
+        _battleId = null;
+        _battleMessage = null;
+        _selectedBattleSlot = -1;
+        _battleBusy = false;
+        _focusBattle = false;
+        _restoreMapFocus = false;
+        _showingAiProgress = false;
+        _playingNation = null;
+        _skipProgress = false;
+        _turnInProgress = false;
+    }
+
+    private bool OpenStartingBattle()
+    {
+        var session = _session!;
+        if (session.OpenTacticalBattle is null)
+            return false;
+        _turnInProgress = true;
+        _actionLabel = "Campaign opening";
+        var action = _campaignAction = new CampaignAction(session);
+        _latestActionOutput = action.Submit("battle show");
+        foreach (var seat in action.Events.OfType<AiTurnDecided>())
+            _shownAiSeats.Add(seat.NationId);
+        UpdateTacticalDisplay(_latestActionOutput);
+        return true;
+    }
+
+    private async Task RouteCampaignOutput(SessionOutput output)
+    {
+        _latestActionOutput = output;
+        if (_turnInProgress)
+            await ShowAiProgress(_campaignAction!);
+        UpdateTacticalDisplay(output);
+        CompleteCampaignAction();
+    }
+
+    private async Task ShowAiProgress(CampaignAction action)
+    {
+        try
+        {
+            var aiSeats = action.Events.OfType<AiTurnDecided>().Select(item => item.NationId)
+                .Where(seat => action.Before.NationById(seat)?.Control == SeatControl.Ai);
+            foreach (var seat in aiSeats)
+            {
+                if (!_shownAiSeats.Add(seat) || _skipProgress)
+                    continue;
+                _showingAiProgress = true;
+                _playingNation = NationName(seat);
+                StateHasChanged();
+                await Task.Delay(65);
+            }
+        }
+        finally
+        {
+            _focusBattle |= _showingAiProgress && BattleVisible;
+            _showingAiProgress = false;
+        }
+    }
+
+    private void UpdateTacticalDisplay(SessionOutput output)
+    {
+        var hadBoard = _battleSnapshot is not null;
+        var hadResult = _battleResult is not null;
+        _battleResult = output.EndedBattleReport;
+        if (output.OpenBattleView is { } view)
+        {
+            var frame = output.TacticalTimeline.LastOrDefault(candidate => candidate.After.View == view);
+            if (frame is not null)
+            {
+                if (_battleId != frame.BattleId || output.TacticalRewound)
+                    _selectedBattleSlot = -1;
+                _battleSnapshot = frame.After;
+                _battleId = frame.BattleId;
+            }
+            if (_battleSnapshot?.View != view)
+                throw new InvalidOperationException("The tactical session did not supply the current battle snapshot.");
+        }
+        else
+        {
+            _battleSnapshot = null;
+            _battleId = null;
+        }
+        _focusBattle |= (!hadBoard && _battleSnapshot is not null) || hadResult != (_battleResult is not null);
+    }
+
+    private async Task SubmitBattleOrder(Func<GameSession, SessionOutput> submit)
+    {
+        if (_battleBusy || _campaignAction is not { } action)
+            return;
+        _battleBusy = true;
+        try
+        {
+            var output = action.Submit(submit);
+            _battleMessage = output.Lines.Skip(1).FirstOrDefault(line => !string.IsNullOrWhiteSpace(line));
+            await RouteCampaignOutput(output);
+        }
+        finally
+        {
+            _battleBusy = false;
+        }
+    }
+
+    private async Task ContinueAfterBattle()
+    {
+        if (_battleBusy || _battleResult is null)
+            return;
+        if (_session!.BattleResultAwaitingAcknowledgement)
+        {
+            await SubmitBattleOrder(session => session.AcknowledgeBattleResult());
+            return;
+        }
+        _battleResult = null;
+        _focusBattle = BattleVisible;
+        CompleteCampaignAction();
+    }
+
+    private void CompleteCampaignAction()
+    {
+        if (BattleVisible || _campaignAction is not { } action)
+            return;
+        var session = _session!;
+        var output = _latestActionOutput!;
+        var completedLap = _turnInProgress;
+        if (completedLap || action.Events.Count > 0)
+            AddReport(TurnReport.Build(session, HumanNation, action, _actionLabel!));
+        if (completedLap && !session.IsGameOver && session.State.ActiveNationId == HumanNation)
+        {
+            _turnStartForces = TurnStartForces(session.State);
+            _turnStartTreasury = CurrentTreasury;
+            _writeAutoOnDraw = true;
+        }
+        _message = output.GameOver ? string.Join('\n', output.Lines) : string.Empty;
+        _restoreMapFocus = _battleMessage is not null;
+        _battleMessage = null;
+        _campaignAction = null;
+        _actionLabel = null;
+        _latestActionOutput = null;
+        _shownAiSeats.Clear();
+        _playingNation = null;
+        _turnInProgress = false;
+        _skipProgress = false;
+        RefreshSelection();
+    }
+}

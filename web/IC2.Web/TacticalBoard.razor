@@ -15,7 +15,7 @@
         <button type="button" disabled="@(!CanShoot)" aria-pressed="@(_aiming ? "true" : "false")" @onclick="Aim">Shoot</button>
         <button type="button" disabled="@(!CanClearTarget)" @onclick="ClearTarget">Clear target</button>
         <button type="button" disabled="@(!HasSelection)" @onclick="ClearSelection">Clear selection</button>
-        <button type="button" disabled="@(!OrdersEnabled)" aria-pressed="@(GeneralOn ? "true" : "false")" @onclick="ToggleGeneral">Computer general</button>
+        <button type="button" disabled="@(!CanChangeGeneral)" aria-pressed="@(GeneralOn ? "true" : "false")" @onclick="ToggleGeneral">Computer general</button>
         <button type="button" disabled="@(!CanUndo || Busy)" @onclick="Undo">Undo</button>
         <button @ref="_surrenderButton" type="button" class="danger" disabled="@(!OrdersEnabled)" @onclick="RequestSurrender">Surrender</button>
         @Toolbar
@@ -127,6 +127,7 @@
     private bool CanShoot => OrdersEnabled && Board.Model.View.Placed && HasSelection && Board.Model.View.Slots[Selected].Shots > 0;
     private bool CanClearTarget => OrdersEnabled && HasSelection && Board.Model.View.Slots[Selected].Target >= 0;
     private bool GeneralOn => Board.Model.View.ComputerGeneral[Board.HumanSide];
+    private bool CanChangeGeneral => OrdersEnabled || (GeneralOn && !Busy && !_confirmSurrender && !Board.Model.View.IsOver);
     private IReadOnlyList<string> DetailLines => _inspected >= 0
         ? Board.Model.InspectionLines(_inspected)
         : Board.Model.PanelLines;

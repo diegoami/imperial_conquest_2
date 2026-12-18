@@ -14,13 +14,15 @@ internal sealed class CampaignAction(GameSession session)
     public IReadOnlyList<DomainEvent> Events => _events;
     public IReadOnlyList<StrategicTravelStep> Steps => _steps;
 
-    public SessionOutput Submit(string command)
+    public SessionOutput Submit(string command) => Submit(game => game.Submit(command));
+
+    public SessionOutput Submit(Func<GameSession, SessionOutput> submit)
     {
         var events = new List<DomainEvent>();
         session.EventsPublished += events.AddRange;
         try
         {
-            var output = session.Submit(command);
+            var output = submit(session);
             _events.AddRange(events);
             _steps.AddRange(output.StrategicTimeline.Steps);
             return output;

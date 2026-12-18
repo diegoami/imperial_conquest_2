@@ -184,11 +184,7 @@ public static class GameSessionFactory
                 pair => pair.Value.Trim()[..Math.Min(pair.Value.Trim().Length, NewGameSelection.MaxLeaderNameLength)],
                 StringComparer.Ordinal),
             embeddedWorld: embedRecords ? resolved.World : null,
-            embeddedScenario: embedRecords ? resolved.Scenario : null)
-        {
-            // All-AI battles resolve automatically through their existing path. Keep the
-            // human preference ready for an observer who later takes control.
-            HumanBattles = HumanBattleMode.Tactical,
-        };
+            embeddedScenario: embedRecords ? resolved.Scenario : null,
+            humanBattles: HumanBattleMode.Tactical);
     }
 }

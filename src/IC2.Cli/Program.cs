@@ -292,10 +292,8 @@ internal static class Program
                 Console.Error.WriteLine(
                     $"Loaded scenario '{resolved.Scenario.Id}': world '{resolved.World.Id}', ruleset '{resolved.Ruleset.Id}'.");
 
-                session = new GameSession(resolved.World, resolved.Ruleset, resolved.Scenario, seed, seatNationId)
-                {
-                    HumanBattles = humanBattles,
-                };
+                session = new GameSession(resolved.World, resolved.Ruleset, resolved.Scenario, seed, seatNationId,
+                    humanBattles: humanBattles);
             }
         }
         catch (GameDataException ex)
