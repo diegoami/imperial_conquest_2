@@ -1,3 +1,4 @@
+using IC2.Host.Orchestration;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using IC2.Engine.Serialization;
@@ -32,6 +33,7 @@ public sealed class GameHost : ICampaignSeatApi, ICampaignAdminApi
 {
     private readonly GameDataRepository _repository;
     private readonly string? _dataDirectory;
+    private readonly IHostClock _clock;
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly Dictionary<string, CampaignHost> _campaigns = new(StringComparer.Ordinal);
     private readonly Dictionary<string, (string CampaignId, string NationId)> _seatsByTokenHash = new(StringComparer.Ordinal);
@@ -44,10 +46,11 @@ public sealed class GameHost : ICampaignSeatApi, ICampaignAdminApi
     {
     }
 
-    public GameHost(GameDataRepository repository, string? dataDirectory)
+    public GameHost(GameDataRepository repository, string? dataDirectory, IHostClock? clock = null)
     {
         _repository = repository;
         _dataDirectory = dataDirectory;
+        _clock = clock ?? new SystemHostClock();
         if (dataDirectory is not null)
         {
             Reopen();
@@ -96,7 +99,7 @@ public sealed class GameHost : ICampaignSeatApi, ICampaignAdminApi
         try
         {
             store = _dataDirectory is { } directory ? CampaignStore.Create(directory, campaignId) : null;
-            campaign = CampaignHost.Start(campaignId, options, seatTokens, _repository, store);
+            campaign = CampaignHost.Start(campaignId, options, seatTokens, _repository, store, _clock);
         }
         catch
         {
@@ -215,6 +218,115 @@ public sealed class GameHost : ICampaignSeatApi, ICampaignAdminApi
         return await campaign.AutoPassAsync(nationId, requestId, cancellationToken).ConfigureAwait(false);
     }
 
+    public CampaignTurnView Turns(string campaignId) =>
+        _campaigns.TryGetValue(campaignId, out var campaign) ? campaign.Turns() : throw new UnknownCampaignException(campaignId);
+
+    public IReadOnlyList<FeedEvent> Feed(string campaignId, int afterSeq) =>
+        _campaigns.TryGetValue(campaignId, out var campaign) ? campaign.Feed(afterSeq) : throw new UnknownCampaignException(campaignId);
+
+    public async Task PauseAsync(string campaignId, CancellationToken cancellationToken)
+    {
+        var campaign = await FindCampaignAsync(campaignId, cancellationToken).ConfigureAwait(false);
+        await campaign.PauseAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task ResumeAsync(string campaignId, CancellationToken cancellationToken)
+    {
+        var campaign = await FindCampaignAsync(campaignId, cancellationToken).ConfigureAwait(false);
+        await campaign.ResumeAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task HandOverSeatAsync(
+        string campaignId,
+        string nationId,
+        SeatKind kind,
+        string newToken,
+        CancellationToken cancellationToken)
+    {
+        var campaign = await FindCampaignAsync(campaignId, cancellationToken).ConfigureAwait(false);
+        await campaign.HandOverSeatAsync(nationId, kind, newToken, cancellationToken).ConfigureAwait(false);
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            foreach (var hash in _seatsByTokenHash
+                         .Where(pair => pair.Value.CampaignId == campaignId && pair.Value.NationId == nationId)
+                         .Select(pair => pair.Key)
+                         .ToArray())
+            {
+                _seatsByTokenHash.Remove(hash);
+            }
+
+            _seatsByTokenHash.Add(TokenHash.Of(newToken), (campaignId, nationId));
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    public async Task<int> ExpireTurnsAsync(CancellationToken cancellationToken = default)
+    {
+        CampaignHost[] campaigns;
+        _gate.Wait();
+        try
+        {
+            campaigns = _campaigns.Values.ToArray();
+        }
+        finally
+        {
+            _gate.Release();
+        }
+
+        var expired = 0;
+        foreach (var campaign in campaigns)
+        {
+            if (await campaign.ExpireTurnAsync(cancellationToken).ConfigureAwait(false))
+            {
+                expired++;
+            }
+        }
+
+        return expired;
+    }
+
+    public IDisposable StartTurnClock(TimeSpan period) => new TurnClockLoop(this, period);
+
+    private sealed class TurnClockLoop : IDisposable
+    {
+        private readonly GameHost _host;
+        private readonly TimeSpan _period;
+        private readonly CancellationTokenSource _stop = new();
+        private readonly Task _loop;
+
+        public TurnClockLoop(GameHost host, TimeSpan period)
+        {
+            _host = host;
+            _period = period;
+            _loop = Task.Run(RunAsync);
+        }
+
+        private async Task RunAsync()
+        {
+            while (!_stop.IsCancellationRequested)
+            {
+                try
+                {
+                    await Task.Delay(_period, _stop.Token).ConfigureAwait(false);
+                    await _host.ExpireTurnsAsync(_stop.Token).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException) when (_stop.IsCancellationRequested)
+                {
+                    return;
+                }
+            }
+        }
+
+        public void Dispose()
+        {
+            _stop.Cancel();
+        }
+    }
+
     private static IEnumerable<(string NationId, string Hash)> TokenHashes(
         CampaignOptions options,
         IReadOnlyDictionary<string, string> seatTokens) =>
@@ -257,7 +369,7 @@ public sealed class GameHost : ICampaignSeatApi, ICampaignAdminApi
         {
             try
             {
-                var campaign = CampaignHost.Recover(store, _repository);
+                var campaign = CampaignHost.Recover(store, _repository, _clock);
                 foreach (var (nationId, hash) in campaign.Record().TokenHashes)
                 {
                     _seatsByTokenHash[hash] = (campaign.CampaignId, nationId);

@@ -24,7 +24,7 @@ public sealed class JournalRecoveryTests
     [Fact]
     public async Task A_reopened_host_reaches_the_uninterrupted_hash_after_every_replayed_entry()
     {
-        using var sandbox = new Sandbox(surePeaceOffers: true);
+        using var sandbox = new HostSandbox(surePeaceOffers: true);
         var repository = sandbox.Repository;
         var host = new GameHost(repository, sandbox.HostData);
         var info = await host.CreateCampaignAsync(
@@ -95,7 +95,7 @@ public sealed class JournalRecoveryTests
     [Fact]
     public async Task Without_checkpoints_the_whole_journal_replays_from_the_opening()
     {
-        using var sandbox = new Sandbox(surePeaceOffers: true);
+        using var sandbox = new HostSandbox(surePeaceOffers: true);
         var repository = sandbox.Repository;
         var host = new GameHost(repository, sandbox.HostData);
         var info = await host.CreateCampaignAsync(
@@ -122,7 +122,7 @@ public sealed class JournalRecoveryTests
     [Fact]
     public async Task A_checkpoint_at_the_start_resumes_to_the_same_state()
     {
-        using var sandbox = new Sandbox();
+        using var sandbox = new HostSandbox();
         var host = new GameHost(sandbox.Repository, sandbox.HostData);
         var info = await host.CreateCampaignAsync(
             new CampaignOptions("toy-3city", null, Kinds(("north", SeatKind.Llm))), Tokens(("north", NorthToken)), None);
@@ -155,7 +155,7 @@ public sealed class JournalRecoveryTests
     [Fact]
     public async Task A_two_seat_campaign_reopens_with_both_tokens()
     {
-        using var sandbox = new Sandbox();
+        using var sandbox = new HostSandbox();
         var host = new GameHost(sandbox.Repository, sandbox.HostData);
         var info = await host.CreateCampaignAsync(
             new CampaignOptions("example-tiny-duel", null, Kinds(("north-realm", SeatKind.Llm), ("south-realm", SeatKind.Llm))),
@@ -177,7 +177,7 @@ public sealed class JournalRecoveryTests
     [Fact]
     public async Task Without_a_data_directory_nothing_touches_the_disk()
     {
-        using var sandbox = new Sandbox();
+        using var sandbox = new HostSandbox();
         var before = Directory.GetDirectories(Environment.CurrentDirectory).Length;
         var host = new GameHost(sandbox.Repository);
 
@@ -200,7 +200,7 @@ public sealed class JournalRecoveryTests
     [Fact]
     public async Task A_refused_create_leaves_no_directory_and_no_token()
     {
-        using var sandbox = new Sandbox();
+        using var sandbox = new HostSandbox();
         var host = new GameHost(sandbox.Repository, sandbox.HostData);
         var info = await host.CreateCampaignAsync(
             new CampaignOptions("toy-3city", null, Kinds(("north", SeatKind.Llm))), Tokens(("north", NorthToken)), None);
@@ -223,7 +223,7 @@ public sealed class JournalRecoveryTests
     [Fact]
     public async Task An_unusable_checkpoint_falls_back_to_the_opening()
     {
-        using var sandbox = new Sandbox();
+        using var sandbox = new HostSandbox();
         var host = new GameHost(sandbox.Repository, sandbox.HostData);
         var info = await host.CreateCampaignAsync(
             new CampaignOptions("toy-3city", null, Kinds(("north", SeatKind.Llm))), Tokens(("north", NorthToken)), None);
@@ -246,7 +246,7 @@ public sealed class JournalRecoveryTests
     [Fact]
     public async Task A_journal_that_cannot_be_written_stops_the_campaign()
     {
-        using var sandbox = new Sandbox();
+        using var sandbox = new HostSandbox();
         var host = new GameHost(sandbox.Repository, sandbox.HostData);
         var info = await host.CreateCampaignAsync(
             new CampaignOptions("toy-3city", null, Kinds(("north", SeatKind.Llm))), Tokens(("north", NorthToken)), None);
@@ -276,7 +276,7 @@ public sealed class JournalRecoveryTests
     [Fact]
     public async Task An_export_replays_in_a_fresh_campaign_and_in_a_direct_session()
     {
-        using var sandbox = new Sandbox();
+        using var sandbox = new HostSandbox();
         var host = new GameHost(sandbox.Repository, sandbox.HostData);
         var options = new CampaignOptions("example-tiny-duel", 7UL, Kinds(("north-realm", SeatKind.Llm), ("south-realm", SeatKind.Llm)));
         var tokens = Tokens(("north-realm", NorthToken), ("south-realm", SouthToken));
@@ -300,7 +300,7 @@ public sealed class JournalRecoveryTests
             Assert.Equal(campaign.Record().EngineHash, exported.EngineHash);
             Assert.Equal(expected, campaign.StateHash);
 
-            using var fresh = new Sandbox();
+            using var fresh = new HostSandbox();
             var freshHost = new GameHost(fresh.Repository, fresh.HostData);
             var freshInfo = await freshHost.CreateCampaignAsync(
                 new CampaignOptions(exported.OptionsScenarioId, exported.Seed, exported.Seats), tokens, None);
@@ -329,7 +329,7 @@ public sealed class JournalRecoveryTests
     [Fact]
     public async Task A_truncated_last_line_is_dropped_and_a_tampered_entry_refuses_to_open()
     {
-        using var sandbox = new Sandbox();
+        using var sandbox = new HostSandbox();
         var host = new GameHost(sandbox.Repository, sandbox.HostData);
         var info = await host.CreateCampaignAsync(
             new CampaignOptions("toy-3city", null, Kinds(("north", SeatKind.Llm))), Tokens(("north", NorthToken)), None);
@@ -378,7 +378,7 @@ public sealed class JournalRecoveryTests
     [Fact]
     public async Task Another_engine_build_is_reported_before_anything_is_replayed()
     {
-        using var sandbox = new Sandbox();
+        using var sandbox = new HostSandbox();
         var host = new GameHost(sandbox.Repository, sandbox.HostData);
         var info = await host.CreateCampaignAsync(
             new CampaignOptions("toy-3city", null, Kinds(("north", SeatKind.Llm))), Tokens(("north", NorthToken)), None);
@@ -399,7 +399,7 @@ public sealed class JournalRecoveryTests
     [Fact]
     public async Task The_same_request_id_executes_once_even_after_a_restart()
     {
-        using var sandbox = new Sandbox();
+        using var sandbox = new HostSandbox();
         var host = new GameHost(sandbox.Repository, sandbox.HostData);
         var info = await host.CreateCampaignAsync(
             new CampaignOptions("toy-3city", null, Kinds(("north", SeatKind.Llm))), Tokens(("north", NorthToken)), None);
@@ -425,7 +425,7 @@ public sealed class JournalRecoveryTests
     [Fact]
     public async Task Tokens_survive_a_restart_only_by_hash()
     {
-        using var sandbox = new Sandbox();
+        using var sandbox = new HostSandbox();
         var host = new GameHost(sandbox.Repository, sandbox.HostData);
         var info = await host.CreateCampaignAsync(
             new CampaignOptions("toy-3city", null, Kinds(("north", SeatKind.Llm))), Tokens(("north", NorthToken)), None);
@@ -439,7 +439,7 @@ public sealed class JournalRecoveryTests
     [Fact]
     public async Task Two_seats_sharing_one_token_reserve_nothing()
     {
-        using var sandbox = new Sandbox();
+        using var sandbox = new HostSandbox();
         var host = new GameHost(sandbox.Repository, sandbox.HostData);
         var info = await host.CreateCampaignAsync(
             new CampaignOptions("toy-3city", null, Kinds(("north", SeatKind.Llm))), Tokens(("north", NorthToken)), None);
@@ -462,7 +462,7 @@ public sealed class JournalRecoveryTests
     [Fact]
     public async Task A_checkpoint_that_cannot_be_written_is_journalled_as_refused()
     {
-        using var sandbox = new Sandbox();
+        using var sandbox = new HostSandbox();
         var host = new GameHost(sandbox.Repository, sandbox.HostData);
         var info = await host.CreateCampaignAsync(
             new CampaignOptions("toy-3city", null, Kinds(("north", SeatKind.Llm))), Tokens(("north", NorthToken)), None);
@@ -547,66 +547,4 @@ public sealed class JournalRecoveryTests
         return (ax, ay);
     }
 
-    private sealed class Sandbox : IDisposable
-    {
-        private readonly string _root = Directory.CreateTempSubdirectory("ic2-t313-").FullName;
-
-        public Sandbox(bool surePeaceOffers = false)
-        {
-            var gameData = Path.Combine(_root, "data");
-            HostData = Path.Combine(_root, "host");
-            foreach (var (file, name) in new[]
-            {
-                ("worlds", "toy-3city.json"),
-                ("worlds", "example-tiny-duel.json"),
-                ("rulesets", "toy-ruleset.json"),
-                ("scenarios", "toy-3city.json"),
-                ("scenarios", "example-tiny-duel.json"),
-            })
-            {
-                Directory.CreateDirectory(Path.Combine(gameData, file));
-                File.Copy(Path.Combine(DataRoot, file, name), Path.Combine(gameData, file, name));
-            }
-
-            if (surePeaceOffers)
-            {
-                var rulesetPath = Path.Combine(gameData, "rulesets", "toy-ruleset.json");
-                var ruleset = JsonNode.Parse(File.ReadAllText(rulesetPath))!;
-                ruleset["combat"]!["autoPeaceChanceNumerator"] = ruleset["combat"]!["autoPeaceChanceDenominator"]!.GetValue<int>();
-                ruleset["combat"]!["autoPeaceLoserUnityThreshold"] = -1;
-                ruleset["combat"]!["autoPeaceLoserCityThreshold"] = 0;
-                File.WriteAllText(rulesetPath, ruleset.ToJsonString());
-                var worldPath = Path.Combine(gameData, "worlds", "toy-3city.json");
-                var world = JsonNode.Parse(File.ReadAllText(worldPath))!;
-                world["startingArmies"]!.AsArray().Add(new JsonObject
-                {
-                    ["id"] = "north-reserve",
-                    ["nation"] = "north",
-                    ["x"] = 2,
-                    ["y"] = 1,
-                    ["morale"] = 100,
-                    ["money"] = 0,
-                    ["supplyTons"] = 100,
-                    ["moves"] = 5,
-                    ["units"] = new JsonArray(new JsonObject
-                    {
-                        ["mercenaryLabel"] = 0,
-                        ["unitTypeId"] = "heavy_infantry",
-                        ["troops"] = 15000,
-                        ["quality"] = 5,
-                        ["name"] = "Reserve",
-                    }),
-                });
-                File.WriteAllText(worldPath, world.ToJsonString());
-            }
-
-            Repository = GameDataRepository.Load(gameData);
-        }
-
-        public string HostData { get; }
-
-        public GameDataRepository Repository { get; }
-
-        public void Dispose() => Directory.Delete(_root, recursive: true);
-    }
 }

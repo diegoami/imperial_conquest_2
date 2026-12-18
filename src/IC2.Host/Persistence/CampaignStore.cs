@@ -25,7 +25,12 @@ public sealed record JournalEntry(
     int TurnIndex,
     string StateHash,
     IReadOnlyList<string>? Lines,
-    string? File)
+    string? File,
+    string? ActiveNationId = null,
+    IReadOnlyList<string>? FallenSeats = null,
+    bool? GameOver = null,
+    IReadOnlyList<string>? ComputerSeatsPlayed = null,
+    int Index = 0)
 {
     [JsonIgnore]
     public bool HasLine => Line is not null;
@@ -45,7 +50,9 @@ public sealed record CampaignRecord(
     IReadOnlyDictionary<string, SeatKind> Seats,
     HumanBattleMode Battles,
     string EngineHash,
-    IReadOnlyDictionary<string, string> TokenHashes);
+    IReadOnlyDictionary<string, string> TokenHashes,
+    int? LlmTurnTimeoutSeconds = 600,
+    int? HumanTurnTimeoutSeconds = null);
 
 public sealed record JournalRead(IReadOnlyList<JournalEntry> Entries, int? TruncatedAfterSeq, int LinesToKeep);
 
