@@ -75,6 +75,16 @@ export function readCamera(page) {
     return page.locator(".map-viewport").evaluate(canvas => window.ic2Map.readCamera(canvas));
 }
 
+export async function checkBattleMap(page, camera) {
+    const map = page.locator(".map-viewport");
+    const beforePins = await map.evaluate(canvas => window.ic2Map.readPins(canvas));
+    for (const key of ["Home", "f", "Backspace", "e", "n"])
+        await page.keyboard.press(key);
+    assert.deepEqual(await readCamera(page), camera, "campaign shortcuts are inactive on the battle board");
+    assert.deepEqual(await map.evaluate(canvas => window.ic2Map.readPins(canvas)), beforePins,
+        "battle keyboard input leaves campaign report pins alone");
+}
+
 export async function openTownOrder(page, name, touch = false) {
     const orders = page.locator(".town-orders");
     const summaries = [orders.locator(":scope > summary"), orders.locator("details > summary").filter({ hasText: name })];

@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { mkdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
-import { checkClassicalCampaign, checkMap, checkReferenceWorld, readCamera, traceMapDrawing } from "./check-web-map.mjs";
+import { checkBattleMap, checkClassicalCampaign, checkMap, checkReferenceWorld, readCamera, traceMapDrawing } from "./check-web-map.mjs";
+import { selectTacticalTarget, threatenedRome } from "./check-web-tactical-fixture.mjs";
 
 const [url, desktopSavePath, modulesRoot, moveReferencePath, balanceReferencePath] = process.argv.slice(2);
 if (!url || !desktopSavePath || !modulesRoot) {
@@ -568,23 +569,6 @@ async function checkReportHistory(page, beforeEnd) {
     console.log("Historical report selection, event stepping, pin clicks, and pin lifetime passed.");
 }
 
-function threatenedRome(openingSave) {
-    const fixture = JSON.parse(openingSave);
-    const state = fixture.save.state;
-    const roman = state.armies.find(army => army.id === "army-rome");
-    const etruscan = state.armies.find(army => army.id === "army-etruria");
-    // The Etruscans win the field battle, but Rome still has the bigger army overall.
-    state.armies.push({ ...roman, id: "rome-reserve", morale: 100,
-        units: [{ ...roman.units[0], troops: 350000 }] });
-    Object.assign(roman, { x: 101, y: 105, units: [{ ...roman.units[0], troops: 1000 }] });
-    Object.assign(etruscan, { x: 102, y: 105, morale: 100 });
-    state.randomSeed = 42;
-    const rome = state.relations.nationIds.indexOf("rome");
-    const etruria = state.relations.nationIds.indexOf("etruria");
-    state.relations.matrix[rome][etruria] = state.relations.matrix[etruria][rome] = 3;
-    return fixture;
-}
-
 async function checkPeaceAutosave(openingSave) {
     const campaign = "italy-500bc";
     const fixture = threatenedRome(openingSave);
@@ -681,9 +665,7 @@ async function checkTacticalHandoff(openingSave) {
 
             const battle = page.getByRole("dialog", { name: "Tactical battle" });
             await battle.getByRole("grid", { name: "Battlefield" }).waitFor();
-            await page.keyboard.press("Home");
-            await page.keyboard.press("e");
-            assert.deepEqual(await readCamera(page), camera, "campaign shortcuts are inactive on the board");
+            await checkBattleMap(page, camera);
             assert.equal(await readAutosave(), before, "the current autosave survives an open battle");
             if (entry === "AI turn") {
                 await battle.getByRole("button", { name: "Save and load", exact: true }).click();
@@ -729,14 +711,6 @@ async function checkTacticalHandoff(openingSave) {
         }
     }
     console.log("Tactical field battles open from the map and AI turns, preserve the camera, and delay autosave until the AI lap returns.");
-}
-
-async function selectTacticalTarget(page) {
-    await page.getByRole("button", { name: "Show army-rome", exact: true }).click();
-    const box = await page.locator(".map-viewport").boundingBox();
-    const camera = await readCamera(page);
-    await page.mouse.click(box.x + box.width / 2 + (102.5 - camera.x) * camera.scale,
-        box.y + box.height / 2 + (105.5 - camera.y) * camera.scale);
 }
 
 async function checkTacticalSaves() {
