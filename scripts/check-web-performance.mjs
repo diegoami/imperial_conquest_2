@@ -3,6 +3,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { cpus, platform } from "node:os";
 import { dirname, resolve } from "node:path";
+import { selectTacticalTarget, threatenedRome } from "./check-web-tactical-fixture.mjs";
 
 const [url, modulesRoot, output, mode] = process.argv.slice(2);
 if (!url || !modulesRoot || !output || (mode && mode !== "--gate"))
@@ -12,6 +13,7 @@ const require = createRequire(resolve(modulesRoot, "package.json"));
 const { chromium } = require("playwright");
 const browser = await chromium.launch({ channel: process.env.IC2_BROWSER_CHANNEL });
 const viewport = { width: 1440, height: 900 };
+const battleBoard = { columns: 14, rows: 12, slotsPerSide: 20, emptyIcon: 50 };
 
 try {
     const page = await browser.newPage({ viewport });
@@ -120,9 +122,10 @@ try {
             meanFps: +(durations.length * 1000 / total).toFixed(1),
             p95FrameMs: +durations[Math.floor(durations.length * .95)].toFixed(1) };
     });
+    await page.close();
     const receipt = {
         browser: browser.version(), platform: platform(), processor: cpus()[0]?.model,
-        viewport, ...startup, ...measurements
+        viewport, ...startup, ...measurements, tactical: await measureTacticalPlayback()
     };
     mkdirSync(dirname(resolve(output)), { recursive: true });
     writeFileSync(output, JSON.stringify(receipt, null, 2) + "\n");
@@ -134,7 +137,124 @@ try {
     if (mode === "--gate") {
         assert.ok(receipt.beginToInteractiveMs <= 10000, "Begin reaches the first interactive map within 10 seconds");
         assert.ok(receipt.meanFps >= 30, "300-force Classical map sustains at least 30 fps");
+        assert.ok(receipt.tactical.meanPlaybackFps >= 30, "40-sprite tactical board sustains at least 30 playback frames per second");
     }
 } finally {
     await browser.close();
+}
+
+async function measureTacticalPlayback() {
+    const page = await browser.newPage({ viewport, reducedMotion: "reduce" });
+    try {
+        const button = name => page.getByRole("button", { name, exact: true });
+        const battle = page.getByRole("dialog", { name: "Tactical battle" });
+        const menu = page.getByRole("dialog", { name: "Save and load" });
+        const board = battle.getByRole("grid", { name: "Battlefield" });
+        const openMenu = () => battle.getByRole("button", { name: "Save and load", exact: true }).click();
+        const importText = text => page.getByLabel("Import save file").setInputFiles({
+            name: "board-performance.json", mimeType: "application/json", buffer: Buffer.from(text)
+        });
+
+        await page.goto(url);
+        await button("Begin").click();
+        await page.waitForFunction(() => window.ic2.saves.read("italy-500bc", 0)?.summary.turn === 0);
+        const opening = await page.evaluate(() => window.ic2.saves.read("italy-500bc", 0).text);
+        const fixture = threatenedRome(opening);
+        for (const id of ["army-rome", "army-etruria"]) {
+            const army = fixture.save.state.armies.find(candidate => candidate.id === id);
+            army.units = Array.from({ length: battleBoard.slotsPerSide }, (_, index) => ({
+                ...army.units[0], troops: 1000, name: `${id} Battalion ${index + 1}`
+            }));
+        }
+        await button("Menu").click();
+        await importText(JSON.stringify(fixture));
+        await page.getByText("Saved game imported.", { exact: true }).waitFor();
+        await selectTacticalTarget(page);
+        await button("Attack Etruscans").click();
+        await openMenu();
+        await menu.getByRole("button", { name: "Save slot 1", exact: true }).click();
+        await menu.getByText("Saved in this browser.", { exact: true }).waitFor();
+        const native = await page.evaluate(() => window.ic2.saves.read("italy-500bc", 1).text);
+        await importText(packBattlefield(native));
+        await battle.getByText("Saved game imported.", { exact: true }).waitFor();
+        await page.waitForFunction(() => {
+            const sprites = document.querySelectorAll(".tactical-grid img");
+            return sprites.length === 40 && [...sprites].every(image => image.complete && image.naturalWidth === 32);
+        });
+        assert.equal(await board.getByRole("gridcell").count(), battleBoard.columns * battleBoard.rows);
+        await openMenu();
+        const attackPause = menu.getByLabel("Attack pause (seconds)");
+        await attackPause.fill("0.9");
+        await attackPause.press("Tab");
+        await menu.getByRole("button", { name: "Close menu", exact: true }).click();
+        await page.emulateMedia({ reducedMotion: "no-preference" });
+
+        const samples = [];
+        for (const column of [13, 12, 11]) {
+            const unit = board.getByRole("button", { name: /Friendly:.*army-rome Battalion 1,/ });
+            await unit.evaluate(element => {
+                const times = [];
+                let acceptedAt;
+                element.addEventListener("click", () => { acceptedAt = performance.now(); }, { once: true });
+                const observer = new MutationObserver(records => {
+                    if (records.some(record => record.target.matches(".tactical-pose")))
+                        times.push(performance.now());
+                });
+                observer.observe(document.querySelector(".tactical-grid"), {
+                    attributes: true, attributeFilter: ["style"], subtree: true
+                });
+                window.tacticalPerformanceSample = () => {
+                    observer.disconnect();
+                    return { updates: times.slice(1).map((time, index) => time - times[index]), acceptedAt };
+                };
+            });
+            await unit.click();
+            await board.getByRole("button", { name: /Friendly:.*army-rome Battalion 1,.*selected$/ }).waitFor();
+            const selectionFinished = await page.evaluate(() => performance.now());
+            await board.getByRole("button", { name: `Column ${column + 1}, row 3, empty`, exact: true }).click();
+            await battle.getByText(`Unit 0 placed at (${column},2).`, { exact: true }).waitFor();
+            const metrics = await page.evaluate(() => window.tacticalPerformanceSample());
+            assert.ok(Number.isFinite(metrics.acceptedAt), "the populated board records selection feedback");
+            assert.ok(metrics.updates.length > 1, "the populated board renders intermediate movement frames");
+            samples.push({ updates: metrics.updates, selectionMs: +(selectionFinished - metrics.acceptedAt).toFixed(1) });
+        }
+        const intervals = samples.flatMap(sample => sample.updates).sort((a, b) => a - b);
+        const average = intervals.reduce((sum, duration) => sum + duration, 0) / intervals.length;
+        return {
+            columns: battleBoard.columns, rows: battleBoard.rows, visibleSprites: 40, placements: samples.length, attackPauseSeconds: 0.9,
+            playbackFrames: intervals.length + samples.length,
+            meanPlaybackFps: +(1000 / average).toFixed(1),
+            p95PlaybackFrameMs: +intervals[Math.floor(intervals.length * .95)].toFixed(1),
+            selectionMs: samples.map(sample => sample.selectionMs)
+        };
+    } finally {
+        await page.close();
+    }
+}
+
+function packBattlefield(native) {
+    // The opening lines can stack. Spread this benchmark's 40 units over legal home-row cells.
+    const saved = JSON.parse(native);
+    const battle = saved.save.battle;
+    const { columns, rows, slotsPerSide, emptyIcon } = battleBoard;
+    const sides = [battle.slots.slice(0, slotsPerSide), battle.slots.slice(slotsPerSide)];
+    for (const side of sides)
+        assert.equal(side.filter(unit => unit.troops > 0).length, slotsPerSide, "the benchmark starts with two complete armies");
+    const iconAt = unit => battle.grid[unit.x * rows + unit.y];
+    const codes = sides.map(side => side.map(iconAt).find(icon => Number.isInteger(icon) && icon !== emptyIcon));
+    assert.ok(codes.every(Number.isInteger));
+    battle.grid.fill(emptyIcon);
+    sides.forEach((side, allegiance) => {
+        side.forEach((unit, index) => {
+            const row = Math.floor(index / columns);
+            unit.x = index % columns;
+            unit.y = allegiance === 0 ? row : rows - 1 - row;
+            battle.grid[unit.x * rows + unit.y] = codes[allegiance];
+        });
+    });
+    // Preserve the full native 64-bit draw state through JavaScript's JSON number conversion.
+    const draw = native.match(/"drawState"\s*:\s*(\d+)/)?.[1];
+    assert.ok(draw);
+    battle.drawState = "raw-draw-state";
+    return JSON.stringify(saved).replace('"raw-draw-state"', draw);
 }
