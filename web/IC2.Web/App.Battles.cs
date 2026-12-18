@@ -24,12 +24,13 @@ public partial class App
     private bool _showingAiProgress;
     private ElementReference _battleOverlay;
 
-    private bool BattleVisible => _battleSnapshot is not null || _battleResult is not null;
+    private bool BattleVisible => _battleSnapshot is not null || _battleResult is not null || PlayingBattle;
     private bool BattleOverlayVisible => BattleVisible && !_showingAiProgress;
     private bool CampaignInert => _saveMenu || BattleOverlayVisible;
 
     private void ResetBattleFlow()
     {
+        ResetBattlePlayback();
         _campaignAction = null;
         _actionLabel = null;
         _latestActionOutput = null;
@@ -49,7 +50,7 @@ public partial class App
         _turnInProgress = false;
     }
 
-    private bool OpenStartingBattle()
+    private async Task<bool> OpenStartingBattle()
     {
         var session = _session!;
         if (session.OpenTacticalBattle is null)
@@ -60,13 +61,18 @@ public partial class App
         _latestActionOutput = action.Submit("battle show");
         foreach (var seat in action.Events.OfType<AiTurnDecided>())
             _shownAiSeats.Add(seat.NationId);
+        await PlayBattleFrames(_latestActionOutput.TacticalTimeline);
         UpdateTacticalDisplay(_latestActionOutput);
         return true;
     }
 
     private async Task RouteCampaignOutput(SessionOutput output)
     {
+        var action = _campaignAction;
         _latestActionOutput = output;
+        await PlayBattleFrames(FramesBeforeResult(output), output.TacticalRewound);
+        if (!ReferenceEquals(action, _campaignAction))
+            return;
         if (_turnInProgress)
             await ShowAiProgress(_campaignAction!);
         UpdateTacticalDisplay(output);
@@ -125,7 +131,7 @@ public partial class App
 
     private async Task SubmitBattleOrder(Func<GameSession, SessionOutput> submit)
     {
-        if (_battleBusy || _saveBusy || _saveMenu || _campaignAction is not { } action)
+        if (_battleBusy || _saveBusy || _saveMenu || PlayingBattle || _campaignAction is not { } action)
             return;
         _battleBusy = true;
         try
@@ -151,6 +157,9 @@ public partial class App
         }
         _battleResult = null;
         _focusBattle = BattleVisible;
+        var queued = _queuedBattleOpening;
+        _queuedBattleOpening = [];
+        await PlayBattleFrames(queued);
         CompleteCampaignAction();
     }
 
@@ -177,6 +186,7 @@ public partial class App
         _latestActionOutput = null;
         _shownAiSeats.Clear();
         _battleHistory.Reset();
+        ResetBattlePlayback();
         _playingNation = null;
         _turnInProgress = false;
         _skipProgress = false;

@@ -1,4 +1,5 @@
 @using IC2.Slice.Screens
+@using System.Globalization
 
 <section class="tactical" aria-labelledby="tactical-heading" @onkeydown="BattleShortcut">
     <header class="tactical-header" inert="@_confirmSurrender">
@@ -39,12 +40,12 @@
                             var side = cell.Slot < 0 ? "" : Board.Model.SideOf(cell.Slot) == Board.HumanSide ? "friendly" : "enemy";
                             <div role="gridcell" aria-selected="@(cell.Selected ? "true" : "false")">
                                 <button @key="index" @ref="_cellButtons[index]" type="button"
-                                        class="tactical-cell @side @(cell.Selected ? "selected" : "") @(cell.Target ? "target" : "")"
+                                        class="tactical-cell @side @(cell.Selected ? "selected" : "") @(cell.Actor ? "actor" : "") @(cell.Target ? "target" : "")"
                                         tabindex="@(index == _focused ? 0 : -1)" aria-label="@Board.CellLabel(cell)"
                                         @onfocus="() => _focused = index" @onkeydown="key => MoveFocus(key, cell)"
                                         @onclick="() => Activate(cell, rightClick: false)"
                                         @oncontextmenu="() => Activate(cell, rightClick: true)" @oncontextmenu:preventDefault>
-                                    @if (cell.Slot >= 0)
+                                    @if (cell.Slot >= 0 && Board.Model.Pose?.Glyph.Slot != cell.Slot)
                                     {
                                         <span aria-hidden="true">@PieceMark(cell)</span>
                                     }
@@ -53,9 +54,20 @@
                         }
                     </div>
                 }
+                @if (Board.Model.Pose is { } pose)
+                {
+                    <div class="tactical-pose @(pose.Glyph.Side == Board.HumanSide ? "friendly" : "enemy")"
+                         style="@PoseStyle(pose)" aria-hidden="true">
+                        <span>@PieceMark(pose.Glyph.TypeId, pose.Glyph.Slot)</span>
+                    </div>
+                }
             </div>
         </div>
         <aside class="tactical-information" aria-label="Battle information">
+            @if (Board.Model.CurrentExchangeLines is { Count: > 0 } exchange)
+            {
+                <p aria-label="Current exchange">@string.Join(" · ", exchange)</p>
+            }
             <section aria-labelledby="tactical-unit">
                 <h2 id="tactical-unit">Unit details</h2>
                 @if (DetailLines.Count == 0)
@@ -72,18 +84,21 @@
                     </ul>
                 }
             </section>
-            <details open>
-                <summary>Unit moves</summary>
-                @Roster(TacticalBattleViewModel.UnitMovesHeaders, Board.Model.UnitMovesRows, true)
-            </details>
-            <details>
-                <summary>Friendly units</summary>
-                @Roster(TacticalBattleViewModel.FriendlyHeaders, Board.Model.FriendlyRows, true)
-            </details>
-            <details>
-                <summary>Enemy units</summary>
-                @Roster(TacticalBattleViewModel.EnemyHeaders, Board.Model.EnemyRows, false)
-            </details>
+            @if (Board.Model.View.SideToMove == Board.HumanSide)
+            {
+                <details open>
+                    <summary>Unit moves</summary>
+                    @Roster(TacticalBattleViewModel.UnitMovesHeaders, Board.Model.UnitMovesRows, true)
+                </details>
+                <details>
+                    <summary>Friendly units</summary>
+                    @Roster(TacticalBattleViewModel.FriendlyHeaders, Board.Model.FriendlyRows, true)
+                </details>
+                <details>
+                    <summary>Enemy units</summary>
+                    @Roster(TacticalBattleViewModel.EnemyHeaders, Board.Model.EnemyRows, false)
+                </details>
+            }
             @Information
         </aside>
     </div>
@@ -165,10 +180,17 @@
     private string PieceMark(BattleCellView cell)
     {
         var type = Board.Model.View.Slots[cell.Slot].Type;
-        var name = Board.Model.View.UnitTypeIds[type];
-        var initials = string.Concat(name.Split('_').Select(word => char.ToUpperInvariant(word[0])));
-        return $"{initials} {cell.Slot + 1}";
+        return PieceMark(Board.Model.View.UnitTypeIds[type], cell.Slot);
     }
+
+    private static string PieceMark(string typeId, int slot)
+    {
+        var initials = string.Concat(typeId.Split('_', StringSplitOptions.RemoveEmptyEntries).Select(word => char.ToUpperInvariant(word[0])));
+        return $"{initials} {slot + 1}";
+    }
+
+    private string PoseStyle(TacticalPose pose) => string.Create(CultureInfo.InvariantCulture,
+        $"left:{(pose.X + .5) * 100 / Board.Model.BoardWidth}%;top:{(pose.Y + .5) * 100 / Board.Model.BoardHeight}%;opacity:{pose.Opacity}");
 
     private RenderFragment Roster(IReadOnlyList<string> headers, IReadOnlyList<BattleListRow> rows, bool friendly) => @<div class="tactical-roster">
         <table>
@@ -287,6 +309,8 @@
 
     private async Task BattleShortcut(KeyboardEventArgs key)
     {
+        if (Busy)
+            return;
         if (key.Key == "Escape")
         {
             if (_confirmSurrender)
