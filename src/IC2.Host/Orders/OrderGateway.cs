@@ -7,7 +7,7 @@ public sealed record OrderRefusal(string Code, string Message);
 
 public static class OrderGateway
 {
-    public const int MaximumNameLength = 64;
+    public const int MaximumNameLength = 23;
 
     public static IReadOnlyDictionary<string, string> VerbByKind { get; } =
         new Dictionary<string, string>(StringComparer.Ordinal)

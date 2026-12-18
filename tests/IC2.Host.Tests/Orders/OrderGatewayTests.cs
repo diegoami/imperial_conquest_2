@@ -128,7 +128,8 @@ public sealed class OrderGatewayTests
         Refused("rename-unit", Args(("army_id", "north-army-1"), ("unit_index", 0), ("name", " Legio")));
         Refused("rename-unit", Args(("army_id", "north-army-1"), ("unit_index", 0), ("name", "Légio")));
         Refused("rename-unit", Args(("army_id", "north-army-1"), ("unit_index", 0), ("name", string.Empty)));
-        Refused("rename-unit", Args(("army_id", "north-army-1"), ("unit_index", 0), ("name", new string('a', 65))));
+        Refused("rename-unit", Args(("army_id", "north-army-1"), ("unit_index", 0), ("name", new string('a', 24))));
+        Refused("rename-unit", Args(("army_id", "north-army-1"), ("unit_index", 0), ("name", "Legio  I")));
         Refused("disembark-army", Args(("army_id", "north-army-1"), ("x", 1)));
         Refused("buy", Args(("army_id", "north-army-1"), ("tons", 5)));
         Refused("buy-fleet-supply", Args(("fleet_id", "north-fleet-1"), ("tons", 5)));

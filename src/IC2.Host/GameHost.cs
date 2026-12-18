@@ -14,6 +14,17 @@ public sealed class UnknownSeatTokenException : Exception
     }
 }
 
+public sealed class UnknownCampaignException : Exception
+{
+    public UnknownCampaignException(string campaignId)
+        : base($"Campaign '{campaignId}' is not open.")
+    {
+        CampaignId = campaignId;
+    }
+
+    public string CampaignId { get; }
+}
+
 public sealed class GameHost : ICampaignSeatApi, ICampaignAdminApi
 {
     private readonly GameDataRepository _repository;
@@ -120,7 +131,7 @@ public sealed class GameHost : ICampaignSeatApi, ICampaignAdminApi
         {
             return _campaigns.TryGetValue(campaignId, out var campaign)
                 ? campaign
-                : throw new KeyNotFoundException($"Campaign '{campaignId}' is not open.");
+                : throw new UnknownCampaignException(campaignId);
         }
         finally
         {

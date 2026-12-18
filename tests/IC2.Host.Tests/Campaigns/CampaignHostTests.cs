@@ -102,12 +102,12 @@ public sealed class CampaignHostTests
         var argument = await host.SubmitOrderAsync(
             NorthToken, "move", Args(("army_id", "north-army-1 C:\\tmp\\a.json"), ("x", 1), ("y", 2)), null, None);
         var unknownSeat = host.Campaign(info.CampaignId).Authority.RefuseAct("rome", host.Snapshot(info.CampaignId)!);
-        var computerSeat = host.Campaign(info.CampaignId).Authority.RefuseAct("south-realm", host.Snapshot(info.CampaignId)!);
+        var inactiveSeat = host.Campaign(info.CampaignId).Authority.RefuseAct("south-realm", host.Snapshot(info.CampaignId)!);
 
         Assert.Equal((OrderCodes.VerbNotAllowed, false), (verb.Code, verb.Accepted));
         Assert.Equal((OrderCodes.InvalidArguments, false), (argument.Code, argument.Accepted));
         Assert.Equal(OrderCodes.UnknownSeat, unknownSeat!.Code);
-        Assert.Equal(OrderCodes.NotYourTurn, computerSeat!.Code);
+        Assert.Equal(OrderCodes.NotYourTurn, inactiveSeat!.Code);
         Assert.Empty(host.Campaign(info.CampaignId).SubmittedLines);
         Assert.Equal(0, host.Snapshot(info.CampaignId)!.Seq);
     }
@@ -255,6 +255,9 @@ public sealed class CampaignHostTests
 
             var host = NewHost();
 
+            await Assert.ThrowsAsync<ArgumentException>(() => host.CreateCampaignAsync(
+                new CampaignOptions("example-tiny-duel", null, Kinds(("north", SeatKind.Llm), ("south", SeatKind.Llm)), OpeningSavePath: plain),
+                Tokens(("north", NorthToken), ("south", SouthToken)), None));
             await Assert.ThrowsAsync<ArgumentException>(() => host.CreateCampaignAsync(
                 new CampaignOptions(null, null, Kinds(("north", SeatKind.Llm), ("south", SeatKind.Computer)), OpeningSavePath: plain),
                 Tokens(("north", NorthToken)), None));

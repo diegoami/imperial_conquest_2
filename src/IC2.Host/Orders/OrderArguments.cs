@@ -149,7 +149,8 @@ public sealed class OrderArguments
             return string.Empty;
         }
 
-        if (text.Length == 0 || text.Length > maximumLength || text != text.Trim() || text.Any(c => c < ' ' || c > '~'))
+        if (text.Length == 0 || text.Length > maximumLength || text != text.Trim() || text.Contains("  ", StringComparison.Ordinal)
+            || text.Any(c => c < ' ' || c > '~'))
         {
             Error ??= $"'{name}' must be 1 to {maximumLength} printable characters, with no leading or trailing space.";
             return string.Empty;

@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Reflection;
+using IC2.Engine.Battle;
 using IC2.Engine.Core;
 using IC2.Engine.Model;
 
@@ -9,7 +10,7 @@ public static class SeatInvolvement
 {
     private static readonly HashSet<string> IdNames = new(StringComparer.Ordinal)
     {
-        "Nation", "Owner", "NewOwner", "OldOwner", "AttackerNation", "DefenderNation", "Winner", "Loser", "A", "B",
+        "Owner", "NewOwner", "OldOwner", "Winner", "Loser", "A", "B",
     };
 
     private static readonly ConcurrentDictionary<Type, PropertyInfo[]> IdProperties = new();
@@ -35,14 +36,24 @@ public static class SeatInvolvement
         return ids;
     }
 
+    public static bool IsIdProperty(PropertyInfo property) =>
+        property.PropertyType == typeof(string)
+        && (property.Name.EndsWith("Id", StringComparison.Ordinal)
+            || property.Name.EndsWith("Nation", StringComparison.Ordinal)
+            || IdNames.Contains(property.Name));
+
     public static bool Involves(DomainEvent domainEvent, IReadOnlySet<string> ids)
     {
+        if (domainEvent is BattleResolved resolved)
+        {
+            var result = resolved.Result;
+            return ids.Contains(result.AttackerNationId) || ids.Contains(result.DefenderNationId)
+                || ids.Contains(result.AttackerId) || ids.Contains(result.DefenderId);
+        }
+
         var properties = IdProperties.GetOrAdd(
             domainEvent.GetType(),
-            type => type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
-                .Where(property => property.PropertyType == typeof(string)
-                    && (property.Name.EndsWith("Id", StringComparison.Ordinal) || IdNames.Contains(property.Name)))
-                .ToArray());
+            type => type.GetProperties(BindingFlags.Public | BindingFlags.Instance).Where(IsIdProperty).ToArray());
 
         foreach (var property in properties)
         {

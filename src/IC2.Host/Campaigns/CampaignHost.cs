@@ -277,6 +277,16 @@ internal static class CampaignSeats
         var seats = new Dictionary<string, SeatAssignment>(StringComparer.Ordinal);
         foreach (var (nationId, kind) in options.Seats)
         {
+            if (nationId == barbarians)
+            {
+                if (kind != SeatKind.Computer)
+                {
+                    throw new ArgumentException("The barbarian faction is computer-controlled.", nameof(options));
+                }
+
+                continue;
+            }
+
             if (!playable.Contains(nationId))
             {
                 throw new ArgumentException($"Scenario '{scenarioId}' has no seat for nation '{nationId}'.", nameof(options));
@@ -284,11 +294,6 @@ internal static class CampaignSeats
 
             if (kind != SeatKind.Computer)
             {
-                if (nationId == barbarians)
-                {
-                    throw new ArgumentException("The barbarian faction is computer-controlled.", nameof(options));
-                }
-
                 external++;
             }
 
