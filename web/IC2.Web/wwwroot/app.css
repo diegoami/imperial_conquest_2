@@ -294,7 +294,7 @@ button:disabled { opacity: .5; cursor: default; }
 .tactical-result { max-width: 62rem; }
 .tactical-result-forces { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: .75rem; align-items: start; }
 .tactical-result-table { border-collapse: collapse; width: 100%; background: var(--panel); font-variant-numeric: tabular-nums; }
-.tactical-result-table caption { color: var(--accent); background: var(--panel-raised); padding: .45rem; font-weight: 700; }
+.tactical-result-table caption { color: var(--text); background: var(--panel-raised); padding: .45rem; font-weight: 700; }
 .tactical-result-table th, .tactical-result-table td { border: 1px solid var(--line); padding: .35rem .5rem; text-align: right; }
 .tactical-result-table th:first-child { text-align: left; }
 .tactical-roster { overflow-x: auto; }
