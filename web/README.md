@@ -21,6 +21,12 @@ Open `http://127.0.0.1:8765/wwwroot/`. The publish output is a static site. Keep
 
 The **Browser proof** workflow publishes the static files and checks map zoom, pan, minimap, camera history and label layout in Chromium. It runs the native CLI with the same scenario, seed and orders, then compares the full canonical save text before and after reload. It uses an authored campaign and requires no private fixtures.
 
+### Campaign catalog
+
+The public browser chooser offers all 16 listed authored openings across Italy, the Mediterranean, the Near East, Persia, the Diadochi, India and China. Each opening uses its own rules, nation roster and save slots. The chooser draws previews from the authored terrain and loads full campaign inputs when you start or restore an opening.
+
+The [catalog generator](../scripts/generate-web-campaign-catalog.mjs) holds the public allowlist and uses the scenario records, terrain and [campaign guides](../docs/campaign-guides.md) to generate the catalog and package input list. Run `node scripts/generate-web-campaign-catalog.mjs` after changing those inputs. Browser proof checks the catalog and opens every public campaign.
+
 ### Play Desktop Classical locally
 
 Build the opt-in preview and start its loopback server from the repository root.

@@ -65,21 +65,18 @@
             <div class="campaign-cards">
                 @foreach (var campaign in Campaigns)
                 {
-                    if (_openings.TryGetValue(campaign.Id, out var opening))
-                    {
-                        <button class="campaign-card" aria-pressed="@(campaign == _campaign ? "true" : "false")"
-                                @onclick="() => ChooseCampaign(campaign)" disabled="@_starting">
-                            <canvas data-campaign-thumbnail="@campaign.Id" aria-hidden="true"></canvas>
-                            <span>
-                                <strong>@campaign.Title</strong>
-                                <span class="campaign-brief">@campaign.Brief</span>
-                                <small>@(opening.World.Nations.Count - (opening.Scenario.Barbarians is null ? 0 : 1)) seats</small>
-                            </span>
-                        </button>
-                    }
+                    <button class="campaign-card" aria-pressed="@(campaign == _campaign ? "true" : "false")"
+                            @onclick="() => ChooseCampaign(campaign)" disabled="@(_starting || _loadingCampaigns)">
+                        <canvas data-campaign-thumbnail="@campaign.Id" aria-hidden="true"></canvas>
+                        <span>
+                            <strong>@campaign.Title</strong>
+                            <span class="campaign-brief">@campaign.Brief</span>
+                            <small>@(campaign.Seats?.Length ?? 0) seats</small>
+                        </span>
+                    </button>
                 }
             </div>
-            @if (ChosenOpening is not null)
+            @if (Campaigns.Length > 0 && !_loadingCampaigns)
             {
                 <div class="new-game-actions">
                     <label for="seat">Nation</label>
