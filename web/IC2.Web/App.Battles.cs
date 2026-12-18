@@ -12,6 +12,7 @@ public partial class App
     private string? _actionLabel;
     private SessionOutput? _latestActionOutput;
     private readonly HashSet<string> _shownAiSeats = new(StringComparer.Ordinal);
+    private readonly WebBattleHistory _battleHistory = new();
     private TacticalPresentationSnapshot? _battleSnapshot;
     private TacticalBattleReport? _battleResult;
     private string? _battleId;
@@ -33,6 +34,7 @@ public partial class App
         _actionLabel = null;
         _latestActionOutput = null;
         _shownAiSeats.Clear();
+        _battleHistory.Reset();
         _battleSnapshot = null;
         _battleResult = null;
         _battleId = null;
@@ -98,6 +100,7 @@ public partial class App
     {
         var hadBoard = _battleSnapshot is not null;
         var hadResult = _battleResult is not null;
+        _battleHistory.Apply(output, NationName);
         _battleResult = output.EndedBattleReport;
         if (output.OpenBattleView is { } view)
         {
@@ -173,6 +176,7 @@ public partial class App
         _actionLabel = null;
         _latestActionOutput = null;
         _shownAiSeats.Clear();
+        _battleHistory.Reset();
         _playingNation = null;
         _turnInProgress = false;
         _skipProgress = false;

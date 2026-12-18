@@ -276,6 +276,15 @@ button:disabled { opacity: .5; cursor: default; }
 .tactical-information ul { margin-block: .4rem; padding-inline-start: 1.2rem; }
 .tactical-information details { border-top: 1px solid var(--line); }
 .tactical-information summary { cursor: pointer; min-height: 44px; padding: .55rem 0; }
+.tactical-exchanges { margin-block-start: .5rem; }
+.tactical-exchanges ol { max-height: 19rem; overflow: auto; margin: 0; padding: .25rem .25rem .25rem 1.8rem; }
+.tactical-exchanges li + li { margin-top: .35rem; }
+.tactical-result { max-width: 62rem; }
+.tactical-result-forces { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: .75rem; align-items: start; }
+.tactical-result-table { border-collapse: collapse; width: 100%; background: var(--panel); font-variant-numeric: tabular-nums; }
+.tactical-result-table caption { color: var(--accent); background: var(--panel-raised); padding: .45rem; font-weight: 700; }
+.tactical-result-table th, .tactical-result-table td { border: 1px solid var(--line); padding: .35rem .5rem; text-align: right; }
+.tactical-result-table th:first-child { text-align: left; }
 .tactical-roster { overflow-x: auto; }
 .tactical-roster table { width: 100%; border-collapse: collapse; text-align: left; }
 .tactical-roster th, .tactical-roster td { padding: .25rem; border-bottom: 1px solid var(--line); }

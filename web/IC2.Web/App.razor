@@ -435,21 +435,17 @@
         <div class="battle-overlay" role="dialog" aria-modal="true" aria-label="Tactical battle" tabindex="-1" @ref="_battleOverlay">
             @if (_battleResult is { } result)
             {
-                <section class="tactical" aria-labelledby="battle-result-heading">
-                    <h1 id="battle-result-heading">Battle ended</h1>
-                    <p>@NationName(result.WinnerNationId) defeated @NationName(result.LoserNationId).</p>
-                    <button class="primary" disabled="@_battleBusy" @onclick="ContinueAfterBattle">Continue</button>
-                    @if (battleSession.CanUndoTactical)
-                    {
-                        <button disabled="@_battleBusy" @onclick="() => SubmitBattleOrder(game => game.BattleUndo())">Undo</button>
-                    }
-                </section>
+                <TacticalBattleResult Report="result" Session="battleSession" Entries="_battleHistory.ResultEntries"
+                                      Busy="_battleBusy" CanUndo="battleSession.CanUndoTactical" Continue="ContinueAfterBattle"
+                                      Undo="() => SubmitBattleOrder(game => game.BattleUndo())" />
             }
             else if (_battleSnapshot is { } snapshot)
             {
                 <TacticalBoard @key="_battleId" Board="@WebTacticalBoard.FromSnapshot(battleSession, snapshot, HumanNation, _selectedBattleSlot)"
                                SelectUnit="slot => _selectedBattleSlot = slot" SubmitOrder="SubmitBattleOrder"
-                               CanUndo="@battleSession.CanUndoTactical" Busy="@_battleBusy" Message="@_battleMessage" />
+                               CanUndo="@battleSession.CanUndoTactical" Busy="@_battleBusy" Message="@_battleMessage">
+                    <Information><TacticalExchangeLog Entries="_battleHistory.Entries" /></Information>
+                </TacticalBoard>
             }
         </div>
     }
