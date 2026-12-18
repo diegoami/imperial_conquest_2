@@ -3,3 +3,5 @@
 Read `CLAUDE.md` and `docs/cloud-mode.md`. They apply to every tool. The desktop-era Codex/OpenCode dispatch process is frozen on the `local` branch.
 
 Browser game UI work (v0.13.0): read `docs/design/web-brief.md` and look at the mockups in `docs/design/web/` (start with `08-annotated-screen-flow.svg`); `CLAUDE.md` lists them all.
+
+MCP server and LLM players (Track B, #2069): read `docs/design/mcp-llm-players.md`; the contracts are `docs/tasks/T310.md` to `T324.md`. While Track A (#2056) is active, this track edits nothing under `web/IC2.Web/` and no web check script; its only engine change is the T310 seam. Owner decisions D1-D6 are in the brief's section 12.
