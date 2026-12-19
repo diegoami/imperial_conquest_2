@@ -139,7 +139,7 @@ A refusal is typed: `unknown_seat`, `not_your_seat`, `seat_fallen`, `not_your_tu
 ## 9. Security
 
 - The server binds to loopback (D1). Any other address needs an explicit `--urls`.
-- No secret enters the repository. Tokens are generated at run time. The optional provider runner (T323) would read key *names* from a config outside the repository.
+- No secret enters the repository. Tokens are generated at run time. The optional provider runner (T323) reads key *names* from a config outside the repository.
 - Per-token rate limit (default 120 requests a minute, burst 30), 16 KB request cap, no CORS unless `--allow-origin` is given, no stack trace to a client.
 - Ids must match the engine's id pattern, numbers are range-checked, the `rename_unit` text is one line, trimmed and length-capped, and every other argument is typed.
 - **Prompt injection surface**: a unit name chosen by one seat is visible to the others. It is rendered as a JSON string, and the primer tells clients to treat it as data.
@@ -154,7 +154,7 @@ A refusal is typed: `unknown_seat`, `not_your_seat`, `seat_fallen`, `not_your_tu
 
 - **External MCP clients** (D2, D10): any MCP client connects as a seat. Claude Code is verified and documented first; `docs/mcp-server.md` will carry its setup and mark other clients unverified until someone checks them.
 - **Scripted player** (required): a real MCP client that replays a JSON-lines script on each of its turns. It powers CI and acceptance and gives a deterministic replay.
-- **Built-in provider runner**: not built (D2). T323 keeps the contract in case the owner asks for it later.
+- **Built-in provider runner** (D12): optional. `IC2.Server agent run` plays one seat through the same MCP tools an external client uses. Its provider key and seat token are read from environment variables named in a config file outside the repository (`~/.ic2/agents.json`). It is a client like any other: it holds no engine reference, and nothing changes for the external clients.
 
 ## 12. Owner decisions, 2026-12-18
 
@@ -172,8 +172,9 @@ A refusal is typed: `unknown_seat`, `not_your_seat`, `seat_fallen`, `not_your_tu
 | D9 | Automatic support | The apps' optional automatic supply and purse top-up stay off for host seats. |
 | D10 | First MCP client | Claude Code is verified and documented first and is the real player in T322. Other clients are marked unverified until someone checks them. |
 | D11 | Review and release | Task PRs get a fresh-context reviewer; the cross-family review is the milestone review. No milestone until the first LLM has played a campaign end to end. |
+| D12 | Built-in runner | Built (T323), as an option. It stands beside the external MCP clients and replaces them for nobody. Decided 2026-12-19. |
 
-Recorded from the owner's answers of 2026-12-18 on the plan PR (D1-D6, D5a) and after the first two merges (D7-D11). A change to any of them is a new docs PR on this section.
+Recorded from the owner's answers of 2026-12-18 on the plan PR (D1-D6, D5a) and after the first two merges (D7-D11), and from the owner's request of 2026-12-19 for T323 as an option (D12). A change to any of them is a new docs PR on this section.
 
 ## 13. Tasks
 
@@ -193,7 +194,7 @@ Recorded from the owner's answers of 2026-12-18 on the plan PR (D1-D6, D5a) and 
 | T325 | Tactical battles for LLM seats | T316 |
 | T321 | End-to-end acceptance | T316-T320, T325 |
 | T322 | Real LLM play evidence and client setup | T321 |
-| T323 | Built-in provider runner (not built unless the owner asks) | T316 |
+| T323 | Built-in provider runner (optional, D12) | T316 |
 | T324 | Remote sessions in the web client (blocked: Track A, owner go-ahead) | — |
 
 Contracts are `docs/tasks/T310.md` to `docs/tasks/T325.md`.
