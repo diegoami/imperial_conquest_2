@@ -218,6 +218,13 @@ public sealed class GameHost : ICampaignSeatApi, ICampaignAdminApi
     public IReadOnlyList<CampaignInfo> ListCampaigns() => UnderGate(() =>
         _campaigns.Values.Select(campaign => campaign.Info).OrderBy(info => info.CampaignId, StringComparer.Ordinal).ToArray());
 
+    public IReadOnlyList<ScenarioInfo> Scenarios() =>
+        _repository.Scenarios.Select(scenario => new ScenarioInfo(
+            scenario.Id,
+            scenario.Name,
+            scenario.Listed,
+            scenario.Seats.Select(seat => seat.Nation).ToArray())).ToArray();
+
     public CampaignSnapshot? Snapshot(string campaignId) => UnderGate(() =>
         _campaigns.TryGetValue(campaignId, out var campaign) ? campaign.Snapshot : null);
 

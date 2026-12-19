@@ -136,6 +136,12 @@ public static class HttpApi
             return Json(host.ListCampaigns());
         });
 
+        api.MapGet("/admin/scenarios", (HttpContext context) =>
+        {
+            Require(context, tokens, host, "admin");
+            return Json(host.Scenarios());
+        });
+
         api.MapGet("/admin/recovery", (HttpContext context) =>
         {
             Require(context, tokens, host, "admin");

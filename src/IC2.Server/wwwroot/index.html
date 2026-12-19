@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'self'">
+  <title>IC2 host</title>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <header>
+    <h1>IC2 host</h1>
+    <p>This diagnostic page talks to the game host it is served from and to nothing else.</p>
+    <form id="tokens" aria-labelledby="tokens-heading">
+      <h2 id="tokens-heading" class="visually-hidden">Tokens</h2>
+      <label for="admin-token">Admin token</label>
+      <input id="admin-token" type="password" autocomplete="off">
+      <label for="spectator-token">Spectator token</label>
+      <input id="spectator-token" type="password" autocomplete="off">
+      <p class="note">Tokens are kept for this tab only. A seat token goes into the seat console.</p>
+    </form>
+    <nav aria-label="Views">
+      <button type="button" id="nav-setup" aria-current="page">Setup</button>
+      <button type="button" id="nav-campaign">Campaign</button>
+      <button type="button" id="nav-console">Seat console</button>
+    </nav>
+  </header>
+
+  <div id="announcer" class="visually-hidden" aria-live="polite"></div>
+  <div id="error" role="alert" hidden></div>
+
+  <main>
+    <section id="setup" aria-labelledby="setup-heading">
+      <h2 id="setup-heading">New campaign</h2>
+      <form id="setup-form">
+        <label for="scenario">Scenario</label>
+        <select id="scenario" required></select>
+        <label for="seed">Seed (optional)</label>
+        <input id="seed" type="number" min="0" step="1">
+        <label for="llm-timeout">Seconds per model turn (empty for none)</label>
+        <input id="llm-timeout" type="number" min="1" max="86400" step="1">
+        <fieldset>
+          <legend>Seats</legend>
+          <table id="setup-seats">
+            <caption>Kind of each seat</caption>
+            <thead><tr><th scope="col">Nation</th><th scope="col">Kind</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </fieldset>
+        <button type="submit">Create campaign</button>
+      </form>
+      <section id="created" hidden aria-labelledby="created-heading">
+        <h3 id="created-heading">Campaign created</h3>
+        <p>Campaign id: <code id="created-id"></code></p>
+        <p id="created-open"></p>
+        <table id="tokens">
+          <caption>Seat tokens, shown once: copy them now</caption>
+          <thead><tr><th scope="col">Nation</th><th scope="col">Token</th><th scope="col">Client configuration</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </section>
+    </section>
+
+    <section id="campaign" hidden aria-labelledby="campaign-heading">
+      <h2 id="campaign-heading">Campaign</h2>
+      <form id="campaign-form">
+        <label for="campaign-select">Campaign</label>
+        <select id="campaign-select"></select>
+        <button type="button" id="campaign-refresh">Refresh list</button>
+        <label for="mode">Read as</label>
+        <select id="mode"><option value="admin">admin</option><option value="spectator">spectator</option></select>
+        <button type="button" id="pause">Pause</button>
+        <button type="button" id="resume">Resume</button>
+        <button type="button" id="checkpoint">Checkpoint</button>
+        <a id="spectator-link" hidden>Spectator link (opens this campaign read with the spectator token)</a>
+      </form>
+      <p id="turn-banner" role="status">No campaign selected.</p>
+      <table id="seats">
+        <caption>Seats</caption>
+        <thead><tr><th scope="col">Nation</th><th scope="col">Kind</th><th scope="col">State</th><th scope="col">Since</th><th scope="col">Deadline</th><th scope="col">Last action</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <h3 id="feed-heading">Action feed</h3>
+      <ol id="feed" aria-labelledby="feed-heading"></ol>
+    </section>
+
+    <section id="console" hidden aria-labelledby="console-heading">
+      <h2 id="console-heading">Seat console</h2>
+      <form id="console-form">
+        <label for="seat-campaign">Campaign id</label>
+        <input id="seat-campaign" required>
+        <label for="seat-token">Seat token</label>
+        <input id="seat-token" type="password" autocomplete="off" required>
+        <button type="submit">Connect</button>
+      </form>
+      <div id="console-body" hidden>
+        <p id="console-status" role="status"></p>
+        <section id="decisions" hidden aria-labelledby="decisions-heading">
+          <h3 id="decisions-heading">Waiting for your answer</h3>
+          <ul id="decision-list"></ul>
+        </section>
+        <h3>Give an order</h3>
+        <p>The order reference below lists every order and its arguments.</p>
+        <label for="verb">Order</label>
+        <select id="verb"></select>
+        <p id="verb-help"></p>
+        <label for="arguments">Arguments as a JSON object (may be empty)</label>
+        <textarea id="arguments" rows="3">{}</textarea>
+        <button type="button" id="send-order">Send order</button>
+        <button type="button" id="end-turn">End turn</button>
+        <pre id="outcome" tabindex="0"></pre>
+        <h3>Text views</h3>
+        <button type="button" class="view" data-view="status">Status</button>
+        <button type="button" class="view" data-view="nations">Nations</button>
+        <button type="button" class="view" data-view="armies">Armies</button>
+        <button type="button" class="view" data-view="fleets">Fleets</button>
+        <button type="button" class="view" data-view="cities">Cities</button>
+        <button type="button" class="view" data-view="events">Events</button>
+        <button type="button" class="view" data-view="map">Map</button>
+        <pre id="view" tabindex="0"></pre>
+        <h3 id="console-feed-heading">Feed</h3>
+        <ol id="console-feed" aria-labelledby="console-feed-heading"></ol>
+        <details>
+          <summary id="reference-heading">Order reference</summary>
+          <table id="order-reference">
+            <caption>Every order and its arguments</caption>
+            <thead><tr><th scope="col">Order</th><th scope="col">Arguments</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

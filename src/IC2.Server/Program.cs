@@ -3,7 +3,9 @@ using IC2.Host.Orchestration;
 using IC2.Server;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
@@ -103,6 +105,18 @@ public partial class Program
         Mcp.McpApi.AddServices(builder.Services, host);
 
         var app = builder.Build();
+        var webRoot = Path.Combine(AppContext.BaseDirectory, "wwwroot");
+        if (Directory.Exists(webRoot))
+        {
+            var files = new PhysicalFileProvider(webRoot);
+            app.UseDefaultFiles(new DefaultFilesOptions { FileProvider = files });
+            app.UseStaticFiles(new StaticFileOptions
+            {
+                FileProvider = files,
+                OnPrepareResponse = (context) => context.Context.Response.Headers.CacheControl = "no-cache",
+            });
+        }
+
         HttpApi.UsePipeline(app, options, host, tokens);
         HttpApi.Map(app, options, host, tokens);
         Mcp.McpApi.Map(app, host, tokens);
