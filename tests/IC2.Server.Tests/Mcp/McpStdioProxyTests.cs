@@ -192,6 +192,11 @@ public sealed class McpStdioProxyTests
         }
 
         using var http = new HttpClient { BaseAddress = new Uri(url), Timeout = TimeSpan.FromSeconds(60) };
+        while (!await ListeningAsync(http, deadline.Token))
+        {
+            await Task.Delay(200, deadline.Token);
+        }
+
         using var created = new HttpRequestMessage(HttpMethod.Post, "api/admin/campaigns")
         {
             Content = new StringContent(
@@ -204,6 +209,20 @@ public sealed class McpStdioProxyTests
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var json = JsonNode.Parse(await response.Content.ReadAsStringAsync(deadline.Token))!;
         return new Host(process, directory, url, json["seatTokens"]!["north-realm"]!.GetValue<string>());
+    }
+
+    private static async Task<bool> ListeningAsync(HttpClient http, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var probe = new HttpRequestMessage(HttpMethod.Get, "api/admin/campaigns");
+            using var ignored = await http.SendAsync(probe, cancellationToken);
+            return true;
+        }
+        catch (HttpRequestException)
+        {
+            return false;
+        }
     }
 
     private static string Flatten(Exception error) =>
