@@ -129,3 +129,19 @@ claude mcp add ic2-north-realm -e IC2_SEAT_TOKEN=<seat token> -- dotnet <reposit
 claude mcp list
 claude mcp remove ic2-north-realm -s local
 ```
+
+### Scripted player
+
+`IC2.Server bot` plays one seat from a JSON-lines script. It is an MCP client over HTTP, like any model's client, and it never touches the engine:
+
+```text
+dotnet <repository>/src/IC2.Server/bin/Debug/net10.0/IC2.Server.dll bot --url http://127.0.0.1:5173/mcp --token <seat token> --script <file.jsonl> [--wait <seconds>]
+```
+
+The seat token may come from the `IC2_SEAT_TOKEN` environment variable instead of `--token`. `--wait` is how long the player waits for its turns in all, 600 seconds by default; when the wait runs out it exits with code 1.
+
+Each script line is `{"turn": <round>, "orders": [{"tool": ..., "arguments": {}}]}`. The scripts under `tests/fixtures/mcp/` and their README say the rest. On each of its turns the player calls those tools and then `end_turn`, a quarter of a second between orders, and prints one JSON line per tool result to stdout: `turn`, `tool`, `arguments`, `isError` and `result`. It fills in `request_id` where a script leaves it out, so a run is repeatable.
+
+- A script with nothing for the round the seat has reached ends the player with exit code 0, whoever's turn it is.
+- If the connection drops mid-turn, the player exits with code 1 and does not end the turn. The host's clock ends it, as it would for a model that stopped answering.
+- Bad arguments go to stderr with exit code 2. Nothing but the JSON lines is ever written to stdout.
