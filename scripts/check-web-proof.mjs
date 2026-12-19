@@ -366,6 +366,7 @@ try {
     }
     await checkPeaceAutosave(openingBalance);
     await checkTacticalHandoff(openingBalance);
+    await checkOpeningTacticalReport();
     await checkTacticalLapOutcomes(openingBalance);
     await checkTacticalSaves();
     await checkBattlePlayback(openingBalance);
@@ -726,6 +727,60 @@ async function checkTacticalHandoff(openingSave) {
         }
     }
     console.log("Tactical field battles open from the map and AI turns, preserve the camera, and delay autosave until the AI lap returns.");
+}
+
+async function checkOpeningTacticalReport() {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
+    try {
+        // The Samnites complete their turn, then the Etruscans attack before Rome's first turn.
+        await page.route("**/data/rulesets/italy-500bc.json", async route => {
+            const ruleset = await (await route.fetch()).json();
+            ruleset.flags.newGameTurnOrder = "fixed";
+            await route.fulfill({ json: ruleset });
+        });
+        await page.route("**/data/worlds/italy-500bc.json", async route => {
+            const world = await (await route.fetch()).json();
+            const openingOrder = ["samnites", "etruria", "rome"];
+            world.turnOrder = [...openingOrder, ...world.turnOrder.filter(nation => !openingOrder.includes(nation))];
+            const roman = world.startingArmies.find(army => army.id === "army-rome");
+            const etruscan = world.startingArmies.find(army => army.id === "army-etruria");
+            world.startingArmies.push({ ...roman, id: "rome-reserve", morale: 100,
+                units: [{ ...roman.units[0], troops: 350000 }] });
+            Object.assign(roman, { x: 101, y: 105, units: [{ ...roman.units[0], troops: 1000 }] });
+            Object.assign(etruscan, { x: 102, y: 105, morale: 100 });
+            await route.fulfill({ json: world });
+        });
+
+        const battle = page.getByRole("dialog", { name: "Tactical battle" });
+        const autosave = () => page.evaluate(() => window.ic2.saves.read("italy-500bc", 0));
+        await page.goto(url);
+        await page.getByRole("button", { name: "Begin", exact: true }).click();
+        await battle.getByRole("heading", { level: 1, name: /Etruscans.*Rome/ }).waitFor();
+        await battle.getByRole("grid", { name: "Battlefield" }).waitFor();
+        assert.equal(await autosave(), null, "Rome's first turn has not started");
+        assert.equal(await page.getByLabel("Report history").count(), 0);
+
+        await battle.getByRole("button", { name: "Surrender", exact: true }).click();
+        await battle.getByRole("button", { name: "Confirm surrender", exact: true }).click();
+        await battle.getByRole("heading", { name: "Battle ended", exact: true }).waitFor();
+        assert.equal(await autosave(), null, "the opening battle is still awaiting acknowledgment");
+        await battle.getByRole("button", { name: "Continue", exact: true }).click();
+
+        await page.getByRole("heading", { name: "Turn 0 report", exact: true }).waitFor();
+        const reports = page.getByLabel("Report history").locator("option");
+        assert.deepEqual(await reports.allTextContents(), ["Turn 0 · Campaign opening"]);
+        const events = page.locator(".report-events");
+        assert.equal(await events.getByText(/Turn decided · Nation Id samnites · Commands Issued/).count(), 1,
+            "the completed AI turn from before the battle appears once in the opening report");
+        await events.getByText("Etruscans destroys army of Rome.", { exact: true }).waitFor();
+        const peace = page.getByRole("button", { name: "Decline peace", exact: true });
+        if (await peace.isVisible())
+            await peace.click();
+        await page.waitForFunction(() => window.ic2.saves.read("italy-500bc", 0)?.summary.turn === 0);
+    } finally {
+        await page.close();
+    }
+    console.log("The campaign opening report includes the AI turn before the tactical battle and the battle outcome.");
 }
 
 async function checkTacticalLapOutcomes(openingSave) {
