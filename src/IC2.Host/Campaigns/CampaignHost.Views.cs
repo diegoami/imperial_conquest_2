@@ -21,6 +21,8 @@ public sealed partial class CampaignHost
 
     public MapView Map(int x, int y, int width, int height) => ReadViews.Map(Snapshot, x, y, width, height);
 
+    public MapView Terrain() => ReadViews.Terrain(Snapshot);
+
     public IReadOnlyList<NationRow> Nations(string viewerNationId) => ReadViews.Nations(Snapshot, viewerNationId);
 
     public IReadOnlyList<ArmyRow> Armies(string? nationId) => ReadViews.Armies(Snapshot, nationId);

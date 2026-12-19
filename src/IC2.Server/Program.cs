@@ -100,10 +100,12 @@ public partial class Program
         builder.Services.AddSingleton(tokens);
         builder.Services.AddSingleton(options);
         HttpApi.AddServices(builder.Services, options);
+        Mcp.McpApi.AddServices(builder.Services, host);
 
         var app = builder.Build();
         HttpApi.UsePipeline(app, options, host, tokens);
         HttpApi.Map(app, options, host, tokens);
+        Mcp.McpApi.Map(app, host, tokens);
 
         if (tokens.NewlyIssued.Count > 0)
         {

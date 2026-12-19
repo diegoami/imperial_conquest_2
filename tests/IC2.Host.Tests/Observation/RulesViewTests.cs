@@ -222,17 +222,13 @@ public sealed class RulesViewTests
         Assert.Empty(line);
     }
 
-    private static string[] DocumentedTools()
-    {
-        var lines = File.ReadAllLines(Path.Combine(RepositoryRoot, "docs", "design", "mcp-llm-players.md"));
-        var tools = Regex.Matches(lines.Single(line => line.StartsWith("- **Tools** (", StringComparison.Ordinal)), "`([a-z_]+)`")
-            .Select(match => match.Groups[1].Value);
-        var table = Array.FindIndex(lines, line => line.StartsWith("| Request | Engine verbs |", StringComparison.Ordinal));
-        var requests = lines.Skip(table + 2)
-            .TakeWhile(line => line.StartsWith('|'))
-            .Select(line => Regex.Match(line, @"^\| `([a-z_]+)` \|").Groups[1].Value);
-        return tools.Concat(requests).ToArray();
-    }
+    private static string[] DocumentedTools() =>
+        File.ReadAllLines(Path.Combine(RepositoryRoot, "docs", "mcp-tools.md"))
+            .SkipWhile(line => !line.StartsWith("| Tool |", StringComparison.Ordinal))
+            .Skip(2)
+            .TakeWhile(line => line.StartsWith("| `", StringComparison.Ordinal))
+            .Select(line => line.Split('|')[1].Trim().Trim('`'))
+            .ToArray();
 
     private static async Task<(GameHost Host, string Token)> HostAsync(string scenario, string seat)
     {
