@@ -163,6 +163,11 @@ public partial class Program
                 }
             }
 
+            if (args.FirstOrDefault() == "agent")
+            {
+                return await Agents.AgentCommand.RunAsync(Agents.AgentCommand.Parse(args.Skip(1).ToArray()), Console.Out, Console.Error);
+            }
+
             await Build(TestOptions?.Invoke() ?? ParseOptions(args)).RunAsync();
             return 0;
         }

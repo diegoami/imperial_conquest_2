@@ -91,9 +91,11 @@ internal sealed class McpBot : IDisposable
 
     private readonly Process process;
 
-    private readonly DirectoryInfo directory;
+    private readonly DirectoryInfo? directory;
 
-    private McpBot(Process process, DirectoryInfo directory)
+    public DirectoryInfo? Folder => directory;
+
+    private McpBot(Process process, DirectoryInfo? directory)
     {
         this.process = process;
         this.directory = directory;
@@ -118,6 +120,9 @@ internal sealed class McpBot : IDisposable
     public static ProcessStartInfo StartInfo(string url, string token, string script) =>
         McpProcesses.Start("bot", "--url", url, "--token", token, "--script", script, "--wait", "240");
 
+    public static McpBot From(ProcessStartInfo info, DirectoryInfo? directory = null) =>
+        new(Process.Start(info)!, directory);
+
     public async Task<List<string>> AllLinesAsync()
     {
         var all = new List<string>();
@@ -134,7 +139,7 @@ internal sealed class McpBot : IDisposable
         process.Kill(entireProcessTree: true);
         process.WaitForExit(10000);
         process.Dispose();
-        directory.Delete(recursive: true);
+        directory?.Delete(recursive: true);
     }
 
     private async Task<int> RunAsync()

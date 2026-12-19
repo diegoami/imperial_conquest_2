@@ -171,6 +171,47 @@ A campaign with language models needs one MCP client per model seat, each with i
 
 Each seat has its own token bucket (120 requests a minute, burst 30), so several sessions do not slow each other down. After the run, the campaign folder holds the journal of everything that was played.
 
+The built-in runner below is the other way to put a model in a seat.
+
+## The built-in runner
+
+`IC2.Server agent run` plays one seat by itself. It is optional (owner decision D12): it stands beside the external MCP clients and is one itself. It lists the seat's tools from the host, reads the primer, and asks a model provider for the next tool calls until the turn is over. It never touches the engine and never opens the host's data directory.
+
+Nothing secret is typed on the command line or kept in a file. A config outside the repository only names the environment variables that hold the provider key and the seat token:
+
+```json
+{
+  "providers": {
+    "openai": { "baseUrl": "<http or https address of an OpenAI-compatible API, ending in /v1>", "apiKeyEnv": "<name of the environment variable with the key>" },
+    "anthropic-compatible": { "baseUrl": "<http or https address of an Anthropic-compatible API>", "apiKeyEnv": "<name of the environment variable with the key>" }
+  },
+  "seats": {
+    "<campaign id>": { "<nation id>": { "tokenEnv": "<name of the environment variable with the seat token>" } }
+  }
+}
+```
+
+The runner finds the config at `--config <file>`, else at the path in the `IC2_AGENTS_CONFIG` environment variable, else at `~/.ic2/agents.json`. With the named variables set in the shell:
+
+```text
+dotnet <repository>/src/IC2.Server/bin/Debug/net10.0/IC2.Server.dll agent run --url http://127.0.0.1:5173/mcp --campaign <campaign id> --seat <nation id> --provider <openai or anthropic-compatible> --model <the provider's name of the model> [--tool-calls <n>] [--tokens <n>] [--wait <seconds>] [--config <file>] [--data-dir <directory>]
+```
+
+`--provider` picks the wire format. `openai` posts to `<baseUrl>/chat/completions` with the key as a bearer token; `anthropic-compatible` posts to `<baseUrl>/v1/messages` with the key in `x-api-key`. Both formats are covered by tests against a fake provider; neither has been run from this repository against a real provider.
+
+One turn, step by step:
+
+- The runner waits with `await_turn` until it is the seat's turn, or its side's move in an open battle. `--wait` (3600 seconds by default) is how long it waits for that; when it runs out the runner exits with code 1. While the host is paused it keeps waiting.
+- It opens one conversation per turn (or per battle move): the primer and a short note about this session as the system prompt, the seat's tools, and an opening message. Each tool call the model makes goes to the host in order, and its result comes back as the next message.
+- The turn ends when the model calls `end_turn`. A reply that is text and nothing else ends it as well, with the runner's own `end_turn`. In a battle the runner ends the move the same way, with `battle_order` and the action `end`.
+- Two budgets bound each turn. `--tool-calls` (60 by default) counts the model's tool calls; `--tokens` (1,000,000 by default) counts the prompt and completion tokens of all its rounds. The runner's own status, battle and `end_turn` calls are not counted. When a budget runs out, the turn is ended.
+- A transient provider failure (429, a 5xx, a timeout, an answer that is not JSON) is tried twice more, after 2 and 4 seconds or the provider's `Retry-After`. A final failure stops the runner with exit code 1 and leaves the turn un-ended: the host's clock ends it, as it would for a client that crashed.
+
+One transcript is written per turn or battle move: a JSON file under `<data-dir>/<campaign id>/<nation id>/`, where `--data-dir` is `~/.ic2/agents` by default. It holds the system prompt, every round with its token usage, every tool call with its result, and how the turn ended. The provider key and the seat token never reach a transcript, a line of the runner's output, or the host's journal: the runner replaces both with `[redacted]` in everything it writes and in the arguments it sends to the host.
+
+- stdout carries one JSON line per tool call, as the scripted player's does, and one summary line per turn.
+- Exit code 0: the campaign, or this seat's part in it, is over. Exit code 1: the host cannot be reached, the wait ran out, the provider failed, or three moves in a row ended with the host accepting nothing at all. Exit code 2: a usage error, which is an argument, the config, a variable that is not set, or a token that belongs to another seat.
+
 ## Diagnostic page
 
 The host serves a diagnostic page at `/` (owner decision D6; the product UI is T324's). It is three static files in `src/IC2.Server/wwwroot/`, it loads nothing from any other origin, and it talks to this host's HTTP API only.
