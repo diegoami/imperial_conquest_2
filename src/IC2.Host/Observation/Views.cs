@@ -1,3 +1,7 @@
+using System.Text.Json.Nodes;
+using IC2.Host.Orders;
+using IC2.Slice.UI;
+
 namespace IC2.Host.Observation;
 
 public sealed record CalendarView(int TurnIndex, int Week, int Season, int YearBc);
@@ -133,5 +137,9 @@ public sealed record FleetQuote(int MinShips, int MaxShips, int CostPerShip, str
 public sealed record CityOrdersView(string CityId, FortifyQuote Fortify, IReadOnlyList<RecruitQuote> Recruit, FleetQuote Fleet);
 
 public sealed record TaxPreviewView(int Rate, int Income, int Treasury, int TaxBase);
+
+public sealed record RulesView(string Topic, IReadOnlyList<HowToPlaySection>? Sections, IReadOnlyList<OrderReferenceView>? Orders, JsonObject? Facts);
+
+public sealed record OrderReferenceView(string Verb, IReadOnlyList<OrderShape> Arguments);
 
 public sealed record PlanResult<T>(T? Value, PlanRefusal? Refusal);

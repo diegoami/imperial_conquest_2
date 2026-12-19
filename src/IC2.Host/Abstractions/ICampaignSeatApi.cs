@@ -44,6 +44,8 @@ public interface ICampaignSeatApi
     PlanResult<CityOrdersView> CityOrders(string seatToken, string cityId);
 
     PlanResult<TaxPreviewView> TaxPreview(string seatToken, int rate);
+
+    RulesView Rules(string seatToken, string? topic);
 }
 
 public interface ICampaignAdminApi

@@ -6,7 +6,7 @@ namespace IC2.Host.Orders;
 
 public sealed class OrderArguments
 {
-    private const int Limit = 1_000_000;
+    internal const int Limit = 1_000_000;
 
     private static readonly Regex IdPattern = new(@"\A[a-z0-9][a-z0-9_-]{0,63}\z", RegexOptions.Compiled | RegexOptions.CultureInvariant);
     private static readonly Regex UnitStepPattern = new(@"\A[ab][0-9]{1,6}:[ab]\z", RegexOptions.Compiled | RegexOptions.CultureInvariant);

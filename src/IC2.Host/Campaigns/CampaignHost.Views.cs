@@ -35,6 +35,8 @@ public sealed partial class CampaignHost
 
     public ForceView? Force(string unitId) => ReadViews.Force(Snapshot, unitId);
 
+    public RulesView Rules(string? topic) => RulesViews.Rules(Snapshot, _session.Scenario, topic);
+
     public EventsView Events(string nationId, int sinceSeq)
     {
         (int Seq, IReadOnlyList<DomainEvent> Events, IReadOnlyDictionary<string, IReadOnlySet<string>> Watched, IReadOnlyList<string> News)[]
