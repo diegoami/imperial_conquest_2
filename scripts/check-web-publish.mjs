@@ -25,6 +25,12 @@ const battleSources = new Set([
     ...["archers", "heavy_cavalry", "heavy_chariot", "heavy_infantry", "light_cavalry", "light_chariot", "light_infantry"]
         .flatMap(unit => ["large", "medium", "small"].map(size => `battle/unit_${unit}_${size}.bmp`))
 ]);
+const { assets: authoredAssets } = JSON.parse(readFileSync(join(repo, "assets/packs/authored/manifest.json"), "utf8"));
+const manifestBattleSources = Object.entries(authoredAssets)
+    .filter(([key]) => key === "battle.ground" || key.startsWith("battle.unit."))
+    .map(([, path]) => path);
+assert.deepEqual(manifestBattleSources.sort(), [...battleSources].sort(),
+    "The battle publish allowlist must match the authored ground and unit entries in the manifest.");
 const wasm = /^_framework\/[a-z0-9_.-]+\.wasm$/i;
 const runtimeScripts = /^_framework\/(blazor\.webassembly|dotnet(?:\.(?:runtime|native))?)(?:\.[a-z0-9]+)?\.js$/;
 const runtimeIcu = /^_framework\/icudt_(?:CJK|EFIGS|no_CJK)\.[a-z0-9]+\.dat$/;
