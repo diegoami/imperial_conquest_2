@@ -1,6 +1,8 @@
 # Browser game design brief (v0.13.0)
 
 Owner decisions of 2026-11-28 (round 1 of [web-interface.md](web-interface.md)): **Direction B "War Room"**; **no tactical board in v0.13.0** (battles are quick results shown as report cards); **AI turn shown as a static map, a short progress strip, then a report with pins**.
+
+Later design work extends this brief for [web tactical battles](web-tactical-battles.md) and [hosted campaigns (T324 proposal)](web-remote-campaigns.md).
 This brief is the input to the implementation tasks under [#1905](https://github.com/diegoami/imperial_conquest_2/issues/1905). It decides appearance and behaviour; it does not decide code structure. Test target campaigns: Italy 500 BC now, Classical Mediterranean 270 BC ([#1916](https://github.com/diegoami/imperial_conquest_2/issues/1916)) when authored. The 400 x 220 map is the readability reference.
 
 ![Annotated screen flow](web/08-annotated-screen-flow.svg)
