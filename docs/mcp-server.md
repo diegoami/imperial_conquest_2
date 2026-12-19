@@ -211,4 +211,4 @@ The admin can hand a seat to a new token at any time with `PUT /api/admin/campai
 - To back up, copy the data directory while the host is stopped, or pause the host and copy it. To restore, put it back and start the host: every campaign reopens from its newest checkpoint and the journal after it, and the journal is checked line by line against the recorded hashes. A campaign whose recorded engine fingerprint differs from the running engine is reported and not opened.
 - The journal is the export of record: its `line` fields, in order, replay a campaign in a fresh host and must reach the same hash. A folder can be moved between machines with the same engine build.
 - Seat tokens are in no file, only their hashes. Keep the tokens shown at creation, or hand the seat to a new token after restoring.
-- `replay.txt` is written by the campaign host for its tests (`CampaignHost.ExportReplay`) and is not offered over HTTP; the track issue lists that gap.
+- `replay.txt` is written by the campaign host for its tests (`CampaignHost.ExportReplay`) and is not offered over HTTP yet: #2132.
