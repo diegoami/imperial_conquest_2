@@ -15,6 +15,10 @@ public sealed record HandOverRequest(string Token, string Kind);
 
 public sealed record OrderRequest(string? Verb, JsonElement? Arguments, [property: JsonPropertyName("request_id")] string? RequestId);
 
+public sealed record BattleOrderRequest(string? Action, JsonElement? Arguments, [property: JsonPropertyName("request_id")] string? RequestId);
+
+public sealed record BattleGeneralRequest(string? Nation);
+
 public sealed class HttpError(int status, string code, string message) : Exception(message)
 {
     public int Status { get; } = status;
@@ -160,6 +164,20 @@ public static class HttpApi
             return Json(host.Feed(campaignId, afterIndex ?? 0));
         });
 
+        api.MapGet("/admin/campaigns/{campaignId}/battle", (string campaignId, HttpContext context) =>
+        {
+            Require(context, tokens, host, "admin", "spectator");
+            return Json(host.BattleOf(campaignId));
+        });
+
+        api.MapPost("/admin/campaigns/{campaignId}/battle/general", async (
+            string campaignId, HttpRequest request, HttpContext context, CancellationToken ct) =>
+        {
+            Require(context, tokens, host, "admin");
+            var body = await ReadBody<BattleGeneralRequest>(request, options.MaximumBodyBytes, ct) ?? throw new HttpError(400, "invalid_json", "A body is required.");
+            return Json(await host.SwitchBattleGeneralAsync(campaignId, body.Nation ?? string.Empty, ct));
+        });
+
         api.MapPost("/admin/campaigns/{campaignId}/pause", async (string campaignId, HttpContext context, CancellationToken ct) =>
         {
             Require(context, tokens, host, "admin");
@@ -241,6 +259,25 @@ public static class HttpApi
 
             var arguments = body.Arguments is { ValueKind: JsonValueKind.Object } element ? JsonNode.Parse(element.GetRawText()) as JsonObject : null;
             return Json(await host.SubmitOrderAsync(token, body.Verb, arguments, body.RequestId, ct));
+        });
+
+        api.MapGet("/campaigns/{campaignId}/battle", (string campaignId, HttpContext context) =>
+        {
+            var token = Seat(context, tokens, host, campaignId);
+            return Json(host.Battle(token));
+        });
+
+        api.MapPost("/campaigns/{campaignId}/battle", async (string campaignId, HttpRequest request, HttpContext context, CancellationToken ct) =>
+        {
+            var token = Seat(context, tokens, host, campaignId);
+            var body = await ReadBody<BattleOrderRequest>(request, options.MaximumBodyBytes, ct) ?? throw new HttpError(400, "invalid_json", "A body is required.");
+            if (body.Arguments is { ValueKind: not (JsonValueKind.Object or JsonValueKind.Null) })
+            {
+                throw new HttpError(400, "invalid_request", "'arguments' must be an object.");
+            }
+
+            var arguments = body.Arguments is { ValueKind: JsonValueKind.Object } element ? JsonNode.Parse(element.GetRawText()) as JsonObject : null;
+            return Json(await host.SubmitBattleOrderAsync(token, body.Action, arguments, body.RequestId, ct));
         });
 
         api.MapGet("/campaigns/{campaignId}/feed", async (string campaignId, int? afterIndex, HttpContext context, CancellationToken ct) =>
@@ -345,6 +382,7 @@ public static class HttpApi
         "city" => host.City(token, Required(query, "id")) ?? throw new HttpError(404, "unknown_city", "No such city."),
         "force" => host.Force(token, Required(query, "id")) ?? throw new HttpError(404, "unknown_force", "No such army or fleet."),
         "events" => host.Events(token, Int(query, "since", 0)),
+        "battle" => host.Battle(token),
         "rules" => host.Rules(token, query["topic"]),
         _ => throw new HttpError(404, "unknown_view", $"'{view}' is not a view."),
     };

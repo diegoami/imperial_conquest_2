@@ -4,6 +4,7 @@ using IC2.Engine.Diplomacy.Commands;
 using IC2.Engine.Model;
 using IC2.Engine.Movement;
 using IC2.Engine.Movement.Commands;
+using IC2.Engine.Presentation;
 using IC2.Engine.Naval.Commands;
 using IC2.Engine.Strength;
 using IC2.Host.Campaigns;
@@ -84,7 +85,7 @@ public static class PlanViews
             {
                 options.Add(Option(
                     target.Id, "army", target.Nation, state, ruleset, dispatcher, nationId,
-                    strength, ArmyPower.Compute(target.Units, target.Morale, ruleset),
+                    strength, ArmyPower.Compute(target.Units, target.Morale, ruleset), snapshot.TacticalBattles, army.Id,
                     candidate => AttackLegality.Check(candidate, ruleset, new AttackArmyCommand(nationId, army.Id, target.Id))));
             }
 
@@ -94,7 +95,7 @@ public static class PlanViews
             {
                 options.Add(Option(
                     city.Id, "city", city.Owner, state, ruleset, dispatcher, nationId,
-                    siegeStrength, null,
+                    siegeStrength, null, false, army.Id,
                     candidate => AttackLegality.Check(candidate, ruleset, new BesiegeCityCommand(nationId, army.Id, city.Id))));
             }
 
@@ -114,7 +115,7 @@ public static class PlanViews
             {
                 options.Add(Option(
                     target.Id, "fleet", target.Nation, state, ruleset, dispatcher, nationId,
-                    null, null,
+                    null, null, false, fleet.Id,
                     candidate => AttackLegality.Check(candidate, ruleset, new AttackFleetCommand(nationId, fleet.Id, target.Id))));
             }
 
@@ -224,7 +225,7 @@ private static IReadOnlyList<MoveOption> Reach(
     private static AttackOption Option(
         string targetId, string kind, string targetNationId,
         GameState state, Ruleset ruleset, CommandDispatcher dispatcher, string nationId,
-        int? attackerStrength, int? defenderStrength,
+        int? attackerStrength, int? defenderStrength, bool tactical, string attackerId,
         Func<GameState, CommandRejection?> check)
     {
 
@@ -269,7 +270,7 @@ private static IReadOnlyList<MoveOption> Reach(
             attackerStrength, defenderStrength, rejection is null && declaresWar,
             rejection is null ? begins : Array.Empty<string>(),
             rejection is null ? ends : Array.Empty<string>(),
-            OpensBattle: false);
+            OpensBattle: tactical && kind == "army" && TacticalBattleSession.CanBeFought(state, attackerId, targetId, ruleset));
     }
 
     private static bool IsAtWar(GameState state, RelationStateCodes codes, string a, string b)

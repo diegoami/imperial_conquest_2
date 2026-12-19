@@ -15,4 +15,5 @@ public sealed record CampaignSnapshot(
     IReadOnlyDictionary<string, PendingPeaceOffer> PendingPeaceOffers,
     PendingDiplomaticOffer? PendingOffer,
     IReadOnlyDictionary<string, SeatState> Seats,
-    bool IsPaused = false);
+    bool IsPaused = false,
+    bool TacticalBattles = false);

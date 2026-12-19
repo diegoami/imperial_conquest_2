@@ -10,6 +10,8 @@ Every tool returns `structuredContent` that matches its `outputSchema`, and repe
 
 An order that the host or the engine refuses is a result, not an error: `accepted` is false and `code` says why. Plan tools answer `refusal` beside a null `value` for the same reason.
 
+`get_battle` answers with `open: false` when no battle is open. While a battle is open, every order tool except `battle_order` is refused `battle_open`, and `battle_order` is refused `not_your_battle_move` unless the seat owns the side to move and that side is neither the computer's nor run by the Computer general. `battle_order` takes `action` and, by action: `place` and `move` take `unit`, `x`, `y`; `attack` and `shoot` take `unit` and `enemy`; `clear` takes `unit`; `show`, `end`, `general_on`, `general_off` and `surrender` take nothing else. `surrender` confirms at once. Units are named by the slot `get_battle` lists. A refused board order is `invalid_arguments` with the engine's sentence; `battle undo` and `battle accept` are `verb_not_allowed`.
+
 Read and plan tools carry `readOnlyHint`; act tools do not. Every tool carries `openWorldHint` false.
 
 | Tool | Arguments | Result | Refusal codes |
@@ -25,7 +27,8 @@ Read and plan tools carry `readOnlyHint`; act tools do not. Every tool carries `
 | `get_force` | `unit_id` | One army or fleet: units, position, moves left | `invalid_arguments`, `unknown_force` |
 | `get_events` | `since_seq` | Events that involve you since a seq, then the news; pass back `nextSeq` | `invalid_arguments` |
 | `get_rules` | `topic` | The how-to-play text, the order reference, and the ruleset's facts; `topic` is `all`, `how-to-play`, `orders`, `facts` or a section title | `invalid_arguments` |
-| `await_turn` | `seconds` | `state`: `active`, `timeout`, `game_over` or `fallen` | `invalid_arguments` |
+| `await_turn` | `seconds` | `state`: `active` (your turn, or your side's move in an open battle), `timeout`, `game_over` or `fallen` | `invalid_arguments` |
+| `get_battle` | none | The open battle: board rows with a legend, each unit with slot, side, type, troops, moves and cell, the side to move, placement, half-round; `open` is false when none is | |
 | `plan_moves` | `unit_id` | The tiles a unit can reach and each move's cost | `invalid_arguments`, `not_your_turn`, `not_your_unit` |
 | `check_attack` | `attacker_id` | Per target: legal or the reason, strengths, whether war follows | `invalid_arguments`, `not_your_turn`, `not_your_unit` |
 | `get_city_orders` | `city_id` | Fortify, recruit and ship quotes with refusal reasons, and the queue | `invalid_arguments`, `not_your_turn`, `not_your_city` |
@@ -40,6 +43,7 @@ Read and plan tools carry `readOnlyHint`; act tools do not. Every tool carries `
 | `diplomacy_order` | `verb`, `arguments`, `request_id` | The order's outcome | `verb_not_allowed`, `invalid_arguments`, `not_your_turn`, `campaign_paused`, `game_over`, `seat_fallen`, `battle_open`, `session_refused`, engine codes |
 | `set_tax` | `rate`, `request_id` | The order's outcome | `invalid_arguments`, `not_your_turn`, `campaign_paused`, `game_over`, `seat_fallen`, `battle_open`, `session_refused`, engine codes |
 | `end_turn` | `request_id` | The order's outcome | `not_your_turn`, `campaign_paused`, `game_over`, `seat_fallen`, `battle_open` |
+| `battle_order` | `action`, `unit`, `x`, `y`, `enemy`, `request_id` | The board order's outcome | `no_battle`, `not_your_battle_move`, `verb_not_allowed`, `invalid_arguments`, `campaign_paused`, `game_over`, `seat_fallen` |
 
 Every argument is optional except those the tool needs: `verb`, the ids, the coordinates, `rate` and `target_id`. `request_id` is a key you choose; the same key sent again returns the first answer.
 

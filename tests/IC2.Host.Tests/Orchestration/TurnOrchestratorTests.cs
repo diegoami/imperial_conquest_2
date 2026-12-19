@@ -33,7 +33,7 @@ public sealed class TurnOrchestratorTests
         var clock = new ManualHostClock(Start);
         var host = new GameHost(sandbox.Repository, sandbox.HostData, clock);
         var info = await host.CreateCampaignAsync(
-            new CampaignOptions("toy-3city", null, Kinds(("north", SeatKind.Llm)), LlmTurnTimeoutSeconds: 1),
+            new CampaignOptions("toy-3city", null, Kinds(("north", SeatKind.Llm)), Battles: HumanBattleMode.Instant, LlmTurnTimeoutSeconds: 1),
             Tokens(("north", NorthToken)), None);
         var id = info.CampaignId;
 

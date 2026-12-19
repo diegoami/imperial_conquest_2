@@ -1,3 +1,4 @@
+using IC2.Engine.Presentation;
 using IC2.Host.Campaigns;
 using IC2.Host.Orders;
 using IC2.Host.Persistence;
@@ -98,6 +99,65 @@ public sealed class SeatAuthority
         }
 
         return null;
+    }
+
+    public static int? SideOf(TacticalBattleView battle, string nationId) =>
+        nationId == battle.AttackerNationId ? 0 : nationId == battle.DefenderNationId ? 1 : null;
+
+    public static string NationOf(TacticalBattleView battle, int side) => side == 0 ? battle.AttackerNationId : battle.DefenderNationId;
+
+    public static OrderRefusal? RefuseBattleMove(string nationId, TacticalBattleView battle)
+    {
+        if (SideOf(battle, nationId) is not { } side)
+        {
+            return new OrderRefusal(OrderCodes.NotYourBattleMove, $"'{nationId}' is not fighting this battle.");
+        }
+
+        if (battle.SideToMove != side)
+        {
+            return new OrderRefusal(
+                OrderCodes.NotYourBattleMove,
+                $"It is {NationOf(battle, battle.SideToMove)}'s move in the battle, not {nationId}'s.");
+        }
+
+        return battle.ComputerGeneral[side]
+            ? new OrderRefusal(OrderCodes.NotYourBattleMove, $"The Computer general is playing {nationId}'s side of the battle.")
+            : null;
+    }
+
+    public OrderRefusal? RefuseBattleOrder(string nationId, CampaignSnapshot snapshot)
+    {
+        if (!_seats.TryGetValue(nationId, out var seat))
+        {
+            return new OrderRefusal(OrderCodes.UnknownSeat, $"'{nationId}' holds no seat in this campaign.");
+        }
+
+        if (!seat.IsExternal)
+        {
+            return new OrderRefusal(OrderCodes.NotYourSeat, $"'{nationId}' is played by the computer.");
+        }
+
+        if (snapshot.IsGameOver)
+        {
+            return new OrderRefusal(OrderCodes.GameOver, "The game is over. No further orders are accepted.");
+        }
+
+        if (snapshot.IsPaused)
+        {
+            return new OrderRefusal(OrderCodes.CampaignPaused, "The campaign is paused.");
+        }
+
+        if (snapshot.OpenBattle is not { } battle)
+        {
+            return new OrderRefusal(OrderCodes.BattleClosed, "No battle is open.");
+        }
+
+        if (!snapshot.Seats.TryGetValue(nationId, out var state) || state.HasFallen)
+        {
+            return new OrderRefusal(OrderCodes.SeatFallen, $"'{nationId}' has fallen and is played by the computer from now on.");
+        }
+
+        return RefuseBattleMove(nationId, battle);
     }
 
     public void Reassign(string nationId, SeatKind kind, string tokenHash)

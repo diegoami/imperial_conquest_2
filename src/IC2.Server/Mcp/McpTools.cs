@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using IC2.Host;
 using IC2.Host.Observation;
 using IC2.Host.Orders;
+using IC2.Host.Authority;
 using IC2.Host.Orchestration;
 using ModelContextProtocol.Server;
 
@@ -52,8 +53,10 @@ public static class McpTools
         Read(host, "get_events", "Events that involve your nation since a seq, then the latest news. Pass back nextSeq.", Args(("since_seq", Schema.Number("Return events after this seq.", 0), false)), typeof(EventsView), call => call.Host.Events(call.Token, call.NeedNumber("since_seq"))),
         Read(host, "get_rules", "The how-to-play text, the reference of every order with its arguments, and the facts of this campaign's ruleset. The facts are the authority for any number.",
             Args(("topic", Schema.Text("all (the default), how-to-play, orders, facts, or a how-to-play section title.", nullable: true), false)), typeof(RulesView), call => call.Host.Rules(call.Token, call.Text("topic"))),
-        new SeatTool(host, "await_turn", "Waits until it is your turn and returns active, or returns timeout when the time is up. get_status answers without waiting.",
+        new SeatTool(host, "await_turn", "Waits until it is your turn, or your side's move in an open battle, and returns active; returns timeout when the time is up. get_status answers without waiting.",
             Access.Read, Args(("seconds", Schema.Number("How long to wait, at most 55.", 1, 55), false)), typeof(AwaitTurnView), AwaitTurn),
+        Read(host, "get_battle", "The open battle: the board as rows, each unit with its slot, side, type, troops, moves and cell, which side is to move, and whether placement is still on. While it is open, every order tool except battle_order is refused battle_open.",
+            None, typeof(BattleView), call => call.Host.Battle(call.Token)),
         Plan(host, "plan_moves", "The tiles a unit can reach this turn and what each move costs. It answers only in your own turn.", Id("unit_id", "One of your armies or fleets."), typeof(PlanResult<MovesView>), call => call.Host.Moves(call.Token, call.Need("unit_id"))),
         Plan(host, "check_attack", "For one of your armies or fleets: every target, whether attacking it is legal or why not, both strengths, and whether war would follow. It answers only in your own turn.", Id("attacker_id", "One of your armies or fleets."), typeof(PlanResult<AttackOptionsView>), call => call.Host.CheckAttack(call.Token, call.Need("attacker_id"))),
         Plan(host, "get_city_orders", "For one of your cities: the fortify, recruit and ship quotes with their refusal reasons, and the training queue.", Id("city_id", "One of your cities."), typeof(PlanResult<CityOrdersView>), call => call.Host.CityOrders(call.Token, call.Need("city_id"))),
@@ -87,6 +90,16 @@ public static class McpTools
                 call.Only("request_id");
                 return ("end", null);
             }),
+        new SeatTool(host, "battle_order", "Give one board order in the open battle: show, place, move, attack, shoot, clear, end, general_on, general_off or surrender, which gives up at once. Only the side to move may. Attack sets a target; end resolves the fighting of the half-round.",
+            Access.Act,
+            Args(
+                ("action", Schema.OneOf("The board order.", [.. BattleGateway.Actions]), true),
+                ("unit", Schema.Number("The slot of your unit, as get_battle lists slots.", 0), false),
+                ("x", Schema.Number("The target column.", 0), false),
+                ("y", Schema.Number("The target row.", 0), false),
+                ("enemy", Schema.Number("The slot of the enemy unit.", 0), false),
+                ("request_id", RequestIdSchema, false)),
+            typeof(OrderOutcome), BattleOrder),
     ];
 
     private static (JsonObject Properties, string[] Required) Args(params (string Name, JsonObject Schema, bool Required)[] arguments) => Schema.Args(arguments);
@@ -149,7 +162,7 @@ public static class McpTools
                 return new AwaitTurnView("fallen");
             }
 
-            if (seat.Phase == SeatPhase.Active && !status.BattleOpen && !turns.IsPaused)
+            if (seat.Phase == SeatPhase.InBattle || (seat.Phase == SeatPhase.Active && !status.BattleOpen && !turns.IsPaused))
             {
                 return new AwaitTurnView("active");
             }
@@ -160,6 +173,30 @@ public static class McpTools
             }
 
             await Task.Delay(250, cancellationToken);
+        }
+    }
+
+    private static async ValueTask<object?> BattleOrder(ToolCall call, CancellationToken cancellationToken)
+    {
+        string? requestId = null;
+        try
+        {
+            call.Only("action", "unit", "x", "y", "enemy", "request_id");
+            requestId = call.Text("request_id");
+            var arguments = new JsonObject();
+            foreach (var name in new[] { "unit", "x", "y", "enemy" })
+            {
+                if (call.Number(name) is { } number)
+                {
+                    arguments[name] = number;
+                }
+            }
+
+            return await call.Host.SubmitBattleOrderAsync(call.Token, call.Need("action"), arguments.Count == 0 ? null : arguments, requestId, cancellationToken);
+        }
+        catch (ToolRefusal refusal)
+        {
+            return new OrderOutcome(false, "battle", refusal.Code, refusal.Message, [], [], 0, null, requestId);
         }
     }
 

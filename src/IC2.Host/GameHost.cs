@@ -298,6 +298,29 @@ public sealed class GameHost : ICampaignSeatApi, ICampaignAdminApi
         return await campaign.SubmitOrderAsync(nationId, verb, arguments, requestId, cancellationToken).ConfigureAwait(false);
     }
 
+    public BattleView Battle(string seatToken) => WithSeat(seatToken, (campaign, _) => campaign.Battle());
+
+    public BattleView BattleOf(string campaignId) =>
+        TryGet(campaignId)?.Battle() ?? throw new UnknownCampaignException(campaignId);
+
+    public async Task<OrderOutcome> SubmitBattleOrderAsync(
+        string seatToken,
+        string? action,
+        JsonObject? arguments,
+        string? requestId,
+        CancellationToken cancellationToken)
+    {
+        var (campaignId, nationId) = await FindSeatAsync(seatToken, cancellationToken).ConfigureAwait(false);
+        var campaign = await FindCampaignAsync(campaignId, cancellationToken).ConfigureAwait(false);
+        return await campaign.SubmitBattleOrderAsync(nationId, action, arguments, requestId, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<OrderOutcome> SwitchBattleGeneralAsync(string campaignId, string nationId, CancellationToken cancellationToken)
+    {
+        var campaign = await FindCampaignAsync(campaignId, cancellationToken).ConfigureAwait(false);
+        return await campaign.SwitchBattleGeneralAsync(nationId, cancellationToken).ConfigureAwait(false);
+    }
+
     public async Task<OrderOutcome> AutoPassAsync(
         string seatToken,
         string? requestId,

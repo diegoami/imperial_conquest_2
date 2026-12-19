@@ -1,3 +1,4 @@
+using IC2.Engine.Presentation;
 using System.Text.Json.Nodes;
 using IC2.Engine.Core;
 using IC2.Engine.Persistence;
@@ -28,7 +29,7 @@ public sealed class JournalRecoveryTests
         var repository = sandbox.Repository;
         var host = new GameHost(repository, sandbox.HostData);
         var info = await host.CreateCampaignAsync(
-            new CampaignOptions("toy-3city", null, Kinds(("north", SeatKind.Llm))), Tokens(("north", NorthToken)), None);
+            new CampaignOptions("toy-3city", null, Kinds(("north", SeatKind.Llm)), Battles: HumanBattleMode.Instant), Tokens(("north", NorthToken)), None);
         var id = info.CampaignId;
 
         for (var round = 0; round < 30; round++)

@@ -30,7 +30,10 @@ public sealed record JournalEntry(
     IReadOnlyList<string>? FallenSeats = null,
     bool? GameOver = null,
     IReadOnlyList<string>? ComputerSeatsPlayed = null,
-    int Index = 0)
+    int Index = 0,
+    bool? BattleOpen = null,
+    string? BattleToMove = null,
+    IReadOnlyList<string>? BattleReport = null)
 {
     [JsonIgnore]
     public bool HasLine => Line is not null;

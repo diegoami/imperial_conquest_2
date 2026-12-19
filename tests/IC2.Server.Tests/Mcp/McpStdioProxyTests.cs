@@ -67,7 +67,7 @@ public sealed class McpStdioProxyTests
             var frames = (await stdout).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
             Assert.Equal([1L, 2L, 3L, 4L], frames.Select(frame => JsonNode.Parse(frame)!["id"]!.GetValue<long>()).ToArray());
             Assert.All(frames, frame => Assert.Equal("2.0", JsonNode.Parse(frame)!["jsonrpc"]!.GetValue<string>()));
-            Assert.Equal(26, JsonNode.Parse(frames[1])!["result"]!["tools"]!.AsArray().Count);
+            Assert.Equal(28, JsonNode.Parse(frames[1])!["result"]!["tools"]!.AsArray().Count);
             Assert.Equal("north-realm", JsonNode.Parse(frames[2])!["result"]!["structuredContent"]!["you"]!["nationId"]!.GetValue<string>());
             Assert.True(JsonNode.Parse(frames[3])!["result"]!["isError"]!.GetValue<bool>());
             Assert.Contains("not a JSON-RPC message", await stderr, StringComparison.Ordinal);

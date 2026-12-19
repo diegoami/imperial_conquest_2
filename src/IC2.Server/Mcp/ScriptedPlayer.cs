@@ -82,8 +82,9 @@ public static class ScriptedPlayer
             }
 
             int? turn = entry["turn"] is JsonValue asked && asked.TryGetValue(out string? star) && star == "*" ? null
+                : entry["turn"] is JsonValue battle && battle.TryGetValue(out string? board) && board == "battle" ? Battle
                 : entry["turn"] is JsonValue counted && counted.TryGetValue(out int index) ? index
-                : throw new ArgumentException($"Script line {number}: 'turn' is a number, the calendar's turn index, or \"*\".");
+                : throw new ArgumentException($"Script line {number}: 'turn' is a number, the calendar's turn index, \"*\" or \"battle\".");
             turns.Add(new ScriptedTurn(turn, Orders(entry["orders"], number)));
         }
 
@@ -120,10 +121,16 @@ public static class ScriptedPlayer
         }
     }
 
+    private const int Battle = int.MinValue;
+
     private static async Task<int> PlayAsync(PlayerOptions options, IReadOnlyList<ScriptedTurn> turns, McpClient client, TextWriter output, TextWriter error)
     {
         var pacer = new Pacer();
         var waited = Stopwatch.StartNew();
+        var round = -1;
+        var next = 0;
+        var ended = false;
+        var fight = new BattleProgress();
         try
         {
             while (true)
@@ -149,9 +156,26 @@ public static class ScriptedPlayer
                     return 0;
                 }
 
-                if (status.GetProperty("activeNationId").GetString() != me || status.GetProperty("battleOpen").GetBoolean())
+                var remaining = TimeSpan.FromSeconds(options.WaitSeconds) - waited.Elapsed;
+                var mine = status.GetProperty("activeNationId").GetString() == me;
+                if (status.GetProperty("battleOpen").GetBoolean())
                 {
-                    var remaining = TimeSpan.FromSeconds(options.WaitSeconds) - waited.Elapsed;
+                    var battle = await CallAsync(client, pacer, "get_battle", null, output);
+                    if (battle is { } view && view.GetProperty("open").GetBoolean() && view.GetProperty("sideToMove").GetString() == me)
+                    {
+                        await FightAsync(turns, client, pacer, output, turn, fight);
+                        continue;
+                    }
+
+                    mine = false;
+                }
+                else
+                {
+                    fight.InBattle = false;
+                }
+
+                if (!mine)
+                {
                     if (remaining <= TimeSpan.Zero)
                     {
                         await error.WriteLineAsync($"The turn did not come within --wait {options.WaitSeconds} seconds.");
@@ -166,22 +190,67 @@ public static class ScriptedPlayer
                     continue;
                 }
 
-                for (var index = 0; index < orders.Count; index++)
+                if (round != turn)
                 {
-                    var (tool, arguments) = orders[index];
-                    arguments["request_id"] ??= $"{turn}:{index}";
-                    await Task.Delay(TimeSpan.FromMilliseconds(250));
-                    await CallAsync(client, pacer, tool, arguments, output, turn);
+                    (round, next, ended) = (turn, 0, false);
                 }
 
-                var end = new JsonObject { ["request_id"] = $"{turn}:end" };
-                await CallAsync(client, pacer, "end_turn", end, output, turn);
+                if (next >= orders.Count)
+                {
+                    if (ended)
+                    {
+                        await Task.Delay(TimeSpan.FromSeconds(1));
+                        continue;
+                    }
+
+                    await CallAsync(client, pacer, "end_turn", new JsonObject { ["request_id"] = $"{turn}:end" }, output, turn);
+                    ended = true;
+                    continue;
+                }
+
+                var (tool, arguments) = orders[next];
+                arguments["request_id"] ??= $"{turn}:{next}";
+                next++;
+                await Task.Delay(TimeSpan.FromMilliseconds(250));
+                await CallAsync(client, pacer, tool, arguments, output, turn);
             }
         }
         catch (Exception failure) when (failure is not OperationCanceledException)
         {
             await error.WriteLineAsync($"The connection failed and the turn is left un-ended: {failure.Message}");
             return ConnectionLost;
+        }
+    }
+
+    private static async Task FightAsync(
+        IReadOnlyList<ScriptedTurn> turns, McpClient client, Pacer pacer, TextWriter output, int turn, BattleProgress fight)
+    {
+        if (!fight.InBattle)
+        {
+            fight.Fought = 0;
+            fight.InBattle = true;
+        }
+
+
+        var script = turns.FirstOrDefault(entry => entry.Turn == Battle)?.Orders ?? [];
+        var acted = false;
+        while (fight.Fought < script.Count)
+        {
+            var (tool, arguments) = script[fight.Fought];
+            arguments["request_id"] ??= $"battle:{fight.Fought}";
+            fight.Fought++;
+            acted = true;
+            await Task.Delay(TimeSpan.FromMilliseconds(250));
+            await CallAsync(client, pacer, tool, arguments, output, turn);
+            if (arguments["action"]?.GetValue<string>() == "end")
+            {
+                break;
+            }
+        }
+
+        if (!acted)
+        {
+            await CallAsync(client, pacer, "battle_order", new JsonObject { ["action"] = "end", ["request_id"] = $"battle:{fight.Fought++}" }, output, turn);
         }
     }
 
@@ -246,6 +315,13 @@ public static class ScriptedPlayer
             new HttpClient(),
             loggerFactory: null,
             ownsHttpClient: true);
+
+    private sealed class BattleProgress
+    {
+        public int Fought;
+
+        public bool InBattle;
+    }
 
     private sealed class Pacer
     {

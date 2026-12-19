@@ -118,7 +118,7 @@ public sealed class CampaignHostTests
         var cases = new (CampaignOptions Options, Dictionary<string, string> Tokens, Step[] Script)[]
         {
             (
-                new CampaignOptions("toy-3city", null, Kinds(("north", SeatKind.Llm))),
+                new CampaignOptions("toy-3city", null, Kinds(("north", SeatKind.Llm)), Battles: HumanBattleMode.Instant),
                 Tokens(("north", NorthToken)),
                 new[]
                 {
@@ -267,9 +267,6 @@ public sealed class CampaignHostTests
             await Assert.ThrowsAsync<ArgumentException>(() => host.CreateCampaignAsync(
                 new CampaignOptions(null, null, Kinds(("north", SeatKind.Llm), ("south", SeatKind.Llm)), OpeningSavePath: inBattle),
                 Tokens(("north", NorthToken), ("south", SouthToken)), None));
-            await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => host.CreateCampaignAsync(
-                new CampaignOptions("toy-3city", null, Kinds(("north", SeatKind.Llm)), HumanBattleMode.Tactical),
-                Tokens(("north", NorthToken)), None));
             Assert.Empty(host.ListCampaigns());
         }
         finally

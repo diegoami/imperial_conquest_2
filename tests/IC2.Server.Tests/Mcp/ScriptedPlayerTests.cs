@@ -93,6 +93,28 @@ public sealed class ScriptedPlayerTests
             journal.Where(entry => entry["kind"]!.GetValue<string>() == "order").Select(entry => entry["verb"]!.GetValue<string>()));
     }
 
+    [Fact]
+    public async Task The_scripted_players_fight_a_battle_from_their_scripts()
+    {
+        using var host = await McpHost.StartAsync();
+        await host.CreateCampaignAsync(Seed, null, battles: "tactical");
+        using var north = host.StartBot("north-realm", McpProcesses.Script("battle-north.jsonl"));
+        using var south = host.StartBot("south-realm", McpProcesses.Script("battle-south.jsonl"));
+
+        var exits = await Task.WhenAll(north.Completion, south.Completion);
+        var stderr = "north: " + await north.Stderr + " south: " + await south.Stderr;
+        var journal = File.ReadAllLines(host.Journal).Select(line => JsonNode.Parse(line)!).ToArray();
+        Assert.True(exits.All(code => code == 0), stderr);
+
+        var board = journal.Where(entry => entry["verb"]?.GetValue<string>() == "battle").Select(entry => entry["line"]!.GetValue<string>()).ToArray();
+        Assert.Contains("battle attack 0 20", board);
+        Assert.Contains("battle attack 20 0", board);
+        Assert.Contains(journal, entry => entry["battleReport"] is not null);
+        Assert.Equal(
+            ["move north-army-1 3 2", "attack-army north-army-1 south-army-1", "end", "set-tax 20", "end"],
+            journal.Where(entry => entry["kind"]!.GetValue<string>() == "order" && entry["verb"]?.GetValue<string>() != "battle").Select(entry => entry["line"]!.GetValue<string>()));
+        Assert.Contains(await north.AllLinesAsync(), line => line.Contains("\"tool\":\"battle_order\"", StringComparison.Ordinal) && line.Contains("\"accepted\":true", StringComparison.Ordinal));
+    }
     private static async Task<Played> PlayAsync()
     {
         using var host = await McpHost.StartAsync();

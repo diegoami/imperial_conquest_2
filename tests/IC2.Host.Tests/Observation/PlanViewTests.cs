@@ -148,7 +148,7 @@ public sealed class PlanViewTests
             var kinds = Kinds(("north", SeatKind.Llm), ("south", SeatKind.Llm));
             var tokens = Tokens(("north", NorthToken), ("south", SouthToken));
 
-            var (war, _) = await NewCampaignAsync(new CampaignOptions(null, null, kinds, OpeningSavePath: save), tokens);
+            var (war, _) = await NewCampaignAsync(new CampaignOptions(null, null, kinds, Battles: HumanBattleMode.Instant, OpeningSavePath: save), tokens);
             var beforeWar = war.CheckAttack(NorthToken, "north-army-1").Value!;
             Assert.Equal("army", beforeWar.Kind);
             var option = beforeWar.Options.Single(o => o.TargetId == "south-army-1");
@@ -165,7 +165,7 @@ public sealed class PlanViewTests
             Assert.Contains(war.Events(SouthToken, 0).Events, e => e.Kind == "battle.resolved" && e.Properties["defenderNationId"] == "south");
             Assert.Contains(war.Events(SouthToken, 0).Events, e => e.Kind == "news" && e.Properties["text"].Contains("SOUTHERN", StringComparison.Ordinal));
 
-            var (other, otherId) = await NewCampaignAsync(new CampaignOptions(null, null, kinds, OpeningSavePath: save), tokens);
+            var (other, otherId) = await NewCampaignAsync(new CampaignOptions(null, null, kinds, Battles: HumanBattleMode.Instant, OpeningSavePath: save), tokens);
             var farOutcome = await OrderAsync(other, "attack-army", ("army_id", "north-army-1"), ("target_army_id", "south-far"));
             Assert.Equal(("battle.not-adjacent", false), (farOutcome.Code, farOutcome.Accepted));
             var own = await OrderAsync(other, "besiege-city", ("army_id", "north-port"), ("city_id", "arx"));
@@ -190,7 +190,7 @@ public sealed class PlanViewTests
             Assert.Null(fleet.DefenderStrength);
             Assert.True((await OrderAsync(other, "attack-fleet", ("fleet_id", "north-fleet-1"), ("target_fleet_id", "south-fleet-1"))).Accepted);
 
-            var (aboard, _) = await NewCampaignAsync(new CampaignOptions(null, null, kinds, OpeningSavePath: save), tokens);
+            var (aboard, _) = await NewCampaignAsync(new CampaignOptions(null, null, kinds, Battles: HumanBattleMode.Instant, OpeningSavePath: save), tokens);
             var embarked = await OrderAsync(aboard, "embark-army", ("army_id", "north-port"), ("fleet_id", "north-fleet-1"));
             Assert.True(embarked.Accepted, embarked.Code);
             var embarkedOption = aboard.CheckAttack(NorthToken, "north-port").Value!.Options.Single(o => o.TargetId == "south-port");

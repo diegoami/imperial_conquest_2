@@ -207,7 +207,7 @@ internal sealed class McpHost : IDisposable
         return new McpHost(process, directory, url, admin);
     }
 
-    public async Task CreateCampaignAsync(ulong? seed, int? llmTurnTimeoutSeconds, string southKind = "llm")
+    public async Task CreateCampaignAsync(ulong? seed, int? llmTurnTimeoutSeconds, string southKind = "llm", string battles = "instant")
     {
         using var http = new HttpClient { BaseAddress = new Uri(Url), Timeout = TimeSpan.FromSeconds(60) };
         using var created = new HttpRequestMessage(HttpMethod.Post, "api/admin/campaigns")
@@ -217,7 +217,7 @@ internal sealed class McpHost : IDisposable
                 {
                     scenarioId = "example-tiny-duel",
                     seats = new Dictionary<string, string> { ["north-realm"] = "llm", ["south-realm"] = southKind },
-                    battles = "instant",
+                    battles,
                     llmTurnTimeoutSeconds,
                     seed,
                 }),

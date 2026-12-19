@@ -12,7 +12,7 @@ public sealed record CreateCampaignRequest(
     [property: System.Text.Json.Serialization.JsonIgnore]
     string? OpeningSavePath = null,
     ulong? Seed = null,
-    string Battles = "instant",
+    string Battles = "tactical",
     int? LlmTurnTimeoutSeconds = 600,
     int? HumanTurnTimeoutSeconds = null);
 
@@ -54,7 +54,7 @@ public static class CampaignRequests
             ? HumanBattleMode.Tactical
             : request.Battles.Equals("instant", StringComparison.OrdinalIgnoreCase)
                 ? HumanBattleMode.Instant
-                : throw new ArgumentException($"'{request.Battles}' is not a battle mode; use 'instant'.", nameof(request));
+                : throw new ArgumentException($"'{request.Battles}' is not a battle mode; use 'tactical' or 'instant'.", nameof(request));
 
         return new CampaignOptions(
             request.ScenarioId,

@@ -25,13 +25,13 @@ public sealed class McpProtocolTests
     private static readonly string[] Tools =
     [
         "get_status", "get_map", "list_nations", "list_armies", "list_fleets", "list_cities", "get_nation", "get_city", "get_force", "get_events",
-        "get_rules", "await_turn", "plan_moves", "check_attack", "get_city_orders", "preview_tax", "move_unit", "attack", "army_order",
-        "fleet_order", "supply_order", "city_order", "recruitment_order", "diplomacy_order", "set_tax", "end_turn",
+        "get_rules", "await_turn", "get_battle", "plan_moves", "check_attack", "get_city_orders", "preview_tax", "move_unit", "attack", "army_order",
+        "fleet_order", "supply_order", "city_order", "recruitment_order", "diplomacy_order", "set_tax", "end_turn", "battle_order",
     ];
 
     private static readonly string[] VerbTools = ["army_order", "fleet_order", "supply_order", "city_order", "recruitment_order", "diplomacy_order"];
 
-    private static readonly string[] Acts = ["move_unit", "attack", "army_order", "fleet_order", "supply_order", "city_order", "recruitment_order", "diplomacy_order", "set_tax", "end_turn"];
+    private static readonly string[] Acts = ["move_unit", "attack", "army_order", "fleet_order", "supply_order", "city_order", "recruitment_order", "diplomacy_order", "set_tax", "end_turn", "battle_order"];
 
     [Fact]
     public async Task Initialize_tools_calls_and_resources_round_trip()
@@ -59,6 +59,7 @@ public sealed class McpProtocolTests
             ("get_force", Args(("unit_id", "north-army-1")), typeof(ForceView)),
             ("get_events", Args(("since_seq", 0)), typeof(EventsView)),
             ("get_rules", Args(("topic", "facts")), typeof(RulesView)),
+            ("get_battle", null, typeof(BattleView)),
             ("await_turn", Args(("seconds", 1)), typeof(AwaitTurnView)),
             ("plan_moves", Args(("unit_id", "north-army-1")), typeof(PlanResult<MovesView>)),
             ("check_attack", Args(("attacker_id", "north-army-1")), typeof(PlanResult<AttackOptionsView>)),
@@ -303,6 +304,66 @@ public sealed class McpProtocolTests
         Assert.Equal("invalid_arguments", tooLong.StructuredContent!.Value.GetProperty("code").GetString());
     }
 
+    [Fact]
+    public async Task A_battle_is_read_and_fought_through_the_tools()
+    {
+        using var factory = new ServerFactory();
+        using var http = factory.CreateClient();
+        var created = await CreateAsync(http, factory.AdminToken, 11UL, "tactical");
+        await using var north = await ConnectAsync(factory, created.North);
+        await using var south = await ConnectAsync(factory, created.South);
+        var tools = (await north.ListToolsAsync(new ListToolsRequestParams(), None)).Tools;
+
+        Assert.True(Outcome(await north.CallToolAsync("move_unit", Args(("unit_id", "north-army-1"), ("x", 3), ("y", 2)), null, null, None)).Accepted);
+        var attack = Outcome(await north.CallToolAsync("attack", Args(("attacker_id", "north-army-1"), ("target_id", "south-army-1"), ("request_id", "open-1")), null, null, None));
+        Assert.True(attack.Accepted, attack.Message);
+        Assert.Contains("opened a battle", attack.Message, StringComparison.Ordinal);
+
+        var board = Result(await north.CallToolAsync("get_battle", null, null, null, None));
+        AssertMatchesSchema(tools.Single(tool => tool.Name == "get_battle"), board, typeof(BattleView));
+        Assert.Equal(("south-realm", "south-realm"), (board.GetProperty("sideToMove").GetString(), board.GetProperty("placement").GetString()));
+        Assert.Equal(2, board.GetProperty("units").GetArrayLength());
+        Assert.Equal(12, board.GetProperty("height").GetInt32());
+
+        Assert.Equal("not_your_battle_move", Outcome(await north.CallToolAsync("battle_order", Args(("action", "end")), null, null, None)).Code);
+        Assert.Equal("battle_open", Outcome(await north.CallToolAsync("set_tax", Args(("rate", 20)), null, null, None)).Code);
+        var waiting = await north.CallToolAsync("await_turn", Args(("seconds", 2)), null, null, None);
+        Assert.Equal("timeout", waiting.StructuredContent!.Value.GetProperty("state").GetString());
+        var moving = await south.CallToolAsync("await_turn", Args(("seconds", 10)), null, null, None);
+        Assert.Equal("active", moving.StructuredContent!.Value.GetProperty("state").GetString());
+
+        Assert.True(Outcome(await south.CallToolAsync("battle_order", Args(("action", "end"), ("request_id", "place-s")), null, null, None)).Accepted);
+        Assert.Equal("not_your_battle_move", Outcome(await south.CallToolAsync("battle_order", Args(("action", "end")), null, null, None)).Code);
+        var bad = Outcome(await north.CallToolAsync("battle_order", Args(("unit", 0)), null, null, None));
+        Assert.Equal("invalid_arguments", bad.Code);
+        Assert.Contains("action", bad.Message, StringComparison.Ordinal);
+        Assert.Equal("verb_not_allowed", Outcome(await north.CallToolAsync("battle_order", Args(("action", "undo")), null, null, None)).Code);
+        Assert.True(Outcome(await north.CallToolAsync("battle_order", Args(("action", "end"), ("request_id", "place-n")), null, null, None)).Accepted);
+        var moved = Args(("action", "move"), ("unit", 0), ("x", 0), ("y", 4), ("request_id", "m1"));
+        Assert.True(Outcome(await north.CallToolAsync("battle_order", moved, null, null, None)).Accepted);
+        Assert.Equal("m1", Outcome(await north.CallToolAsync("battle_order", moved, null, null, None)).RequestId);
+
+        using var admin = new HttpRequestMessage(HttpMethod.Get, $"api/admin/campaigns/{created.CampaignId}/battle");
+        admin.Headers.Authorization = new("Bearer", factory.AdminToken);
+        using var watched = JsonDocument.Parse(await (await http.SendAsync(admin)).Content.ReadAsStringAsync());
+        Assert.True(watched.RootElement.GetProperty("open").GetBoolean());
+        using var general = new HttpRequestMessage(HttpMethod.Post, $"api/admin/campaigns/{created.CampaignId}/battle/general")
+        {
+            Content = new StringContent("""{"nation":"south-realm"}""", Encoding.UTF8, "application/json"),
+        };
+        general.Headers.Authorization = new("Bearer", factory.AdminToken);
+        using var switched = JsonDocument.Parse(await (await http.SendAsync(general)).Content.ReadAsStringAsync());
+        Assert.Equal("not_your_battle_move", switched.RootElement.GetProperty("code").GetString());
+
+        await using var spectator = await ConnectAsync(factory, factory.SpectatorToken);
+        Assert.Equal("forbidden", (await spectator.CallToolAsync("get_battle", null, null, null, None)).StructuredContent!.Value.GetProperty("code").GetString());
+    }
+
+    private static JsonElement Result(CallToolResult result) => result.StructuredContent!.Value;
+
+    private static OrderOutcome Outcome(CallToolResult result) => result.StructuredContent!.Value.Deserialize<OrderOutcome>(McpJson.Options)!;
+
+
     private static async Task AssertRefusedVerbAsync(McpClient client, string name, string verb)
     {
         var outcome = (await client.CallToolAsync(name, Args(("verb", verb)), null, null, None)).StructuredContent!.Value.Deserialize<OrderOutcome>(McpJson.Options)!;
@@ -384,7 +445,7 @@ public sealed class McpProtocolTests
         return Assert.Single(initialized.Headers.GetValues("Mcp-Session-Id"));
     }
 
-    private static async Task<Created> CreateAsync(HttpClient http, string admin, ulong? seed = null)
+    private static async Task<Created> CreateAsync(HttpClient http, string admin, ulong? seed = null, string battles = "instant")
     {
         var json = await http.PostJsonAsync(
             "api/admin/campaigns",
@@ -393,7 +454,7 @@ public sealed class McpProtocolTests
             {
                 scenarioId = "example-tiny-duel",
                 seats = new Dictionary<string, string> { ["north-realm"] = "llm", ["south-realm"] = "llm" },
-                battles = "instant",
+                battles,
                 llmTurnTimeoutSeconds = (int?)null,
                 seed,
             });
