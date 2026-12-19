@@ -778,6 +778,11 @@ async function checkTacticalLapOutcomes(openingSave) {
                 await result.getByRole("heading", { name: "Campaign ended", exact: true }).waitFor();
                 await result.getByText(/Your unpopularity has forced the army to overthrow you/).waitFor();
                 assert.equal(await readAutosave(), before, "a fallen seat has no new turn to autosave");
+                await page.reload();
+                await page.getByRole("button", { name: /^Continue / }).click();
+                await page.getByText("Saved campaign reloaded.", { exact: true }).waitFor();
+                assert.equal(await result.count(), 0, "the previous autosave resumes the campaign from before the fall");
+                await page.getByRole("button", { name: /End turn/ }).waitFor();
             } else {
                 const peace = button("Decline peace");
                 if (await peace.isVisible())
@@ -792,7 +797,7 @@ async function checkTacticalLapOutcomes(openingSave) {
             await page.close();
         }
     }
-    console.log("Two battles in one AI lap reach one report and autosave. A tactical defeat can also end the campaign after acknowledgment.");
+    console.log("Two battles in one AI lap reach one report and autosave. A tactical defeat can also end the campaign after acknowledgment, and the previous autosave resumes.");
 }
 
 async function checkTacticalSaves() {
@@ -1028,8 +1033,31 @@ async function checkBattleArt(openingSave) {
                     const from = x === ex ? friendly : cell(x, ey);
                     await from.press(x === ex ? (ey > y ? "ArrowDown" : "ArrowUp") : (ex > x ? "ArrowRight" : "ArrowLeft"));
                     await board.locator(".tactical-cell.target:focus-visible").waitFor();
-                    assert.equal(await enemy.evaluate(element => getComputedStyle(element).outlineStyle), "dashed");
-                    assert.notEqual(await enemy.evaluate(element => getComputedStyle(element).boxShadow), "none");
+                    const marker = await enemy.evaluate(element => {
+                        const style = getComputedStyle(element);
+                        const canvas = document.createElement("canvas");
+                        canvas.width = canvas.height = 1;
+                        const context = canvas.getContext("2d", { willReadFrequently: true });
+                        const channels = color => {
+                            context.clearRect(0, 0, 1, 1);
+                            context.fillStyle = color;
+                            context.fillRect(0, 0, 1, 1);
+                            return [...context.getImageData(0, 0, 1, 1).data];
+                        };
+                        const rings = style.boxShadow === "none" ? [] : style.boxShadow.split(/,(?![^(]*\))/)
+                            .map(layer => layer.match(/^(.*?)\s+(-?[\d.]+px)\s+(-?[\d.]+px)\s+(-?[\d.]+px)\s+(-?[\d.]+px)(\s+inset)?$/))
+                            .filter(Boolean)
+                            .map(([, color, , , , spread]) => ({ color: channels(color), spread: parseFloat(spread) }))
+                            .filter(ring => ring.spread >= 2)
+                            .map(ring => ring.color);
+                        return {
+                            style: style.outlineStyle, width: parseFloat(style.outlineWidth), outline: channels(style.outlineColor), rings };
+                    });
+                    assert.equal(marker.style, "dashed");
+                    assert.ok(marker.width >= 2, "the target outline is at least two pixels wide");
+                    assert.equal(marker.outline[3], 255, "the target outline is painted in an opaque colour");
+                    assert.ok(marker.rings.some(ring => ring[3] === 255 && ring.some((channel, index) => channel !== marker.outline[index])),
+                        "the keyboard focus ring is painted in an opaque colour of its own");
                 }
                 await page.screenshot({ path: resolve(screenshots, `battle-${stage}-${scheme}.png`) });
             }
