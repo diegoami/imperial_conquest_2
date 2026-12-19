@@ -17,6 +17,23 @@ export function threatenedRome(openingSave) {
     return fixture;
 }
 
+export function romeThreatenedOnTwoFronts(openingSave) {
+    const fixture = threatenedRome(openingSave);
+    const state = fixture.save.state;
+    const roman = state.armies.find(army => army.id === "army-rome");
+    const reserve = state.armies.find(army => army.id === "rome-reserve");
+    const etruscan = state.armies.find(army => army.id === "army-etruria");
+    const samnite = state.armies.find(army => army.id === "army-samnites");
+    state.armies.push({ ...roman, id: "rome-2", x: 104, y: 103, morale: 100 });
+    Object.assign(reserve, { x: 90, y: 100 });
+    etruscan.units = [{ ...etruscan.units[0], troops: 6000 }];
+    Object.assign(samnite, { x: 105, y: 103, morale: 100, units: [{ ...samnite.units[0], troops: 6000 }] });
+    const rome = state.relations.nationIds.indexOf("rome");
+    const samnites = state.relations.nationIds.indexOf("samnites");
+    state.relations.matrix[rome][samnites] = state.relations.matrix[samnites][rome] = 3;
+    return fixture;
+}
+
 export async function selectTacticalTarget(page) {
     await page.getByRole("button", { name: "Show army-rome", exact: true }).click();
     const box = await page.locator(".map-viewport").boundingBox();

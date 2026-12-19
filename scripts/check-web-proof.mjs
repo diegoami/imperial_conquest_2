@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { checkBattleMap, checkClassicalCampaign, checkMap, checkReferenceWorld, readCamera, traceMapDrawing } from "./check-web-map.mjs";
-import { selectTacticalTarget, threatenedRome } from "./check-web-tactical-fixture.mjs";
+import { romeThreatenedOnTwoFronts, selectTacticalTarget, threatenedRome } from "./check-web-tactical-fixture.mjs";
 import { checkBrowserTacticalCombat, checkToyTacticalReference, tacticalNativeProof } from "./check-web-tactical-parity.mjs";
 
 const [url, desktopSavePath, modulesRoot, moveReferencePath, balanceReferencePath, cli] = process.argv.slice(2);
@@ -366,6 +366,7 @@ try {
     }
     await checkPeaceAutosave(openingBalance);
     await checkTacticalHandoff(openingBalance);
+    await checkTacticalLapOutcomes(openingBalance);
     await checkTacticalSaves();
     await checkBattlePlayback(openingBalance);
     await checkBattleArt(openingBalance);
@@ -727,6 +728,73 @@ async function checkTacticalHandoff(openingSave) {
     console.log("Tactical field battles open from the map and AI turns, preserve the camera, and delay autosave until the AI lap returns.");
 }
 
+async function checkTacticalLapOutcomes(openingSave) {
+    for (const seatFalls of [false, true]) {
+        const fixture = seatFalls ? threatenedRome(openingSave) : romeThreatenedOnTwoFronts(openingSave);
+        if (seatFalls) {
+            // Ready to play at import, but a field defeat drops Rome below the deposition threshold.
+            fixture.save.state.nations.find(nation => nation.id === "rome").unity = 410;
+        }
+        const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
+        const errors = [];
+        page.on("pageerror", error => errors.push(error.message));
+        try {
+            const button = name => page.getByRole("button", { name, exact: true });
+            const battle = page.getByRole("dialog", { name: "Tactical battle" });
+            const result = page.getByRole("region", { name: "Game result" });
+            const readAutosave = () => page.evaluate(() => window.ic2.saves.read("italy-500bc", 0).text);
+            await page.goto(url);
+            await button("Begin").click();
+            await button("Menu").click();
+            await page.getByLabel("Import save file").setInputFiles({
+                name: seatFalls ? "tactical-seat-fall.json" : "two-battles.json",
+                mimeType: "application/json",
+                buffer: Buffer.from(JSON.stringify(fixture))
+            });
+            await page.getByText("Saved game imported.", { exact: true }).waitFor();
+            await page.waitForFunction(() => JSON.parse(window.ic2.saves.read("italy-500bc", 0).text)
+                .save.state.armies.some(army => army.id === "rome-reserve"));
+            const before = await readAutosave();
+            await page.getByRole("button", { name: /End turn/ }).click();
+            const opponents = seatFalls ? ["Etruscans"] : ["Etruscans", "Samnites"];
+            for (const opponent of opponents) {
+                await battle.getByRole("grid", { name: "Battlefield" }).waitFor();
+                await battle.getByRole("heading", { level: 1, name: new RegExp(opponent) }).waitFor();
+                assert.equal(await page.getByLabel("Report history").count(), 0, "the lap is still in progress");
+                assert.equal(await readAutosave(), before, "no new autosave during the lap");
+                await battle.getByRole("button", { name: "Surrender", exact: true }).click();
+                await battle.getByRole("button", { name: "Confirm surrender", exact: true }).click();
+                await battle.getByRole("heading", { name: "Battle ended", exact: true }).waitFor();
+                assert.equal(await result.isVisible(), false, "the tactical result comes before the campaign outcome");
+                assert.equal(await readAutosave(), before, "no new autosave before acknowledging a result");
+                await battle.getByRole("button", { name: "Continue", exact: true }).click();
+            }
+            await battle.waitFor({ state: "hidden" });
+            await page.getByRole("heading", { name: "Turn 1 report", exact: true }).waitFor();
+            assert.equal(await page.getByLabel("Report history").locator("option").count(), 1);
+            for (const opponent of opponents)
+                await page.locator(".report-events").getByText(`${opponent} destroys army of Rome.`, { exact: true }).waitFor();
+            if (seatFalls) {
+                await result.getByRole("heading", { name: "Campaign ended", exact: true }).waitFor();
+                await result.getByText(/Your unpopularity has forced the army to overthrow you/).waitFor();
+                assert.equal(await readAutosave(), before, "a fallen seat has no new turn to autosave");
+            } else {
+                const peace = button("Decline peace");
+                if (await peace.isVisible())
+                    await peace.click();
+                await page.waitForFunction(() => window.ic2.saves.read("italy-500bc", 0)?.summary.turn === 1);
+                const after = JSON.parse(await readAutosave()).save.state;
+                assert.ok(!after.armies.some(army => army.id === "army-rome" || army.id === "rome-2"),
+                    "both surrendered armies are gone from the new turn-start save");
+            }
+            assert.deepEqual(errors, []);
+        } finally {
+            await page.close();
+        }
+    }
+    console.log("Two battles in one AI lap reach one report and autosave. A tactical defeat can also end the campaign after acknowledgment.");
+}
+
 async function checkTacticalSaves() {
     for (const exact of [false, true]) {
         const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
@@ -954,7 +1022,14 @@ async function checkBattleArt(openingSave) {
                 assert.match(await friendly.getAttribute("aria-label"), /selected/);
                 if (requiresTarget) {
                     assert.match(await enemy.getAttribute("aria-label"), /target/);
+                    const [x, y] = await position(friendly);
+                    const [ex, ey] = await position(enemy);
+                    // Enter the target by keyboard from the same row or column.
+                    const from = x === ex ? friendly : cell(x, ey);
+                    await from.press(x === ex ? (ey > y ? "ArrowDown" : "ArrowUp") : (ex > x ? "ArrowRight" : "ArrowLeft"));
+                    await board.locator(".tactical-cell.target:focus-visible").waitFor();
                     assert.equal(await enemy.evaluate(element => getComputedStyle(element).outlineStyle), "dashed");
+                    assert.notEqual(await enemy.evaluate(element => getComputedStyle(element).boxShadow), "none");
                 }
                 await page.screenshot({ path: resolve(screenshots, `battle-${stage}-${scheme}.png`) });
             }
@@ -1003,7 +1078,7 @@ async function checkBattleArt(openingSave) {
     } finally {
         await page.close();
     }
-    console.log("Authored battle counters, selection and a queued melee target passed across all four colour schemes.");
+    console.log("Authored counters, selection and the keyboard-focused melee target passed across all four colour schemes.");
 }
 
 async function compareBalanceSheet(page, reference) {
