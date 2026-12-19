@@ -41,6 +41,7 @@ public sealed class ReadViewTests
         yield return ("check-attack", host => J(host.CheckAttack(NorthToken, "north-army-1")));
         yield return ("city-orders", host => J(host.CityOrders(NorthToken, "arx")));
         yield return ("tax-preview", host => J(host.TaxPreview(NorthToken, 20)));
+        yield return ("rules", host => J(host.Rules(NorthToken, null)));
     }
 
     [Fact]

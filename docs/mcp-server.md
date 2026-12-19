@@ -58,7 +58,9 @@ Wrong or missing token: 401, with `WWW-Authenticate: Bearer`. A seat token of an
 | `GET /api/spectator/campaigns/{id}` | spectator | the turn view |
 | `GET /api/spectator/campaigns/{id}/feed?afterIndex=` | spectator | the feed as server-sent events |
 
-Read views: `status`, `map` (`x`, `y`, `w`, `h`), `nations`, `armies` (`nation`), `fleets`, `cities`, `nation` (`nation`), `city` (`id`), `force` (`id`), `events` (`since`). Plan views: `moves` (`id`), `check_attack` (`id`), `city_orders` (`id`), `tax_preview` (`rate`).
+Read views: `status`, `map` (`x`, `y`, `w`, `h`), `nations`, `armies` (`nation`), `fleets`, `cities`, `nation` (`nation`), `city` (`id`), `force` (`id`), `events` (`since`), `rules` (`topic`: `all`, `how-to-play`, `orders`, `facts`, or a how-to-play section title). Plan views: `moves` (`id`), `check_attack` (`id`), `city_orders` (`id`), `tax_preview` (`rate`).
+
+`rules` holds the how-to-play text as it is, the reference of every order with its arguments, and the facts of the campaign's ruleset (victory, calendar, costs, rates, limits, unit types, terrain). When a number matters, the facts are the authority.
 
 Orders take the engine's verbs: `move`, `move-fleet`, `attack-army`, `attack-fleet`, `besiege-city`, `buy`, `buy-fleet-supply`, `transfer-money`, `set-tax`, `order-city`, `order-fleet`, `repair-fleet`, `scuttle-fleet`, `join-armies`, `split-army`, `army-transfer`, `join-units`, `split-unit`, `rename-unit`, `disband-unit`, `disband-army`, `embark-army`, `disembark-army`, `join-fleets`, `split-fleet`, `fleet-transfer`, `mobilize`, `hire-mercenary`, `recruit-standing`, `disband-slot`, `declare-war`, `make-peace`, `propose-alliance`, `propose-trade`, `accept-offer`, `decline-offer`, `peace-yes`, `peace-no`, `end`. The reply is the typed outcome: `accepted`, and otherwise a `code` from the host (`not_your_turn`, `campaign_paused`, `game_over`, `verb_not_allowed`, `invalid_arguments`) or the engine's own rejection code with its message. A `request_id` is honoured once per seat, across restarts; it may not start with `auto-pass:`.
 

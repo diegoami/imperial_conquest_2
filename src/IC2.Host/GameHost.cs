@@ -273,6 +273,9 @@ public sealed class GameHost : ICampaignSeatApi, ICampaignAdminApi
     public PlanResult<TaxPreviewView> TaxPreview(string seatToken, int rate) =>
         WithSeat(seatToken, (campaign, nationId) => campaign.TaxPreview(nationId, rate));
 
+    public RulesView Rules(string seatToken, string? topic) =>
+        WithSeat(seatToken, (campaign, _) => campaign.Rules(topic));
+
     public async Task<OrderOutcome> SubmitOrderAsync(
         string seatToken,
         string? verb,

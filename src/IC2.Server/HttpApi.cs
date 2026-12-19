@@ -339,6 +339,7 @@ public static class HttpApi
         "city" => host.City(token, Required(query, "id")) ?? throw new HttpError(404, "unknown_city", "No such city."),
         "force" => host.Force(token, Required(query, "id")) ?? throw new HttpError(404, "unknown_force", "No such army or fleet."),
         "events" => host.Events(token, Int(query, "since", 0)),
+        "rules" => host.Rules(token, query["topic"]),
         _ => throw new HttpError(404, "unknown_view", $"'{view}' is not a view."),
     };
 

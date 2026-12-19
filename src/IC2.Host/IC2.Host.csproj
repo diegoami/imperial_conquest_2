@@ -15,6 +15,7 @@
     <Compile Include="../../godot/UI/RecruitmentPanelViewModel.cs" Link="Desktop/RecruitmentPanelViewModel.cs" />
     <Compile Include="../../godot/UI/RecruitTroopBounds.cs" Link="Desktop/RecruitTroopBounds.cs" />
     <Compile Include="../../godot/UI/Dialogs/TaxationDialogModel.cs" Link="Desktop/TaxationDialogModel.cs" />
+      <Compile Include="../../godot/UI/HowToPlay.cs" Link="Rules/HowToPlay.cs" />
   </ItemGroup>
 
 </Project>

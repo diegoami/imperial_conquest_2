@@ -5,6 +5,8 @@ namespace IC2.Host.Orders;
 
 public sealed record OrderRefusal(string Code, string Message);
 
+public sealed record OrderShape(string Name, string Kind, bool Required, int? Minimum = null, int? Maximum = null, string? OneOf = null, string? Paired = null);
+
 public static class OrderGateway
 {
     public const int MaximumNameLength = 23;
@@ -53,6 +55,77 @@ public static class OrderGateway
 
     public static IReadOnlyCollection<string> Verbs { get; } =
         new[] { "peace-no", "end" }.Concat(VerbByKind.Values).OrderBy(verb => verb, StringComparer.Ordinal).ToArray();
+
+    public static IReadOnlyDictionary<string, IReadOnlyList<OrderShape>> Shapes { get; } =
+        new Dictionary<string, IReadOnlyList<OrderShape>>(StringComparer.Ordinal)
+        {
+            ["accept-offer"] = [],
+            ["army-transfer"] =
+            [
+                Id("army_id"), Id("partner_army_id"), OptionalIndexes("units"), OptionalNumber("supply"), OptionalNumber("money"),
+                OptionalIndexes("back_units"), OptionalNumber("back_supply"), OptionalNumber("back_money"),
+                new OrderShape("unit_steps", "unit_steps", false, 1),
+            ],
+            ["attack-army"] = [Id("army_id"), Id("target_army_id")],
+            ["attack-fleet"] = [Id("fleet_id"), Id("target_fleet_id")],
+            ["besiege-city"] = [Id("army_id"), Id("city_id")],
+            ["buy"] = [Id("army_id"), Choice("city_id"), Choice("fleet_id"), Choice("provider_army_id"), Number("tons")],
+            ["buy-fleet-supply"] =
+            [Id("fleet_id"), Choice("city_id"), Choice("provider_fleet_id"), Choice("provider_army_id"), Number("tons")],
+            ["declare-war"] = [Id("nation_id")],
+            ["decline-offer"] = [],
+            ["disband-army"] = [Id("army_id")],
+            ["disband-slot"] = [Number("slot")],
+            ["disband-unit"] = [Id("army_id"), Number("unit_index")],
+            ["disembark-army"] = [Id("army_id"), Paired("x"), Paired("y")],
+            ["embark-army"] = [Id("army_id"), Id("fleet_id")],
+            ["end"] = [],
+            ["fleet-transfer"] =
+            [Id("from_fleet_id"), Id("to_fleet_id"), Number("ships"), Number("supply_tons"), Number("money")],
+            ["hire-mercenary"] = [Id("army_id"), Number("pool_slot")],
+            ["join-armies"] = [Id("army_id"), Id("absorbed_army_id")],
+            ["join-fleets"] = [Id("fleet_id"), Id("absorbed_fleet_id")],
+            ["join-units"] = [Id("army_id"), Indexes("unit_indexes", 2)],
+            ["make-peace"] = [Id("nation_id")],
+            ["mobilize"] = [Number("slot"), Id("new_army_id")],
+            ["move"] = [Id("army_id"), Number("x"), Number("y")],
+            ["move-fleet"] = [Id("fleet_id"), Number("x"), Number("y")],
+            ["order-city"] = [Id("city_id"), Id("order_id"), Number("points")],
+            ["order-fleet"] = [Id("city_id"), Number("ships"), Id("new_fleet_id")],
+            ["peace-no"] = [],
+            ["peace-yes"] = [],
+            ["propose-alliance"] = [Id("nation_id")],
+            ["propose-trade"] = [Id("nation_id")],
+            ["recruit-standing"] = [Id("city_id"), Id("unit_type_id"), Number("troops")],
+            ["rename-unit"] = [Id("army_id"), Number("unit_index"), Text("name")],
+            ["repair-fleet"] = [Id("fleet_id"), Number("points")],
+            ["scuttle-fleet"] = [Id("fleet_id")],
+            ["set-tax"] = [Number("rate")],
+            ["split-army"] =
+            [Id("army_id"), Id("new_army_id"), Indexes("unit_indexes", 1), OptionalNumber("supply_tons"), OptionalNumber("money")],
+            ["split-fleet"] =
+            [Id("fleet_id"), Id("new_fleet_id"), Number("ships"), OptionalNumber("supply_tons"), OptionalNumber("money")],
+            ["split-unit"] = [Id("army_id"), Number("unit_index"), Number("troops")],
+            ["transfer-money"] = [Id("unit_id"), Signed("amount"), new OrderShape("via_fleet_id", "id", false)],
+        };
+
+    private static OrderShape Id(string name) => new(name, "id", true);
+
+    private static OrderShape Choice(string name) => new(name, "id", false, OneOf: "one");
+
+    private static OrderShape Number(string name) => new(name, "number", true, 0, OrderArguments.Limit);
+
+    private static OrderShape Signed(string name) => new(name, "number", true, -OrderArguments.Limit, OrderArguments.Limit);
+
+    private static OrderShape OptionalNumber(string name) => new(name, "number", false, 0, OrderArguments.Limit);
+
+    private static OrderShape Indexes(string name, int minimum) => new(name, "indexes", true, minimum);
+
+    private static OrderShape OptionalIndexes(string name) => new(name, "indexes", false, 1);
+
+    private static OrderShape Text(string name) => new(name, "text", true, 1, MaximumNameLength);
+
+    private static OrderShape Paired(string name) => new(name, "number", false, 0, OrderArguments.Limit, Paired: "pair");
 
     private static readonly Dictionary<string, Func<OrderArguments, string>> Lines =
         new(StringComparer.Ordinal)

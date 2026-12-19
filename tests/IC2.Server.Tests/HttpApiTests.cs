@@ -50,6 +50,9 @@ public sealed class HttpApiTests
         Assert.Equal("south-realm", turns.GetProperty("activeNationId").GetString());
         var armies = await client.GetJsonAsync($"api/campaigns/{campaignId}/views/armies", north);
         Assert.Equal(2, armies.GetArrayLength());
+        var rules = await client.GetJsonAsync($"api/campaigns/{campaignId}/views/rules?topic=orders", north);
+        Assert.Equal(39, rules.GetProperty("orders").GetArrayLength());
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync($"api/campaigns/{campaignId}/views/rules?topic=nonsense", north)).StatusCode);
         var plan = await client.GetJsonAsync($"api/campaigns/{campaignId}/plan/moves?id=south-army-1", created.South);
         Assert.Equal(JsonValueKind.Object, plan.ValueKind);
         Assert.NotEqual(JsonValueKind.Null, plan.GetProperty("value").ValueKind);
