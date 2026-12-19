@@ -221,6 +221,9 @@ public sealed class GameHost : ICampaignSeatApi, ICampaignAdminApi
     public CampaignSnapshot? Snapshot(string campaignId) => UnderGate(() =>
         _campaigns.TryGetValue(campaignId, out var campaign) ? campaign.Snapshot : null);
 
+    public MapView Terrain(string campaignId) =>
+        TryGet(campaignId)?.Terrain() ?? throw new UnknownCampaignException(campaignId);
+
     public CampaignTurnView Turns(string campaignId) =>
         TryGet(campaignId)?.Turns() ?? throw new UnknownCampaignException(campaignId);
 

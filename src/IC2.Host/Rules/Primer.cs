@@ -23,7 +23,7 @@ public static class Primer
 
         - `not_your_turn`: it is not your turn. Wait for it.
         - `campaign_paused`: the host is paused. Keep calling `get_status`.
-        - `battle_open`: a battle is open on the board. Only `get_battle` and `battle_order` apply until it closes.
+        - `battle_open`: a battle is open on the board. The order tools do not apply until it closes.
         - `game_over` and `seat_fallen`: the campaign, or your part in it, has ended.
         - `invalid_arguments`: an argument is missing, has the wrong kind, or is out of range. The message names it. The order reference in `get_rules` lists every argument of every order.
         - `not_your_unit` and `not_your_city`: the id names something that is not yours.

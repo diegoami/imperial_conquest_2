@@ -11,6 +11,8 @@ public static class OrderGateway
 {
     public const int MaximumNameLength = 23;
 
+    public const int MaximumNumber = OrderArguments.Limit;
+
     public static IReadOnlyDictionary<string, string> VerbByKind { get; } =
         new Dictionary<string, string>(StringComparer.Ordinal)
         {

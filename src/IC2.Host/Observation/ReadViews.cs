@@ -86,30 +86,7 @@ public static class ReadViews
         width = Math.Clamp(width <= 0 ? MaximumMapWidth : width, 1, Math.Min(MaximumMapWidth, world.Width - x));
         height = Math.Clamp(height <= 0 ? MaximumMapHeight : height, 1, Math.Min(MaximumMapHeight, world.Height - y));
 
-        var cells = world.Terrain.Decode(world.Width, world.Height);
-        var glyphByCode = GlyphMap(world);
-        var idsByGlyph = new Dictionary<char, string>();
-        var rows = new List<string>(height);
-        for (var row = y; row < y + height; row++)
-        {
-            var line = new StringBuilder(width);
-            for (var column = x; column < x + width; column++)
-            {
-                var glyph = '?';
-                if (world.TileTypeByCode(cells[(row * world.Width) + column]) is { } tileType)
-                {
-                    glyph = glyphByCode[tileType.Code];
-                    if (!idsByGlyph.ContainsKey(glyph))
-                    {
-                        idsByGlyph[glyph] = tileType.Id;
-                    }
-                }
-
-                line.Append(glyph);
-            }
-
-            rows.Add(line.ToString());
-        }
+        var (rows, legend) = TerrainRows(world, x, y, width, height);
 
         var markers = new List<MapMarker>();
         foreach (var city in state.Cities.Where(city => Inside(city.X, city.Y, x, y, width, height)))
@@ -135,8 +112,45 @@ public static class ReadViews
             world.Width,
             world.Height,
             rows,
-            idsByGlyph.OrderBy(pair => pair.Key).Select(pair => $"{pair.Key} {pair.Value}").ToArray(),
+            legend,
             markers.OrderBy(marker => marker.Y).ThenBy(marker => marker.X).ThenBy(marker => marker.Kind, StringComparer.Ordinal).ToArray());
+    }
+
+    public static MapView Terrain(CampaignSnapshot snapshot)
+    {
+        var (rows, legend) = TerrainRows(snapshot.World, 0, 0, snapshot.World.Width, snapshot.World.Height);
+        return new MapView(
+            0, 0, snapshot.World.Width, snapshot.World.Height, snapshot.World.Width, snapshot.World.Height, rows, legend, Array.Empty<MapMarker>());
+    }
+
+    private static (string[] Rows, string[] Legend) TerrainRows(World world, int x, int y, int width, int height)
+    {
+        var cells = world.Terrain.Decode(world.Width, world.Height);
+        var glyphByCode = GlyphMap(world);
+        var idsByGlyph = new Dictionary<char, string>();
+        var rows = new List<string>(height);
+        for (var row = y; row < y + height; row++)
+        {
+            var line = new StringBuilder(width);
+            for (var column = x; column < x + width; column++)
+            {
+                var glyph = '?';
+                if (world.TileTypeByCode(cells[(row * world.Width) + column]) is { } tileType)
+                {
+                    glyph = glyphByCode[tileType.Code];
+                    if (!idsByGlyph.ContainsKey(glyph))
+                    {
+                        idsByGlyph[glyph] = tileType.Id;
+                    }
+                }
+
+                line.Append(glyph);
+            }
+
+            rows.Add(line.ToString());
+        }
+
+        return (rows.ToArray(), idsByGlyph.OrderBy(pair => pair.Key).Select(pair => $"{pair.Key} {pair.Value}").ToArray());
     }
 
     public static IReadOnlyList<NationRow> Nations(CampaignSnapshot snapshot, string viewerNationId) =>
