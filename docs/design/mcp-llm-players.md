@@ -1,6 +1,6 @@
 # MCP server and LLM players — design brief (Track B)
 
-Design session for owner request [#2053](https://github.com/diegoami/imperial_conquest_2/issues/2053) (2026-12-18, after v0.13.0 at `74d59eb`): an MCP server so an LLM can discover and play the game; several LLMs each playing a civilisation in one campaign; the UI showing them take their turns; and a human playing against them. **Status: round 1 decided by the owner on 2026-12-18 (section 12). Nothing here is implemented yet.** Tracker: [Track B #2069](https://github.com/diegoami/imperial_conquest_2/issues/2069). Tasks: T310-T325 (section 13).
+Design session for owner request [#2053](https://github.com/diegoami/imperial_conquest_2/issues/2053) (2026-12-18, after v0.13.0 at `74d59eb`): an MCP server so an LLM can discover and play the game; several LLMs each playing a civilisation in one campaign; the UI showing them take their turns; and a human playing against them. The owner's decisions are in section 12. Tracker: [Track B #2069](https://github.com/diegoami/imperial_conquest_2/issues/2069). Tasks: T310-T325 (section 13).
 
 This track runs beside Track A ([#2056](https://github.com/diegoami/imperial_conquest_2/issues/2056), web tactical battles). It does not edit `web/IC2.Web/**` or the web check scripts, and its only engine change is the small seam in T310. Remote play in the web client is T324, which waits for Track A and the owner's go-ahead.
 
