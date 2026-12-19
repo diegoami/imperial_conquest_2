@@ -5,7 +5,8 @@ JSON-lines scripts for the scripted seat player, `IC2.Server bot --script <file>
 - `turn` is the calendar's `turnIndex` as `get_status` reports it. That is the round: on `example-tiny-duel` both seats act in round 0, then in round 1, and so on. `"*"` means every turn.
 - `orders` is a list of `{"tool": ..., "arguments": {}}`. The player calls each through the tools, then calls `end_turn`.
 - The player adds `request_id` where a script leaves it out: `<turn>:<index>` for an order and `<turn>:end` for the turn's end.
-- Between orders the player pauses a quarter of a second, and it stays under the host's rate limit.
+- Between orders the player pauses a quarter of a second, and it stays under the host''s rate limit.
+- A line with `"turn": "battle"` holds the seat''s board orders for an open battle. Each time its side is to move, the player gives orders from that list up to the next `battle_order` with action `end`, then waits for its next move; when the list is used up, it only ends its half-rounds. A turn line''s orders are given one at a time, so an `attack` that opens a battle does not lose the orders after it.
 - A script with nothing for the turn the seat has reached stops the player, whoever's turn it is; that is not an error. A round a script leaves out therefore ends it. To pass a round without orders, give the round an empty `orders` list: the player only ends the turn.
 
 ## Scripts
@@ -17,6 +18,8 @@ JSON-lines scripts for the scripted seat player, `IC2.Server bot --script <file>
 | `tax-every-turn.jsonl` | any seat | `set_tax` 20 on every turn |
 | `sparse.jsonl` | any seat that starts | Round 0, then nothing until round 7 |
 | `many-orders.jsonl` | any seat that starts | Eight tax changes in round 0 |
+| `battle-north.jsonl` | `north-realm` on `example-tiny-duel`, with `battles: "tactical"` | Round 0: walks `north-army-1` next to the southern army and attacks, which opens a board; then the board orders of the attacker: ends placement, closes to column 0 row 8, and attacks unit 20 until the battle is over |
+| `battle-south.jsonl` | `south-realm`, same campaign | Round 0: a tax change; then the board orders of the defender: ends placement, closes to column 0 row 9, and attacks unit 0 until the battle is over |
 
 ## CLI success-script lines reused
 
@@ -26,7 +29,9 @@ The engine line each tool call produces, and where the CLI script has the same l
 | --- | --- | --- |
 | `set-tax 20` | `set_tax` with `rate` 20 | `tests/fixtures/cli/success.txt` line 75 |
 | `end` | `end_turn` | `tests/fixtures/cli/success.txt` line 13 |
-| `move north-army-1 1 2`, `move north-army-1 0 2`, `move south-army-1 3 2`, `move south-army-1 4 2` | `move_unit` | none; see below |
+| `move north-army-1 1 2`, `move north-army-1 0 2`, `move south-army-1 3 2`, `move south-army-1 4 2`, `move north-army-1 3 2` | `move_unit` | none; see below |
+| `attack-army north-army-1 south-army-1` | `attack` | `tests/fixtures/cli/tactical-battle.txt` line 2 |
+| `battle end`, `battle move 0 0 4`, `battle move 0 0 8`, `battle move 20 0 9`, `battle attack 0 20`, `battle attack 20 0` | `battle_order` | none: the CLI script moves other units to other cells, on `toy-3city` |
 | `set-tax 21` to `set-tax 28` | `set_tax` in `many-orders.jsonl` | none; the script needs many orders, not a tax the CLI scripts use |
 
 The moves are new lines. `tests/fixtures/cli/demo.txt` line 4 moves the same army, `north-army-1`, but to (4,2): a tile of the 8 by 6 `toy-3city` world, and on the 5 by 5 `example-tiny-duel` world the tile the south army starts on. The coordinates here are the two tiles each army can move between without meeting the other army.
@@ -48,3 +53,7 @@ Per script:
 | `tax-every-turn.jsonl` | every | `set-tax 20`, `end` |
 | `sparse.jsonl` | 0 | `set-tax 20`, `end` |
 | `many-orders.jsonl` | 0 | `set-tax 21` to `set-tax 28`, `end` |
+| `battle-north.jsonl` | 0 | `move north-army-1 3 2`, `attack-army north-army-1 south-army-1`, `end` |
+| | battle | `battle end`, `battle move 0 0 4`, `battle end`, `battle move 0 0 8`, `battle end`, then `battle attack 0 20`, `battle end` while the board is open |
+| `battle-south.jsonl` | 0 | `set-tax 20`, `end` |
+| | battle | `battle end`, `battle move 20 0 9`, `battle end`, then `battle attack 20 0`, `battle end` while the board is open |

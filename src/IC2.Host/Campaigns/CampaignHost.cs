@@ -8,6 +8,7 @@ using IC2.Engine.Serialization;
 using IC2.Host.Authority;
 using IC2.Host.Events;
 using IC2.Host.Orders;
+using IC2.Host.Observation;
 using IC2.Host.Persistence;
 
 namespace IC2.Host.Campaigns;
@@ -157,11 +158,6 @@ public sealed partial class CampaignHost
         var now = clock?.UtcNow ?? DateTimeOffset.UtcNow;
         CampaignTurnLimits.Validate(options.LlmTurnTimeoutSeconds, nameof(options.LlmTurnTimeoutSeconds));
         CampaignTurnLimits.Validate(options.HumanTurnTimeoutSeconds, nameof(options.HumanTurnTimeoutSeconds));
-        if (options.Battles == HumanBattleMode.Tactical)
-        {
-            throw new ArgumentOutOfRangeException(nameof(options), "Tactical battles are not hosted before T325.");
-        }
-
         var save = options.OpeningSavePath is { } path ? SaveManager.LoadFile(path, repository) : null;
         var seats = CampaignSeats.Resolve(options, save, repository);
         var authority = new SeatAuthority(seats, seatTokens);
@@ -441,6 +437,160 @@ public sealed partial class CampaignHost
         }
     }
 
+    public BattleView Battle() => BattleViews.Of(Snapshot);
+
+    public async Task<OrderOutcome> SubmitBattleOrderAsync(
+        string nationId,
+        string? action,
+        JsonObject? arguments,
+        string? requestId,
+        CancellationToken cancellationToken = default)
+    {
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            if (_broken is { } broken)
+            {
+                throw new CampaignBrokenException(CampaignId, broken);
+            }
+
+            if (requestId is not null && requestId.StartsWith(AutoPassPrefix, StringComparison.Ordinal))
+            {
+                return Refused(nationId, "battle", requestId, InvalidRequestId());
+            }
+
+            var key = RequestKey(requestId);
+            if (key is not null && Executed(key, nationId) is { } again)
+            {
+                return again;
+            }
+
+            var refusal = Authority.RefuseBattleOrder(nationId, Snapshot);
+            string? line = null;
+            if (refusal is null)
+            {
+                refusal = BattleGateway.TryBuild(action, arguments, out line);
+            }
+
+            return refusal is { } refused ? Refused(nationId, "battle", key, refused) : SubmitBattleLine(nationId, line!, key, "order");
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    public async Task<OrderOutcome> SwitchBattleGeneralAsync(string nationId, CancellationToken cancellationToken = default)
+    {
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            if (_broken is { } broken)
+            {
+                throw new CampaignBrokenException(CampaignId, broken);
+            }
+
+            if (Snapshot.OpenBattle is not { } battle)
+            {
+                return Refused(nationId, "battle", null, new OrderRefusal(OrderCodes.BattleClosed, "No battle is open."));
+            }
+
+            if (SeatAuthority.SideOf(battle, nationId) is not { } side)
+            {
+                return Refused(nationId, "battle", null, new OrderRefusal(OrderCodes.NotYourBattleMove, $"'{nationId}' is not fighting this battle."));
+            }
+
+            if (battle.ComputerControlled[side])
+            {
+                return Refused(nationId, "battle", null, new OrderRefusal(OrderCodes.NotYourSeat, $"'{nationId}' is played by the computer."));
+            }
+
+            if (battle.SideToMove != side)
+            {
+                return Refused(
+                    nationId, "battle", null,
+                    new OrderRefusal(OrderCodes.NotYourBattleMove, $"The Computer general can be switched on only for the side to move, {ToMove(battle)}."));
+            }
+
+            if (battle.ComputerGeneral[side])
+            {
+                return Refused(nationId, "battle", null, new OrderRefusal(OrderCodes.InvalidArguments, $"The Computer general is already on for {nationId}."));
+            }
+
+            return SubmitBattleLine(nationId, "battle general on", null, "system_order");
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    private OrderOutcome SubmitBattleLine(string nationId, string line, string? requestId, string kind)
+    {
+        var watchedIds = Authority.Seats.Values
+            .Where(seat => seat.IsExternal)
+            .ToDictionary(seat => seat.NationId, seat => SeatInvolvement.IdsOf(_session.State, seat.NationId), StringComparer.Ordinal);
+        var ids = SeatInvolvement.IdsOf(_session.State, nationId);
+        var newsBefore = _session.State.NewsLog.Slots.ToHashSet(ReferenceEqualityComparer.Instance);
+        var before = _session.OpenTacticalBattle;
+        var output = _session.Submit(line);
+        _lines.Add(line);
+        Seq++;
+        _snapshot = Capture();
+
+        var typed = _session.LastBattleOrderResult;
+        var rendered = Rendered(output).ToArray();
+        var battle = _session.OpenTacticalBattle;
+        bool accepted;
+        string? message = null;
+        if (typed is not null)
+        {
+            accepted = typed.Accepted;
+            message = accepted ? null : typed.Lines.FirstOrDefault() ?? "The engine refused the battle order.";
+        }
+        else
+        {
+            message = rendered.FirstOrDefault(text => text.StartsWith("Usage:", StringComparison.Ordinal));
+            accepted = message is null;
+        }
+
+        var reportAt = Array.FindIndex(rendered, text => text.StartsWith("Battle ended.", StringComparison.Ordinal));
+        var report = reportAt >= 0 ? rendered.Skip(reportAt).ToArray() : null;
+        var outcome = new OrderOutcome(
+            accepted,
+            "battle",
+            accepted ? null : OrderCodes.InvalidArguments,
+            message,
+            rendered,
+            SeatInvolvement.Kinds(_lastEvents, ids),
+            Seq,
+            GameStateHash.Compute(_session.State),
+            requestId);
+        _stateHash = outcome.StateHash!;
+        var halfRoundStarted = battle is not null && (before is null || before.Counter != battle.Counter);
+        Remember(Entry(
+            kind, nationId, requestId, "battle", line, accepted, OrderCodes.InvalidArguments, message, rendered, null,
+            (before is null) != (battle is null) ? battle is not null : null,
+            battle is null ? null : ToMove(battle),
+            report));
+        var news = _session.State.NewsLog.Slots
+            .Where(slot => !newsBefore.Contains(slot))
+            .Select(slot => slot.Text)
+            .ToArray();
+        _eventLog.Add((Seq, _lastEvents, watchedIds, news));
+        if (_eventLog.Count > EventLogCapacity)
+        {
+            _eventLog.RemoveAt(0);
+        }
+
+        if (_store is not null && (halfRoundStarted || report is not null))
+        {
+            Checkpoint();
+        }
+
+        return outcome;
+    }
+
     public async Task<bool> CheckpointAsync(CancellationToken cancellationToken = default)
     {
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -556,12 +706,14 @@ public sealed partial class CampaignHost
             .ToDictionary(seat => seat.NationId, seat => SeatInvolvement.IdsOf(_session.State, seat.NationId), StringComparer.Ordinal);
         var ids = SeatInvolvement.IdsOf(_session.State, nationId);
         var newsBefore = _session.State.NewsLog.Slots.ToHashSet(ReferenceEqualityComparer.Instance);
+        var battleBefore = _session.OpenTacticalBattle;
         var output = _session.Submit(line);
         _lines.Add(line);
         Seq++;
         _snapshot = Capture();
 
         var typed = _session.LastOrderResult;
+        var opened = battleBefore is null && _session.OpenTacticalBattle is not null;
         bool accepted;
         string? code = null;
         string? message = null;
@@ -569,6 +721,11 @@ public sealed partial class CampaignHost
         if (verb == "end")
         {
             accepted = true;
+        }
+        else if (opened)
+        {
+            accepted = true;
+            message = "The attack opened a battle on the board.";
         }
         else if (typed is not null)
         {
@@ -580,7 +737,7 @@ public sealed partial class CampaignHost
         {
             accepted = false;
             code = OrderCodes.BattleOpen;
-            message = "The order opened a battle on the board.";
+            message = "A battle is open, so the engine refused the order.";
         }
         else
         {
@@ -601,9 +758,12 @@ public sealed partial class CampaignHost
             GameStateHash.Compute(_session.State),
             requestId);
         _stateHash = outcome.StateHash!;
-        Remember(new JournalEntry(
-            Seq, Clock.UtcNow, kind, nationId, requestId, verb, line, accepted, outcome.Code, message,
-            _session.State.Calendar.TurnIndex, _stateHash, rendered, null, null, null, null, verb == "end" ? ComputerSeatsPlayed(nationId) : null));
+        Remember(Entry(
+            kind, nationId, requestId, verb, line, accepted, outcome.Code, message, rendered,
+            verb == "end" ? ComputerSeatsPlayed(nationId) : null,
+            opened ? true : null,
+            opened && _session.OpenTacticalBattle is { } battle ? ToMove(battle) : null,
+            null));
         var news = _session.State.NewsLog.Slots
             .Where(slot => !newsBefore.Contains(slot))
             .Select(slot => slot.Text)
@@ -614,13 +774,34 @@ public sealed partial class CampaignHost
             _eventLog.RemoveAt(0);
         }
 
-        if (accepted && verb == "end" && _store is not null)
+        if (_store is not null && ((accepted && verb == "end") || opened))
         {
             Checkpoint();
         }
 
         return outcome;
     }
+
+    private JournalEntry Entry(
+        string kind,
+        string nationId,
+        string? requestId,
+        string? verb,
+        string line,
+        bool accepted,
+        string? code,
+        string? message,
+        IReadOnlyList<string> rendered,
+        IReadOnlyList<string>? computerSeats,
+        bool? battleOpen,
+        string? battleToMove,
+        IReadOnlyList<string>? battleReport) =>
+        new(
+            Seq, Clock.UtcNow, kind, nationId, requestId, verb, line, accepted, accepted ? null : code, message,
+            _session.State.Calendar.TurnIndex, _stateHash, rendered, null, null, null, null, computerSeats, 0,
+            battleOpen, battleToMove, battleReport);
+
+    private static string ToMove(TacticalBattleView battle) => SeatAuthority.NationOf(battle, battle.SideToMove);
 
     private bool Checkpoint()
     {
@@ -780,7 +961,8 @@ public sealed partial class CampaignHost
             offers,
             state.PendingOffer,
             seats,
-            _paused);
+            _paused,
+            _session.HumanBattles == HumanBattleMode.Tactical);
     }
 
     private static IEnumerable<string> Rendered(SessionOutput output) =>
@@ -795,7 +977,7 @@ internal static class CampaignSeats
         {
             if (save.Save.Battle is not null)
             {
-                throw new ArgumentException("A save with an open battle cannot be opened before T325.", nameof(options));
+                throw new ArgumentException("A campaign cannot start from a save with an open battle.", nameof(options));
             }
 
             var humans = save.Save.State.Nations
@@ -912,9 +1094,7 @@ internal static class CampaignSessions
             campaign.Ruleset,
             scenario,
             seedOverride: options.Seed,
-            humanSeatNationId: humans.Length == 1 ? humans[0] : null)
-        {
-            HumanBattles = options.Battles,
-        };
+            humanSeatNationId: humans.Length == 1 ? humans[0] : null,
+            humanBattles: options.Battles);
     }
 }

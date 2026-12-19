@@ -65,7 +65,7 @@ public static class TurnClock
 
         var elapsed = ElapsedSince(start, now, journal);
         var budget = TimeSpan.FromSeconds(seconds);
-        if (IsPaused(journal))
+        if (IsPaused(journal) || BattleOpen(journal))
         {
             var remaining = budget - elapsed;
             return new TurnSchedule(start, null, remaining > TimeSpan.Zero ? remaining : TimeSpan.Zero, false);
@@ -75,6 +75,17 @@ public static class TurnClock
         return left > TimeSpan.Zero
             ? new TurnSchedule(start, now + left, left, false)
             : new TurnSchedule(start, null, TimeSpan.Zero, true);
+    }
+
+    public static bool BattleOpen(IReadOnlyList<JournalEntry> journal)
+    {
+        var open = false;
+        foreach (var entry in journal)
+        {
+            open = entry.BattleOpen ?? open;
+        }
+
+        return open;
     }
 
     public static DateTimeOffset? TurnStartedUtc(IReadOnlyList<JournalEntry> journal, string? activeSeat)
@@ -121,28 +132,31 @@ public static class TurnClock
 
     private static TimeSpan ElapsedSince(DateTimeOffset start, DateTimeOffset now, IReadOnlyList<JournalEntry> journal)
     {
-        var paused = TimeSpan.Zero;
+        var paused = Suspended(start, now, journal, entry => entry.Kind == "paused", entry => entry.Kind == "resumed")
+            + Suspended(start, now, journal, entry => entry.BattleOpen == true, entry => entry.BattleOpen == false);
+        var total = now - start;
+        return total - paused > TimeSpan.Zero ? total - paused : TimeSpan.Zero;
+    }
+
+    private static TimeSpan Suspended(
+        DateTimeOffset start, DateTimeOffset now, IReadOnlyList<JournalEntry> journal, Func<JournalEntry, bool> opens, Func<JournalEntry, bool> closes)
+    {
+        var span = TimeSpan.Zero;
         DateTimeOffset? opened = null;
         foreach (var entry in journal)
         {
-            if (entry.Kind == "paused")
+            if (opens(entry))
             {
                 opened = entry.TimeUtc;
             }
-            else if (entry.Kind == "resumed" && opened is { } from)
+            else if (opened is { } from && closes(entry))
             {
-                paused += Overlap(from, entry.TimeUtc, start, now);
+                span += Overlap(from, entry.TimeUtc, start, now);
                 opened = null;
             }
         }
 
-        if (opened is { } open)
-        {
-            paused += Overlap(open, now, start, now);
-        }
-
-        var total = now - start;
-        return total - paused > TimeSpan.Zero ? total - paused : TimeSpan.Zero;
+        return opened is { } open ? span + Overlap(open, now, start, now) : span;
     }
 
     private static TimeSpan Overlap(DateTimeOffset from, DateTimeOffset to, DateTimeOffset start, DateTimeOffset end)

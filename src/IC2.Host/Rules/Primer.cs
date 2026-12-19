@@ -23,12 +23,19 @@ public static class Primer
 
         - `not_your_turn`: it is not your turn. Wait for it.
         - `campaign_paused`: the host is paused. Keep calling `get_status`.
-        - `battle_open`: a battle is open on the board. The order tools do not apply until it closes.
+        - `battle_open`: a battle is open on the board. Read it with `get_battle` and fight with `battle_order`; the other order tools wait until it closes.
+        - `not_your_battle_move`: it is the other side's move in the battle. Call `await_turn`.
         - `game_over` and `seat_fallen`: the campaign, or your part in it, has ended.
         - `invalid_arguments`: an argument is missing, has the wrong kind, or is out of range. The message names it. The order reference in `get_rules` lists every argument of every order.
         - `not_your_unit` and `not_your_city`: the id names something that is not yours.
         - `session_refused`: the engine refused the order before it ran. Its sentence is the message.
         - A code with a dot in it is the engine's own refusal. Read its message.
+
+        ## Battles
+
+        A field battle between two seats is fought on a board. `get_battle` shows it: the rows, each unit with its slot, side, troops and cell, and whose move it is. When it is your side's move, give board orders with `battle_order`, one at a time, and finish with `battle_order` and the action end. An attack only names its target; the fighting is resolved when the half-round ends.
+
+        A battle has no clock, and you may have to fight in a battle outside your own turn, so `await_turn` wakes you for your side's move as it does for your turn. `battle_order` with the action surrender gives the battle up at once.
 
         ## Rules and numbers
 

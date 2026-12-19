@@ -21,10 +21,10 @@ dotnet run --project src/IC2.Server -- serve --data-dir <directory> [--urls http
 
 ```text
 POST /api/admin/campaigns        (admin token)
-{ "scenarioId": "italy-500bc", "seats": { "rome": "llm", "etruria": "human" }, "battles": "instant", "llmTurnTimeoutSeconds": 600 }
+{ "scenarioId": "italy-500bc", "seats": { "rome": "llm", "etruria": "human" }, "battles": "tactical", "llmTurnTimeoutSeconds": 600 }
 ```
 
-Seats not named are played by the computer. The reply carries the campaign id and one seat token per external seat, shown once; the seat tokens are kept as hashes. A model connects with its seat token; a person can take a seat later.
+`battles` is `tactical` (the default) or `instant`: with `tactical`, a field battle with an external seat on either side opens on the board and is fought with battle orders; with `instant` it is resolved at once. Seats not named are played by the computer. The reply carries the campaign id and one seat token per external seat, shown once; the seat tokens are kept as hashes. A model connects with its seat token; a person can take a seat later.
 
 Bearer tokens decide what a caller may do:
 
@@ -51,6 +51,10 @@ Wrong or missing token: 401, with `WWW-Authenticate: Bearer`. A seat token of an
 | `DELETE /api/admin/campaigns/{id}` | admin | remove a campaign and its folder |
 | `GET /api/campaigns/{id}/me` | seat | your nation, your status and the turn view |
 | `GET /api/campaigns/{id}/turns` | seat | seat phases and deadlines |
+| `GET /api/campaigns/{id}/battle` | seat | the open battle: board rows, units with their slots, the side to move, placement |
+| `POST /api/campaigns/{id}/battle` | seat | give a board order: `{ "action": "move", "arguments": { "unit": 0, "x": 4, "y": 3 }, "request_id": "..." }`; only the side to move may |
+| `GET /api/admin/campaigns/{id}/battle` | admin, spectator | the open battle |
+| `POST /api/admin/campaigns/{id}/battle/general` | admin | switch the Computer general on for a side that is to move: `{ "nation": "etruria" }`; journalled as a system order |
 | `GET /api/campaigns/{id}/views/{view}` | seat | a read view |
 | `GET /api/campaigns/{id}/plan/{view}` | seat | a plan view; answers only in the seat's own turn |
 | `POST /api/campaigns/{id}/orders` | seat | give an order: `{ "verb": "move", "arguments": { "army_id": "...", "x": 4, "y": 2 }, "request_id": "..." }` |
@@ -58,23 +62,23 @@ Wrong or missing token: 401, with `WWW-Authenticate: Bearer`. A seat token of an
 | `GET /api/spectator/campaigns/{id}` | spectator | the turn view |
 | `GET /api/spectator/campaigns/{id}/feed?afterIndex=` | spectator | the feed as server-sent events |
 
-Read views: `status`, `map` (`x`, `y`, `w`, `h`), `nations`, `armies` (`nation`), `fleets`, `cities`, `nation` (`nation`), `city` (`id`), `force` (`id`), `events` (`since`), `rules` (`topic`: `all`, `how-to-play`, `orders`, `facts`, or a how-to-play section title). Plan views: `moves` (`id`), `check_attack` (`id`), `city_orders` (`id`), `tax_preview` (`rate`).
+Read views: `status`, `map` (`x`, `y`, `w`, `h`), `nations`, `armies` (`nation`), `fleets`, `cities`, `nation` (`nation`), `city` (`id`), `force` (`id`), `events` (`since`), `battle`, `rules` (`topic`: `all`, `how-to-play`, `orders`, `facts`, or a how-to-play section title). Plan views: `moves` (`id`), `check_attack` (`id`), `city_orders` (`id`), `tax_preview` (`rate`).
 
 `rules` holds the how-to-play text as it is, the reference of every order with its arguments, and the facts of the campaign's ruleset (victory, calendar, costs, rates, limits, unit types, terrain). When a number matters, the facts are the authority.
 
-Orders take the engine's verbs: `move`, `move-fleet`, `attack-army`, `attack-fleet`, `besiege-city`, `buy`, `buy-fleet-supply`, `transfer-money`, `set-tax`, `order-city`, `order-fleet`, `repair-fleet`, `scuttle-fleet`, `join-armies`, `split-army`, `army-transfer`, `join-units`, `split-unit`, `rename-unit`, `disband-unit`, `disband-army`, `embark-army`, `disembark-army`, `join-fleets`, `split-fleet`, `fleet-transfer`, `mobilize`, `hire-mercenary`, `recruit-standing`, `disband-slot`, `declare-war`, `make-peace`, `propose-alliance`, `propose-trade`, `accept-offer`, `decline-offer`, `peace-yes`, `peace-no`, `end`. The reply is the typed outcome: `accepted`, and otherwise a `code` from the host (`unknown_seat`, `not_your_seat`, `seat_fallen`, `not_your_turn`, `not_your_battle_move`, `battle_open`, `campaign_paused`, `game_over`, `verb_not_allowed`, `invalid_arguments`, `session_refused`) or the engine's own rejection code with its message. A `request_id` is honoured once per seat, across restarts; it may not start with `auto-pass:`.
+A seat's phase is `waiting`, `active`, `inBattle`, `passed`, `timedOut`, `computer`, `fallen` or `finished`. No clock runs while a battle is open, and the active seat's deadline moves forward by the battle's length. `move`, `move-fleet`, `attack-army`, `attack-fleet`, `besiege-city`, `buy`, `buy-fleet-supply`, `transfer-money`, `set-tax`, `order-city`, `order-fleet`, `repair-fleet`, `scuttle-fleet`, `join-armies`, `split-army`, `army-transfer`, `join-units`, `split-unit`, `rename-unit`, `disband-unit`, `disband-army`, `embark-army`, `disembark-army`, `join-fleets`, `split-fleet`, `fleet-transfer`, `mobilize`, `hire-mercenary`, `recruit-standing`, `disband-slot`, `declare-war`, `make-peace`, `propose-alliance`, `propose-trade`, `accept-offer`, `decline-offer`, `peace-yes`, `peace-no`, `end`. The reply is the typed outcome: `accepted`, and otherwise a `code` from the host (`unknown_seat`, `not_your_seat`, `seat_fallen`, `not_your_turn`, `not_your_battle_move`, `battle_open`, `campaign_paused`, `game_over`, `verb_not_allowed`, `invalid_arguments`, `session_refused`) or the engine's own rejection code with its message. A `request_id` is honoured once per seat, across restarts; it may not start with `auto-pass:`.
 
 Limits: 120 requests a minute per token, with bursts of 30; beyond that 429 with `Retry-After`. Calls without a valid token share one bucket per address. Bodies are limited to 16 KB; a larger body is refused while it is read, also when no length is declared. No CORS header is sent unless `--allow-origin` names an origin.
 
 ## The feed
 
-Each event is one SSE message: `id:` its journal index, `event:` its kind, `data:` the JSON. Kinds: `campaign_started`, `turn_started`, `order`, `order_rejected`, `order_refused`, `turn_ended`, `auto_pass`, `computer_seats_played`, `seat_fallen`, `checkpoint`, `checkpoint_refused`, `paused`, `resumed`, `seat_handed_over`, `campaign_ended`. Pass the last index you read as `afterIndex` to continue; the feed is identical after a restart. The `id:` line is sent with the last event of an index, so continuing from the last `id` you read repeats nothing and misses nothing.
+Each event is one SSE message: `id:` its journal index, `event:` its kind, `data:` the JSON. Kinds: `campaign_started`, `turn_started`, `order`, `order_rejected`, `order_refused`, `turn_ended`, `auto_pass`, `computer_seats_played`, `seat_fallen`, `checkpoint`, `checkpoint_refused`, `paused`, `resumed`, `seat_handed_over`, `campaign_ended`, `battle_opened`, `battle_order`, `battle_to_move`, `battle_ended` (its `report` holds the battle report), `battle_general`. Pass the last index you read as `afterIndex` to continue; the feed is identical after a restart. The `id:` line is sent with the last event of an index, so continuing from the last `id` you read repeats nothing and misses nothing.
 
 ## Connect an MCP client
 
 The MCP endpoint is `/mcp` over Streamable HTTP. A client sends `Authorization: Bearer <token>` with every request. A seat token makes the connection that seat: the tools act and read for it and never ask which seat. A spectator token has no seat: every tool answers `forbidden`, and the client can list and read the primer, scenario and map resources of each campaign. An admin token is refused.
 
-The 26 tools and the four resources are in [mcp-tools.md](mcp-tools.md).
+The 28 tools and the four resources are in [mcp-tools.md](mcp-tools.md).
 
 Sessions: a client that initializes with protocol version 2025-11-25 or earlier gets a session (`Mcp-Session-Id`) and may open the server's stream with `GET /mcp`; the server sends nothing on its own, so the stream stays quiet. A later version is served without a session. A session belongs to the token that opened it: another token on the same session is refused with 403.
 
@@ -140,7 +144,7 @@ dotnet <repository>/src/IC2.Server/bin/Debug/net10.0/IC2.Server.dll bot --url ht
 
 The seat token may come from the `IC2_SEAT_TOKEN` environment variable instead of `--token`. `--wait` is how long the player waits for its turns in all, 600 seconds by default; when the wait runs out it exits with code 1.
 
-Each script line is `{"turn": <round>, "orders": [{"tool": ..., "arguments": {}}]}`. The scripts under `tests/fixtures/mcp/` and their README say the rest. On each of its turns the player calls those tools and then `end_turn`, a quarter of a second between orders, and prints one JSON line per tool result to stdout: `turn`, `tool`, `arguments`, `isError` and `result`. It fills in `request_id` where a script leaves it out, so a run is repeatable.
+Each script line is `{"turn": <round>, "orders": [{"tool": ..., "arguments": {}}]}`. A line with `"turn": "battle"` holds the seat's board orders for an open battle: each time its side is to move the player gives orders from that list up to the next `battle_order` with action `end`, then waits; when the list is used up it only ends its half-rounds. The scripts under `tests/fixtures/mcp/` and their README say the rest. On each of its turns the player calls those tools and then `end_turn`, a quarter of a second between orders, and prints one JSON line per tool result to stdout: `turn`, `tool`, `arguments`, `isError` and `result`. It fills in `request_id` where a script leaves it out, so a run is repeatable.
 
 - A script with nothing for the round the seat has reached ends the player with exit code 0, whoever's turn it is.
 - If the connection drops mid-turn, the player exits with code 1 and does not end the turn. The host's clock ends it, as it would for a model that stopped answering.

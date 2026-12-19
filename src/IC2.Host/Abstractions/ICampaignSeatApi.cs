@@ -46,6 +46,15 @@ public interface ICampaignSeatApi
     PlanResult<TaxPreviewView> TaxPreview(string seatToken, int rate);
 
     RulesView Rules(string seatToken, string? topic);
+
+    BattleView Battle(string seatToken);
+
+    Task<OrderOutcome> SubmitBattleOrderAsync(
+        string seatToken,
+        string? action,
+        JsonObject? arguments,
+        string? requestId,
+        CancellationToken cancellationToken);
 }
 
 public interface ICampaignAdminApi
@@ -60,6 +69,10 @@ public interface ICampaignAdminApi
     IReadOnlyList<ScenarioInfo> Scenarios();
 
     CampaignTurnView Turns(string campaignId);
+
+    BattleView BattleOf(string campaignId);
+
+    Task<OrderOutcome> SwitchBattleGeneralAsync(string campaignId, string nationId, CancellationToken cancellationToken);
 
     IReadOnlyList<FeedEvent> Feed(string campaignId, int afterIndex);
 

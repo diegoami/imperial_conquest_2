@@ -1,3 +1,4 @@
+using IC2.Host.Authority;
 using IC2.Host.Campaigns;
 using IC2.Host.Persistence;
 
@@ -12,6 +13,7 @@ public enum SeatPhase
     Computer,
     Fallen,
     Finished,
+    InBattle,
 }
 
 public sealed record SeatTurnView(
@@ -75,6 +77,10 @@ public static class TurnViews
             {
                 phase = SeatPhase.Fallen;
             }
+            else if (snapshot.OpenBattle is { } open && !open.ComputerGeneral[open.SideToMove] && SeatAuthority.NationOf(open, open.SideToMove) == nationId)
+            {
+                phase = SeatPhase.InBattle;
+            }
             else if (nationId == active)
             {
                 phase = SeatPhase.Active;
@@ -120,11 +126,19 @@ public static class FeedBuilder
 
         public bool GameOver { get; set; }
 
+        public string? ToMove { get; set; }
+
         public void Observe(JournalEntry entry)
         {
             Active = entry.ActiveNationId ?? Active;
             Fallen = new HashSet<string>(entry.FallenSeats ?? Array.Empty<string>(), StringComparer.Ordinal);
             GameOver = entry.GameOver == true || GameOver;
+            if (entry.BattleOpen == false)
+            {
+                ToMove = null;
+            }
+
+            ToMove = entry.BattleToMove ?? ToMove;
         }
     }
 
@@ -157,6 +171,11 @@ public static class FeedBuilder
                 break;
             case "order":
             case "auto_pass":
+                if (entry.Verb == "battle")
+                {
+                    break;
+                }
+
                 if (entry.Verb == "end")
                 {
                     events.Add(new FeedEvent(
@@ -177,6 +196,9 @@ public static class FeedBuilder
                 }
 
                 break;
+            case "system_order":
+                events.Add(new FeedEvent(entry.Index, entry.Seq, entry.TimeUtc, "battle_general", entry.Actor, Data(("line", entry.Line), ("code", entry.Code), ("message", entry.Message))));
+                break;
             case "refused":
                 events.Add(new FeedEvent(
                     entry.Index, entry.Seq, entry.TimeUtc, "order_refused", entry.Actor,
@@ -195,6 +217,32 @@ public static class FeedBuilder
             case "seat_handed_over":
                 events.Add(new FeedEvent(entry.Index, entry.Seq, entry.TimeUtc, "seat_handed_over", entry.Actor, Data(("kind", entry.Code))));
                 break;
+        }
+
+        if (entry.Verb == "battle" && entry.Kind == "order")
+        {
+            var action = entry.Line?.Split(' ').Skip(1).ToArray() is { Length: > 0 } tokens ? tokens[0] : null;
+            events.Add(new FeedEvent(
+                entry.Index, entry.Seq, entry.TimeUtc, "battle_order", entry.Actor,
+                Data(("action", action), ("line", entry.Line), ("code", entry.Code), ("message", entry.Message))));
+        }
+
+        if (entry.BattleOpen == true)
+        {
+            events.Add(new FeedEvent(
+                entry.Index, entry.Seq, entry.TimeUtc, "battle_opened", entry.Verb == "end" ? "host" : entry.Actor,
+                Data(("verb", entry.Verb), ("line", entry.Line), ("to_move", entry.BattleToMove))));
+        }
+
+        if (entry.BattleToMove is { } toMove && toMove != cursor.ToMove)
+        {
+            events.Add(new FeedEvent(entry.Index, entry.Seq, entry.TimeUtc, "battle_to_move", toMove, Data()));
+        }
+
+        if (entry.BattleReport is { } report)
+        {
+            events.Add(new FeedEvent(
+                entry.Index, entry.Seq, entry.TimeUtc, "battle_ended", "host", Data(("report", string.Join(" | ", report)))));
         }
 
         foreach (var seat in fallen.Where(seat => !cursor.Fallen.Contains(seat)))
