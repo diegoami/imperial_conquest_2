@@ -1,6 +1,6 @@
 # The IC2 game host and MCP server
 
-The host owns every campaign's rules session and lets people and language models hold seats. This page covers running the host, its HTTP API, and connecting an MCP client. The stdio proxy is T317.
+The host owns every campaign's rules session and lets people and language models hold seats. This page covers running the host, its HTTP API, and connecting an MCP client over HTTP or stdio.
 
 The design is in [the design brief](design/mcp-llm-players.md); the contracts are `docs/tasks/T310.md` to `T325.md`.
 
@@ -102,4 +102,30 @@ claude mcp remove ic2-north-realm -s local
 
 One registration per seat: each seat is its own token, so two seats on one machine are two registrations. The registration is stored in the user's Claude Code configuration for the folder it was added from; it never belongs in the repository.
 
-Other clients are not verified. A client that speaks stdio only waits for the T317 proxy.
+Other HTTP clients are not verified.
+
+### stdio
+
+For a client that speaks stdio only, the same executable is a proxy: it is an MCP server on stdio and an HTTP client to the host, and it presents the host's tools and resources unchanged. It holds no engine reference and opens no data directory. The seat token comes from `--token` or from the `IC2_SEAT_TOKEN` environment variable. stdout carries nothing but MCP frames; anything else, such as a dropped line that is not JSON-RPC, goes to stderr. With the host stopped, a call returns a tool error that names the address it could not reach.
+
+A client that takes an `mcpServers` block:
+
+```json
+{
+  "mcpServers": {
+    "ic2-north-realm": {
+      "command": "dotnet",
+      "args": ["<repository>/src/IC2.Server/bin/Debug/net10.0/IC2.Server.dll", "mcp", "--url", "http://127.0.0.1:5173/mcp"],
+      "env": { "IC2_SEAT_TOKEN": "<seat token>" }
+    }
+  }
+}
+```
+
+Claude Code, verified on 2026-12-19 with a local host:
+
+```text
+claude mcp add ic2-north-realm -e IC2_SEAT_TOKEN=<seat token> -- dotnet <repository>/src/IC2.Server/bin/Debug/net10.0/IC2.Server.dll mcp --url http://127.0.0.1:5173/mcp
+claude mcp list
+claude mcp remove ic2-north-realm -s local
+```

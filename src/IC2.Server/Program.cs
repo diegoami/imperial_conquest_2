@@ -130,9 +130,26 @@ public partial class Program
         return app;
     }
 
-    public static async Task Main(string[] args)
+    public static async Task<int> Main(string[] args)
     {
-        var options = TestOptions?.Invoke() ?? ParseOptions(args);
-        await Build(options).RunAsync();
+        try
+        {
+            if (args.Length > 0 && args[0] == "mcp")
+            {
+                return await Mcp.McpStdioProxy.RunAsync(
+                    Mcp.McpStdioProxy.Parse(args.Skip(1).ToArray(), Environment.GetEnvironmentVariable(Mcp.McpStdioProxy.TokenVariable)),
+                    Console.In,
+                    Console.Out,
+                    Console.Error);
+            }
+
+            await Build(TestOptions?.Invoke() ?? ParseOptions(args)).RunAsync();
+            return 0;
+        }
+        catch (ArgumentException error)
+        {
+            await Console.Error.WriteLineAsync(error.Message);
+            return 2;
+        }
     }
 }
