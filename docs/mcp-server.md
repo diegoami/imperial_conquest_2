@@ -4,6 +4,16 @@ The host owns every campaign's rules session and lets people and language models
 
 The design is in [the design brief](design/mcp-llm-players.md); the contracts are `docs/tasks/T310.md` to `T325.md`.
 
+## Install
+
+You need the .NET 10 SDK and a clone of this repository. Everything is built from the clone; nothing is installed elsewhere.
+
+```text
+dotnet build IC2.sln --nologo -v q
+```
+
+That builds the host (`IC2.Server`), the command-line tools in the same executable (`mcp` and `bot`), the tests and the browser game. To run the host from the built files instead of `dotnet run`, use `dotnet src/IC2.Server/bin/Debug/net10.0/IC2.Server.dll` in place of `dotnet run --project src/IC2.Server --`.
+
 ## Start the host
 
 ```text
@@ -150,6 +160,17 @@ Each script line is `{"turn": <round>, "orders": [{"tool": ..., "arguments": {}}
 - If the connection drops mid-turn, the player exits with code 1 and does not end the turn. The host's clock ends it, as it would for a model that stopped answering.
 - Bad arguments go to stderr with exit code 2. Nothing but the JSON lines is ever written to stdout.
 
+## Play with real models
+
+A campaign with language models needs one MCP client per model seat, each with its own seat token:
+
+1. Start the host and create the campaign with a seat of kind `llm` for each model and one of kind `human` for yourself. Copy each seat token from the diagnostic page; they are shown once.
+2. In its own folder, start one Claude Code session per model seat and register the host with that seat's token (the HTTP command under "Connect an MCP client"). Open each session in its own folder so that the registrations do not overwrite each other.
+3. Tell each session to read the `primer` resource and then play its seat with the tools until the campaign is over. A session can also be given a goal in its own words; the rules and the turn protocol come from the primer and the tools.
+4. Play your own seat through the page's seat console or through a third client.
+
+Each seat has its own token bucket (120 requests a minute, burst 30), so several sessions do not slow each other down. After the run, the campaign folder holds the journal of everything that was played.
+
 ## Diagnostic page
 
 The host serves a diagnostic page at `/` (owner decision D6; the product UI is T324's). It is three static files in `src/IC2.Server/wwwroot/`, it loads nothing from any other origin, and it talks to this host's HTTP API only.
@@ -159,3 +180,35 @@ The host serves a diagnostic page at `/` (owner decision D6; the product UI is T
 - **Seat console**: with a seat token, your status, the offers waiting for your answer with accept and decline buttons, every order with its arguments, the text views, `end turn`, and the live feed.
 
 Tokens are kept in the browser tab's session storage and are sent only to this host. The page stays under the host's rate limit: it polls the feed once a second and the seats every five seconds.
+
+## Watch a campaign
+
+- The diagnostic page at `/` shows the seats, whose turn it is and the live action feed. Read it as admin, or as spectator through the link it offers.
+- Without the page: `GET /api/admin/campaigns/{id}/turns` and `GET /api/admin/campaigns/{id}/feed?afterIndex=` answer for the admin and the spectator token. Poll the feed with the last index you read.
+- A spectator token in an MCP client lists and reads the primer, the scenario and the map of every campaign; its tools answer `forbidden`.
+
+## Take a seat as a person
+
+A person plays a `human` seat through the same tools a model uses. Three ways:
+
+- The seat console of the diagnostic page: status, the offers waiting for an answer, every order with its arguments, the text views and `end turn`.
+- Any MCP client with the seat's token: register it exactly as for a model and give the orders yourself. A human seat has no turn clock, so nothing ends your turn for you.
+- The HTTP API directly: `GET /api/campaigns/{id}/me` to read and `POST /api/campaigns/{id}/orders` to act.
+
+The admin can hand a seat to a new token at any time with `PUT /api/admin/campaigns/{id}/seats/{nation}`. That is how a person takes over a seat a model was playing, or the other way round.
+
+## Clocks and pause
+
+- A model seat has ten minutes for its turn (`llmTurnTimeoutSeconds`, 600 by default; `null` for none). When the time is up, the host ends that seat's turn and journals it as an `auto_pass`. A pending peace offer lapses, exactly as it does when the seat ends its own turn.
+- A human seat has no clock unless `humanTurnTimeoutSeconds` is set.
+- No clock runs while a battle is open, and the active seat's deadline moves forward by the battle's length. A battle has no clock of its own: the admin can switch a side's Computer general on with `POST /api/admin/campaigns/{id}/battle/general`, or hand the seat over.
+- `POST /api/admin/campaigns/{id}/pause` stops every clock and refuses every order; reads and the feed continue. `POST /api/admin/campaigns/{id}/resume` starts again.
+- `POST /api/admin/campaigns/{id}/checkpoints` writes a native save at once. The host also writes one at each seat handoff and at each half-round start of a battle, when the engine permits.
+
+## Backup and export
+
+- A campaign is its folder: `<data-dir>/campaigns/<id>/` with `campaign.json` (scenario, seed, seat kinds, token hashes, engine fingerprint), `journal.jsonl` (every submission and system event, with the state hash after each) and `checkpoints/`. `host.json` holds the admin and spectator token hashes.
+- To back up, copy the data directory while the host is stopped, or pause the host and copy it. To restore, put it back and start the host: every campaign reopens from its newest checkpoint and the journal after it, and the journal is checked line by line against the recorded hashes. A campaign whose recorded engine fingerprint differs from the running engine is reported and not opened.
+- The journal is the export of record: its `line` fields, in order, replay a campaign in a fresh host and must reach the same hash. A folder can be moved between machines with the same engine build.
+- Seat tokens are in no file, only their hashes. Keep the tokens shown at creation, or hand the seat to a new token after restoring.
+- `replay.txt` is written by the campaign host for its tests (`CampaignHost.ExportReplay`) and is not offered over HTTP yet: #2132.
