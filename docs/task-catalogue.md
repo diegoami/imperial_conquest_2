@@ -144,6 +144,7 @@ Open and recent tasks only. Merged tasks (T01–T191 and others) are in their cl
 - [T308](tasks/T308.md) — Prove browser parity through the tactical life cycle (#2067)
 - [T309](tasks/T309.md) — Measure tactical performance and run full regression (#2068)
 - [T326](tasks/T326.md) — Export the authored scenario catalog to the browser (#2115)
+- [T327](tasks/T327.md) — Publish the Classical Faithful and Improved browser openings (#2124)
 
 ## MCP server and LLM players
 

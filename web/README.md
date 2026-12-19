@@ -23,7 +23,7 @@ The **Browser proof** workflow publishes the static files and checks map zoom, p
 
 ### Campaign catalog
 
-The public browser chooser offers all 16 listed authored openings across Italy, the Mediterranean, the Near East, Persia, the Diadochi, India and China. Each opening uses its own rules, nation roster and save slots. The chooser draws previews from the authored terrain and loads full campaign inputs when you start or restore an opening.
+The public browser chooser offers 18 authored openings across Italy, the Mediterranean, the Near East, Persia, the Diadochi, India and China. **Classical Faithful, 270 BC** and **Classical Improved, 270 BC** use the authored Mediterranean terrain and fifteen regular powers with the corresponding desktop preset rules and victory conditions. The separate historical 270 BC opening retains its barbarian arrivals. Each opening uses its own rules, nation roster and save slots. The chooser draws previews from the authored terrain and loads full campaign inputs when you start or restore an opening.
 
 The [catalog generator](../scripts/generate-web-campaign-catalog.mjs) holds the public allowlist and uses the scenario records, terrain and [campaign guides](../docs/campaign-guides.md) to generate the catalog and package input list. Run `node scripts/generate-web-campaign-catalog.mjs` after changing those inputs. Browser proof checks the catalog and opens every public campaign.
 

@@ -35,6 +35,24 @@ try {
         await page.waitForFunction(id => window.ic2.saves.read(id, 0) !== null, campaign.id);
         const saved = await page.evaluate(id => JSON.parse(window.ic2.saves.read(id, 0).text).save, campaign.id);
         assert.deepEqual([saved.scenarioId, saved.worldId, saved.rulesetId], [campaign.id, campaign.worldId, campaign.rulesetId]);
+        const presets = {
+            "mediterranean-270bc-faithful": ["classical-faithful", "totalConquest", null, 270, "anyTime"],
+            "mediterranean-270bc-improved": ["improved", "domination", 100, 20250920, "halfRoundStart"]
+        };
+        if (presets[campaign.id]) {
+            assert.equal(saved.worldId, "mediterranean-270bc-classical", "the public presets use the shared authored variant");
+            assert.equal(campaign.terrainFile, campaigns.find(entry => entry.id === "mediterranean-270bc").terrainFile);
+            const profile = await page.evaluate(async ({ id, rulesetId }) => {
+                const scenario = await (await fetch(`data/scenarios/${id}.json`)).json();
+                const rules = await (await fetch(`data/rulesets/${rulesetId}.json`)).json();
+                return [rules.id, scenario.victory.type, scenario.turnLimit, scenario.randomSeed, rules.combat.tactical.midBattleSave];
+            }, campaign);
+            assert.deepEqual(profile, presets[campaign.id]);
+            await page.getByRole("button", { name: /End turn/ }).click();
+            await page.waitForFunction(id => document.querySelector(".game-end") !== null ||
+                window.ic2.saves.read(id, 0)?.summary.turn > 0, campaign.id);
+            assert.ok(await page.locator(".game-end").isHidden(), "the preset continues after its opening turn");
+        }
         expectedFiles.add(`data/scenarios/${campaign.id}.json`);
         expectedFiles.add(`data/worlds/${campaign.worldId}.json`);
         expectedFiles.add(`data/worlds/${campaign.terrainFile}`);

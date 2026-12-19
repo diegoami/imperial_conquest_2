@@ -8,9 +8,19 @@ const check = process.argv[2] === "--check";
 assert.ok(process.argv.length === 2 || (check && process.argv.length === 3),
     "Usage: node scripts/generate-web-campaign-catalog.mjs [--check]");
 
+const classicalPresets = [
+    { id: "mediterranean-270bc-faithful", title: "Classical Faithful, 270 BC", rulesetId: "classical-faithful",
+        victory: "totalConquest", turnLimit: null, randomSeed: 270,
+        brief: "Play the authored Mediterranean opening with the Classical Faithful rules. Conquer every city before the historical end year." },
+    { id: "mediterranean-270bc-improved", title: "Classical Improved, 270 BC", rulesetId: "improved",
+        victory: "domination", turnLimit: 100, randomSeed: 20250920,
+        brief: "Play the authored Mediterranean opening with the Improved rules. Win by domination within 100 turns." }
+];
+const presetById = new Map(classicalPresets.map(preset => [preset.id, preset]));
+
 // The public allowlist. Add campaigns only after checking their complete source provenance.
 const ids = [
-    "italy-500bc", "mediterranean-270bc", "italy-500bc-barbarians",
+    "italy-500bc", "mediterranean-270bc", ...presetById.keys(), "italy-500bc-barbarians",
     "mediterranean-431bc", "mediterranean-280bc", "mediterranean-218bc",
     "near-east-1350bc", "near-east-750bc", "persia-550bc", "persia-480bc",
     "diadochi-323bc", "diadochi-301bc", "india-325bc", "india-185bc",
@@ -26,12 +36,62 @@ const featured = {
 
 const read = path => readFileSync(join(root, path), "utf8");
 const json = path => JSON.parse(read(path));
+const authoredOpening = json("data/scenarios/mediterranean-270bc.json");
+const authoredWorld = json(`data/worlds/${authoredOpening.worldId}.json`);
+const barbarians = authoredOpening.barbarians.nationId;
+const classicalWorldId = "mediterranean-270bc-classical";
+const relations = authoredWorld.startingRelations;
+const seats = relations.nationIds.map((id, index) => id === barbarians ? -1 : index).filter(index => index >= 0);
+assert.equal(relations.nationIds.length - seats.length, 1, "the authored opening has one arrival faction");
+assert.ok([...authoredWorld.cities.map(city => city.owner), ...authoredWorld.startingArmies.map(army => army.nation),
+    ...authoredWorld.startingFleets.map(fleet => fleet.nation)].every(owner => owner !== barbarians),
+    "removing the off-map faction must not remove any opening force or city");
+const classicalWorld = {
+    ...authoredWorld,
+    id: classicalWorldId,
+    nations: authoredWorld.nations.filter(nation => nation.id !== barbarians),
+    turnOrder: authoredWorld.turnOrder.filter(id => id !== barbarians),
+    startingRelations: {
+        nationIds: seats.map(index => relations.nationIds[index]),
+        matrix: seats.map(row => seats.map(column => relations.matrix[row][column]))
+    },
+    _provenance: {
+        ...authoredWorld._provenance,
+        nations: "The fifteen regular powers of the authored 270 BC world.",
+        startingRelations: "The authored 270 BC regular-power relations, with the off-map arrival faction omitted.",
+        classicalPresets: "The standalone Faithful and Improved browser openings share the authored terrain and regular-power opening. They omit the off-map arrivals to match the desktop presets and prevent a first-turn Domination win against a cityless hostile."
+    }
+};
+emit(`data/worlds/${classicalWorldId}.json`, JSON.stringify(classicalWorld, null, 2) + "\n");
+for (const preset of classicalPresets) {
+    const scenario = {
+        ...authoredOpening,
+        id: preset.id,
+        name: preset.title,
+        worldId: classicalWorldId,
+        rulesetId: preset.rulesetId,
+        seats: authoredOpening.seats.filter(seat => seat.nation !== barbarians),
+        victory: { type: preset.victory, goal: null },
+        turnLimit: preset.turnLimit,
+        randomSeed: preset.randomSeed,
+        listed: false,
+        barbarians: undefined,
+        _provenance: {
+            ...authoredOpening._provenance,
+            barbarians: "The desktop preset does not use the authored arrival faction.",
+            preset: "Authored 270 BC terrain and regular-power opening with the shipped preset rules. See docs/tasks/T327.md.",
+            victory: `Uses the desktop ${preset.title} victory condition and turn limit.`
+        }
+    };
+    emit(`data/scenarios/${preset.id}.json`, JSON.stringify(scenario, null, 2) + "\n");
+}
 const loopbackOnly = new Set(["classical-mediterranean", "example-classical-improved"]);
 const listed = readdirSync(join(root, "data/scenarios")).filter(file => file.endsWith(".json"))
     .map(file => json(`data/scenarios/${file}`))
     .filter(scenario => scenario.listed && !loopbackOnly.has(scenario.id))
     .map(scenario => scenario.id);
-assert.deepEqual([...ids].sort(), listed.sort(), "review the provenance of each newly listed campaign before adding it to the public allowlist");
+assert.deepEqual([...ids].sort(), [...listed, ...presetById.keys()].sort(),
+    "review the provenance of each newly listed campaign before adding it to the public allowlist");
 const guideDir = "data/campaign-guides";
 const guides = new Map(readdirSync(join(root, guideDir)).filter(file => file.endsWith(".json"))
     .map(file => json(`${guideDir}/${file}`))
@@ -40,7 +100,8 @@ const files = new Set();
 const campaigns = ids.map(id => {
     const scenarioFile = `data/scenarios/${id}.json`;
     const scenario = json(scenarioFile);
-    assert.ok(scenario.listed && scenario.id === id);
+    const preset = presetById.get(id);
+    assert.ok((scenario.listed || preset) && scenario.id === id);
     assert.ok(/^[a-z0-9-]+$/.test(scenario.worldId) && /^[a-z0-9-]+$/.test(scenario.rulesetId),
         `invalid data identifiers for ${id}`);
     assert.notEqual(scenario.worldId, "classical-mediterranean", "the desktop Classical world is loopback-only");
@@ -69,7 +130,7 @@ const campaigns = ids.map(id => {
     const seats = world.nations.filter(nation => nation.id !== scenario.barbarians?.nationId)
         .map(({ id, name }) => ({ id, name }));
     return {
-        id, title: featured[id]?.title ?? scenario.name, brief: featured[id]?.brief ?? guides.get(id).background,
+        id, title: featured[id]?.title ?? scenario.name, brief: preset?.brief ?? featured[id]?.brief ?? guides.get(id).background,
         worldId: world.id, rulesetId: scenario.rulesetId, terrainFile: world.terrain.dataFile,
         seats, preview: { width, height, terrain: preview.toString("base64") }
     };
@@ -85,4 +146,4 @@ function emit(path, content) {
 emit("web/IC2.Web/wwwroot/data/campaign-catalog.json", JSON.stringify({ campaigns, files: [...files].sort() }, null, 2) + "\n");
 const items = [...files].sort().map(file => `    <Content Include="../../${file}" Link="wwwroot/${file}" />`).join("\n");
 emit("web/IC2.Web/PublicCampaignData.props", `<Project>\n  <!-- Generated by scripts/generate-web-campaign-catalog.mjs. -->\n  <ItemGroup>\n${items}\n  </ItemGroup>\n</Project>\n`);
-console.log(`${campaigns.length} listed authored campaigns and ${files.size} public campaign data files verified.`);
+console.log(`${campaigns.length} public authored openings and ${files.size} public campaign data files verified.`);
