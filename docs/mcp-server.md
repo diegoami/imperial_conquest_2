@@ -145,3 +145,13 @@ Each script line is `{"turn": <round>, "orders": [{"tool": ..., "arguments": {}}
 - A script with nothing for the round the seat has reached ends the player with exit code 0, whoever's turn it is.
 - If the connection drops mid-turn, the player exits with code 1 and does not end the turn. The host's clock ends it, as it would for a model that stopped answering.
 - Bad arguments go to stderr with exit code 2. Nothing but the JSON lines is ever written to stdout.
+
+## Diagnostic page
+
+The host serves a diagnostic page at `/` (owner decision D6; the product UI is T324's). It is three static files in `src/IC2.Server/wwwroot/`, it loads nothing from any other origin, and it talks to this host's HTTP API only.
+
+- **Setup**: pick a scenario, a seed and each seat's kind. The page creates the campaign and shows each seat's token once, with buttons that copy the token, the `mcpServers` block and the Claude Code command.
+- **Campaign**: the turn banner, a table of seats (kind, state, since when, deadline, last action) and the live action feed. It reads as admin, or as spectator through the link the page offers once the spectator token is entered. Pause, resume and checkpoint need the admin token.
+- **Seat console**: with a seat token, your status, the offers waiting for your answer with accept and decline buttons, every order with its arguments, the text views, `end turn`, and the live feed.
+
+Tokens are kept in the browser tab's session storage and are sent only to this host. The page stays under the host's rate limit: it polls the feed once a second and the seats every five seconds.

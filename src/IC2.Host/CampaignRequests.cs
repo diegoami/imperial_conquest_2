@@ -4,6 +4,8 @@ using IC2.Host.Campaigns;
 
 namespace IC2.Host;
 
+public sealed record ScenarioInfo(string Id, string Name, bool Listed, IReadOnlyList<string> Nations);
+
 public sealed record CreateCampaignRequest(
     string? ScenarioId,
     IReadOnlyDictionary<string, string> Seats,

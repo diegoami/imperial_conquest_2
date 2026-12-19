@@ -57,6 +57,8 @@ public interface ICampaignAdminApi
 
     IReadOnlyList<CampaignInfo> ListCampaigns();
 
+    IReadOnlyList<ScenarioInfo> Scenarios();
+
     CampaignTurnView Turns(string campaignId);
 
     IReadOnlyList<FeedEvent> Feed(string campaignId, int afterIndex);
