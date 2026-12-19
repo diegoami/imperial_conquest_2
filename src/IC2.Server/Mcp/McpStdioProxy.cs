@@ -9,7 +9,7 @@ public sealed record ProxyOptions(string Url, string Token);
 
 public static class McpStdioProxy
 {
-    public const string TokenVariable = "IC2_SEAT_TOKEN";
+    public const string TokenVariable = McpApi.SeatTokenVariable;
 
     private const int HostUnreachable = -32000;
 

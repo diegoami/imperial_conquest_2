@@ -9,6 +9,7 @@ public static class McpApi
 {
     public const string Path = "/mcp";
     public const string ServerName = "ic2";
+    public const string SeatTokenVariable = "IC2_SEAT_TOKEN";
 
     public static void AddServices(IServiceCollection services, GameHost host)
     {

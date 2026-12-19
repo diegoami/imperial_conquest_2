@@ -134,13 +134,19 @@ public partial class Program
     {
         try
         {
-            if (args.Length > 0 && args[0] == "mcp")
+            var token = Environment.GetEnvironmentVariable(Mcp.McpApi.SeatTokenVariable);
+            if (args.FirstOrDefault() == "mcp")
             {
-                return await Mcp.McpStdioProxy.RunAsync(
-                    Mcp.McpStdioProxy.Parse(args.Skip(1).ToArray(), Environment.GetEnvironmentVariable(Mcp.McpStdioProxy.TokenVariable)),
-                    Console.In,
-                    Console.Out,
-                    Console.Error);
+                return await Mcp.McpStdioProxy.RunAsync(Mcp.McpStdioProxy.Parse(args.Skip(1).ToArray(), token), Console.In, Console.Out, Console.Error);
+            }
+
+            if (args.FirstOrDefault() == "bot")
+            {
+                var player = Mcp.ScriptedPlayer.Parse(args.Skip(1).ToArray(), token);
+                using (var script = File.OpenText(player.ScriptPath))
+                {
+                    return await Mcp.ScriptedPlayer.RunAsync(player, script, Console.Out, Console.Error);
+                }
             }
 
             await Build(TestOptions?.Invoke() ?? ParseOptions(args)).RunAsync();
