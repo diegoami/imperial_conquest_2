@@ -1,0 +1,33 @@
+{
+  "browser": "141.0.7390.37",
+  "platform": "win32",
+  "processor": "Intel(R) Core(TM) i9-14900HX",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "coldNavigationMs": 4903,
+  "beginToInteractiveMs": 3691,
+  "beginToProgressMs": 15,
+  "width": 400,
+  "height": 220,
+  "forces": 300,
+  "frames": 180,
+  "meanFps": 59.7,
+  "p95FrameMs": 16.8,
+  "tactical": {
+    "columns": 14,
+    "rows": 12,
+    "visibleSprites": 40,
+    "placements": 3,
+    "attackPauseSeconds": 0.9,
+    "playbackFrames": 94,
+    "meanPlaybackFps": 57.3,
+    "p95PlaybackFrameMs": 31.5,
+    "selectionMs": [
+      20.7,
+      12.2,
+      53.2
+    ]
+  }
+}
