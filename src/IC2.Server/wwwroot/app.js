@@ -143,7 +143,11 @@ function setup() {
   byId('spectator-token').value = store.get('spectator');
   byId('seat-token').value = state.seat;
   byId('seat-campaign').value = state.seatCampaign;
-  byId('admin-token').addEventListener('change', (event) => store.set('admin', event.target.value.trim()));
+  byId('admin-token').addEventListener('change', (event) => {
+    store.set('admin', event.target.value.trim());
+    if (event.target.value.trim())
+      loadScenarios().then(loadCampaigns).then(() => openCampaign(state.campaign)).catch(fail);
+  });
   byId('spectator-token').addEventListener('change', (event) => store.set('spectator', event.target.value.trim()));
 
   byId('nav-setup').addEventListener('click', () => {
