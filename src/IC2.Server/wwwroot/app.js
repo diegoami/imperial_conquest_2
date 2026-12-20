@@ -187,7 +187,7 @@ function setup() {
   });
   byId('verb').addEventListener('change', renderVerbHelp);
   byId('send-order').addEventListener('click', () => sendOrder(byId('verb').value).catch(fail));
-  byId('end-turn').addEventListener('click', () => sendOrder('end').catch(fail));
+  byId('end-turn').addEventListener('click', () => sendOrder('end', false).catch(fail));
   for (const element of document.querySelectorAll('button.view')) {
     element.addEventListener('click', () => showView(element.dataset.view).catch(fail));
   }
@@ -459,7 +459,7 @@ function renderStatus(status) {
       ? [['peace-yes', 'Accept peace'], ['peace-no', 'Refuse peace']]
       : [['accept-offer', 'Accept offer'], ['decline-offer', 'Decline offer']];
     for (const [verb, label] of answers) {
-      item.append(button(label, () => sendOrder(verb).catch(fail)));
+      item.append(button(label, () => sendOrder(verb, false).catch(fail)));
     }
 
     return item;
@@ -486,9 +486,9 @@ function renderVerbHelp() {
     : 'This order takes no arguments.';
 }
 
-async function sendOrder(verb) {
+async function sendOrder(verb, withArguments = true) {
   clearError();
-  const text = byId('arguments').value.trim();
+  const text = withArguments ? byId('arguments').value.trim() : '';
   let args = null;
   if (text && text !== '{}') {
     try {
