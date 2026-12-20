@@ -37,6 +37,11 @@ public sealed class DiagnosticPageTests
             Assert.Contains(type, response.Content.Headers.ContentType?.MediaType, StringComparison.OrdinalIgnoreCase);
         }
 
+        var script = File.ReadAllText(Path.Combine(WebRoot(), "app.js"));
+        Assert.True(
+            Regex.IsMatch(script, @"admin-token'\)\.addEventListener\('change',[\s\S]{0,260}?loadScenarios\(\)\.then\(loadCampaigns\)"),
+            "The page loads the scenarios when the admin token is entered after the page has loaded (#2145).");
+
         var files = Directory.GetFiles(WebRoot(), "*", SearchOption.AllDirectories);
         Assert.Equal(3, files.Length);
         foreach (var file in files)
