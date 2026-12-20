@@ -81,8 +81,10 @@ public partial class App
             await using var stream = args.File.OpenReadStream(MaxImportBytes);
             using var reader = new StreamReader(stream);
             var text = await reader.ReadToEndAsync();
-            var campaign = Campaigns.FirstOrDefault(candidate => candidate.Id == ScenarioIdOf(text)) ??
-                throw new InvalidOperationException("This save belongs to a campaign that is not available.");
+            var scenarioId = ScenarioIdOf(text);
+            var campaign = Campaigns.FirstOrDefault(candidate => candidate.Id == scenarioId) ??
+                throw new InvalidOperationException(
+                    $"This save belongs to '{scenarioId ?? "an unnamed campaign"}', which this build does not offer.");
             await RestoreGame(campaign, text, null, importing: true);
             _writeAutoOnDraw = !BattleVisible;
             _message = "Saved game imported.";
