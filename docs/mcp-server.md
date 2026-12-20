@@ -28,6 +28,8 @@ dotnet run --project src/IC2.Server -- serve --data-dir <directory> [--urls http
 - On first start the host creates the admin and spectator tokens and prints each once. Store them: only their hashes are kept. Every later start prints nothing about them.
 - Campaigns found in the data directory are reopened before the host listens. A campaign that cannot be reopened (another engine build, a tampered journal) is reported on stdout and skipped; the others run.
 - The turn clock runs every second. A model seat whose turn runs past its deadline has its turn ended for it. `--no-clock` disables this.
+- In PowerShell, write the directory as `"$env:LOCALAPPDATA\ic2\host"`. PowerShell does not expand `%LOCALAPPDATA%`, and the host would create a folder of that name inside the repository.
+- To rebuild the host, stop it first. A running host locks the assemblies in its output folder, and `dotnet build` fails with MSB3027 while it runs.
 
 ## Campaigns and tokens
 
