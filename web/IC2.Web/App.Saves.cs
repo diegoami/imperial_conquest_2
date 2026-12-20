@@ -21,9 +21,11 @@ public partial class App
 
     private SaveSummary? _resume;
     private SaveSummary[] _slots = [];
+    private SaveSummary[] _allSaves = [];
     private readonly string[] _slotNames = ["", "Slot 1", "Slot 2", "Slot 3"];
     private CameraPreference? _pendingCamera;
     private bool _saveMenu;
+    private bool _loadMenu;
     private bool _hasSave;
     private bool _writeAutoOnDraw;
     private bool _saveBusy;
@@ -41,6 +43,61 @@ public partial class App
     private void OpenSaveMenu() => _saveMenu = true;
 
     private void CloseSaveMenu() => _saveMenu = false;
+
+    /// <summary>
+    /// #2159: the start screen's load-only panel. It lists every campaign's saves in this browser, so a save
+    /// of another campaign opens without starting a new game first.
+    /// </summary>
+    private async Task OpenLoadMenu()
+    {
+        var all = new List<SaveSummary>();
+        foreach (var campaign in Campaigns)
+            all.AddRange(await JS.InvokeAsync<SaveSummary[]>("ic2.saves.list", campaign.Id));
+        _allSaves = [.. all];
+        _loadMenu = true;
+    }
+
+    private void CloseLoadMenu() => _loadMenu = false;
+
+    /// <summary>The campaign a save file belongs to, or null when the file names none.</summary>
+    private static string? ScenarioIdOf(string text)
+    {
+        using var document = JsonDocument.Parse(text);
+        return document.RootElement.TryGetProperty(SaveFormat.PayloadField, out var payload) &&
+            payload.TryGetProperty("scenarioId", out var scenario) ? scenario.GetString() : null;
+    }
+
+    /// <summary>
+    /// #2159: import from the start screen, where no campaign is open. The file's own campaign is the one
+    /// that opens; the in-game import still wants the open campaign to be the save's.
+    /// </summary>
+    private async Task ImportSaveFile(InputFileChangeEventArgs args)
+    {
+        if (_saveBusy)
+            return;
+        _saveBusy = true;
+        try
+        {
+            await using var stream = args.File.OpenReadStream(MaxImportBytes);
+            using var reader = new StreamReader(stream);
+            var text = await reader.ReadToEndAsync();
+            var campaign = Campaigns.FirstOrDefault(candidate => candidate.Id == ScenarioIdOf(text)) ??
+                throw new InvalidOperationException("This save belongs to a campaign that is not available.");
+            await RestoreGame(campaign, text, null, importing: true);
+            _writeAutoOnDraw = !BattleVisible;
+            _message = "Saved game imported.";
+            if (BattleVisible)
+                _battleMessage = _message;
+        }
+        catch (Exception error)
+        {
+            _message = $"Could not import the game. {error.Message}";
+        }
+        finally
+        {
+            _saveBusy = false;
+        }
+    }
 
     private async Task ChooseScheme(ChangeEventArgs arguments)
     {
@@ -179,6 +236,7 @@ public partial class App
             });
         }
         CloseSaveMenu();
+        CloseLoadMenu();
         await RefreshSaves();
     }
 

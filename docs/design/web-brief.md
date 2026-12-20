@@ -3,6 +3,7 @@
 Owner decisions of 2026-11-28 (round 1 of [web-interface.md](web-interface.md)): **Direction B "War Room"**; **no tactical board in v0.13.0** (battles are quick results shown as report cards); **AI turn shown as a static map, a short progress strip, then a report with pins**.
 
 Later design work extends this brief for [web tactical battles](web-tactical-battles.md) and [hosted campaigns (T324 proposal)](web-remote-campaigns.md).
+Owner decision of 2026-12-20 (v0.14.0, [#2159](https://github.com/diegoami/imperial_conquest_2/issues/2159)): the start screen has a **Load a saved game** button, so a save of any campaign, or a save file, opens without starting a new game first.
 This brief is the input to the implementation tasks under [#1905](https://github.com/diegoami/imperial_conquest_2/issues/1905). It decides appearance and behaviour; it does not decide code structure. Test target campaigns: Italy 500 BC now, Classical Mediterranean 270 BC ([#1916](https://github.com/diegoami/imperial_conquest_2/issues/1916)) when authored. The 400 x 220 map is the readability reference.
 
 ![Annotated screen flow](web/08-annotated-screen-flow.svg)
@@ -11,7 +12,7 @@ This brief is the input to the implementation tasks under [#1905](https://github
 
 | Id | Screen | Contents |
 | --- | --- | --- |
-| S1 | Campaign start | Campaign cards (map thumbnail, three-line brief, seat count), seat chooser (default Rome), **Begin**, **Continue** when a save exists, and a prominent **Download desktop game** link to GitHub Releases |
+| S1 | Campaign start | Campaign cards (map thumbnail, three-line brief, seat count), seat chooser (default Rome), **Begin**, **Continue** when a save exists, **Load a saved game** (the saves of every campaign in this browser, and import of a save file), and a prominent **Download desktop game** link to GitHub Releases |
 | S2 | Map screen | Top bar, map, minimap, zoom cluster, right dock (modes below), status bar |
 | S2a | Dock: Realm | What needs attention, taxation with a quarterly income preview, the balance sheet, nations and relations |
 | S2b | Dock: Army / Fleet | Moves meter, map-selected destination preview, units, orders |
@@ -60,7 +61,7 @@ Authored art only: coastlines and terrain come from the project's own Mediterran
 Each criterion is observable in Chromium (manual check, or a browser test where noted). IDs are referenced from the flow image.
 
 ### Start and opening
-- **AC-01** S1 lists every shipped campaign as a card with map thumbnail, brief of at most three lines and seat count; the seat chooser defaults to Rome; **Continue** appears if and only if an autosave or slot exists for some campaign and shows nation, turn and year.
+- **AC-01** S1 lists every shipped campaign as a card with map thumbnail, brief of at most three lines and seat count; the seat chooser defaults to Rome; **Continue** appears if and only if an autosave or slot exists for some campaign and shows nation, turn and year. **Load a saved game** opens a load-only panel that lists the saves that exist, grouped by campaign, and **Import save file** there opens the campaign the file names; loading from the panel starts no new game. *(browser test)*
 - **AC-02** After **Begin**, the map screen is interactive, from a cold load, within 10 seconds on a mid-range laptop (target; measure and record), with a progress line visible after 1 second.
 - **AC-03** On the first interactive frame the camera is at Local zoom centred on the player's capital; the capital's name and the idle army are visible and no text is under 11 px, with no user input.
 - **AC-04** The Realm dock shows the capital and idle armies and fleets with their location and remaining moves. Other towns with empty production are available in a collapsed list with a count. Selecting a list entry preserves the camera. **Show** or `C` centres it.
