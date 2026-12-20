@@ -65,6 +65,10 @@ function showError(message) {
   byId('error').hidden = false;
 }
 
+function clearError() {
+  byId('error').hidden = true;
+}
+
 function fail(error) {
   showError(error.message || String(error));
 }
@@ -145,10 +149,15 @@ function setup() {
   byId('seat-campaign').value = state.seatCampaign;
   byId('admin-token').addEventListener('change', (event) => {
     store.set('admin', event.target.value.trim());
+    clearError();
     if (event.target.value.trim())
       loadScenarios().then(loadCampaigns).then(() => openCampaign(state.campaign)).catch(fail);
   });
-  byId('spectator-token').addEventListener('change', (event) => store.set('spectator', event.target.value.trim()));
+  byId('spectator-token').addEventListener('change', (event) => {
+    store.set('spectator', event.target.value.trim());
+    clearError();
+  });
+  byId('seat-token').addEventListener('change', clearError);
 
   byId('nav-setup').addEventListener('click', () => {
     stopTimers();
@@ -200,6 +209,7 @@ function setup() {
 }
 
 async function control(path) {
+  clearError();
   await admin(`/api/admin/campaigns/${state.campaign}/${path}`, { method: 'POST', body: {} });
   announce(`${path} done.`);
   await refreshTurns();
@@ -236,6 +246,7 @@ function renderSetupSeats() {
 
 async function createCampaign(event) {
   event.preventDefault();
+  clearError();
   const seats = {};
   for (const select of byId('setup-seats').querySelectorAll('select')) {
     if (select.value !== 'computer') {
@@ -409,6 +420,7 @@ function appendFeed(list, event) {
 }
 
 async function connectSeat() {
+  clearError();
   if (state.controller) {
     state.controller.abort();
   }
@@ -475,6 +487,7 @@ function renderVerbHelp() {
 }
 
 async function sendOrder(verb) {
+  clearError();
   const text = byId('arguments').value.trim();
   let args = null;
   if (text && text !== '{}') {
