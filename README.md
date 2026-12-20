@@ -147,8 +147,11 @@ The Godot project's main scene is the game (above). The research inspector is it
 The game keeps engine logs under `user://logs/` and a structured journal under
 `user://logs/diagnostics/`. On Windows the usual expansion is
 `%APPDATA%/Godot/app_userdata/Open Imperial Conquest/logs/`; engine user-data
-overrides can change the actual location. Saves (`saves/`) and settings (`settings.json`) live in
-the same folder. Builds before the rename to *Open Imperial Conquest* used
+overrides can change the actual location. Settings (`settings.json`) live in
+the same folder. From v0.14.0 the running game's saves live in
+`Documents/Open Imperial Conquest/saves/`; earlier builds kept them in `saves/`
+in the user-data folder, and the first launch copies them across and leaves the
+old folder untouched. Builds before the rename to *Open Imperial Conquest* used
 `app_userdata/Imperial Conquest 2 Map Viewer/`; the first launch copies that folder's saves and
 settings across and leaves the old folder untouched.
 Startup run ID, UTC time and build label link the engine log to its journal.
