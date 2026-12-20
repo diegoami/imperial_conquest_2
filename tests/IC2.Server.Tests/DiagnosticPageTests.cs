@@ -44,6 +44,7 @@ public sealed class DiagnosticPageTests
         Assert.True(
             Regex.IsMatch(script, @"function clearError\(\)"),
             "The page can clear its error banner (#2149).");
+        Assert.Contains("sendOrder('end', false)", script, StringComparison.Ordinal);
 
         var files = Directory.GetFiles(WebRoot(), "*", SearchOption.AllDirectories);
         Assert.Equal(3, files.Length);
