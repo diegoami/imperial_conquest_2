@@ -43,6 +43,62 @@ function filesUnder(directory, prefix = "") {
     });
 }
 
+function assemblyNames(node, found = []) {
+    if (typeof node === "string") {
+        if (/\.(?:dll|exe)$/i.test(node))
+            found.push(node.split("/").pop().replace(/\.(?:dll|exe)$/i, ""));
+    } else if (node && typeof node === "object") {
+        for (const value of Object.values(node))
+            assemblyNames(value, found);
+    }
+    return found;
+}
+
+function checkShippedAssemblyVersions(directory) {
+    const assets = JSON.parse(readFileSync(join(repo, "web/IC2.Web/obj/project.assets.json"), "utf8"));
+    const packages = new Map();
+    let framework = null;
+    for (const [key, library] of Object.entries(assets.libraries)) {
+        const cut = key.lastIndexOf("/");
+        if (/\.Internal\.Assets$/.test(key.slice(0, cut))) {
+            framework ??= key.slice(cut + 1);
+        } else if (library.type === "package") {
+            for (const name of assemblyNames(library)) {
+                if (!packages.has(name))
+                    packages.set(name, new Set([framework ?? "none"]));
+                packages.get(name).add(key.slice(cut + 1));
+            }
+        }
+    }
+    assert.ok(framework, "project.assets.json names the framework version.");
+    for (const versions of packages.values())
+        versions.delete("none");
+    const stale = [];
+    let checked = 0;
+    for (const file of readdirSync(join(directory, "_framework"))) {
+        if (!file.endsWith(".wasm") || /^dotnet\.native\./.test(file))
+            continue;
+        const name = file.replace(/\.wasm$/i, "").replace(/\.[a-z0-9]{10}$/, "");
+        if (name.startsWith("IC2."))
+            continue;
+        const bytes = readFileSync(join(directory, "_framework", file));
+        const text = [0, 1].map(offset => bytes.subarray(offset).toString("utf16le")).find(candidate => candidate.includes("ProductVersion"));
+        const shipped = text?.match(/ProductVersion.{0,4}?(\d+\.\d+\.\d+)/)?.[1];
+        assert.ok(shipped, `the shipped assembly ${file} states no product version.`);
+        checked++;
+        const expected = [...(packages.get(name) ?? []), framework];
+        if (!expected.includes(shipped))
+            stale.push(`${name} ships ${shipped}, the project resolves ${expected.filter(version => version !== framework).join(", ") || framework}`);
+    }
+    assert.ok(checked > 100, `the version check read ${checked} shipped assemblies, expected the framework's.`);
+    assert.deepEqual(stale, [], [
+        `${stale.length} of ${checked} shipped assemblies are stale:`,
+        ...stale.slice(0, 8),
+        "Delete web/IC2.Web/obj and web/IC2.Web/bin, then publish into an empty folder (#2142, F8)."
+    ].join("\n"));
+    console.log(`Shipped assemblies match the project's packages: ${checked} checked against ${framework}.`);
+}
+
 function scanGame(directory) {
     const files = new Set(filesUnder(directory));
     const content = path => readFileSync(join(directory, path));
@@ -71,6 +127,7 @@ function scanGame(directory) {
     const entrypoint = content("index.html").toString("utf8").match(/src="(_framework\/blazor\.webassembly\.[a-z0-9]+\.js)"/);
     assert.ok(entrypoint && files.has(entrypoint[1]), "HTML references the emitted fingerprinted bootstrap");
     console.log(`Published game scan passed: ${files.size} files, ${campaignSources.size} authored campaign inputs, ${battleSources.size} authored battle images.`);
+    checkShippedAssemblyVersions(directory);
 }
 
 if (mode === "--pages") {

@@ -2,7 +2,7 @@
 
 ## Published files
 
-Build the Release browser artifact and scan its published directory.
+Build the Release browser artifact and scan its published directory. On a machine that published before, delete `web/IC2.Web/bin` and `web/IC2.Web/obj` first when a package version has changed since.
 
 ```text
 dotnet publish web/IC2.Web/IC2.Web.csproj -c Release -o rendered/web-proof
@@ -10,6 +10,8 @@ node scripts/check-web-publish.mjs rendered/web-proof/wwwroot
 ```
 
 The browser package contains the [public authored campaign catalog](../web/README.md#campaign-catalog), the compiled engine and Blazor runtime, the War Room HTML, CSS and JavaScript, and the authored tactical ground and unit BMPs. Campaign card thumbnails, map terrain and marks are drawn in Canvas. The [map data and art notes](../web/README.md#map-data-and-art) and [battle art inventory](../web/README.md#battle-art) identify their sources. The Pages job also verifies the observer shell. Its recording poster is served from the existing observer release and has the [observer recording provenance](observer-recordings.md).
+
+The scan also reads the product version of every shipped framework assembly and compares it with what `web/IC2.Web/obj/project.assets.json` resolves. An incremental publish on a machine whose `obj` predates a package bump ships the older assemblies: on 2026-12-20 one such publish shipped all 198 framework assemblies at 10.0.15 for a project on 10.0.16, and the scan of the time passed ([#2054](https://github.com/diegoami/imperial_conquest_2/issues/2054), F8, fixed in [#2142](https://github.com/diegoami/imperial_conquest_2/issues/2142)). The two workflows publish from a clean checkout, so this guards local publishes and a reused workspace.
 
 ## Load time and frame rate
 
