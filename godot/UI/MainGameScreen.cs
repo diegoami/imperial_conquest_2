@@ -41,12 +41,12 @@ public partial class MainGameScreen : Control
     public bool StartAtCapital { get; init; }
 
     /// <summary>
-    /// Where <see cref="OnSavePressed"/> writes — the same <c>user://saves</c> convention
-    /// <see cref="LoadGameScreen"/> already reads <c>*.json</c> saves from (its own private constant of
-    /// the same name and value; duplicated rather than shared, since neither file may add a third file
-    /// this task does not own to hold it in common).
+    /// Where <see cref="OnSavePressed"/> writes and where Save As starts, resolved by
+    /// <see cref="SaveLocations"/>: the player's Documents folder in the running game (#2162), and
+    /// <c>user://saves</c> in a headless check that hosts this screen.
     /// </summary>
-    private const string SavesDirectory = "user://saves";
+    private static string SavesDirectory => SaveLocations.Saves(
+        OS.GetSystemDir(OS.SystemDir.Documents), ProjectSettings.GlobalizePath("user://saves"), SaveLocations.PlayerFolderInUse);
 
 
     /// <summary>Exposed (rather than kept private) so <c>godot/Checks/ScreenshotTour.cs</c> can drive a
@@ -1040,7 +1040,7 @@ public partial class MainGameScreen : Control
         var dialog = SaveAsDialog;
         var folder = _lastSaveAsFolder is { } last && Directory.Exists(last)
             ? last
-            : ProjectSettings.GlobalizePath(SavesDirectory);
+            : SavesDirectory;
         Directory.CreateDirectory(folder);
         dialog.CurrentDir = folder;
         dialog.CurrentFile = SuggestedSaveFileName(folder);
@@ -2640,7 +2640,7 @@ public partial class MainGameScreen : Control
     /// </summary>
     private void OnSavePressed(string? checkUniqueSuffix)
     {
-        var directory = ProjectSettings.GlobalizePath(SavesDirectory);
+        var directory = SavesDirectory;
         Directory.CreateDirectory(directory);
 
         var suffix = checkUniqueSuffix ?? CheckSaveSuffix;
