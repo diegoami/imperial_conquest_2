@@ -50,6 +50,14 @@ public sealed class DiagnosticPageTests
             Assert.False(Regex.IsMatch(text, @"https?://|wss?://|//[a-z0-9.-]+\.[a-z]{2,}|@import|<base |<script[^>]*>[^<]", RegexOptions.IgnoreCase), Path.GetFileName(file));
         }
 
+        Assert.Equal(
+            [],
+            Regex.Matches(html, "id=\"([^\"]+)\"").Select(match => match.Groups[1].Value).GroupBy(id => id).Where(group => group.Count() > 1).Select(group => group.Key));
+        foreach (Match lookup in Regex.Matches(File.ReadAllText(Path.Combine(WebRoot(), "app.js")), @"byId\('([^']+)'\)"))
+        {
+            Assert.Contains($"id=\"{lookup.Groups[1].Value}\"", html, StringComparison.Ordinal);
+        }
+
         foreach (Match reference in Regex.Matches(html, "(?:src|href)=\"([^\"]+)\""))
         {
             var target = reference.Groups[1].Value;
