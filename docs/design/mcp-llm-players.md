@@ -173,8 +173,9 @@ A refusal is typed: `unknown_seat`, `not_your_seat`, `seat_fallen`, `not_your_tu
 | D10 | First MCP client | Claude Code is verified and documented first and is the real player in T322. Other clients are marked unverified until someone checks them. |
 | D11 | Review and release | Task PRs get a fresh-context reviewer; the cross-family review is the milestone review. No milestone until the first LLM has played a campaign end to end. |
 | D12 | Built-in runner | Built (T323), as an option. It stands beside the external MCP clients and replaces them for nobody. Decided 2026-12-19. |
+| D13 | Model play in v0.14.0 | Experimental. v0.14.0 ships the host as it stands: no recorded turn of a real model against a person, and a person plays from the diagnostic page's console. T322's evidence, the waiting behaviour of model sessions (#2152) and T324 are the next release's work. Decided 2026-12-20, after the first attempt with real sessions (`artifacts/mcp/t322-attempt/`). |
 
-Recorded from the owner's answers of 2026-12-18 on the plan PR (D1-D6, D5a) and after the first two merges (D7-D11), and from the owner's request of 2026-12-19 for T323 as an option (D12). A change to any of them is a new docs PR on this section.
+Recorded from the owner's answers of 2026-12-18 on the plan PR (D1-D6, D5a), after the first two merges (D7-D11), and from the owner's decisions of 2026-12-19 and 2026-12-20 (D12, D13). A change to any of them is a new docs PR on this section.
 
 ## 13. Tasks
 
