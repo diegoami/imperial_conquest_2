@@ -10,7 +10,7 @@ The command strip below the map has buttons for zoom, fit, centring, capital, pr
 
 ## Run locally
 
-From the repository root:
+From the repository root. If a package version has changed since the last publish on this machine, delete `web/IC2.Web/bin` and `web/IC2.Web/obj` first: an incremental publish keeps shipping the older assemblies, and the [publish scan](../docs/web-release-checklist.md#published-files) refuses them.
 
 ```text
 dotnet publish web/IC2.Web/IC2.Web.csproj -c Release -o rendered/web-proof

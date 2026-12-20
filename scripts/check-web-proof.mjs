@@ -22,6 +22,20 @@ async function newInstantPage() {
     return page;
 }
 
+async function reloadToStart(page) {
+    const start = page.getByRole("heading", { name: "Choose a campaign", exact: true });
+    for (let attempt = 1; ; attempt++) {
+        await page.reload();
+        try {
+            await start.waitFor({ timeout: 30000 });
+            return;
+        } catch (error) {
+            if (attempt >= 3)
+                throw new Error(`The start screen did not appear after ${attempt} reloads (#2142, F9).`, { cause: error });
+        }
+    }
+}
+
 try {
     const page = await newInstantPage();
     await traceMapDrawing(page);
@@ -286,7 +300,7 @@ try {
     await page.getByText("Saved in this browser.", { exact: true }).waitFor();
     assert.equal(await readSave(), desktop, "skipping the progress display leaves the resulting save unchanged");
 
-    await page.reload();
+    await reloadToStart(page);
     await page.getByRole("button", { name: /^Continue · Rome · Turn 1 / }).click();
     await page.getByText("Saved campaign reloaded.", { exact: true }).waitFor();
     await page.getByRole("button", { name: "Save", exact: true }).click();
@@ -328,7 +342,7 @@ try {
     });
     await dialog.getByText(/belongs to a different campaign/).waitFor();
 
-    await page.reload();
+    await reloadToStart(page);
     await page.getByRole("button", { name: /^Continue · Rome · Turn 1 / }).click();
     await page.getByRole("heading", { name: "Roma · Rome" }).waitFor();
     await page.getByText("L1 Whole", { exact: true }).waitFor();
@@ -473,7 +487,7 @@ async function checkIdleForcesAfterReload(openingSave) {
         await page.getByRole("button", { name: "Reload save", exact: true }).click();
         await page.getByText("Saved campaign reloaded.", { exact: true }).waitFor();
         await checkIdle();
-        await page.reload();
+        await reloadToStart(page);
         await page.getByRole("button", { name: /^Continue · Rome · Turn 0 / }).click();
         await page.getByText("Saved campaign reloaded.", { exact: true }).waitFor();
         await checkIdle();
@@ -620,7 +634,7 @@ async function checkPeaceAutosave(openingSave) {
             const answered = await readAutosave();
             assert.equal(JSON.parse(answered).save.state.relations.matrix[rome][etruria], relation);
 
-            await page.reload();
+            await reloadToStart(page);
             await page.getByRole("button", { name: /^Continue · Rome · Turn 1 / }).click();
             await page.getByRole("button", { name: "Save", exact: true }).click();
             await page.getByText("Saved in this browser.", { exact: true }).waitFor();
@@ -833,7 +847,7 @@ async function checkTacticalLapOutcomes(openingSave) {
                 await result.getByRole("heading", { name: "Campaign ended", exact: true }).waitFor();
                 await result.getByText(/Your unpopularity has forced the army to overthrow you/).waitFor();
                 assert.equal(await readAutosave(), before, "a fallen seat has no new turn to autosave");
-                await page.reload();
+                await reloadToStart(page);
                 await page.getByRole("button", { name: /^Continue / }).click();
                 await page.getByText("Saved campaign reloaded.", { exact: true }).waitFor();
                 assert.equal(await result.count(), 0, "the previous autosave resumes the campaign from before the fall");
@@ -928,7 +942,7 @@ async function checkTacticalSaves() {
             }
             assert.equal(await readSlot(0), autosave, "battle orders and named saves preserve the turn-start autosave");
 
-            await page.reload();
+            await reloadToStart(page);
             await page.getByRole("button", { name: /^Continue · Rome · Turn 0 / }).click();
             await board.waitFor();
             await openBattleMenu();
@@ -1029,7 +1043,7 @@ async function checkBattlePlayback(openingSave) {
             else
                 reference = outcome;
 
-            await page.reload();
+            await reloadToStart(page);
             await page.getByRole("button", { name: /^Continue · Rome · Turn 0 / }).click();
             await battle.getByRole("button", { name: "Save and load", exact: true }).click();
             assert.equal(await menu.getByLabel("Shot pause (seconds)").inputValue(), "0.75");
