@@ -23,20 +23,9 @@ The **Browser proof** workflow publishes the static files and checks map zoom, p
 
 ### Campaign catalog
 
-The public browser chooser offers 18 authored openings across Italy, the Mediterranean, the Near East, Persia, the Diadochi, India and China. **Classical Faithful, 270 BC** and **Classical Improved, 270 BC** use the authored Mediterranean terrain and fifteen regular powers with the corresponding desktop preset rules and victory conditions. The separate historical 270 BC opening retains its barbarian arrivals. Each opening uses its own rules, nation roster and save slots. The chooser draws previews from the authored terrain and loads full campaign inputs when you start or restore an opening.
+The public browser chooser offers 20 openings across Italy, the Mediterranean, the Near East, Persia, the Diadochi, India and China. **Classical Faithful, 270 BC** and **Classical Improved, 270 BC** use the authored Mediterranean terrain and fifteen regular powers with the corresponding desktop preset rules and victory conditions. The separate historical 270 BC opening retains its barbarian arrivals. **Desktop Classical Faithful** and **Desktop Classical Improved** are the desktop game's own Classical world, with 334 cities and sixteen nations, so desktop saves of those two campaigns open here. By the owner's decision of 2026-12-20 ([#2163](https://github.com/diegoami/imperial_conquest_2/issues/2163)) that world's data, parsed from the original game's data file, is part of the public package; every other opening is authored data. Each opening uses its own rules, nation roster and save slots. The chooser draws previews from each world's terrain and loads full campaign inputs when you start or restore an opening.
 
 The [catalog generator](../scripts/generate-web-campaign-catalog.mjs) holds the public allowlist and uses the scenario records, terrain and [campaign guides](../docs/campaign-guides.md) to generate the catalog and package input list. Run `node scripts/generate-web-campaign-catalog.mjs` after changing those inputs. Browser proof checks the catalog and opens every public campaign.
-
-### Play Desktop Classical locally
-
-Build the opt-in preview and start its loopback server from the repository root.
-
-```text
-dotnet publish web/IC2.Web/IC2.Web.csproj -c Release -p:EnableLocalClassical=true -o rendered/web-classical-local
-python scripts/serve-local-classical.py rendered/web-classical-local/wwwroot
-```
-
-Open [Desktop Classical on this PC](http://127.0.0.1:8818/). **Desktop Classical Faithful** is selected by default. **Desktop Classical Improved** uses the same desktop map and its own desktop rules. Both use their scenario seeds and have separate save slots. The server reads the desktop campaign files directly from the existing checkout. The public build continues to package the authored campaigns.
 
 ## Map data and art
 

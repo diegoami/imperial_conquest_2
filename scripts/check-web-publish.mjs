@@ -126,7 +126,7 @@ function scanGame(directory) {
         "published game includes the Blazor bootstrap");
     const entrypoint = content("index.html").toString("utf8").match(/src="(_framework\/blazor\.webassembly\.[a-z0-9]+\.js)"/);
     assert.ok(entrypoint && files.has(entrypoint[1]), "HTML references the emitted fingerprinted bootstrap");
-    console.log(`Published game scan passed: ${files.size} files, ${campaignSources.size} authored campaign inputs, ${battleSources.size} authored battle images.`);
+    console.log(`Published game scan passed: ${files.size} files, ${campaignSources.size} campaign inputs, ${battleSources.size} authored battle images.`);
     checkShippedAssemblyVersions(directory);
 }
 

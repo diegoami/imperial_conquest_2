@@ -53,7 +53,7 @@ try {
     const begin = page.getByRole("button", { name: "Begin", exact: true });
     await begin.waitFor({ timeout: 60000 });
     assert.equal(await page.locator("#seat").inputValue(), "rome");
-    assert.equal(await page.getByRole("button", { name: /Desktop Classical/ }).count(), 0);
+    assert.equal(await page.getByRole("button", { name: /Desktop Classical/ }).count(), 2);
     assert.equal(await page.getByRole("button", { name: /^Continue/ }).count(), 0);
     const italy = page.locator(".campaign-card").filter({ has: page.getByText("Italy, 500 BC", { exact: true }) });
     assert.match(await italy.textContent(), /Italy, 500 BC.*\d+ seats/s);
@@ -1316,7 +1316,7 @@ async function checkStartScreenLoad(openingSave) {
         await dialog.getByLabel("Import save file").setInputFiles({
             name: "unknown.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(unknown))
         });
-        await dialog.getByText(/campaign that is not available/).waitFor();
+        await dialog.getByText(/which this build does not offer/).waitFor();
         assert.ok(await dialog.isVisible(), "a refused import leaves the dialog open");
         await page.keyboard.press("Escape");
         await dialog.waitFor({ state: "hidden" });
