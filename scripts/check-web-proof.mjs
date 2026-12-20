@@ -383,6 +383,7 @@ try {
     await checkOpeningTacticalReport();
     await checkTacticalLapOutcomes(openingBalance);
     await checkTacticalSaves();
+    await checkStartScreenLoad(openingBalance);
     await checkBattlePlayback(openingBalance);
     await checkBattleArt(openingBalance);
     if (nativeTactical) {
@@ -1234,4 +1235,94 @@ async function checkNationStatus(page, state, openingCamera) {
     await diplomacy.waitFor({ state: "detached" });
     assert.ok(await button("Undo").isDisabled());
     console.log("Nation facts preserve desktop visibility and capital links preserve camera history.");
+}
+
+async function checkStartScreenLoad(openingSave) {
+    const page = await newInstantPage();
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    try {
+        await page.goto(url);
+        const start = page.getByRole("heading", { name: "Choose a campaign", exact: true });
+        await start.waitFor({ timeout: 60000 });
+        const italy = page.locator(".campaign-card").filter({ has: page.getByText("Italy, 500 BC", { exact: true }) });
+        const classical = page.locator(".campaign-card").filter({ has: page.getByText("Classical Mediterranean, 270 BC", { exact: true }) });
+        const begin = page.getByRole("button", { name: "Begin", exact: true });
+        const load = page.getByRole("button", { name: "Load a saved game", exact: true });
+        const dialog = page.getByRole("dialog", { name: "Load a saved game" });
+        const realm = page.getByRole("heading", { name: "Realm", exact: true });
+        const group = title => dialog.locator(".save-group").filter({ has: page.getByRole("heading", { name: title, exact: true }) });
+        const quit = async () => {
+            await page.getByRole("button", { name: "Menu", exact: true }).click();
+            await page.getByRole("button", { name: "Quit to campaign start" }).click();
+            await start.waitFor();
+        };
+
+        await load.click();
+        await dialog.getByText("This browser holds no saved game yet.", { exact: true }).waitFor();
+        await page.keyboard.press("Escape");
+        await dialog.waitFor({ state: "hidden" });
+        await page.waitForFunction(() => document.activeElement?.getAttribute("data-save") === "open",
+            null, { timeout: 5000 });
+
+        // Two campaigns' saves: Italy's slot 1 holds the opening save, and a new Classical game writes its autosave.
+        await page.evaluate(text => window.ic2.saves.put({
+            summary: { campaign: "italy-500bc", slot: 1, name: "Opening", nation: "Rome", turn: 0, year: 500, battle: false },
+            text, preferences: null
+        }), openingSave);
+        await classical.click();
+        await begin.click();
+        await realm.waitFor();
+        await page.waitForFunction(() => window.ic2.saves.read("mediterranean-270bc", 0)?.summary.turn === 0);
+        const classicalSave = await page.evaluate(() => window.ic2.saves.read("mediterranean-270bc", 0).text);
+        await quit();
+
+        // The panel lists both campaigns, and the other campaign's save opens although its card is selected.
+        await italy.click();
+        await load.click();
+        await dialog.waitFor();
+        assert.deepEqual(await dialog.locator("h3").allTextContents(), ["Italy, 500 BC", "Classical Mediterranean, 270 BC"]);
+        assert.equal(await group("Italy, 500 BC").getByRole("button", { name: "Load slot 1" }).count(), 1);
+        assert.match(await group("Italy, 500 BC").textContent(), /Opening\s*Rome · Turn 0 · 500 BC/);
+        assert.equal(await group("Classical Mediterranean, 270 BC").getByRole("button", { name: "Load slot 1" }).count(), 0,
+            "an empty slot is not listed");
+        await group("Classical Mediterranean, 270 BC").getByRole("button", { name: "Load autosave" }).click();
+        await page.getByText("Saved campaign reloaded.", { exact: true }).waitFor();
+        await realm.waitFor();
+        assert.equal(await page.locator(".campaign-title").textContent(), "Classical Mediterranean, 270 BC");
+        assert.equal(await page.evaluate(() => window.ic2.saves.read("mediterranean-270bc", 0).text), classicalSave);
+        assert.equal(await page.evaluate(() => window.ic2.saves.read("mediterranean-270bc", 1)), null,
+            "loading a save starts no new game");
+
+        // A file import takes the campaign from the file, not from the selected card.
+        await quit();
+        await classical.click();
+        await load.click();
+        await dialog.getByLabel("Import save file").setInputFiles({
+            name: "opening.json", mimeType: "application/json", buffer: Buffer.from(openingSave)
+        });
+        await page.getByText("Saved game imported.", { exact: true }).waitFor();
+        await realm.waitFor();
+        assert.equal(await page.locator(".campaign-title").textContent(), "Italy, 500 BC",
+            "the file decides the campaign");
+        await page.getByRole("button", { name: "Save", exact: true }).click();
+        await page.getByText("Saved in this browser.", { exact: true }).waitFor();
+        assert.equal(await page.evaluate(() => window.ic2.saves.read("italy-500bc", 1).text), openingSave);
+
+        await quit();
+        await load.click();
+        const unknown = JSON.parse(openingSave);
+        unknown.save.scenarioId = "unknown-campaign";
+        await dialog.getByLabel("Import save file").setInputFiles({
+            name: "unknown.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(unknown))
+        });
+        await dialog.getByText(/campaign that is not available/).waitFor();
+        assert.ok(await dialog.isVisible(), "a refused import leaves the dialog open");
+        await page.keyboard.press("Escape");
+        await dialog.waitFor({ state: "hidden" });
+        assert.deepEqual(errors, []);
+        console.log("The start screen loads any campaign's save and imports a file without starting a new game.");
+    } finally {
+        await page.close();
+    }
 }

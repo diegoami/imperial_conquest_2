@@ -179,6 +179,7 @@ dl.inspection-facts > div { display: grid; grid-template-columns: minmax(90px, 1
 .campaign-card small { color: var(--muted); }
 .new-game-actions { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; }
 .new-game-actions select { margin: 0; }
+.new-game-actions .start-load { grid-column: 1 / -1; justify-self: start; }
 .realm-list { list-style: none; margin: 10px 0; padding: 0; }
 .realm-list li { display: flex; gap: 4px; margin: 4px 0; }
 .realm-list li button:first-child { flex: 1; height: auto; min-height: 36px; text-align: left; }
@@ -213,6 +214,9 @@ dl.inspection-facts > div { display: grid; grid-template-columns: minmax(90px, 1
 }
 .save-slot input { min-width: 0; margin: 0; }
 .save-slot button { padding-inline: 8px; }
+.save-group { margin-bottom: 14px; }
+.save-group h3 { margin: 0 0 6px; }
+.start-load-slot { grid-template-columns: auto minmax(60px, 1fr) auto; }
 .save-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 18px; }
 .save-actions input { width: min(230px, 100%); padding: 5px; }
 .scheme-choice { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: center; margin-top: 18px; }
