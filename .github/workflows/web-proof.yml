@@ -6,6 +6,7 @@ on:
     paths:
       - 'web/**'
       - 'scripts/check-web-*.mjs'
+      - 'scripts/check-mcp-diagnostic-page.mjs'
       - 'scripts/generate-web-campaign-catalog.mjs'
       - 'scripts/generate-web-tactical-proof.cs'
       - 'tests/fixtures/cli/tactical-battle.txt'
@@ -34,6 +35,7 @@ on:
     paths:
       - 'web/**'
       - 'scripts/check-web-*.mjs'
+      - 'scripts/check-mcp-diagnostic-page.mjs'
       - 'scripts/generate-web-campaign-catalog.mjs'
       - 'scripts/generate-web-tactical-proof.cs'
       - 'tests/fixtures/cli/tactical-battle.txt'
@@ -66,7 +68,8 @@ permissions:
 jobs:
   browser-parity:
     runs-on: ubuntu-24.04
-    # Allow for package setup, the full strategic and tactical proof, accessibility, and performance.
+      # Allow for package setup, the full strategic and tactical proof, accessibility, performance and the
+      # diagnostic page.
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -108,6 +111,10 @@ jobs:
           node scripts/check-web-campaigns.mjs http://127.0.0.1:8765/wwwroot/ rendered/web-proof-tests
           node scripts/check-web-access.mjs http://127.0.0.1:8765/wwwroot/ rendered/web-proof-tests rendered/web-proof-screenshots
           node scripts/check-web-performance.mjs http://127.0.0.1:8765/wwwroot/ rendered/web-proof-tests rendered/web-proof-screenshots/performance.json
+      - name: Drive the MCP diagnostic page in Chromium
+        run: |
+          dotnet build src/IC2.Server/IC2.Server.csproj -c Release --nologo -v q
+          node scripts/check-mcp-diagnostic-page.mjs rendered/web-proof-tests
       - uses: actions/upload-artifact@v4
         if: always()
         with:
