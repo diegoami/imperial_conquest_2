@@ -583,7 +583,8 @@
         ctx.save();
         ctx.translate(cx, cy);
         ctx.scale(scale, scale);
-        ctx.translate(-12, -4);
+        // The field path spans (-3..27, -4..20): its centre is (12, 8), which goes to the origin.
+        ctx.translate(-12, -8);
         const field = ctx.createLinearGradient(0, -4, 0, 20);
         field.addColorStop(0, mix(colour, "#ffffff", .3));
         field.addColorStop(1, mix(colour, "#000000", .3));

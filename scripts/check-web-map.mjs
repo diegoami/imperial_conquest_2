@@ -334,7 +334,9 @@ export async function checkReferenceWorld(page, url) {
         const camera = window.ic2Map.readCamera(canvas);
         const x = frame.left + frame.width / 2 + (205.5 - camera.x) * camera.scale;
         const y = frame.top + frame.height / 2 + (114.5 - camera.y) * camera.scale;
-        return [-16, 14].map(offset => window.ic2Map.hit(canvas, x, y + offset));
+        // #2167: the town is centred on the tile and the fleet sits on its lower right, so the town's
+        // left half and the fleet's own centre are inspected separately.
+        return [[-8, 0], [13, 9]].map(([dx, dy]) => window.ic2Map.hit(canvas, x + dx, y + dy));
     });
     assert.deepEqual(markers, [
         { x: 205, y: 114, kind: "city", id: "c" },
@@ -375,27 +377,39 @@ export async function checkReferenceWorld(page, url) {
             const top = shade(hex, "#ffffff", .3), bottom = shade(hex, "#000000", .3);
             return top.map((c, i) => Math.round(c + (bottom[i] - c) * t));
         };
-        // City markers lift 16 px, so their box top sits 30 px above the tile centre; the tile
-        // field spans boxTop - 4..boxTop + 20. Sample beside the figure near the tile's top edge.
-        const markerField = (x, y, dx, dy) => tilePixel(x, y, dx, dy - 4 - 30);
+        // #2167: a town is centred on its tile and its name hangs below its pill, so a plain tile is
+        // sampled at its lower edge, clear of the name of the town above it. The field is sampled beside
+        // the figure near its top edge, from the marker's own box and size tier.
+        const markers = window.ic2Map.readMarkers(canvas);
+        const markerField = (id, dx) => {
+            const marker = markers.find(candidate => candidate.kind === "city" && candidate.id === id);
+            const px = Math.round(marker.box.x + marker.box.w / 2 + dx * marker.scale);
+            const py = Math.round(marker.box.y + 2.5);
+            const data = ctx.getImageData(px, py, 1, 1).data;
+            return { rgb: [data[0], data[1], data[2]], t: (py - marker.box.y) / (24 * marker.scale) };
+        };
         return {
-            plain: tilePixel(204, 111),
-            rivalPlain: tilePixel(200, 107),
-            romeTown: markerField(204, 110, 10, 2.5),
-            carthageTown: markerField(200, 106, -10, 2.5),
-            romeExpected: field("#dc654f", 2.5 / 24),
-            carthageExpected: field("#a848f8", 2.5 / 24)
+            plain: tilePixel(204, 111, 0, 12),
+            rivalPlain: tilePixel(200, 107, 0, 12),
+            romeTown: markerField("b", 10),
+            carthageTown: markerField("e", -10)
         };
     });
     assert.deepEqual(samples.plain, samples.rivalPlain,
         "two plain tiles owned by different nations sample the same colour");
     assert.deepEqual(samples.plain, [0x70, 0x99, 0x5c], "plain ground is the terrain colour, not a nation tint");
-    for (const [name, actual, expected] of [
-        ["Rome", samples.romeTown, samples.romeExpected],
-        ["Carthage", samples.carthageTown, samples.carthageExpected]
+    for (const [name, actual, hex] of [
+        ["Rome", samples.romeTown, "#B71C1C"],
+        ["Carthage", samples.carthageTown, "#00479d"]
     ]) {
-        const drift = Math.max(...actual.map((c, i) => Math.abs(c - expected[i])));
-        assert.ok(drift <= 5, `the ${name} town piece is filled with its nation's colour (drift ${drift})`);
+        // #2170: the field takes the world's own colorHex, shaded like the desktop marker.
+        const channels = hex => [0, 2, 4].map(i => parseInt(hex.replace("#", "").slice(i, i + 2), 16));
+        const shade = (from, target, amount) => channels(from)
+            .map((c, i) => Math.round(c + (channels(target)[i] - c) * amount));
+        const top = shade(hex, "#ffffff", .3), bottom = shade(hex, "#000000", .3);
+        const expected = top.map((c, i) => Math.round(c + (bottom[i] - c) * actual.t));
+        const drift = Math.max(...actual.rgb.map((c, i) => Math.abs(c - expected[i])));
+        assert.ok(drift <= 5, `the ${name} town piece is filled with its nation's colour (drift ${drift}: ${JSON.stringify(actual)} against ${JSON.stringify(expected)})`);
     }
     // The map terrain does not change with the scheme (#2041): the same plain tile samples
     // identically after switching to Parchment and re-reading the chrome tokens.
@@ -406,20 +420,20 @@ export async function checkReferenceWorld(page, url) {
         const camera = window.ic2Map.readCamera(canvas);
         const data = canvas.getContext("2d").getImageData(
             Math.round(frame.left + frame.width / 2 + (204.5 - camera.x) * camera.scale),
-            Math.round(frame.top + frame.height / 2 + (111.5 - camera.y) * camera.scale), 1, 1).data;
+            Math.round(frame.top + frame.height / 2 + (111.5 - camera.y) * camera.scale + 12), 1, 1).data;
         document.documentElement.dataset.scheme = "dark";
         window.ic2Map.retheme();
         return [data[0], data[1], data[2]];
     });
     assert.deepEqual(groundUnderScheme, samples.plain,
         "the plain ground keeps its terrain colour under another scheme");
-    // The minimap carries one dot per city in its owner's colour, capitals larger.
+    // The minimap carries one dot per city in its owner's colour (#2170: the world's own colorHex), capitals larger.
     const cities = [
-        { id: "a", x: 202, y: 110, capital: true, fill: "#dc654f" },
-        { id: "b", x: 204, y: 110, capital: false, fill: "#dc654f" },
-        { id: "c", x: 205, y: 114, capital: false, fill: "#dc654f" },
-        { id: "d", x: 196, y: 109, capital: false, fill: "#dc654f" },
-        { id: "e", x: 200, y: 106, capital: false, fill: "#a848f8" }
+        { id: "a", x: 202, y: 110, capital: true, fill: "#b71c1c" },
+        { id: "b", x: 204, y: 110, capital: false, fill: "#b71c1c" },
+        { id: "c", x: 205, y: 114, capital: false, fill: "#b71c1c" },
+        { id: "d", x: 196, y: 109, capital: false, fill: "#b71c1c" },
+        { id: "e", x: 200, y: 106, capital: false, fill: "#00479d" }
     ];
     const dotProbe = await page.locator(".minimap canvas").evaluate(canvas => {
         const box = canvas.getBoundingClientRect();
