@@ -66,8 +66,12 @@ permissions:
 jobs:
   browser-parity:
     runs-on: ubuntu-24.04
-    # Allow for package setup, the full strategic and tactical proof, accessibility, and performance.
-    timeout-minutes: 15
+    # Package setup, then the strategic and tactical proof, every public campaign, accessibility and
+    # performance, one after the other. That is 10 to 13 minutes on a runner, and the slowest run so far
+    # (main, 2026-12-22, workflow_dispatch) passed 13 minutes in the Chromium step alone and was cut off
+    # at 15. Thirty minutes leaves room for a slow runner without hiding a hang: every script waits on
+    # its own timeouts.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
