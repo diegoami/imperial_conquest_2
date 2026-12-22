@@ -560,7 +560,7 @@
         };
     })();
 
-    function drawMarker(ctx, marker, level, colour, mark, ink) {
+    function drawMarker(ctx, marker, level, colour, mark, ink, textInk = ink) {
         // The box is the scaled field plus the eight pixels its name pill hangs below the field; the field's
         // own centre is the tile's centre (#2167).
         const { x, y, w, h } = marker.box;
@@ -620,7 +620,7 @@
         ctx.strokeStyle = chrome.ink;
         ctx.lineWidth = 1.5;
         ctx.stroke();
-        ctx.fillStyle = ink;
+        ctx.fillStyle = textInk;
         if (overviewCount) {
             ctx.fillText(mark, cx - 7, pillTop + 6);
             ctx.fillText(String(marker.count), cx + 10, pillTop + 6);
@@ -734,7 +734,8 @@
     function paintMarker(view, ctx, marker, level) {
         const nation = view.nations.get(marker.nation ?? marker.owner);
         const fallback = window.ic2NationMarks.unknown;
-        drawMarker(ctx, marker, level, nation?.colour ?? fallback.colour, nation?.mark ?? fallback.mark, nation?.ink ?? fallback.ink);
+        drawMarker(ctx, marker, level, nation?.colour ?? fallback.colour, nation?.mark ?? fallback.mark,
+            nation?.ink ?? fallback.ink, nation?.textInk ?? fallback.textInk);
     }
 
     function placeLabel(ctx, box, text, font, colour, viewport, blocked, gap = 4) {
@@ -1034,7 +1035,7 @@
                     continue;
                 element.textContent = nation.mark;
                 element.style.setProperty("--nation-colour", nation.colour);
-                element.style.setProperty("--nation-ink", nation.ink);
+                element.style.setProperty("--nation-ink", nation.textInk);
             }
             view.forces = [
                 ...state.armies.map(army => ({ ...army, kind: "army", selected: army.id === state.selectedId })),

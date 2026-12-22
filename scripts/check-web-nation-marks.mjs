@@ -40,6 +40,12 @@ function oklab(rgb) {
 
 const hex = rgb => "#" + rgb.map(channel => channel.toString(16).padStart(2, "0")).join("");
 const fallbackInk = background => luminance(background) >= .5 ? "#000000" : "#ffffff";
+// WCAG 2.x contrast ratio, computed here rather than taken from the module under test.
+const wcagLuminance = rgb => .2126 * linear(hex(rgb))[0] + .7152 * linear(hex(rgb))[1] + .0722 * linear(hex(rgb))[2];
+const contrast = (first, second) => {
+    const [high, low] = [wcagLuminance(first), wcagLuminance(second)].sort((a, b) => b - a);
+    return (high + .05) / (low + .05);
+};
 const simulated = (matrix, colour) => oklab(matrix.map(row => Math.max(0, Math.min(1, dot(row, linear(colour))))));
 
 // The parser is the desktop's (godot/Assets/MarkerTint.cs TryParseHtml): the # optional, 3/4/6/8 digits,
@@ -74,6 +80,9 @@ for (const file of worlds) {
         const ink = parse(nation.glyphColorHex);
         assert.equal(tokens[index].colour, hex(background), `${file} ${nation.id}: the field is the world's colorHex`);
         assert.equal(tokens[index].ink, ink ? hex(ink) : fallbackInk(background), `${file} ${nation.id}: the figure is the world's glyphColorHex`);
+        // The initials are text, so their ink must reach WCAG 4.5:1 on the field, as AC-23's axe scan demands.
+        const ratio = contrast(parse(tokens[index].colour), parse(tokens[index].textInk));
+        assert.ok(ratio >= 4.5, `${file} ${nation.id}: the initials reach ${ratio.toFixed(2)}:1 on ${tokens[index].colour}`);
     });
 
     // The distances are reported, not gated: these are the worlds' own colours, the desktop's and the
