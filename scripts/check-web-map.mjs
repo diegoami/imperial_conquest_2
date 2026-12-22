@@ -151,6 +151,42 @@ export async function checkMap(page) {
     const initialDrawing = await drawing(page);
     assert.ok(initialDrawing.labels.some(label => label.text === "Roma"), "the capital is legible on opening");
     assert.ok(initialDrawing.labels.some(label => label.text.startsWith("Army of Rome")), "the army is legible on opening");
+
+    // #2167/#2168: every marker's field is centred on its tile (a force on a city sits on the city's lower
+    // right), and its size follows the desktop's tier, read from the saved state rather than the marker.
+    const markers = await page.evaluate(() => window.ic2Map.readMarkers(document.querySelector(".map-viewport")));
+    const saved = JSON.parse(await page.evaluate(() => window.ic2.saves.read("italy-500bc", 0).text)).save.state;
+    const cityTiles = new Set(saved.cities.map(city => city.y * world.width + city.x));
+    const capitals = new Set(saved.nations.map(nation => nation.capitalCityId));
+    const cityScale = city => capitals.has(city.id) ? 1.25 : city.populationThousands >= 100 ? 1.1
+        : city.populationThousands >= 50 ? 1 : city.populationThousands >= 25 ? .9 : .8;
+    const forceScale = (kind, strength) => kind === "fleet"
+        ? (strength >= 50 ? 1.2 : strength >= 25 ? 1 : .8)
+        : (strength >= 50000 ? 1.2 : strength >= 25000 ? 1 : .8);
+    assert.ok(markers.some(marker => marker.capital) && markers.filter(marker => marker.kind === "city").length > 20);
+    for (const marker of markers) {
+        const onCity = marker.kind !== "city" && cityTiles.has(marker.y * world.width + marker.x);
+        const expectedX = box.x + box.width / 2 + (marker.x + .5 - opening.x) * opening.scale + (onCity ? 13 : 0);
+        const expectedY = box.y + box.height / 2 + (marker.y + .5 - opening.y) * opening.scale + (onCity ? 9 : 0);
+        assert.ok(Math.abs(marker.box.x + marker.box.w / 2 - expectedX) <= .01 &&
+            Math.abs(marker.box.y + (marker.box.h - 8) / 2 - expectedY) <= .01,
+            `${marker.kind} ${marker.id} is centred on its tile: ${JSON.stringify(marker.box)}`);
+        if (marker.kind === "city") {
+            const city = saved.cities.find(candidate => candidate.id === marker.id);
+            assert.equal(marker.scale, cityScale(city), `${city.name} is drawn at its tier`);
+            continue;
+        }
+        if (marker.count !== 1)
+            continue;
+        const force = marker.kind === "fleet"
+            ? saved.fleets.find(candidate => candidate.id === marker.id)
+            : saved.armies.find(candidate => candidate.id === marker.id);
+        const strength = marker.kind === "fleet" ? force.ships : force.units.reduce((sum, unit) => sum + unit.troops, 0);
+        assert.equal(marker.strength, strength, `${marker.id} shows its real strength`);
+        assert.equal(marker.scale, forceScale(marker.kind, strength), `${marker.id} is drawn at its tier`);
+    }
+    assert.equal(new Set(markers.filter(marker => marker.kind === "city").map(marker => marker.scale)).size >= 2, true,
+        "cities are not all the same size");
     const offset = { x: 92, y: 73 };
     await page.mouse.move(box.x + box.width / 2 + offset.x, box.y + box.height / 2 + offset.y);
     await page.mouse.wheel(0, -100);

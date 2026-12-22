@@ -547,13 +547,29 @@
         return { city: plate, army: token, fleet: hull };
     })();
 
+    // The desktop's marker size tiers (docs/asset-specification.md par. 3, the values every shipped ruleset
+    // carries): a town's four population tiers split at 25/50/100 thousand, a capital drawn larger at any
+    // population, and the 25,000/50,000 troop and 25/50 ship bands of armies and fleets. A tier is the same
+    // piece drawn larger, as the original draws it (#2168).
+    const tierScale = (() => {
+        const band = (value, low, high) => value >= high ? 1.2 : value >= low ? 1 : .8;
+        return {
+            city: city => city.capital ? 1.25 : city.populationThousands >= 100 ? 1.1
+                : city.populationThousands >= 50 ? 1 : city.populationThousands >= 25 ? .9 : .8,
+            force: force => force.kind === "fleet" ? band(force.strength, 25, 50) : band(force.strength, 25000, 50000)
+        };
+    })();
+
     function drawMarker(ctx, marker, level, colour, mark, ink) {
+        // The box is the scaled field plus the eight pixels its name pill hangs below the field; the field's
+        // own centre is the tile's centre (#2167).
         const { x, y, w, h } = marker.box;
+        const scale = marker.scale ?? 1;
         const cx = x + w / 2;
-        const cy = y + h / 2;
+        const cy = y + (h - 8) / 2;
         if (marker.selected) {
             ctx.beginPath();
-            ctx.arc(cx, cy, Math.max(w, h) / 2 + 5, 0, 2 * Math.PI);
+            ctx.arc(cx, cy, Math.max(w, h - 8) / 2 + 5, 0, 2 * Math.PI);
             ctx.fillStyle = chrome.inkSoft;
             ctx.fill();
             ctx.strokeStyle = chrome.accent;
@@ -565,7 +581,9 @@
         // above, a dark edge against the terrain, a drop shadow, and the figure in the nation's
         // contrast ink over a halo of the opposite tone — on the kind's own outline (#2045).
         ctx.save();
-        ctx.translate(cx - 12, y);
+        ctx.translate(cx, cy);
+        ctx.scale(scale, scale);
+        ctx.translate(-12, -4);
         const field = ctx.createLinearGradient(0, -4, 0, 20);
         field.addColorStop(0, mix(colour, "#ffffff", .3));
         field.addColorStop(1, mix(colour, "#000000", .3));
@@ -590,11 +608,12 @@
         ctx.restore();
 
         const overviewCount = level === 0 && marker.kind !== "city";
+        const pillTop = y + h - 12;
         ctx.font = "bold 11px system-ui";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.beginPath();
-        ctx.roundRect(x + 1, y + h - 12, w - 2, 12, 6);
+        ctx.roundRect(x + 1, pillTop, w - 2, 12, 6);
         ctx.fillStyle = colour;
         ctx.fill();
         ctx.strokeStyle = chrome.ink;
@@ -602,18 +621,18 @@
         ctx.stroke();
         ctx.fillStyle = ink;
         if (overviewCount) {
-            ctx.fillText(mark, cx - 7, y + h - 6);
-            ctx.fillText(String(marker.count), cx + 10, y + h - 6);
+            ctx.fillText(mark, cx - 7, pillTop + 6);
+            ctx.fillText(String(marker.count), cx + 10, pillTop + 6);
         } else {
-            ctx.fillText(mark, cx, y + h - 6);
+            ctx.fillText(mark, cx, pillTop + 6);
         }
         if (level > 0 && marker.count > 1) {
             ctx.fillStyle = chrome.ink;
             ctx.beginPath();
-            ctx.arc(x + w + 1, y + h - 1, 8, 0, Math.PI * 2);
+            ctx.arc(x + w + 1, pillTop + 11, 8, 0, Math.PI * 2);
             ctx.fill();
             ctx.fillStyle = chrome.paper;
-            ctx.fillText(String(marker.count), x + w + 1, y + h - 1);
+            ctx.fillText(String(marker.count), x + w + 1, pillTop + 11);
         }
     }
 
@@ -636,19 +655,27 @@
             x: element.offsetLeft - 3, y: element.offsetTop - 3,
             w: element.offsetWidth + 6, h: element.offsetHeight + 6
         }));
-        const place = (piece, w, h, lift = 0) => {
-            const x = main.left + (piece.x + .5) * main.scale;
-            const y = main.top + (piece.y + .5) * main.scale - lift;
-            return { ...piece, box: { x: x - w / 2, y: y - h / 2, w, h } };
+        // The field is centred on the tile (#2167) and scaled by its size tier (#2168); the name pill keeps
+        // its width and hangs eight pixels below the field. A force standing on a city sits on the city's
+        // lower right, so both stay readable.
+        const place = (piece, scale, pillWidth, dx = 0, dy = 0) => {
+            const x = main.left + (piece.x + .5) * main.scale + dx;
+            const y = main.top + (piece.y + .5) * main.scale + dy;
+            const fieldW = 30 * scale;
+            const fieldH = 24 * scale;
+            const w = Math.max(fieldW, pillWidth);
+            return { ...piece, scale, box: { x: x - w / 2, y: y - fieldH / 2, w, h: fieldH + 8 } };
         };
         const cities = view.state.cities
             .filter(city => level > 0 || city.capital)
             .map(city => place({ ...city, kind: "city",
                 selected: view.state.selectedKind === "city" && city.id === view.state.selectedId },
-            26, 28, 16));
+            tierScale.city(city), 26));
         const forces = forceGroups(view.forces)
-            .map(force => place(force, level === 0 ? 36 : 26, 28,
-                view.cityTiles.has(force.y * view.width + force.x) ? -14 : 0));
+            .map(force => {
+                const onCity = level > 0 && view.cityTiles.has(force.y * view.width + force.x);
+                return place(force, tierScale.force(force), level === 0 ? 36 : 26, onCity ? 13 : 0, onCity ? 9 : 0);
+            });
         if (level === 0) {
             const occupied = [...reserved, ...cities.map(city => city.box)];
             const offsets = [[0, 0], [26, -24], [-26, -24], [26, 24], [-26, 24],
@@ -718,29 +745,33 @@
         const h = Math.ceil(metrics.fontBoundingBoxAscent + metrics.fontBoundingBoxDescent) + 4;
         const centreX = box.x + (box.w - w) / 2;
         const centreY = box.y + (box.h - h) / 2;
-        const candidates = [
-            { x: centreX, y: box.y + box.h + gap },
-            { x: box.x + box.w + gap, y: centreY },
-            { x: box.x - w - gap, y: centreY },
-            { x: centreX, y: box.y - h - gap },
-            { x: box.x + box.w + gap, y: box.y + box.h + gap },
-            { x: box.x - w - gap, y: box.y + box.h + gap },
-            { x: box.x + box.w + gap, y: box.y - h - gap },
-            { x: box.x - w - gap, y: box.y - h - gap }
-        ];
-        for (const point of candidates) {
-            const rect = { ...point, w, h };
-            if (rect.x < 0 || rect.y < 0 || rect.x + w > viewport.w || rect.y + h > viewport.h ||
-                blocked.some(used => intersects(rect, used)))
-                continue;
-            ctx.lineJoin = "round";
-            ctx.lineWidth = 3;
-            ctx.strokeStyle = chrome.ink;
-            ctx.strokeText(text, rect.x + 3, rect.y + 2);
-            ctx.fillStyle = colour;
-            ctx.fillText(text, rect.x + 3, rect.y + 2);
-            blocked.push(rect);
-            return;
+        // Three rings: a crowded tile (a capital with its forces at L1) still gets its name, a little
+        // further out, rather than none at all.
+        for (const reach of [gap, gap + 10, gap + 22]) {
+            const candidates = [
+                { x: centreX, y: box.y + box.h + reach },
+                { x: box.x + box.w + reach, y: centreY },
+                { x: box.x - w - reach, y: centreY },
+                { x: centreX, y: box.y - h - reach },
+                { x: box.x + box.w + reach, y: box.y + box.h + reach },
+                { x: box.x - w - reach, y: box.y + box.h + reach },
+                { x: box.x + box.w + reach, y: box.y - h - reach },
+                { x: box.x - w - reach, y: box.y - h - reach }
+            ];
+            for (const point of candidates) {
+                const rect = { ...point, w, h };
+                if (rect.x < 0 || rect.y < 0 || rect.x + w > viewport.w || rect.y + h > viewport.h ||
+                    blocked.some(used => intersects(rect, used)))
+                    continue;
+                ctx.lineJoin = "round";
+                ctx.lineWidth = 3;
+                ctx.strokeStyle = chrome.ink;
+                ctx.strokeText(text, rect.x + 3, rect.y + 2);
+                ctx.fillStyle = colour;
+                ctx.fillText(text, rect.x + 3, rect.y + 2);
+                blocked.push(rect);
+                return;
+            }
         }
     }
 
@@ -1052,6 +1083,16 @@
         readCamera(canvas) {
             const view = views.get(canvas);
             return view?.camera ? { ...view.camera } : null;
+        },
+        // For the browser checks: every marker drawn, with its tile, size tier and screen box.
+        readMarkers(canvas) {
+            const view = views.get(canvas);
+            return (view?.markers ?? []).map(marker => ({
+                kind: marker.kind, id: marker.id ?? null, x: marker.x, y: marker.y, scale: marker.scale,
+                capital: marker.capital === true, populationThousands: marker.populationThousands ?? null,
+                strength: marker.strength ?? null, count: marker.count ?? 1, selected: marker.selected === true,
+                box: { ...marker.box }
+            }));
         },
         restoreCamera(canvas, camera) {
             const view = views.get(canvas);
