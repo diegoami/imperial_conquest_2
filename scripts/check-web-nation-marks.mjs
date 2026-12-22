@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import "../web/IC2.Web/wwwroot/nation-marks.js";
 
-const { colours, forNations } = globalThis.ic2NationMarks;
+const { forNations, parse, luminance, unknown } = globalThis.ic2NationMarks;
 
 // Machado, Oliveira and Fernandes (2009), complete L-cone and M-cone absence.
 const conditions = {
@@ -38,72 +38,61 @@ function oklab(rgb) {
     ].map(row => dot(row, responses));
 }
 
-const minimum = 8;
-assert.equal(new Set(colours).size, 16, "sixteen distinct colour tokens");
+const hex = rgb => "#" + rgb.map(channel => channel.toString(16).padStart(2, "0")).join("");
+const fallbackInk = background => luminance(background) >= .5 ? "#000000" : "#ffffff";
+const simulated = (matrix, colour) => oklab(matrix.map(row => Math.max(0, Math.min(1, dot(row, linear(colour))))));
 
-// #2040: the swatches are now seen as piece fields shaded ±30 % toward white/black
-// (godot/Assets/MarkerShading.cs) and as badge fills, sitting directly on the desktop's
-// terrain colours. Measure every band and the terrain context; the pass/fail threshold
-// stays on the swatch pairs that AC-10 defines.
-const terrain = {
-    sea: "#1f3d6e", shallows: "#2b5390", plain: "#70995c", forest: "#386940",
-    desert: "#c2ad73", mountains: "#7d7882", river: "#5482b5"
-};
-const srgb = hex => hex.slice(1).match(/../g).map(byte => parseInt(byte, 16) / 255);
-const hexify = rgb => "#" + rgb.map(value =>
-    Math.round(Math.max(0, Math.min(1, value)) * 255).toString(16).padStart(2, "0")).join("");
-const mix = (from, to, amount) => hexify(srgb(from).map((c, i) => c + (srgb(to)[i] - c) * amount));
-const bands = {
-    "badge": colours,
-    "piece top": colours.map(colour => mix(colour, "#ffffff", .3)),
-    "piece bottom": colours.map(colour => mix(colour, "#000000", .3))
-};
+// The parser is the desktop's (godot/Assets/MarkerTint.cs TryParseHtml): the # optional, 3/4/6/8 digits,
+// one-digit channels doubled, anything else refused.
+assert.deepEqual(parse("#800080"), [128, 0, 128]);
+assert.deepEqual(parse("800080"), [128, 0, 128]);
+assert.deepEqual(parse("#F0A8"), [255, 0, 170, 136].slice(0, 3));
+assert.deepEqual(parse(" #abc "), [170, 187, 204]);
+assert.equal(parse("#12345"), null);
+assert.equal(parse("rebeccapurple"), null);
+assert.equal(parse(undefined), null);
+assert.equal(fallbackInk([255, 255, 255]), "#000000", "black on a light field");
+assert.equal(fallbackInk([0, 0, 0]), "#ffffff", "white on a dark field");
+assert.equal(unknown.colour, "#999999", "GameMapView.UnknownNationColor");
+assert.equal(unknown.ink, "#000000");
 
-for (const [name, matrix] of Object.entries(conditions)) {
-    const simulated = list => list.map(colour => oklab(matrix.map(row => Math.max(0, Math.min(1, dot(row, linear(colour)))))));
+const worlds = readdirSync(new URL("../data/worlds/", import.meta.url)).filter(file => file.endsWith(".json"));
+const report = [];
+for (const file of worlds) {
+    const nations = JSON.parse(readFileSync(new URL(`../data/worlds/${file}`, import.meta.url), "utf8")).nations;
+    const tokens = [...forNations(nations).values()];
+    assert.equal(tokens.length, nations.length, `${file}: one token per nation`);
+
+    // AC-10: every nation keeps its own initials, which is what tells two nations apart when the world's
+    // colours give them the same field.
+    assert.equal(new Set(tokens.map(nation => nation.mark)).size, nations.length, `${file}: distinct initials`);
+    assert.ok(tokens.every(nation => /^[A-Z]{1,3}$/.test(nation.mark)), `${file}: initials are one to three capitals`);
+
+    // #2170: the field and the figure are the desktop's pair for the same nation.
+    nations.forEach((nation, index) => {
+        const background = parse(nation.colorHex) ?? parse(unknown.colour);
+        const ink = parse(nation.glyphColorHex);
+        assert.equal(tokens[index].colour, hex(background), `${file} ${nation.id}: the field is the world's colorHex`);
+        assert.equal(tokens[index].ink, ink ? hex(ink) : fallbackInk(background), `${file} ${nation.id}: the figure is the world's glyphColorHex`);
+    });
+
+    // The distances are reported, not gated: these are the worlds' own colours, the desktop's and the
+    // original's, and the designed browser palette's threshold (AC-10 before #2170) does not apply to them.
+    const colours = tokens.map(nation => nation.colour);
+    const shared = colours.length - new Set(colours).size;
     let closest = { distance: Infinity };
-    const swatches = simulated(colours);
-    for (const [i, sample] of swatches.entries()) {
-        for (let j = i + 1; j < swatches.length; j++) {
-            const distance = Math.hypot(...sample.map((value, axis) => value - swatches[j][axis])) * 100;
-            if (distance < closest.distance)
-                closest = { distance, first: colours[i], second: colours[j] };
-        }
-    }
-    console.log(`${name}: minimum ΔOK ${closest.distance.toFixed(2)} (${closest.first}, ${closest.second}), threshold ${minimum}`);
-    assert.ok(closest.distance >= minimum, `${name} swatches must remain separated`);
-    const context = [];
-    for (const [band, list] of Object.entries(bands)) {
-        const samples = simulated(list);
-        let bandClosest = Infinity;
-        for (const [i, sample] of samples.entries())
-            for (let j = i + 1; j < samples.length; j++)
-                bandClosest = Math.min(bandClosest,
-                    Math.hypot(...sample.map((value, axis) => value - samples[j][axis])) * 100);
-        context.push(`${band} ${bandClosest.toFixed(2)}`);
-    }
-    const ground = simulated(Object.values(bands).flat());
-    let terrainClosest = Infinity;
-    let terrainPair = "";
-    for (const sample of ground)
-        for (const [groundName, colour] of Object.entries(terrain)) {
-            const distance = Math.hypot(...sample.map((value, axis) =>
-                value - simulated([colour])[0][axis])) * 100;
-            if (distance < terrainClosest) {
-                terrainClosest = distance;
-                terrainPair = groundName;
+    for (const [name, matrix] of Object.entries(conditions)) {
+        const samples = colours.map(colour => simulated(matrix, colour));
+        for (let i = 0; i < samples.length; i++) {
+            for (let j = i + 1; j < samples.length; j++) {
+                const distance = Math.hypot(...samples[i].map((value, axis) => value - samples[j][axis])) * 100;
+                if (distance < closest.distance)
+                    closest = { distance, condition: name, first: colours[i], second: colours[j] };
             }
         }
-    context.push(`closest to terrain ${terrainClosest.toFixed(2)} (${terrainPair}, edge and halo keep pieces readable)`);
-    console.log(`${name}: over the terrain — ${context.join(", ")}`);
+    }
+    report.push(`${file}: ${nations.length} nations, ${shared} shared field colours, minimum ΔOK ${closest.distance.toFixed(2)}` +
+        ` (${closest.condition} ${closest.first} ${closest.second})`);
 }
-
-const italy = JSON.parse(readFileSync(new URL("../data/worlds/italy-500bc.json", import.meta.url), "utf8")).nations;
-const mediterranean = JSON.parse(readFileSync(new URL("../data/worlds/mediterranean-270bc.json", import.meta.url), "utf8")).nations;
-for (const nations of [italy, mediterranean]) {
-    const tokens = [...forNations(nations).values()];
-    assert.equal(new Set(tokens.map(nation => nation.colour)).size, nations.length);
-    assert.equal(new Set(tokens.map(nation => nation.mark)).size, nations.length);
-    assert.ok(tokens.every(nation => /^[A-Z]{1,3}$/.test(nation.mark)));
-}
-console.log("Every seat in both nation sets has its own initials and swatch.");
+console.log(report.join("\n"));
+console.log("Every nation in every world carries the desktop's own field and figure colours and its own initials.");

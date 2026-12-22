@@ -434,7 +434,7 @@
             const py = y + (city.y + .5) * scale;
             ctx.fillStyle = chrome.ink;
             ctx.fillRect(px - r - 1, py - r - 1, 2 * r + 2, 2 * r + 2);
-            ctx.fillStyle = view.nations.get(city.owner)?.colour ?? chrome.paper;
+            ctx.fillStyle = view.nations.get(city.owner)?.colour ?? window.ic2NationMarks.unknown.colour;
             ctx.fillRect(px - r, py - r, 2 * r, 2 * r);
         }
         const rect = [x + left * scale, y + top * scale, (right - left) * scale, (bottom - top) * scale];
@@ -578,7 +578,10 @@
         ctx.strokeStyle = mix(colour, "#000000", .6);
         ctx.lineWidth = 1.5;
         ctx.stroke(markerFields[marker.kind]);
-        ctx.strokeStyle = ink === "#fff" ? "#0d0d12d9" : "#f7f5ebd9";
+        // The halo is the opposite tone of the figure (#2170: the figure is now the world's own glyph
+        // colour, so its tone is read rather than assumed).
+        const inkRgb = window.ic2NationMarks.parse(ink);
+        ctx.strokeStyle = inkRgb !== null && window.ic2NationMarks.luminance(inkRgb) >= .5 ? "#0d0d12d9" : "#f7f5ebd9";
         ctx.lineWidth = 2.5;
         ctx.lineJoin = "round";
         ctx.stroke(icon);
@@ -702,7 +705,8 @@
 
     function paintMarker(view, ctx, marker, level) {
         const nation = view.nations.get(marker.nation ?? marker.owner);
-        drawMarker(ctx, marker, level, nation?.colour ?? "#99a4a6", nation?.mark ?? "—", nation?.ink ?? chrome.ink);
+        const fallback = window.ic2NationMarks.unknown;
+        drawMarker(ctx, marker, level, nation?.colour ?? fallback.colour, nation?.mark ?? fallback.mark, nation?.ink ?? fallback.ink);
     }
 
     function placeLabel(ctx, box, text, font, colour, viewport, blocked, gap = 4) {
