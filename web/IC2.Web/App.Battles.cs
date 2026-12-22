@@ -59,6 +59,7 @@ public partial class App
         _actionLabel = "Campaign opening";
         var action = _campaignAction = new CampaignAction(session);
         _latestActionOutput = action.Submit("battle show");
+        await PlayCues(action, _latestActionOutput);
         foreach (var seat in action.Events.OfType<AiTurnDecided>())
             _shownAiSeats.Add(seat.NationId);
         await PlayBattleFrames(_latestActionOutput.TacticalTimeline);
@@ -70,6 +71,8 @@ public partial class App
     {
         var action = _campaignAction;
         _latestActionOutput = output;
+        if (action is not null)
+            await PlayCues(action, output);
         await PlayBattleFrames(FramesBeforeResult(output), output.TacticalRewound);
         if (!ReferenceEquals(action, _campaignAction))
             return;

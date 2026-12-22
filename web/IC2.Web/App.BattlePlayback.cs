@@ -24,6 +24,7 @@ public partial class App
     private void ResetBattlePlayback()
     {
         _battlePlayback = new TacticalPlayback();
+        _battleAudio = null;
         _queuedBattleOpening = [];
         _playbackOpening = null;
         _playbackStarted = false;
@@ -60,6 +61,7 @@ public partial class App
             return;
 
         var playback = _battlePlayback;
+        AttachBattleAudio(playback);
         _playbackOpening = frames[0].Before;
         try
         {

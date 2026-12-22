@@ -511,6 +511,13 @@
                     </select>
                 </div>
                 <div class="scheme-choice">
+                    <label for="sound">Sound</label>
+                    <select id="sound" value="@(_soundEnabled ? "On" : "Off")" @onchange="ChooseSound">
+                        <option value="On">On</option>
+                        <option value="Off">Off</option>
+                    </select>
+                </div>
+                <div class="scheme-choice">
                     <label for="battle-shot-pause">Shot pause (seconds)</label>
                     <input id="battle-shot-pause" type="number" min="0" max="3" step="0.01"
                            value="@_battlePauses.Shot.ToString(System.Globalization.CultureInfo.InvariantCulture)"
@@ -654,7 +661,10 @@
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender)
+        {
             _scheme = await JS.InvokeAsync<string>("ic2.scheme.read");
+            await LoadSoundPreference();
+        }
         if (_session is null)
         {
             await RenderThumbnails();

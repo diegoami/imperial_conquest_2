@@ -36,6 +36,15 @@ async function reloadToStart(page) {
     }
 }
 
+// The campaign list opens on the desktop's own Classical Faithful world (#2174), so a check that plays
+// Italy, 500 BC picks that card first.
+const chooseItaly = page =>
+    page.locator(".campaign-card").filter({ has: page.getByText("Italy, 500 BC", { exact: true }) }).click();
+async function openItaly(page) {
+    await page.goto(url);
+    await chooseItaly(page);
+}
+
 try {
     const page = await newInstantPage();
     await traceMapDrawing(page);
@@ -52,6 +61,11 @@ try {
     await page.goto(url);
     const begin = page.getByRole("button", { name: "Begin", exact: true });
     await begin.waitFor({ timeout: 60000 });
+    const cards = await page.locator(".campaign-card").allTextContents();
+    assert.match(cards[0], /Desktop Classical Faithful/, "the desktop's Classical Faithful world is the first campaign");
+    assert.match(cards.at(-2), /Italy, 500 BC/, "the Italy campaigns come last");
+    assert.match(cards.at(-1), /Italy, 500 BC/, "the Italy campaigns come last");
+    await chooseItaly(page);
     assert.equal(await page.locator("#seat").inputValue(), "rome");
     assert.equal(await page.getByRole("button", { name: /Desktop Classical/ }).count(), 2);
     assert.equal(await page.getByRole("button", { name: /^Continue/ }).count(), 0);
@@ -386,6 +400,7 @@ try {
     await checkStartScreenLoad(openingBalance);
     await checkBattlePlayback(openingBalance);
     await checkBattleArt(openingBalance);
+    await checkSound();
     if (nativeTactical) {
         checkToyTacticalReference(nativeTactical);
         await checkBrowserTacticalCombat(browser, url, openingBalance, nativeTactical);
@@ -456,7 +471,7 @@ async function checkIdleForcesAfterReload(openingSave) {
     armies.push({ ...roman, id: "rome-reserve", x: 104, y: 103, moves: 6 });
     const page = await newInstantPage();
     try {
-        await page.goto(url);
+        await openItaly(page);
         await page.getByRole("button", { name: "Begin", exact: true }).click();
         await page.getByRole("button", { name: "Menu", exact: true }).click();
         await page.getByLabel("Import save file").setInputFiles({
@@ -511,7 +526,7 @@ async function checkIdleForcesAfterReload(openingSave) {
 }
 
 async function checkReportHistory(page, beforeEnd) {
-    await page.goto(url);
+    await openItaly(page);
     await page.getByRole("button", { name: "Begin", exact: true }).click();
     await page.getByRole("button", { name: "Menu", exact: true }).click();
     await page.getByLabel("Import save file").setInputFiles({
@@ -609,7 +624,7 @@ async function checkPeaceAutosave(openingSave) {
                 ruleset.combat.autoPeaceChanceNumerator = ruleset.combat.autoPeaceChanceDenominator;
                 await route.fulfill({ response, json: ruleset });
             });
-            await page.goto(url);
+            await openItaly(page);
             await page.getByRole("button", { name: "Begin", exact: true }).click();
             await page.getByRole("button", { name: "Menu", exact: true }).click();
             await page.getByLabel("Import save file").setInputFiles({
@@ -655,7 +670,7 @@ async function checkTacticalHandoff(openingSave) {
         page.on("pageerror", error => errors.push(error.message));
         try {
             const button = name => page.getByRole("button", { name, exact: true });
-            await page.goto(url);
+            await openItaly(page);
             await button("Begin").click();
             await button("Menu").click();
             const mode = page.getByLabel("Human field battles");
@@ -768,7 +783,7 @@ async function checkOpeningTacticalReport() {
 
         const battle = page.getByRole("dialog", { name: "Tactical battle" });
         const autosave = () => page.evaluate(() => window.ic2.saves.read("italy-500bc", 0));
-        await page.goto(url);
+        await openItaly(page);
         await page.getByRole("button", { name: "Begin", exact: true }).click();
         await battle.getByRole("heading", { level: 1, name: /Etruscans.*Rome/ }).waitFor();
         await battle.getByRole("grid", { name: "Battlefield" }).waitFor();
@@ -813,7 +828,7 @@ async function checkTacticalLapOutcomes(openingSave) {
             const battle = page.getByRole("dialog", { name: "Tactical battle" });
             const result = page.getByRole("region", { name: "Game result" });
             const readAutosave = () => page.evaluate(() => window.ic2.saves.read("italy-500bc", 0).text);
-            await page.goto(url);
+            await openItaly(page);
             await button("Begin").click();
             await button("Menu").click();
             await page.getByLabel("Import save file").setInputFiles({
@@ -906,7 +921,7 @@ async function checkTacticalSaves() {
             };
             const closeMenu = () => menu.getByRole("button", { name: "Close menu", exact: true }).click();
 
-            await page.goto(url);
+            await openItaly(page);
             await button("Begin").click();
             await page.waitForFunction(() => window.ic2.saves.read("italy-500bc", 0)?.summary.turn === 0);
             const initial = await readSlot(0);
@@ -984,7 +999,7 @@ async function checkBattlePlayback(openingSave) {
             const battle = page.getByRole("dialog", { name: "Tactical battle" });
             const board = battle.getByRole("grid", { name: "Battlefield" });
             const menu = page.getByRole("dialog", { name: "Save and load" });
-            await page.goto(url);
+            await openItaly(page);
             await button("Begin").click();
             await button("Menu").click();
             const setPause = async (label, value) => {
@@ -1133,7 +1148,7 @@ async function checkBattleArt(openingSave) {
             }
         };
 
-        await page.goto(url);
+        await openItaly(page);
         await button("Begin").click();
         await button("Menu").click();
         await page.getByLabel("Import save file").setInputFiles({
@@ -1240,9 +1255,9 @@ async function checkNationStatus(page, state, openingCamera) {
 async function checkStartScreenLoad(openingSave) {
     const page = await newInstantPage();
     const errors = [];
-    page.on("pageerror", error => errors.push(error.message));
-    try {
-        await page.goto(url);
+        page.on("pageerror", error => errors.push(error.message));
+        try {
+            await page.goto(url);
         const start = page.getByRole("heading", { name: "Choose a campaign", exact: true });
         await start.waitFor({ timeout: 60000 });
         const italy = page.locator(".campaign-card").filter({ has: page.getByText("Italy, 500 BC", { exact: true }) });
@@ -1277,11 +1292,12 @@ async function checkStartScreenLoad(openingSave) {
         const classicalSave = await page.evaluate(() => window.ic2.saves.read("mediterranean-270bc", 0).text);
         await quit();
 
-        // The panel lists both campaigns, and the other campaign's save opens although its card is selected.
+        // The panel lists both campaigns in the catalog's order (#2174: the desktop Classical world first,
+        // the Italy campaigns last), and the other campaign's save opens although its card is selected.
         await italy.click();
         await load.click();
         await dialog.waitFor();
-        assert.deepEqual(await dialog.locator("h3").allTextContents(), ["Italy, 500 BC", "Classical Mediterranean, 270 BC"]);
+        assert.deepEqual(await dialog.locator("h3").allTextContents(), ["Classical Mediterranean, 270 BC", "Italy, 500 BC"]);
         assert.equal(await group("Italy, 500 BC").getByRole("button", { name: "Load slot 1" }).count(), 1);
         assert.match(await group("Italy, 500 BC").textContent(), /Opening\s*Rome · Turn 0 · 500 BC/);
         assert.equal(await group("Classical Mediterranean, 270 BC").getByRole("button", { name: "Load slot 1" }).count(), 0,
@@ -1322,6 +1338,89 @@ async function checkStartScreenLoad(openingSave) {
         await dialog.waitFor({ state: "hidden" });
         assert.deepEqual(errors, []);
         console.log("The start screen loads any campaign's save and imports a file without starting a new game.");
+    } finally {
+        await page.close();
+    }
+}
+
+// #2169: the browser plays the desktop's ten authored sound cues, through the desktop's own cue lists.
+async function checkSound() {
+    const page = await newInstantPage();
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    try {
+        await openItaly(page);
+        await page.getByRole("button", { name: "Begin", exact: true }).click();
+        await page.getByRole("heading", { name: "Realm", exact: true }).waitFor();
+
+        const served = await page.evaluate(async () => Promise.all(
+            ["unit_move", "fleet_move", "battle", "battle_arrows", "battle_javelin", "battle_melee",
+                "city_captured", "siege_failed", "fleet_sunk", "nation_conquered"].map(async name => {
+                const response = await fetch(`sfx/${name}.wav`);
+                const bytes = new Uint8Array(await response.arrayBuffer());
+                return {
+                    name, status: response.status, type: response.headers.get("content-type"),
+                    header: String.fromCharCode(...bytes.subarray(0, 4)) + String.fromCharCode(...bytes.subarray(8, 12))
+                };
+            })));
+        for (const file of served) {
+            assert.equal(file.status, 200, `${file.name}.wav is served`);
+            assert.match(file.type, /^audio\/(wav|x-wav|wave|vnd\.wave)/, `${file.name}.wav is served as audio`);
+            assert.equal(file.header, "RIFFWAVE", `${file.name}.wav is a RIFF WAVE file`);
+        }
+
+        // The opening lap's computer attack on Rome sounds the battle cue; a computer-owned move stays silent.
+        // Under Instant the opening lap is published by the first submission, so the check ends the turn.
+        await page.evaluate(() => window.ic2Sound.clear());
+        await page.getByRole("button", { name: /End turn/ }).click();
+        await page.waitForFunction(() => window.ic2Sound.log().some(([key, what]) => key === "sfx.battle" && what === "ended"),
+            null, { timeout: 30000 });
+        const opening = await page.evaluate(() => window.ic2Sound.log());
+        assert.ok(!opening.some(([key]) => key === "sfx.unit_move" || key === "sfx.fleet_move"),
+            "a computer-owned army or fleet makes no step sound");
+
+        // Steps queue one after another and a second cue for a playing key is dropped, never restarted.
+        await page.evaluate(() => {
+            window.ic2Sound.clear();
+            window.ic2Sound.play(["sfx.unit_move", "sfx.unit_move", "sfx.unit_move", "sfx.city_captured", "sfx.city_captured"]);
+        });
+        await page.waitForFunction(() => {
+            const log = window.ic2Sound.log();
+            return log.filter(([key, what]) => key === "sfx.unit_move" && what === "ended").length === 3 &&
+                log.filter(([key, what]) => key === "sfx.city_captured" && what === "ended").length === 1;
+        }, null, { timeout: 20000 });
+        const played = await page.evaluate(() => window.ic2Sound.log());
+        assert.deepEqual(played.filter(([key]) => key === "sfx.unit_move").map(([, what]) => what),
+            ["started", "ended", "started", "ended", "started", "ended"], "steps play one at a time");
+        assert.deepEqual(played.filter(([key]) => key === "sfx.city_captured").map(([, what]) => what),
+            ["started", "ended"], "the second cue for a playing key is dropped");
+
+        // The preference lives in the menu and survives a reload.
+        const menu = page.getByRole("dialog", { name: "Save and load" });
+        await page.getByRole("button", { name: "Menu", exact: true }).click();
+        await menu.locator("#sound").selectOption("Off");
+        await page.evaluate(() => {
+            window.ic2Sound.clear();
+            window.ic2Sound.play(["sfx.battle"]);
+        });
+        await page.waitForTimeout(500);
+        assert.deepEqual(await page.evaluate(() => window.ic2Sound.log()), [], "sound off plays nothing");
+        await page.reload();
+        await page.getByRole("heading", { name: "Choose a campaign", exact: true }).waitFor({ timeout: 60000 });
+        assert.equal(await page.evaluate(() => window.ic2Sound.enabled()), false, "sound off survives a reload");
+        await page.locator(".campaign-card").filter({ has: page.getByText("Italy, 500 BC", { exact: true }) }).click();
+        await page.getByRole("button", { name: "Begin", exact: true }).click();
+        await page.getByRole("heading", { name: "Realm", exact: true }).waitFor();
+        await page.getByRole("button", { name: "Menu", exact: true }).click();
+        assert.equal(await menu.locator("#sound").inputValue(), "Off");
+        await menu.locator("#sound").selectOption("On");
+        await page.evaluate(() => {
+            window.ic2Sound.clear();
+            window.ic2Sound.play(["sfx.battle"]);
+        });
+        await page.waitForFunction(() => window.ic2Sound.log().some(([, what]) => what === "ended"), null, { timeout: 20000 });
+        assert.deepEqual(errors, []);
+        console.log("The ten authored cues are served, the desktop's cue list drives them, and the Sound setting holds.");
     } finally {
         await page.close();
     }

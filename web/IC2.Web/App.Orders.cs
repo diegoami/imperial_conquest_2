@@ -284,7 +284,7 @@ public partial class App
             _message = MovementRefusal(tile.X, tile.Y);
             return;
         }
-        var output = _session.Submit(OrderPreview.Command(piece, current));
+        var output = SubmitWithSound(session => session.Submit(OrderPreview.Command(piece, current)));
         _message = string.Join('\n', output.Lines);
         RefreshSelection(resetMeter: false);
     }
@@ -294,6 +294,7 @@ public partial class App
         if (_turnInProgress || !_session!.CanUndoStrategic)
             return;
         var output = _session.StrategicUndo();
+        StopSound();
         _answeredOfferTurn = -1;
         RefreshSelection();
         _message = string.Join('\n', output.Lines);
@@ -387,7 +388,7 @@ public partial class App
     {
         if (LandingArmyId is not { } armyId || _landingTarget is not { } target)
             return;
-        var output = _session!.Submit($"disembark-army {armyId} {target.X} {target.Y}");
+        var output = SubmitWithSound(session => session.Submit($"disembark-army {armyId} {target.X} {target.Y}"));
         _message = string.Join('\n', output.Lines);
         RefreshSelection(resetMeter: false);
     }

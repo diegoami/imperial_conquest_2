@@ -20,14 +20,17 @@ const presetById = new Map(classicalPresets.map(preset => [preset.id, preset]));
 
 // The public allowlist. Add campaigns only after checking their complete source provenance. The two desktop
 // Classical scenarios are here by the owner's decision of 2026-12-20 (#2163): their world is parsed from the
-// original game's data file, which the package otherwise excludes.
+// original game's data file, which the package otherwise excludes. The order is the owner's decision of
+// 2026-12-22 (#2174): the desktop's own Classical Faithful world first, both Italy campaigns last, every other
+// campaign where it was.
 const ids = [
-    "italy-500bc", "classical-mediterranean", "example-classical-improved",
-    "mediterranean-270bc", ...presetById.keys(), "italy-500bc-barbarians",
+    "classical-mediterranean", "example-classical-improved",
+    "mediterranean-270bc", ...presetById.keys(),
     "mediterranean-431bc", "mediterranean-280bc", "mediterranean-218bc",
     "near-east-1350bc", "near-east-750bc", "persia-550bc", "persia-480bc",
     "diadochi-323bc", "diadochi-301bc", "india-325bc", "india-185bc",
-    "china-350bc", "china-230bc"
+    "china-350bc", "china-230bc",
+    "italy-500bc", "italy-500bc-barbarians"
 ];
 const featured = {
     "italy-500bc": { brief: "Unite Italy as Rome or hold the peninsula against it. The Greek cities and Carthage contest the southern coast." },

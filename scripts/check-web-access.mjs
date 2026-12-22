@@ -18,6 +18,8 @@ mkdirSync(screenshots, { recursive: true });
 const button = (page, name) => page.getByRole("button", { name, exact: true });
 const map = page => page.locator(".map-viewport");
 const camera = page => map(page).evaluate(canvas => window.ic2Map.readCamera(canvas));
+// The campaign list opens on the desktop's own Classical Faithful world (#2174); these checks play Italy, 500 BC.
+const italy = page => page.locator(".campaign-card").filter({ has: page.getByText("Italy, 500 BC", { exact: true }) });
 
 async function start(page) {
     await page.goto(url);
@@ -29,6 +31,7 @@ async function start(page) {
     assert.ok(bounds && bounds.height >= 44 && bounds.x >= 0 && bounds.y >= 0 &&
         bounds.x + bounds.width <= viewport.width && bounds.y + bounds.height <= viewport.height,
         "the desktop download link fits in the initial campaign view");
+    await italy(page).click({ timeout: 60000 });
     await button(page, "Begin").click({ timeout: 60000 });
     await page.getByText("L3 Local", { exact: true }).waitFor();
     await page.getByRole("heading", { name: "Realm", exact: true }).waitFor();
@@ -368,6 +371,7 @@ async function checkSchemes() {
         const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
         await page.addInitScript(value => localStorage.setItem("ic2.web.scheme", value), scheme);
         await page.goto(url);
+        await italy(page).click({ timeout: 60000 });
         await button(page, "Begin").click({ timeout: 60000 });
         await page.getByText("L3 Local", { exact: true }).waitFor();
         assert.equal(await page.locator("html").getAttribute("data-scheme"), scheme, `${scheme} applies`);
@@ -383,6 +387,7 @@ async function checkSchemes() {
     }
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, colorScheme: "light" });
     await page.goto(url);
+    await italy(page).click({ timeout: 60000 });
     await button(page, "Begin").click({ timeout: 60000 });
     await page.getByText("L3 Local", { exact: true }).waitFor();
     await button(page, "Menu").click();
