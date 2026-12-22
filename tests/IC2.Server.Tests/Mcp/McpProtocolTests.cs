@@ -296,12 +296,28 @@ public sealed class McpProtocolTests
         Assert.InRange(clock.Elapsed, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(8));
 
         clock.Restart();
-        var mine = await north.CallToolAsync("await_turn", Args(("seconds", 55)), null, null, None);
+        var mine = await north.CallToolAsync("await_turn", Args(("seconds", McpTools.MaximumAwaitSeconds)), null, null, None);
         Assert.Equal("active", mine.StructuredContent!.Value.GetProperty("state").GetString());
         Assert.True(clock.Elapsed < TimeSpan.FromSeconds(5));
 
-        var tooLong = await north.CallToolAsync("await_turn", Args(("seconds", 56)), null, null, None);
+        var tooLong = await north.CallToolAsync("await_turn", Args(("seconds", McpTools.MaximumAwaitSeconds + 1)), null, null, None);
         Assert.Equal("invalid_arguments", tooLong.StructuredContent!.Value.GetProperty("code").GetString());
+
+        var advertised = (await north.ListToolsAsync(new ListToolsRequestParams(), None)).Tools.Single(tool => tool.Name == "await_turn");
+        Assert.Equal(
+            McpTools.MaximumAwaitSeconds,
+            advertised.InputSchema.GetProperty("properties").GetProperty("seconds").GetProperty("maximum").GetInt32());
+
+        // #2152: one long call waits through the other seat's turn and answers when this seat's turn starts.
+        clock.Restart();
+        var longWait = south.CallToolAsync("await_turn", Args(("seconds", McpTools.MaximumAwaitSeconds)), null, null, None).AsTask();
+        await Task.Delay(TimeSpan.FromMilliseconds(500));
+        Assert.False(longWait.IsCompleted, "the long wait is still waiting while the other seat holds the turn");
+        var ended = await north.CallToolAsync("end_turn", Args(("request_id", "north-end-wait")), null, null, None);
+        Assert.True(ended.StructuredContent!.Value.GetProperty("accepted").GetBoolean());
+        var started = await longWait.WaitAsync(TimeSpan.FromSeconds(30));
+        Assert.Equal("active", started.StructuredContent!.Value.GetProperty("state").GetString());
+        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(30), "the long wait ends with the turn, not with its limit");
     }
 
     [Fact]

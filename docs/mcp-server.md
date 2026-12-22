@@ -4,7 +4,7 @@ The host owns every campaign's rules session and lets people and language models
 
 The design is in [the design brief](design/mcp-llm-players.md); the contracts are `docs/tasks/T310.md` to `T325.md`.
 
-**Experimental** (owner decision D13). The host and its tools are proven with the scripted player and in the acceptance tests, and a real Claude Code session has connected and called them. No model has yet played a recorded turn against a person, and a person plays through the diagnostic page's text console, not through the game. Two things are known to be rough: a Claude Code session does not keep waiting for its turn by itself (#2152), and the console takes an order's arguments as JSON. The game's own UI for a person on a hosted campaign is T324 (#2086), for the next release. The first attempt, with its journal, is in `artifacts/mcp/t322-attempt/`.
+**Experimental** (owner decision D13). The host and its tools are proven with the scripted player and in the acceptance tests, and a real Claude Code session has connected and called them. No model has yet played a recorded turn against a person, and a person plays through the diagnostic page's text console, not through the game. Two things are known to be rough: whether a Claude Code session keeps waiting for its turn with the brief's waiting rule and the longer `await_turn` (#2152, not yet tried with a real session), and the console takes an order's arguments as JSON. The game's own UI for a person on a hosted campaign is T324 (#2086), for the next release. The first attempt, with its journal, is in `artifacts/mcp/t322-attempt/`.
 
 ## Install
 
@@ -170,7 +170,7 @@ A campaign with language models needs one MCP client per model seat, each with i
 
 1. Start the host and create the campaign with a seat of kind `llm` for each model and one of kind `human` for yourself. Copy each seat token from the diagnostic page; they are shown once. Then pause the campaign from the Campaign view, and resume it in step 4: a seat's clock runs from the moment the campaign is created, and in the first attempt the first seat's turn ran out before its session was up (#2152).
 2. In its own folder, start one Claude Code session per model seat and register the host with that seat's token (the HTTP command under "Connect an MCP client"). Open each session in its own folder so that the registrations do not overwrite each other.
-3. Tell each session to read the `primer` resource and then play its seat with the tools until the campaign is over. A session can also be given a goal in its own words; the rules and the turn protocol come from the primer and the tools.
+3. Give each session the brief under "What to tell a session", with its nation and the campaign's seconds per model turn filled in, and start it with the line that section gives. The brief's waiting rule is what keeps a session waiting for its turn (#2152). A session can also be given a goal in its own words; the rules and the turn protocol come from the primer and the tools.
 4. When both sessions are waiting, resume the campaign from the Campaign view and play your own seat through the page's seat console or through a third client.
 
 Each seat has its own token bucket (120 requests a minute, burst 30), so several sessions do not slow each down. After the run, the campaign folder holds the journal of everything that was played.
@@ -192,7 +192,9 @@ call `get_rules` first. Then call `get_status`.
 
 Every turn:
 - It is your turn only when `get_status` says the active nation is <nation>. Otherwise call
-  `await_turn` and wait for its answer.
+  `await_turn` with `seconds` set to <seconds per model turn, for example 600> and wait for its answer.
+  If the answer is `timeout`, or the call is cut off, call `await_turn` again in the same way, without
+  saying anything in between, until it answers `active`.
 - On your turn: call `get_status`, read what you need, give your orders, then call `end_turn`. An
   order takes effect at once and cannot be undone, so decide before you call.
 - Give every order a `request_id` that you make up and use once.

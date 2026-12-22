@@ -106,7 +106,7 @@ A refusal is typed: `unknown_seat`, `not_your_seat`, `seat_fallen`, `not_your_tu
 - **Tools** (28). Read: `get_status`, `get_map`, `list_nations`, `list_armies`, `list_fleets`, `list_cities`, `get_nation`, `get_city`, `get_force`, `get_events`, `get_rules`, `await_turn`, `get_battle`. Plan: `plan_moves`, `check_attack`, `get_city_orders`, `preview_tax`. Act: the eleven requests above. Every tool returns `structuredContent` that matches its `outputSchema`. Read and plan tools carry `readOnlyHint`.
 - **Resources**: `ic2://campaign/{id}/primer`, `/scenario`, `/map` (the static terrain, fetched once) and `/seat/{nation}/status`, for clients that prefer resources.
 - **Sandbox**: the server exposes no file, shell or network tool and no raw command line. A name one player types (a renamed unit) is data to every other seat.
-- **Waiting**: `await_turn(seconds)` blocks for at most 55 s and returns when the seat's turn starts or it is the seat's battle move. `get_status` always answers, so polling also works.
+- **Waiting**: `await_turn(seconds)` blocks for at most 3600 s (55 s until #2152) and returns when the seat's turn starts or it is the seat's battle move. `get_status` always answers, so polling also works.
 - **SDK**: the official `ModelContextProtocol` packages (2.5.0 on nuget.org on 2026-12-18), pinned when T316 starts.
 
 ## 7. Turn orchestration
@@ -174,8 +174,9 @@ A refusal is typed: `unknown_seat`, `not_your_seat`, `seat_fallen`, `not_your_tu
 | D11 | Review and release | Task PRs get a fresh-context reviewer; the cross-family review is the milestone review. No milestone until the first LLM has played a campaign end to end. |
 | D12 | Built-in runner | Built (T323), as an option. It stands beside the external MCP clients and replaces them for nobody. Decided 2026-12-19. |
 | D13 | Model play in v0.14.0 | Experimental. v0.14.0 ships the host as it stands: no recorded turn of a real model against a person, and a person plays from the diagnostic page's console. T322's evidence, the waiting behaviour of model sessions (#2152) and T324 are the next release's work. Decided 2026-12-20, after the first attempt with real sessions (`artifacts/mcp/t322-attempt/`). |
+| D14 | Waiting for a turn | The session brief tells a model to call `await_turn` once with the campaign's seconds per model turn and, on `timeout` or a cut-off call, to call it again without saying anything in between; the host's cap on `seconds` rises from 55 to 3600. Decided 2026-12-20 (#2152). |
 
-Recorded from the owner's answers of 2026-12-18 on the plan PR (D1-D6, D5a), after the first two merges (D7-D11), and from the owner's decisions of 2026-12-19 and 2026-12-20 (D12, D13). A change to any of them is a new docs PR on this section.
+Recorded from the owner's answers of 2026-12-18 on the plan PR (D1-D6, D5a), after the first two merges (D7-D11), and from the owner's decisions of 2026-12-19 and 2026-12-20 (D12, D13, D14). A change to any of them is a new docs PR on this section.
 
 ## 13. Tasks
 
