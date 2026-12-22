@@ -27,6 +27,11 @@
     <Compile Include="../../godot/Assets/BattleAssetKeys.cs" Link="Desktop/BattleAssetKeys.cs" />
     <Compile Include="../../godot/Assets/BattleIconTint.cs" Link="Desktop/BattleIconTint.cs" />
     <Compile Include="../../godot/Assets/MarkerTint.cs" Link="Desktop/MarkerTint.cs" />
+    <!-- #2169: the desktop's Godot-free sound cue lists and the ten authored WAVs they name. -->
+    <Compile Include="../../godot/Audio/SoundCues.cs" Link="Desktop/SoundCues.cs" />
+    <Compile Include="../../godot/Audio/TacticalSoundCues.cs" Link="Desktop/TacticalSoundCues.cs" />
+    <Compile Include="../../godot/Audio/TacticalPlaybackAudio.cs" Link="Desktop/TacticalPlaybackAudio.cs" />
+    <Content Include="../../assets/packs/authored/sfx/*.wav" Link="wwwroot/sfx/%(Filename)%(Extension)" />
     <Content Include="../../assets/packs/authored/battle/ground.bmp;../../assets/packs/authored/battle/unit_*.bmp" Link="wwwroot/battle/%(Filename)%(Extension)" />
   </ItemGroup>
   <Import Project="PublicCampaignData.props" />

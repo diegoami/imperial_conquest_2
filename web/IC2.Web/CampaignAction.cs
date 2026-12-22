@@ -12,6 +12,8 @@ internal sealed class CampaignAction(GameSession session)
 
     public GameState Before { get; } = session.State;
     public IReadOnlyList<DomainEvent> Events => _events;
+    /// <summary>The events of the most recent <see cref="Submit"/> call alone, which is what its sound cues cover.</summary>
+    public IReadOnlyList<DomainEvent> Latest { get; private set; } = [];
     public IReadOnlyList<StrategicTravelStep> Steps => _steps;
 
     public SessionOutput Submit(string command) => Submit(game => game.Submit(command));
@@ -24,6 +26,7 @@ internal sealed class CampaignAction(GameSession session)
         {
             var output = submit(session);
             _events.AddRange(events);
+            Latest = events;
             _steps.AddRange(output.StrategicTimeline.Steps);
             return output;
         }
