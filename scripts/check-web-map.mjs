@@ -166,8 +166,9 @@ export async function checkMap(page) {
     assert.ok(markers.some(marker => marker.capital) && markers.filter(marker => marker.kind === "city").length > 20);
     for (const marker of markers) {
         const onCity = marker.kind !== "city" && cityTiles.has(marker.y * world.width + marker.x);
-        const expectedX = box.x + box.width / 2 + (marker.x + .5 - opening.x) * opening.scale + (onCity ? 13 : 0);
-        const expectedY = box.y + box.height / 2 + (marker.y + .5 - opening.y) * opening.scale + (onCity ? 9 : 0);
+        // Marker boxes are in the canvas's own coordinates, as the renderer draws them.
+        const expectedX = box.width / 2 + (marker.x + .5 - opening.x) * opening.scale + (onCity ? 13 : 0);
+        const expectedY = box.height / 2 + (marker.y + .5 - opening.y) * opening.scale + (onCity ? 9 : 0);
         assert.ok(Math.abs(marker.box.x + marker.box.w / 2 - expectedX) <= .01 &&
             Math.abs(marker.box.y + (marker.box.h - 8) / 2 - expectedY) <= .01,
             `${marker.kind} ${marker.id} is centred on its tile: ${JSON.stringify(marker.box)}`);
