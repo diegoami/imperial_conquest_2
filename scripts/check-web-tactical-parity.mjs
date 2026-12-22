@@ -70,6 +70,8 @@ export async function checkBrowserTacticalCombat(browser, url, openingSave, nati
         };
 
         await page.goto(url);
+        // The campaign list opens on the desktop's own Classical Faithful world (#2174); this check plays Italy.
+        await page.locator(".campaign-card").filter({ has: page.getByText("Italy, 500 BC", { exact: true }) }).click();
         await button("Begin").click();
         await button("Menu").click();
         await page.getByLabel("Import save file").setInputFiles({

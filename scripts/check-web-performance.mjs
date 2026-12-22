@@ -179,6 +179,8 @@ async function measureTacticalPlayback() {
         });
 
         await page.goto(url);
+        // The campaign list opens on the desktop's own Classical Faithful world (#2174); this check plays Italy.
+        await page.locator(".campaign-card").filter({ has: page.getByText("Italy, 500 BC", { exact: true }) }).click();
         await button("Begin").click();
         await page.waitForFunction(() => window.ic2.saves.read("italy-500bc", 0)?.summary.turn === 0);
         const opening = await page.evaluate(() => window.ic2.saves.read("italy-500bc", 0).text);

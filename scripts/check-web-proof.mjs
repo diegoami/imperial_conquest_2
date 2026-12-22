@@ -36,6 +36,15 @@ async function reloadToStart(page) {
     }
 }
 
+// The campaign list opens on the desktop's own Classical Faithful world (#2174), so a check that plays
+// Italy, 500 BC picks that card first.
+const chooseItaly = page =>
+    page.locator(".campaign-card").filter({ has: page.getByText("Italy, 500 BC", { exact: true }) }).click();
+async function openItaly(page) {
+    await page.goto(url);
+    await chooseItaly(page);
+}
+
 try {
     const page = await newInstantPage();
     await traceMapDrawing(page);
@@ -52,6 +61,11 @@ try {
     await page.goto(url);
     const begin = page.getByRole("button", { name: "Begin", exact: true });
     await begin.waitFor({ timeout: 60000 });
+    const cards = await page.locator(".campaign-card").allTextContents();
+    assert.match(cards[0], /Desktop Classical Faithful/, "the desktop's Classical Faithful world is the first campaign");
+    assert.match(cards.at(-2), /Italy, 500 BC/, "the Italy campaigns come last");
+    assert.match(cards.at(-1), /Italy, 500 BC/, "the Italy campaigns come last");
+    await chooseItaly(page);
     assert.equal(await page.locator("#seat").inputValue(), "rome");
     assert.equal(await page.getByRole("button", { name: /Desktop Classical/ }).count(), 2);
     assert.equal(await page.getByRole("button", { name: /^Continue/ }).count(), 0);
@@ -456,7 +470,7 @@ async function checkIdleForcesAfterReload(openingSave) {
     armies.push({ ...roman, id: "rome-reserve", x: 104, y: 103, moves: 6 });
     const page = await newInstantPage();
     try {
-        await page.goto(url);
+        await openItaly(page);
         await page.getByRole("button", { name: "Begin", exact: true }).click();
         await page.getByRole("button", { name: "Menu", exact: true }).click();
         await page.getByLabel("Import save file").setInputFiles({
@@ -511,7 +525,7 @@ async function checkIdleForcesAfterReload(openingSave) {
 }
 
 async function checkReportHistory(page, beforeEnd) {
-    await page.goto(url);
+    await openItaly(page);
     await page.getByRole("button", { name: "Begin", exact: true }).click();
     await page.getByRole("button", { name: "Menu", exact: true }).click();
     await page.getByLabel("Import save file").setInputFiles({
@@ -609,7 +623,7 @@ async function checkPeaceAutosave(openingSave) {
                 ruleset.combat.autoPeaceChanceNumerator = ruleset.combat.autoPeaceChanceDenominator;
                 await route.fulfill({ response, json: ruleset });
             });
-            await page.goto(url);
+            await openItaly(page);
             await page.getByRole("button", { name: "Begin", exact: true }).click();
             await page.getByRole("button", { name: "Menu", exact: true }).click();
             await page.getByLabel("Import save file").setInputFiles({
@@ -655,7 +669,7 @@ async function checkTacticalHandoff(openingSave) {
         page.on("pageerror", error => errors.push(error.message));
         try {
             const button = name => page.getByRole("button", { name, exact: true });
-            await page.goto(url);
+            await openItaly(page);
             await button("Begin").click();
             await button("Menu").click();
             const mode = page.getByLabel("Human field battles");
@@ -768,7 +782,7 @@ async function checkOpeningTacticalReport() {
 
         const battle = page.getByRole("dialog", { name: "Tactical battle" });
         const autosave = () => page.evaluate(() => window.ic2.saves.read("italy-500bc", 0));
-        await page.goto(url);
+        await openItaly(page);
         await page.getByRole("button", { name: "Begin", exact: true }).click();
         await battle.getByRole("heading", { level: 1, name: /Etruscans.*Rome/ }).waitFor();
         await battle.getByRole("grid", { name: "Battlefield" }).waitFor();
@@ -813,7 +827,7 @@ async function checkTacticalLapOutcomes(openingSave) {
             const battle = page.getByRole("dialog", { name: "Tactical battle" });
             const result = page.getByRole("region", { name: "Game result" });
             const readAutosave = () => page.evaluate(() => window.ic2.saves.read("italy-500bc", 0).text);
-            await page.goto(url);
+            await openItaly(page);
             await button("Begin").click();
             await button("Menu").click();
             await page.getByLabel("Import save file").setInputFiles({
@@ -906,7 +920,7 @@ async function checkTacticalSaves() {
             };
             const closeMenu = () => menu.getByRole("button", { name: "Close menu", exact: true }).click();
 
-            await page.goto(url);
+            await openItaly(page);
             await button("Begin").click();
             await page.waitForFunction(() => window.ic2.saves.read("italy-500bc", 0)?.summary.turn === 0);
             const initial = await readSlot(0);
@@ -984,7 +998,7 @@ async function checkBattlePlayback(openingSave) {
             const battle = page.getByRole("dialog", { name: "Tactical battle" });
             const board = battle.getByRole("grid", { name: "Battlefield" });
             const menu = page.getByRole("dialog", { name: "Save and load" });
-            await page.goto(url);
+            await openItaly(page);
             await button("Begin").click();
             await button("Menu").click();
             const setPause = async (label, value) => {
@@ -1133,7 +1147,7 @@ async function checkBattleArt(openingSave) {
             }
         };
 
-        await page.goto(url);
+        await openItaly(page);
         await button("Begin").click();
         await button("Menu").click();
         await page.getByLabel("Import save file").setInputFiles({
@@ -1240,9 +1254,9 @@ async function checkNationStatus(page, state, openingCamera) {
 async function checkStartScreenLoad(openingSave) {
     const page = await newInstantPage();
     const errors = [];
-    page.on("pageerror", error => errors.push(error.message));
-    try {
-        await page.goto(url);
+        page.on("pageerror", error => errors.push(error.message));
+        try {
+            await page.goto(url);
         const start = page.getByRole("heading", { name: "Choose a campaign", exact: true });
         await start.waitFor({ timeout: 60000 });
         const italy = page.locator(".campaign-card").filter({ has: page.getByText("Italy, 500 BC", { exact: true }) });
