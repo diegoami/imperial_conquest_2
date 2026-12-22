@@ -23,6 +23,12 @@ public static class McpTools
 {
     public const string InvalidArguments = OrderCodes.InvalidArguments;
 
+    /// <summary>
+    /// #2152: the longest one <c>await_turn</c> call may wait. It was 55 seconds, which forced a session to
+    /// call again and again; a session now passes the campaign's turn length, so one call covers a whole wait.
+    /// </summary>
+    public const int MaximumAwaitSeconds = 3600;
+
     private const string RequestIdDescription = "A key you make up and use once. Sending the same key again returns the first answer and changes nothing.";
 
     private const string WhereTheArgumentsAre = " get_rules with topic orders lists each verb's arguments.";
@@ -53,8 +59,8 @@ public static class McpTools
         Read(host, "get_events", "Events that involve your nation since a seq, then the latest news. Pass back nextSeq.", Args(("since_seq", Schema.Number("Return events after this seq.", 0), false)), typeof(EventsView), call => call.Host.Events(call.Token, call.NeedNumber("since_seq"))),
         Read(host, "get_rules", "The how-to-play text, the reference of every order with its arguments, and the facts of this campaign's ruleset. The facts are the authority for any number.",
             Args(("topic", Schema.Text("all (the default), how-to-play, orders, facts, or a how-to-play section title.", nullable: true), false)), typeof(RulesView), call => call.Host.Rules(call.Token, call.Text("topic"))),
-        new SeatTool(host, "await_turn", "Waits until it is your turn, or your side's move in an open battle, and returns active; returns timeout when the time is up. get_status answers without waiting.",
-            Access.Read, Args(("seconds", Schema.Number("How long to wait, at most 55.", 1, 55), false)), typeof(AwaitTurnView), AwaitTurn),
+        new SeatTool(host, "await_turn", "Waits until it is your turn, or your side's move in an open battle, and returns active; returns timeout when the time is up. Pass the campaign's seconds per model turn, so that one call covers a whole wait. get_status answers without waiting.",
+            Access.Read, Args(("seconds", Schema.Number($"How long to wait, at most {MaximumAwaitSeconds}.", 1, MaximumAwaitSeconds), false)), typeof(AwaitTurnView), AwaitTurn),
         Read(host, "get_battle", "The open battle: the board as rows, each unit with its slot, side, type, troops, moves and cell, which side is to move, and whether placement is still on. While it is open, every order tool except battle_order is refused battle_open.",
             None, typeof(BattleView), call => call.Host.Battle(call.Token)),
         Plan(host, "plan_moves", "The tiles a unit can reach this turn and what each move costs. It answers only in your own turn.", Id("unit_id", "One of your armies or fleets."), typeof(PlanResult<MovesView>), call => call.Host.Moves(call.Token, call.Need("unit_id"))),
@@ -145,7 +151,7 @@ public static class McpTools
 
     private static async ValueTask<object?> AwaitTurn(ToolCall call, CancellationToken cancellationToken)
     {
-        var deadline = DateTimeOffset.UtcNow.AddSeconds(call.NeedNumber("seconds", 1, 55));
+        var deadline = DateTimeOffset.UtcNow.AddSeconds(call.NeedNumber("seconds", 1, MaximumAwaitSeconds));
         call.Only("seconds");
         while (true)
         {

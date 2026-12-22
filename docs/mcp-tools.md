@@ -27,7 +27,7 @@ Read and plan tools carry `readOnlyHint`; act tools do not. Every tool carries `
 | `get_force` | `unit_id` | One army or fleet: units, position, moves left | `invalid_arguments`, `unknown_force` |
 | `get_events` | `since_seq` | Events that involve you since a seq, then the news; pass back `nextSeq` | `invalid_arguments` |
 | `get_rules` | `topic` | The how-to-play text, the order reference, and the ruleset's facts; `topic` is `all`, `how-to-play`, `orders`, `facts` or a section title | `invalid_arguments` |
-| `await_turn` | `seconds` | `state`: `active` (your turn, or your side's move in an open battle), `timeout`, `game_over` or `fallen` | `invalid_arguments` |
+| `await_turn` | `seconds` (1 to 3600) | `state`: `active` (your turn, or your side's move in an open battle), `timeout`, `game_over` or `fallen` | `invalid_arguments` |
 | `get_battle` | none | The open battle: board rows with a legend, each unit with slot, side, type, troops, moves and cell, the side to move, placement, half-round; `open` is false when none is | |
 | `plan_moves` | `unit_id` | The tiles a unit can reach and each move's cost | `invalid_arguments`, `not_your_turn`, `not_your_unit` |
 | `check_attack` | `attacker_id` | Per target: legal or the reason, strengths, whether war follows | `invalid_arguments`, `not_your_turn`, `not_your_unit` |
