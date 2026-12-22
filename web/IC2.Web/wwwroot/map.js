@@ -650,7 +650,10 @@
         }));
     }
 
-    function drawPieces(view, ctx, main, level) {
+    // Where every marker sits for a camera, without drawing it. The click handler lays the pieces out again
+    // for the current camera rather than trusting the last frame's boxes, which a camera move can outdate
+    // (#2167).
+    function layoutPieces(view, main, level) {
         const visible = { x: 0, y: 0, w: main.w, h: main.h };
         const reserved = [view.miniButton, view.controls].filter(element => view.root.contains(element)).map(element => ({
             x: element.offsetLeft - 3, y: element.offsetTop - 3,
@@ -696,7 +699,13 @@
             }
         }
         const markers = [...cities, ...forces].filter(marker => intersects(marker.box, visible));
-        view.markers = [...markers.filter(marker => !marker.selected), ...markers.filter(marker => marker.selected)];
+        const ordered = [...markers.filter(marker => !marker.selected), ...markers.filter(marker => marker.selected)];
+        return { visible, reserved, cities, markers, ordered };
+    }
+
+    function drawPieces(view, ctx, main, level) {
+        const { visible, reserved, cities, markers, ordered } = layoutPieces(view, main, level);
+        view.markers = ordered;
 
         const blocked = [
             ...reserved,
@@ -1057,11 +1066,15 @@
                 return null;
             const box = canvas.getBoundingClientRect();
             const point = { x: x - box.left, y: y - box.top, w: 1, h: 1 };
-            const marker = !ignoreMarkers && view.markers?.findLast(marker => {
-                const bounds = marker.box;
-                const badge = { x: bounds.x + bounds.w - 7, y: bounds.y + bounds.h - 9, w: 16, h: 16 };
-                return intersects(bounds, point) || (marker.count > 1 && intersects(badge, point));
-            });
+            const main = geometry(view);
+            const marker = !ignoreMarkers && view.state
+                ? layoutPieces(view, main, view.stops.findLastIndex(stop => stop <= main.scale)).ordered
+                    .findLast(marker => {
+                        const bounds = marker.box;
+                        const badge = { x: bounds.x + bounds.w - 7, y: bounds.y + bounds.h - 9, w: 16, h: 16 };
+                        return intersects(bounds, point) || (marker.count > 1 && intersects(badge, point));
+                    })
+                : null;
             if (marker)
                 return { x: marker.x, y: marker.y, kind: marker.kind, id: marker.id };
             const tile = pick(view, x, y);
