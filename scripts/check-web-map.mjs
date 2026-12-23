@@ -140,8 +140,11 @@ export async function checkMap(page) {
     const button = name => page.getByRole("button", { name, exact: true });
     const world = await page.evaluate(async () => {
         const response = await fetch("data/worlds/italy-500bc.json");
-        const { width, height, cities } = await response.json();
-        return { width, height, rhegium: cities.find(city => city.id === "rhegium") };
+        const { width, height, cities, nations } = await response.json();
+        return {
+            width, height, rhegium: cities.find(city => city.id === "rhegium"),
+            nations: nations.map(nation => ({ id: nation.id, colorHex: nation.colorHex, glyphColorHex: nation.glyphColorHex }))
+        };
     });
 
     // AC-05: use a deliberately off-centre wheel point clear of the controls.
@@ -155,6 +158,13 @@ export async function checkMap(page) {
     // #2167/#2168: every marker's field is centred on its tile (a force on a city sits on the city's lower
     // right), and its size follows the desktop's tier, read from the saved state rather than the marker.
     const markers = await page.evaluate(() => window.ic2Map.readMarkers(document.querySelector(".map-viewport")));
+    // #2170/#2177: the map draws each nation in the world's own pair, not the colour a save was written with.
+    const drawn = await page.evaluate(() => window.ic2Map.readNations(document.querySelector(".map-viewport")));
+    const romeInWorld = world.nations.find(nation => nation.id === "rome");
+    assert.deepEqual(drawn.find(nation => nation.id === "rome"),
+        { id: "rome", mark: "RO", colour: romeInWorld.colorHex.toLowerCase(), ink: romeInWorld.glyphColorHex.toLowerCase(),
+            textInk: drawn.find(nation => nation.id === "rome").textInk },
+        "Rome is drawn in the world's own field and figure colours");
     const saved = JSON.parse(await page.evaluate(() => window.ic2.saves.read("italy-500bc", 0).text)).save.state;
     const cityTiles = new Set(saved.cities.map(city => city.y * world.width + city.x));
     const capitals = new Set(saved.nations.map(nation => nation.capitalCityId));
