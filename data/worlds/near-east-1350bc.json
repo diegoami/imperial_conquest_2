@@ -136,7 +136,7 @@
     {
       "id": "egypt",
       "name": "Egypt",
-      "colorHex": "#B87924",
+      "colorHex": "#f8f8d8",
       "leaderName": "Pharaoh",
       "capitalCityId": "thebes_egypt",
       "treasury": 9000,
@@ -147,11 +147,11 @@
       "mobilizedPercent": 20,
       "population": 141,
       "battleColorsHex": [
-        "#B87924",
+        "#f8f8d8",
         "#FFFFFF",
-        "#FFD54F"
+        "#000000"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#000000",
       "_provenance": {
         "_group": "historical: period frame in docs/design/near-east-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/near-east-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; tribal/uncertain centres are not asserted historical capitals.",
@@ -169,7 +169,7 @@
     {
       "id": "hatti",
       "name": "Hatti",
-      "colorHex": "#8F303A",
+      "colorHex": "#783818",
       "leaderName": "Great King",
       "capitalCityId": "hattusa",
       "treasury": 10000,
@@ -180,11 +180,11 @@
       "mobilizedPercent": 20,
       "population": 121,
       "battleColorsHex": [
-        "#8F303A",
+        "#783818",
         "#FFFFFF",
-        "#FFD54F"
+        "#ffffff"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#ffffff",
       "_provenance": {
         "_group": "historical: period frame in docs/design/near-east-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/near-east-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; tribal/uncertain centres are not asserted historical capitals.",
@@ -202,7 +202,7 @@
     {
       "id": "mitanni",
       "name": "Mitanni",
-      "colorHex": "#6A3C88",
+      "colorHex": "#2818c8",
       "leaderName": "King of Mitanni",
       "capitalCityId": "fekheriye",
       "treasury": 7000,
@@ -213,11 +213,11 @@
       "mobilizedPercent": 20,
       "population": 65,
       "battleColorsHex": [
-        "#6A3C88",
+        "#2818c8",
         "#FFFFFF",
-        "#FFD54F"
+        "#ffffff"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#ffffff",
       "_provenance": {
         "_group": "historical: period frame in docs/design/near-east-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/near-east-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; tribal/uncertain centres are not asserted historical capitals.",
@@ -235,7 +235,7 @@
     {
       "id": "babylonia",
       "name": "Babylonia",
-      "colorHex": "#37648E",
+      "colorHex": "#a848f8",
       "leaderName": "Kassite king",
       "capitalCityId": "babylon",
       "treasury": 8000,
@@ -246,11 +246,11 @@
       "mobilizedPercent": 20,
       "population": 153,
       "battleColorsHex": [
-        "#37648E",
+        "#a848f8",
         "#FFFFFF",
-        "#FFD54F"
+        "#ffffff"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#ffffff",
       "_provenance": {
         "_group": "historical: period frame in docs/design/near-east-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/near-east-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; tribal/uncertain centres are not asserted historical capitals.",
@@ -268,7 +268,7 @@
     {
       "id": "assyria",
       "name": "Assyria",
-      "colorHex": "#8A4B29",
+      "colorHex": "#b84848",
       "leaderName": "King of Assur",
       "capitalCityId": "assur",
       "treasury": 5500,
@@ -279,11 +279,11 @@
       "mobilizedPercent": 20,
       "population": 67,
       "battleColorsHex": [
-        "#8A4B29",
+        "#b84848",
         "#FFFFFF",
-        "#FFD54F"
+        "#ffffff"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#ffffff",
       "_provenance": {
         "_group": "historical: period frame in docs/design/near-east-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/near-east-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; tribal/uncertain centres are not asserted historical capitals.",
@@ -301,7 +301,7 @@
     {
       "id": "arzawa",
       "name": "Arzawa",
-      "colorHex": "#6A6530",
+      "colorHex": "#d89828",
       "leaderName": "Western king",
       "capitalCityId": "ephesus",
       "treasury": 5500,
@@ -312,11 +312,11 @@
       "mobilizedPercent": 20,
       "population": 49,
       "battleColorsHex": [
-        "#6A6530",
+        "#d89828",
         "#FFFFFF",
-        "#FFD54F"
+        "#000000"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#000000",
       "_provenance": {
         "_group": "historical: period frame in docs/design/near-east-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/near-east-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; tribal/uncertain centres are not asserted historical capitals.",
@@ -334,7 +334,7 @@
     {
       "id": "alashiya",
       "name": "Alashiya",
-      "colorHex": "#2E7A76",
+      "colorHex": "#a878b8",
       "leaderName": "King of Alashiya",
       "capitalCityId": "enkomi",
       "treasury": 6500,
@@ -345,11 +345,11 @@
       "mobilizedPercent": 20,
       "population": 29,
       "battleColorsHex": [
-        "#2E7A76",
+        "#a878b8",
         "#FFFFFF",
-        "#FFD54F"
+        "#000000"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#000000",
       "_provenance": {
         "_group": "historical: period frame in docs/design/near-east-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/near-east-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; tribal/uncertain centres are not asserted historical capitals.",
@@ -367,7 +367,7 @@
     {
       "id": "mycenaeans",
       "name": "Mycenaean Greece",
-      "colorHex": "#395A93",
+      "colorHex": "#485888",
       "leaderName": "Wanax",
       "capitalCityId": "mycenae",
       "treasury": 11500,
@@ -378,11 +378,11 @@
       "mobilizedPercent": 20,
       "population": 116,
       "battleColorsHex": [
-        "#395A93",
+        "#485888",
         "#FFFFFF",
-        "#FFD54F"
+        "#ffffff"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#ffffff",
       "_provenance": {
         "_group": "historical: period frame in docs/design/near-east-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/near-east-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; tribal/uncertain centres are not asserted historical capitals.",
@@ -400,7 +400,7 @@
     {
       "id": "elam",
       "name": "Elam",
-      "colorHex": "#3A7045",
+      "colorHex": "#dc654f",
       "leaderName": "Elamite king",
       "capitalCityId": "susa",
       "treasury": 4500,
@@ -411,11 +411,11 @@
       "mobilizedPercent": 20,
       "population": 42,
       "battleColorsHex": [
-        "#3A7045",
+        "#dc654f",
         "#FFFFFF",
-        "#FFD54F"
+        "#ffffff"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#ffffff",
       "_provenance": {
         "_group": "historical: period frame in docs/design/near-east-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/near-east-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; tribal/uncertain centres are not asserted historical capitals.",
@@ -433,7 +433,7 @@
     {
       "id": "syrian_cities",
       "name": "Syria",
-      "colorHex": "#984A63",
+      "colorHex": "#a888f8",
       "leaderName": "City rulers",
       "capitalCityId": "ugarit",
       "treasury": 7500,
@@ -444,11 +444,11 @@
       "mobilizedPercent": 20,
       "population": 97,
       "battleColorsHex": [
-        "#984A63",
+        "#a888f8",
         "#FFFFFF",
-        "#FFD54F"
+        "#000000"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#000000",
       "_provenance": {
         "_group": "historical: period frame in docs/design/near-east-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/near-east-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; tribal/uncertain centres are not asserted historical capitals.",
@@ -466,7 +466,7 @@
     {
       "id": "canaan",
       "name": "Canaan",
-      "colorHex": "#8A683C",
+      "colorHex": "#c898a8",
       "leaderName": "City rulers",
       "capitalCityId": "shechem",
       "treasury": 7500,
@@ -477,11 +477,11 @@
       "mobilizedPercent": 20,
       "population": 72,
       "battleColorsHex": [
-        "#8A683C",
+        "#c898a8",
         "#FFFFFF",
-        "#FFD54F"
+        "#000000"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#000000",
       "_provenance": {
         "_group": "historical: period frame in docs/design/near-east-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/near-east-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; tribal/uncertain centres are not asserted historical capitals.",
@@ -499,7 +499,7 @@
     {
       "id": "highlands",
       "name": "Highlands",
-      "colorHex": "#566A38",
+      "colorHex": "#f8b818",
       "leaderName": "Highland chief",
       "capitalCityId": "marlik",
       "treasury": 6000,
@@ -510,11 +510,11 @@
       "mobilizedPercent": 20,
       "population": 37,
       "battleColorsHex": [
-        "#566A38",
+        "#f8b818",
         "#FFFFFF",
-        "#FFD54F"
+        "#000000"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#000000",
       "_provenance": {
         "_group": "historical: period frame in docs/design/near-east-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/near-east-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; tribal/uncertain centres are not asserted historical capitals.",
@@ -532,7 +532,7 @@
     {
       "id": "barbarians",
       "name": "Barbarians",
-      "colorHex": "#522727",
+      "colorHex": "#181878",
       "leaderName": "War leader",
       "capitalCityId": null,
       "treasury": 0,
@@ -544,7 +544,13 @@
       "population": 0,
       "_provenance": {
         "_group": "designed: off-map arrival role, not a unified historical people; docs/design/barbarians.md."
-      }
+      },
+      "glyphColorHex": "#ffffff",
+      "battleColorsHex": [
+        "#181878",
+        "#FFFFFF",
+        "#ffffff"
+      ]
     }
   ],
   "cities": [

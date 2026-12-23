@@ -136,7 +136,7 @@
     {
       "id": "rome",
       "name": "Rome",
-      "colorHex": "#B71C1C",
+      "colorHex": "#b84848",
       "leaderName": "Servius Sulpicius",
       "capitalCityId": "roma",
       "treasury": 900,
@@ -147,11 +147,11 @@
       "mobilizedPercent": 20,
       "population": 140,
       "battleColorsHex": [
-        "#B71C1C",
+        "#b84848",
         "#FFFFFF",
-        "#FFD54F"
+        "#ffffff"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#ffffff",
       "_provenance": {
         "_group": "historical: the early Roman Republic and its Latin neighbours, founded (by tradition) in 509 BC (Livy 2.1); Servius Sulpicius Camerinus was consul in 500 BC (Livy 2.19).",
         "colorHex": "designed: a colour of its own, told apart from its neighbours on the map.",
@@ -167,7 +167,7 @@
     {
       "id": "etruria",
       "name": "Etruscans",
-      "colorHex": "#6A1B9A",
+      "colorHex": "#2818c8",
       "leaderName": "Lars Porsenna",
       "capitalCityId": "tarquinii",
       "treasury": 1600,
@@ -178,11 +178,11 @@
       "mobilizedPercent": 20,
       "population": 289,
       "battleColorsHex": [
-        "#6A1B9A",
+        "#2818c8",
         "#FFFFFF",
-        "#FFFFFF"
+        "#ffffff"
       ],
-      "glyphColorHex": "#FFFFFF",
+      "glyphColorHex": "#ffffff",
       "_provenance": {
         "_group": "historical: the Etruscan cities, at their greatest extent c. 500 BC, from Campania to the Po (Polybius 2.17; Livy 5.33); Lars Porsenna of Clusium attacked Rome c. 508 BC (Livy 2.9-2.14). designed: one nation for a league of independent cities.",
         "colorHex": "designed: a colour of its own, told apart from its neighbours on the map.",
@@ -198,7 +198,7 @@
     {
       "id": "samnites",
       "name": "Samnites",
-      "colorHex": "#2E7D32",
+      "colorHex": "#dc654f",
       "leaderName": "Gavius Pontius",
       "capitalCityId": "bovianum",
       "treasury": 500,
@@ -209,11 +209,11 @@
       "mobilizedPercent": 20,
       "population": 139,
       "battleColorsHex": [
-        "#2E7D32",
+        "#dc654f",
         "#FFFFFF",
-        "#FFFFFF"
+        "#ffffff"
       ],
-      "glyphColorHex": "#FFFFFF",
+      "glyphColorHex": "#ffffff",
       "_provenance": {
         "_group": "historical: the Samnite peoples of the central southern Apennines (Livy 7.29; Strabo 5.4.12). designed: the leader's name, an Oscan name of the kind Livy 9.1 records, a century later.",
         "colorHex": "designed: a colour of its own, told apart from its neighbours on the map.",
@@ -229,7 +229,7 @@
     {
       "id": "umbrians",
       "name": "Umbrians",
-      "colorHex": "#F9A825",
+      "colorHex": "#f8b818",
       "leaderName": "Vibius Trebonius",
       "capitalCityId": "iguvium",
       "treasury": 400,
@@ -240,11 +240,11 @@
       "mobilizedPercent": 20,
       "population": 110,
       "battleColorsHex": [
-        "#F9A825",
+        "#f8b818",
         "#FFFFFF",
-        "#3E2723"
+        "#000000"
       ],
-      "glyphColorHex": "#3E2723",
+      "glyphColorHex": "#000000",
       "_provenance": {
         "_group": "historical: the Umbrians east of the Tiber (Herodotus 1.94; Pliny, Natural History 3.112). designed: the leader's name.",
         "colorHex": "designed: a colour of its own, told apart from its neighbours on the map.",
@@ -260,7 +260,7 @@
     {
       "id": "veneti",
       "name": "Veneti",
-      "colorHex": "#0277BD",
+      "colorHex": "#a888f8",
       "leaderName": "Ostiala Gallenia",
       "capitalCityId": "ateste",
       "treasury": 500,
@@ -271,11 +271,11 @@
       "mobilizedPercent": 20,
       "population": 61,
       "battleColorsHex": [
-        "#0277BD",
+        "#a888f8",
         "#FFFFFF",
-        "#FFFFFF"
+        "#000000"
       ],
-      "glyphColorHex": "#FFFFFF",
+      "glyphColorHex": "#000000",
       "_provenance": {
         "_group": "historical: the Veneti at the head of the Adriatic (Herodotus 1.196; Polybius 2.17; Livy 1.1). designed: the leader's name.",
         "colorHex": "designed: a colour of its own, told apart from its neighbours on the map.",
@@ -291,7 +291,7 @@
     {
       "id": "ligurians",
       "name": "Ligurians",
-      "colorHex": "#5D4037",
+      "colorHex": "#783818",
       "leaderName": "Comberanus",
       "capitalCityId": "genua",
       "treasury": 350,
@@ -302,11 +302,11 @@
       "mobilizedPercent": 20,
       "population": 48,
       "battleColorsHex": [
-        "#5D4037",
+        "#783818",
         "#FFFFFF",
-        "#FFFFFF"
+        "#ffffff"
       ],
-      "glyphColorHex": "#FFFFFF",
+      "glyphColorHex": "#ffffff",
       "_provenance": {
         "_group": "historical: the Ligurian peoples of the north-west coast and Apennines (Strabo 4.6.1-4.6.3). designed: the leader's name.",
         "colorHex": "designed: a colour of its own, told apart from its neighbours on the map.",
@@ -322,7 +322,7 @@
     {
       "id": "senones",
       "name": "Senones",
-      "colorHex": "#E65100",
+      "colorHex": "#d89828",
       "leaderName": "Brennus",
       "capitalCityId": "sena",
       "treasury": 300,
@@ -333,11 +333,11 @@
       "mobilizedPercent": 20,
       "population": 29,
       "battleColorsHex": [
-        "#E65100",
+        "#d89828",
         "#FFFFFF",
-        "#FFFFFF"
+        "#000000"
       ],
-      "glyphColorHex": "#FFFFFF",
+      "glyphColorHex": "#000000",
       "_provenance": {
         "_group": "historical: the Senones, the Gauls of the Adriatic coast who sacked Rome under Brennus c. 390 BC (Livy 5.35-5.38; Polybius 2.17). designed: placed in Italy a century early, at the owner's choice (decision D4), to give the Adriatic a Gaulish power.",
         "colorHex": "designed: a colour of its own, told apart from its neighbours on the map.",
@@ -353,7 +353,7 @@
     {
       "id": "insubres",
       "name": "Insubres",
-      "colorHex": "#00897B",
+      "colorHex": "#a878b8",
       "leaderName": "Bellovesus",
       "capitalCityId": "mediolanum",
       "treasury": 400,
@@ -364,11 +364,11 @@
       "mobilizedPercent": 20,
       "population": 44,
       "battleColorsHex": [
-        "#00897B",
+        "#a878b8",
         "#FFFFFF",
-        "#FFFFFF"
+        "#000000"
       ],
-      "glyphColorHex": "#FFFFFF",
+      "glyphColorHex": "#000000",
       "_provenance": {
         "_group": "historical: the Insubres, the Gauls of the upper Po who founded Mediolanum under Bellovesus (Livy 5.34, by tradition c. 600 BC). designed: Bellovesus as the leader in 500 BC.",
         "colorHex": "designed: a colour of its own, told apart from its neighbours on the map.",
@@ -384,7 +384,7 @@
     {
       "id": "campanians",
       "name": "Campanians",
-      "colorHex": "#AD1457",
+      "colorHex": "#181878",
       "leaderName": "Marius Statius",
       "capitalCityId": "nuceria",
       "treasury": 700,
@@ -395,11 +395,11 @@
       "mobilizedPercent": 20,
       "population": 69,
       "battleColorsHex": [
-        "#AD1457",
+        "#181878",
         "#FFFFFF",
-        "#FFFFFF"
+        "#ffffff"
       ],
-      "glyphColorHex": "#FFFFFF",
+      "glyphColorHex": "#ffffff",
       "_provenance": {
         "_group": "historical: the Oscan-speaking towns of Campania (Strabo 5.4.3-5.4.8). designed: one nation for them, and the leader's name.",
         "colorHex": "designed: a colour of its own, told apart from its neighbours on the map.",
@@ -415,7 +415,7 @@
     {
       "id": "magnagraecia",
       "name": "Magna Graecia",
-      "colorHex": "#1565C0",
+      "colorHex": "#a848f8",
       "leaderName": "Aristophilides",
       "capitalCityId": "taras",
       "treasury": 1400,
@@ -426,11 +426,11 @@
       "mobilizedPercent": 20,
       "population": 208,
       "battleColorsHex": [
-        "#1565C0",
+        "#a848f8",
         "#FFFFFF",
-        "#FFEB3B"
+        "#ffffff"
       ],
-      "glyphColorHex": "#FFEB3B",
+      "glyphColorHex": "#ffffff",
       "_provenance": {
         "_group": "historical: the Greek cities of southern Italy (Strabo 6.1-6.3); Aristophilides was king of Taras c. 520 BC (Herodotus 3.136). designed: one nation, led from Taras, for many independent poleis.",
         "colorHex": "designed: a colour of its own, told apart from its neighbours on the map.",
@@ -446,7 +446,7 @@
     {
       "id": "syracuse",
       "name": "Syracuse",
-      "colorHex": "#4527A0",
+      "colorHex": "#c898a8",
       "leaderName": "Gelon",
       "capitalCityId": "syracusae",
       "treasury": 1500,
@@ -457,11 +457,11 @@
       "mobilizedPercent": 20,
       "population": 141,
       "battleColorsHex": [
-        "#4527A0",
+        "#c898a8",
         "#FFFFFF",
-        "#FFFFFF"
+        "#000000"
       ],
-      "glyphColorHex": "#FFFFFF",
+      "glyphColorHex": "#000000",
       "_provenance": {
         "_group": "historical: the Greek cities of Sicily (Thucydides 6.3-6.5); Gelon, master of Gela from 491 BC and of Syracuse from 485 BC (Herodotus 7.154-7.156). designed: Syracuse leading the Sicilian Greeks already in 500 BC, and Gelon as its leader.",
         "colorHex": "designed: a colour of its own, told apart from its neighbours on the map.",
@@ -477,7 +477,7 @@
     {
       "id": "carthage",
       "name": "Carthage",
-      "colorHex": "#37474F",
+      "colorHex": "#485888",
       "leaderName": "Hamilcar",
       "capitalCityId": "motya",
       "treasury": 2400,
@@ -488,11 +488,11 @@
       "mobilizedPercent": 20,
       "population": 88,
       "battleColorsHex": [
-        "#37474F",
+        "#485888",
         "#FFFFFF",
-        "#FFC107"
+        "#ffffff"
       ],
-      "glyphColorHex": "#FFC107",
+      "glyphColorHex": "#ffffff",
       "_provenance": {
         "_group": "historical: Carthage's holdings in western Sicily and Sardinia (Thucydides 6.2.6; Polybius 3.22, the first treaty with Rome, 509 BC); Hamilcar commanded at Himera in 480 BC (Herodotus 7.165-7.167). designed: Africa is left out (decision D5), so the capital is Motya.",
         "colorHex": "designed: a colour of its own, told apart from its neighbours on the map.",

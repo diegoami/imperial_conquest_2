@@ -85,8 +85,9 @@ for (const file of worlds) {
         assert.ok(ratio >= 4.5, `${file} ${nation.id}: the initials reach ${ratio.toFixed(2)}:1 on ${tokens[index].colour}`);
     });
 
-    // The distances are reported, not gated: these are the worlds' own colours, the desktop's and the
-    // original's, and the designed browser palette's threshold (AC-10 before #2170) does not apply to them.
+    // The distances are reported for every world. They are gated for the authored worlds (#2177: they take
+    // the designed sixteen-nation palette, whose threshold is 8); the classical world is the original's own
+    // data, which the designed palette's threshold does not describe, so it is reported only.
     const colours = tokens.map(nation => nation.colour);
     const shared = colours.length - new Set(colours).size;
     let closest = { distance: Infinity };
@@ -100,8 +101,10 @@ for (const file of worlds) {
             }
         }
     }
+    if (file !== "classical-mediterranean.json")
+        assert.ok(closest.distance >= 8, `${file}: ${closest.first} and ${closest.second} are ${closest.distance.toFixed(2)} apart (${closest.condition}); the minimum is 8`);
     report.push(`${file}: ${nations.length} nations, ${shared} shared field colours, minimum ΔOK ${closest.distance.toFixed(2)}` +
-        ` (${closest.condition} ${closest.first} ${closest.second})`);
+        ` (${closest.condition} ${closest.first} ${closest.second})${file === "classical-mediterranean.json" ? " — the original's colours, reported" : ""}`);
 }
 console.log(report.join("\n"));
 console.log("Every nation in every world carries the desktop's own field and figure colours and its own initials.");

@@ -719,7 +719,12 @@
             Pins = _selectedReport?.Entries.Where(entry => entry.Place is not null)
                 .Select(entry => new { entry.Number, X = entry.Place!.Value.X, Y = entry.Place.Value.Y }).ToArray(),
             CurrentPin = _currentPin,
-            Nations = state.Nations.Select(nation => new { nation.Id, nation.Name, nation.ColorHex }).ToArray(),
+            // The world's own colours, as the desktop's MarkerTint reads them (#2170, #2177): the session
+            // state keeps only the colour a save was written with, and no figure colour at all.
+            Nations = _session.World.Nations.Select(nation => new
+            {
+                nation.Id, nation.Name, nation.ColorHex, nation.GlyphColorHex
+            }).ToArray(),
             Cities = state.Cities.Select(city => new
             {
                 city.Id, city.X, city.Y, city.Name, city.Owner, city.PopulationThousands,

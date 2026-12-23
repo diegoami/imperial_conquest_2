@@ -1109,6 +1109,13 @@
                 box: { ...marker.box }
             }));
         },
+        // For the browser checks: the colours each nation is drawn with.
+        readNations(canvas) {
+            const view = views.get(canvas);
+            return [...(view?.nations?.values() ?? [])].map(nation => ({
+                id: nation.id, mark: nation.mark, colour: nation.colour, ink: nation.ink, textInk: nation.textInk
+            }));
+        },
         restoreCamera(canvas, camera) {
             const view = views.get(canvas);
             if (!view?.camera || ![camera.x, camera.y, camera.scale].every(Number.isFinite))

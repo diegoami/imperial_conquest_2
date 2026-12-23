@@ -272,6 +272,11 @@ Two different code paths already exist, for two different moments, and they must
 > This section stays as the record of the designed alternative, including the Rome change below, which T97 also supersedes:
 > the original's Rome is purple, with a white outline and a blue fill.
 >
+> **Not this palette: the authored worlds (#2177, 2026-12-23).** The authored worlds (every world except the
+> original-derived `classical-mediterranean`) take the browser's v0.13.0 sixteen-swatch palette as their field
+> colours, not the table below, because their own hues sat too close together to tell two nations apart; see
+> the Nations row of [`design/web-brief.md`](design/web-brief.md) and `scripts/recolour-authored-worlds.mjs`.
+>
 > **The original draws every marker in three colours per nation: a background, an outline and a fill.**
 > - **Cities and capitals** are bitmaps with each owner's colours baked in (`TUnitMap`'s `Cities1List` to `Cities4List` and
 >   `CapitalsList`, 16 images each). Each of the five variants is one fixed three-colour template for all 16 owners, and
