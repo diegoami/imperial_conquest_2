@@ -24,7 +24,26 @@ public sealed class SaveLocationsTests
     public void The_switch_is_off_until_the_running_game_turns_it_on()
     {
         Assert.False(SaveLocations.PlayerFolderInUse);
-        SaveLocations.UsePlayerFolder();
-        Assert.True(SaveLocations.PlayerFolderInUse);
+
+        var documents = Directory.CreateTempSubdirectory("ic2-documents-").FullName;
+        try
+        {
+            // #2180: no Documents folder, or one that cannot hold a folder, keeps the saves in user://saves.
+            var blocked = Path.Combine(documents, "a-file");
+            File.WriteAllText(blocked, string.Empty);
+            foreach (var unusable in new[] { string.Empty, blocked })
+            {
+                Assert.False(SaveLocations.UsePlayerFolder(unusable));
+                Assert.False(SaveLocations.PlayerFolderInUse);
+            }
+
+            Assert.True(SaveLocations.UsePlayerFolder(documents));
+            Assert.True(SaveLocations.PlayerFolderInUse);
+            Assert.Empty(Directory.GetFileSystemEntries(SaveLocations.PlayerSaves(documents)));
+        }
+        finally
+        {
+            Directory.Delete(documents, recursive: true);
+        }
     }
 }

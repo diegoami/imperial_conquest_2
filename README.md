@@ -151,7 +151,8 @@ overrides can change the actual location. Settings (`settings.json`) live in
 the same folder. From v0.14.0 the running game's saves live in
 `Documents/Open Imperial Conquest/saves/`; earlier builds kept them in `saves/`
 in the user-data folder, and the first launch copies them across and leaves the
-old folder untouched. Builds before the rename to *Open Imperial Conquest* used
+old folder untouched. If that folder cannot be written, saves stay in the
+user-data folder. Builds before the rename to *Open Imperial Conquest* used
 `app_userdata/Imperial Conquest 2 Map Viewer/`; the first launch copies that folder's saves and
 settings across and leaves the old folder untouched.
 Startup run ID, UTC time and build label link the engine log to its journal.

@@ -17,7 +17,7 @@
 /* Terrain-adjacent colours stay constant: only the chrome reskins (#2041). */
 :root {
     --map-ink: #14110d; --map-ink-soft: #14110d6b; --map-grid: #14110d87;
-    --map-paper: #f3ead3; --map-pin: #2c251b;
+    --map-paper: #f3ead3; --map-selected: #d9a55b; --map-pin: #2c251b;
     --rough-sea: #1a335e90; --forest-glyph: #1d3a22c0; --mountain-glyph: #3f3b44c0;
     --destination-edge: #ede6cbac; --shadow: #0000002e;
     --serif: Cinzel, Georgia, "Times New Roman", serif;
@@ -251,6 +251,8 @@ button.primary {
     color: var(--accent-ink); background: var(--accent); border-color: var(--accent-edge);
     font-weight: 600; font-family: var(--serif); letter-spacing: .04em;
 }
+/* Above the general hover rule, which would put the panel colour under the primary text (#2182). */
+button.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 85%, var(--text)); border-color: var(--text); }
 button.danger { border-color: var(--bad); font-weight: 600; }
 button:disabled { opacity: .5; cursor: default; }
 
