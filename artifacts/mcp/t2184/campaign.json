@@ -1,0 +1,14 @@
+{
+ "formatVersion": 1,
+ "campaignId": "01MAJJTCFVPJKKHC8W4TNM71QN",
+ "createdUtc": "2026-12-23T23:12:12.2878027+00:00",
+ "resolvedScenarioId": "classical-mediterranean",
+ "seed": 270,
+ "battles": "instant",
+ "engineHash": "de1e3b2ca8be8eaf22a117b9a46bd295677f72929b51c95fd90f0d369678929c",
+ "llmTurnTimeoutSeconds": null,
+ "humanTurnTimeoutSeconds": null,
+ "seats": {
+  "seleucid": "llm"
+ }
+}

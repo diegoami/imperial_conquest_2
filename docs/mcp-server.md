@@ -4,7 +4,7 @@ The host owns every campaign's rules session and lets people and language models
 
 The design is in [the design brief](design/mcp-llm-players.md); the contracts are `docs/tasks/T310.md` to `T325.md`.
 
-**Experimental** (owner decision D13). The host and its tools are proven with the scripted player and in the acceptance tests, and a real Claude Code session has connected and called them. No model has yet played a recorded turn against a person, and a person plays through the diagnostic page's text console, not through the game. Two things are known to be rough: a Claude Code session does not keep waiting for its turn by itself (#2152), and the console takes an order's arguments as JSON. The game's own UI for a person on a hosted campaign is T324 (#2086), for the next release. The first attempt, with its journal, is in `artifacts/mcp/t322-attempt/`.
+**Experimental** (owner decision D13). The host and its tools are proven with the scripted player and in the acceptance tests, and a real Claude Code session has connected and called them. A cloud session has played a recorded 20-turn campaign alone ([#2184](../artifacts/mcp/t2184/README.md)), with sieges through the HTTP API; no model has yet played a recorded turn against a person, and a person plays through the diagnostic page's text console, not through the game. Two things are known to be rough: a Claude Code session does not keep waiting for its turn by itself (#2152), and the console takes an order's arguments as JSON. The game's own UI for a person on a hosted campaign is T324 (#2086), for the next release. The first attempt, with its journal, is in `artifacts/mcp/t322-attempt/`.
 
 ## Install
 
