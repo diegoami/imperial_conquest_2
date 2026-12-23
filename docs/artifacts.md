@@ -7,11 +7,14 @@ reports) must stay reachable from the cloud. Use `scripts/publish-artifact.sh <f
 | --- | --- | --- |
 | Under ~5 MB: screenshots, reports, review output, small fixtures we authored | `artifacts/` in the repo | One clone has everything |
 | Release builds (zip, installer) | The tag's GitHub Release (`release.yml` attaches them) | Versioned, downloadable |
-| Large or bulky: recordings, big test captures | The Drive location: `IC2_DRIVE_REMOTE` (an rclone remote, e.g. `gdrive:IC2/artifacts`) | Keeps the repo small; the user downloads from Drive |
+| Large or bulky: recordings, big test captures | `ic2drive:IC2/artifacts`, set in [artifact-storage.conf](../scripts/artifact-storage.conf) | Keeps the repo small; the user downloads from Drive |
 
-**Drive setup (one time, by the user):** `rclone config` → new remote `gdrive` (Google Drive), then
-set `IC2_DRIVE_REMOTE=gdrive:IC2/artifacts` in the cloud environment's variables and share that folder.
-An agent without rclone or the variable falls back to a release.
+**Drive setup:** Use `rclone config` to authorize the Google Drive remote named `ic2drive` in each
+environment that publishes to Drive. The repository supplies the destination. Keep the rclone
+credentials outside the checkout.
+
+Set `IC2_DRIVE_REMOTE` only to override the destination. Automatic publishing uses a GitHub Release
+if rclone or the configured remote is missing, or if the override is empty.
 
 **Still excluded:** the original game's files (`.exe`, `.dat`, `.hlp`, WAVS), its saves, and recordings or
 screenshots of the *original* game. They are someone else's copyrighted material, and a private repo
