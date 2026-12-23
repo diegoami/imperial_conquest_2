@@ -25,3 +25,7 @@ What the sessions did, from their own transcripts, which are not stored here bec
 Four defects of the diagnostic page came out of the attempt and are fixed: the scenario list did not load after the token was pasted (#2145), the seat tokens never showed (#2147), the error banner never cleared (#2149), and End turn sent the arguments box (#2151). A fifth finding is open: a session does not keep waiting for its turn (#2152).
 
 The journal holds no key, token or personal path: seat tokens are kept as hashes, and the request ids are `auto-pass:0:samnites` and three console ids.
+
+# T2184, one cloud session alone
+
+`t2184/` holds 20 Classical Faithful turns as Seleucid played through the tools, with the report, the diary and the replay record: see [t2184/README.md](t2184/README.md).
