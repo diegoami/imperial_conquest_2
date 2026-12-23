@@ -213,7 +213,9 @@ public static class McpTools
         call.Only("attacker_id", "target_id", "request_id");
         var attacker = call.Need("attacker_id");
         var target = call.Need("target_id");
-        var targetKind = Force(call, target) ?? (call.Host.City(call.Token, target) is null ? null : "city");
+        var targetKind = call.Host.Force(call.Token, target)?.Kind
+            ?? (call.Host.City(call.Token, target) is null ? null : "city")
+            ?? throw new ToolRefusal(InvalidArguments, $"No army, fleet or city has the id '{target}'.");
         return (Force(call, attacker), targetKind) switch
         {
             ("army", "army") => ("attack-army", new JsonObject { ["army_id"] = attacker, ["target_army_id"] = target }),

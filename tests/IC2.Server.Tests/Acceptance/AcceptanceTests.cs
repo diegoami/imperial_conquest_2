@@ -30,6 +30,26 @@ public sealed class AcceptanceTests
     private static readonly Lazy<Task<(string[] Journal, string CampaignId, IReadOnlyDictionary<string, string> Seats)>> Italy = new(RunItalyAsync);
 
     [Fact]
+    public async Task The_attack_tool_besieges_a_city()
+    {
+        using var factory = new ServerFactory();
+        using var http = factory.CreateClient();
+        var campaign = await CreateAsync(http, factory.AdminToken, "toy-3city", new Dictionary<string, string> { ["north"] = "llm" });
+        await using var north = await ConnectAsync(factory, campaign.Seat("north"));
+        var moved = await CallAsync(north, "move_unit", new JsonObject { ["unit_id"] = "north-army-1", ["x"] = 3, ["y"] = 3 });
+        Assert.True(moved.GetProperty("accepted").GetBoolean(), moved.ToString());
+
+        var siege = await CallAsync(north, "attack", new JsonObject { ["attacker_id"] = "north-army-1", ["target_id"] = "meridia" });
+
+        Assert.True(siege.GetProperty("accepted").GetBoolean(), siege.ToString());
+        Assert.Equal("besiege-city", siege.GetProperty("verb").GetString());
+
+        var unknown = await CallAsync(north, "attack", new JsonObject { ["attacker_id"] = "north-army-1", ["target_id"] = "nowhere" });
+        Assert.Equal("invalid_arguments", unknown.GetProperty("code").GetString());
+        Assert.Contains("nowhere", unknown.GetProperty("message").GetString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Three_seats_and_a_human_seat_play_three_rounds_of_italy_like_a_direct_session()
     {
         var (lines, _, seats) = await Italy.Value;
