@@ -24,8 +24,38 @@ public static class SaveLocations
     /// <summary>True once the running game has switched the player folder on.</summary>
     public static bool PlayerFolderInUse => _playerFolder;
 
-    /// <summary>Called once by the running game's <c>AppRoot</c>; a check that hosts an <c>AppRoot</c> never calls it.</summary>
-    public static void UsePlayerFolder() => _playerFolder = true;
+    /// <summary>
+    /// Called once by the running game's <c>AppRoot</c>; a check that hosts an <c>AppRoot</c> never calls it.
+    /// Leaves the saves in <c>user://saves</c>, and returns false, when the player folder cannot be written (#2180).
+    /// </summary>
+    public static bool UsePlayerFolder(string documents) => _playerFolder = CanWrite(documents);
+
+    /// <summary>
+    /// True when the player folder exists or can be created, and takes a file. Documents can be missing, on a
+    /// drive that is not there, or closed to this program by Windows' Controlled Folder Access, which lets a
+    /// folder be seen but not written; so this writes a file and removes it.
+    /// </summary>
+    private static bool CanWrite(string documents)
+    {
+        if (string.IsNullOrEmpty(documents))
+        {
+            return false;
+        }
+
+        try
+        {
+            var folder = PlayerSaves(documents);
+            Directory.CreateDirectory(folder);
+            var probe = Path.Combine(folder, $".write-test-{Guid.NewGuid():N}");
+            File.WriteAllText(probe, string.Empty);
+            File.Delete(probe);
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            return false;
+        }
+    }
 
     /// <summary>The player folder: <paramref name="documents"/>\Open Imperial Conquest\saves.</summary>
     public static string PlayerSaves(string documents) => Path.Combine(documents, PlayerFolderName, SavesFolderName);

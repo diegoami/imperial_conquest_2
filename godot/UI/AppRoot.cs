@@ -55,12 +55,24 @@ public partial class AppRoot : Control
             var userData = OS.GetUserDataDir();
             UserDataMigration.Run(UserDataMigration.FormerDirectoryBeside(userData), userData);
             // #2162: the running game's saves live in Documents\Open Imperial Conquest\saves; bring the old
-            // ones over once and stop opening the Load browser in the folder they came from.
-            SaveLocations.UsePlayerFolder();
-            var oldSaves = Path.Combine(userData, SaveLocations.SavesFolderName);
-            var newSaves = SaveLocations.PlayerSaves(OS.GetSystemDir(OS.SystemDir.Documents));
-            SaveFolderMigration.Run(oldSaves, newSaves);
-            RedirectRememberedFolder(oldSaves, newSaves);
+            // ones over once and stop opening the Load browser in the folder they came from. When that folder
+            // cannot be written the saves stay under user:// (#2180).
+            var documents = OS.GetSystemDir(OS.SystemDir.Documents);
+            if (SaveLocations.UsePlayerFolder(documents))
+            {
+                var oldSaves = Path.Combine(userData, SaveLocations.SavesFolderName);
+                var newSaves = SaveLocations.PlayerSaves(documents);
+                SaveFolderMigration.Run(oldSaves, newSaves);
+                // The marker says the copy finished; until then Load keeps opening where the saves still are.
+                if (File.Exists(Path.Combine(newSaves, SaveFolderMigration.MarkerFileName)))
+                {
+                    RedirectRememberedFolder(oldSaves, newSaves);
+                }
+            }
+            else
+            {
+                GD.PushWarning($"The saves folder under Documents ('{documents}') cannot be written; saves stay in user://saves.");
+            }
             SettingsScreen.LoadAndApply(ProjectSettings.GlobalizePath("user://settings.json"), this);
         }
 

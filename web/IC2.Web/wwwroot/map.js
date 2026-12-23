@@ -10,12 +10,12 @@
         river: "#5482b5", paper: "#f3ead3"
     };
     // Chrome colours come from the app.css tokens so a scheme repaint reaches the map (#2041).
-    // Terrain-adjacent colours (ink, glyphs, paper, pin) are constant across schemes; the
+    // Terrain-adjacent colours (ink, glyphs, paper, selected label, pin) are constant across schemes; the
     // letterbox and the order overlays follow the scheme.
     const chromeTokens = {
         accent: ["--accent", "#d9a55b"], ink: ["--map-ink", "#14110d"],
         inkSoft: ["--map-ink-soft", "#14110d6b"], grid: ["--map-grid", "#14110d87"],
-        paper: ["--map-paper", "#f3ead3"], pin: ["--map-pin", "#2c251b"],
+        paper: ["--map-paper", "#f3ead3"], selected: ["--map-selected", "#d9a55b"], pin: ["--map-pin", "#2c251b"],
         letterbox: ["--sea", "#14110d"],
         roughSea: ["--rough-sea", "#1a335e90"], forestGlyph: ["--forest-glyph", "#1d3a22c0"],
         mountainGlyph: ["--mountain-glyph", "#3f3b44c0"], reach: ["--reach-fill", "#d9a55b33"],
@@ -733,7 +733,7 @@
             const nation = view.nations.get(force.nation)?.name ?? force.nation;
             const detail = level === 3 ? ` · ${force.strength} ${force.kind === "fleet" ? "ships" : "troops"}` : "";
             const label = `${force.kind === "fleet" ? "Fleet" : "Army"} of ${nation}${detail}`;
-            placeLabel(ctx, force.box, label, "11px system-ui", force.selected ? chrome.accent : chrome.paper,
+            placeLabel(ctx, force.box, label, "11px system-ui", force.selected ? chrome.selected : chrome.paper,
                 visible, blocked, force.selected ? 14 : 10);
         }
         for (const marker of markers.filter(marker => marker.selected))

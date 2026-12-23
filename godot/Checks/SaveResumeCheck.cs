@@ -127,6 +127,21 @@ public partial class SaveResumeCheck : Node
         var originalActiveSeat = originalState.ActiveNationId;
         var originalTurn = originalState.Calendar.TurnIndex;
 
+        // ---- #2180: a saves folder that cannot be created is reported, and Save As still opens ----
+        var blocker = Path.Combine(OS.GetUserDataDir(), "t95-saveresumecheck-blocker");
+        File.WriteAllText(blocker, string.Empty);
+        originalScreen.SavesDirectoryForCheck = Path.Combine(blocker, "saves");
+        originalScreen.PressSaveForCheck("t95-saveresumecheck");
+        Check(
+            originalScreen.LastSavedPath is null && originalScreen.SaveConfirmationText.Contains("cannot be used", System.StringComparison.Ordinal),
+            $"Save says why nothing was saved ('{originalScreen.SaveConfirmationText}')");
+        Check(
+            originalScreen.CommandTable.TryInvoke("file.save_as") && originalScreen.SaveAsDialog.Visible,
+            "Save As still opens when the saves folder cannot be created");
+        originalScreen.SaveAsDialog.Hide();
+        originalScreen.SavesDirectoryForCheck = null;
+        File.Delete(blocker);
+
         // ---- save through the main game screen's own Save action (Done-when 1, the Godot half) ----
         // N2: a check-unique suffix, never the bare filename a real player's own click would produce.
         originalScreen.PressSaveForCheck("t95-saveresumecheck");

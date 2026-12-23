@@ -47,6 +47,14 @@ async function noHorizontalScroll(page) {
         `End turn stays visible in the header at ${JSON.stringify(page.viewportSize())}: ${JSON.stringify({ end, header })}`);
 }
 
+function contrast(first, second) {
+    const luminance = colour => [1, 3, 5].map(at => parseInt(colour.slice(at, at + 2), 16) / 255)
+        .map(value => value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4)
+        .reduce((sum, value, index) => sum + value * [.2126, .7152, .0722][index], 0);
+    const [low, high] = [luminance(first), luminance(second)].sort((a, b) => a - b);
+    return (high + .05) / (low + .05);
+}
+
 async function scan(page, state) {
     await page.evaluate(axe.source);
     const violations = await page.evaluate(async () => {
@@ -369,13 +377,28 @@ async function checkBattleAccess() {
 async function checkSchemes() {
     for (const scheme of ["parchment", "dark", "high-contrast", "slate"]) {
         const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-        await page.addInitScript(value => localStorage.setItem("ic2.web.scheme", value), scheme);
+        await page.addInitScript(value => {
+            localStorage.setItem("ic2.web.scheme", value);
+            const fillText = CanvasRenderingContext2D.prototype.fillText;
+            CanvasRenderingContext2D.prototype.fillText = function (text, ...rest) {
+                if (this.canvas.matches(".map-viewport") && String(text).startsWith("Army of Rome"))
+                    window.selectedLabel = { fill: this.fillStyle, outline: this.strokeStyle };
+                return fillText.call(this, text, ...rest);
+            };
+        }, scheme);
         await page.goto(url);
         await italy(page).click({ timeout: 60000 });
         await button(page, "Begin").click({ timeout: 60000 });
         await page.getByText("L3 Local", { exact: true }).waitFor();
         assert.equal(await page.locator("html").getAttribute("data-scheme"), scheme, `${scheme} applies`);
         await scan(page, `${scheme} scheme`);
+        // #2182: a hovered primary button keeps readable text; axe measures the colours on screen.
+        await page.getByRole("button", { name: /^End turn/ }).hover();
+        await scan(page, `${scheme} scheme with End turn hovered`);
+        // #2181: axe cannot read canvas text, so measure the selected army's label against its outline.
+        const label = await page.evaluate(() => window.selectedLabel);
+        assert.ok(contrast(label.fill, label.outline) >= 4.5,
+            `the selected army's label is readable in ${scheme}: ${JSON.stringify(label)}`);
         await page.close();
     }
     for (const [scheme, preference] of [["parchment", "light"], ["dark", "dark"]]) {
