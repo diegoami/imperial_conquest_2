@@ -31,13 +31,21 @@ public interface ICampaignSeatApi
 
     NationView? Nation(string seatToken, string nationId);
 
+    CityTable CityTable(string seatToken, CityQuery query);
+
+    TurnDigestView? TurnDigest(string seatToken);
+
+    SubmittedOrdersView SubmittedOrders(string seatToken, int? sinceSeq, string? requestId);
+
+    OrderOutcome? ExecutedOrder(string seatToken, string requestId);
+
     CityView? City(string seatToken, string cityId);
 
     ForceView? Force(string seatToken, string unitId);
 
-    EventsView Events(string seatToken, int sinceSeq);
+    EventsView Events(string seatToken, int sinceSeq, bool includeNews = true);
 
-    PlanResult<MovesView> Moves(string seatToken, string unitId);
+    PlanResult<MovesView> Moves(string seatToken, string unitId, bool compact = false);
 
     PlanResult<AttackOptionsView> CheckAttack(string seatToken, string attackerId);
 

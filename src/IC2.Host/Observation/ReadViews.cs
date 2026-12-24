@@ -1,8 +1,12 @@
 using System.Globalization;
 using System.Text;
+using IC2.Engine.Armies;
+using IC2.Engine.Battle.Commands;
 using IC2.Engine.Economy;
 using IC2.Engine.Model;
 using IC2.Engine.Naval;
+using IC2.Engine.Recruitment;
+using IC2.Engine.Strength;
 using IC2.Host.Campaigns;
 
 namespace IC2.Host.Observation;
@@ -165,7 +169,8 @@ public static class ReadViews
             .OrderBy(army => army.Nation, StringComparer.Ordinal).ThenBy(army => army.Id, StringComparer.Ordinal)
             .Select(army => new ArmyRow(
                 army.Id, army.Nation, army.X, army.Y, army.Moves, army.Morale, army.TotalTroops, army.Units.Count,
-                army.SupplyTons, army.Money, army.AboardFleetId is not null, army.AboardFleetId))
+                army.SupplyTons, army.Money, army.AboardFleetId is not null, army.AboardFleetId,
+                ArmyPower.Compute(army.Units, army.Morale, snapshot.Ruleset), Siege(army, snapshot.Ruleset)))
             .ToArray();
 
     public static IReadOnlyList<FleetRow> Fleets(CampaignSnapshot snapshot, string? nationId) =>
@@ -214,14 +219,14 @@ public static class ReadViews
                 .OrderBy(other => other.Id, StringComparer.Ordinal)
                 .Select(other => new RelationView(other.Id, other.Name, Relation(state, snapshot.Ruleset, nationId, other.Id) ?? "none"))
                 .ToArray(),
-            nation.RecruitmentSlots.Select((slot, index) => new TrainingView(index, slot.UnitTypeId, slot.Troops, slot.StateCode)).ToArray(),
+            nation.RecruitmentSlots.Select((slot, index) => Training(snapshot, nation, slot, index)).ToArray(),
             state.MercenaryPool
                 .Where(slot => !string.IsNullOrEmpty(slot.UnitTypeId))
                 .Select(slot => new MercenaryView(slot.SlotIndex, slot.X, slot.Y, slot.UnitTypeId, slot.Troops, slot.Quality))
                 .ToArray());
     }
 
-    public static CityView? City(CampaignSnapshot snapshot, string cityId)
+    public static CityView? City(CampaignSnapshot snapshot, string cityId, string viewerNationId)
     {
         var state = snapshot.State;
         if (state.CityById(cityId) is not { } city)
@@ -235,10 +240,11 @@ public static class ReadViews
             IC2.Slice.UI.FortifyCityModel.ForCity(state, city, snapshot.Ruleset).CurrentPercent,
             city.Garrison.Select(Unit).ToArray(),
             state.Nations
-                .SelectMany(nation => nation.RecruitmentSlots.Select((slot, index) => (nation.Id, slot, index)))
+                .SelectMany(nation => nation.RecruitmentSlots.Select((slot, index) => (nation, slot, index)))
                 .Where(entry => entry.slot.TargetCityId == cityId)
-                .Select(entry => new TrainingView(entry.index, entry.slot.UnitTypeId, entry.slot.Troops, entry.slot.StateCode))
-                .ToArray());
+                .Select(entry => Training(snapshot, entry.nation, entry.slot, entry.index))
+                .ToArray(),
+            SiegeDefence.Of(state, snapshot.Ruleset, city, viewerNationId));
     }
 
     public static ForceView? Force(CampaignSnapshot snapshot, string unitId)
@@ -246,16 +252,69 @@ public static class ReadViews
         var state = snapshot.State;
         if (state.ArmyById(unitId) is { } army)
         {
-            return new ForceView("army", army.Id, army.Nation, army.X, army.Y, army.Moves, army.Units.Select(Unit).ToArray());
+            return new ForceView("army", army.Id, army.Nation, army.X, army.Y, army.Moves, army.Units.Select(Unit).ToArray(),
+                army.Morale, ArmyPower.Compute(army.Units, army.Morale, snapshot.Ruleset), Siege(army, snapshot.Ruleset));
         }
 
         if (state.FleetById(unitId) is { } fleet)
         {
-            return new ForceView("fleet", fleet.Id, fleet.Nation, fleet.X, fleet.Y, fleet.Moves, Array.Empty<UnitView>());
+            return new ForceView("fleet", fleet.Id, fleet.Nation, fleet.X, fleet.Y, fleet.Moves, Array.Empty<UnitView>(), null, null, null);
         }
 
         return null;
     }
+
+    /// <summary>The columns of a compact city row. Ids hold no comma.</summary>
+    public const string CityColumns = "id,owner,x,y,populationThousands,fortificationCode,loyalty,supplyTons,garrison,defenceStrength,capital";
+
+    public static string CompactCity(CampaignSnapshot snapshot, CityState city, string viewerNationId)
+    {
+        var row = City(snapshot.State, city);
+        return string.Create(
+            CultureInfo.InvariantCulture,
+            $"{row.Id},{row.Owner},{row.X},{row.Y},{row.PopulationThousands},{row.FortificationCode},{row.Loyalty},{row.SupplyTons},{row.Garrison},{SiegeDefence.Of(snapshot.State, snapshot.Ruleset, city, viewerNationId)},{(row.Capital ? 1 : 0)}");
+    }
+
+    public static CityTable Cities(
+        CampaignSnapshot snapshot, string viewerNationId, CityQuery query, Func<string, int> changedAtSeq)
+    {
+        var state = snapshot.State;
+        (int X, int Y)? centre = null;
+        if (query.Near is { } near)
+        {
+            centre = state.ArmyById(near) is { } army ? (army.X, army.Y)
+                : state.FleetById(near) is { } fleet ? (fleet.X, fleet.Y)
+                : state.CityById(near) is { } city ? (city.X, city.Y)
+                : throw new ArgumentException($"'near': no army, fleet or city has the id '{near}'.");
+        }
+
+        var chosen = state.Cities
+            .Where(city => query.NationId is null || city.Owner == query.NationId)
+            .Where(city => centre is not { } at || Math.Max(Math.Abs(city.X - at.X), Math.Abs(city.Y - at.Y)) <= query.Within)
+            .Where(city => query.ChangedSinceSeq is not { } since || changedAtSeq(city.Id) > since)
+            .OrderBy(city => city.Owner, StringComparer.Ordinal).ThenBy(city => city.Id, StringComparer.Ordinal);
+        return query.Compact
+            ? new CityTable(snapshot.Seq, [], CityColumns, chosen.Select(city => CompactCity(snapshot, city, viewerNationId)).ToArray())
+            : new CityTable(snapshot.Seq, chosen.Select(city => City(state, city)).ToArray(), null, null);
+    }
+
+    private static int? Siege(ArmyState army, Ruleset ruleset) =>
+        BattleCommandRuleset.ArcherUnitTypeIdIn(ruleset) is { } archers
+            ? SiegeStrength.Attacker(army.Units, army.Morale, ruleset, archers)
+            : null;
+
+    private static TrainingView Training(CampaignSnapshot snapshot, NationState nation, RecruitmentSlot slot, int index)
+    {
+        var ruleset = snapshot.Ruleset;
+        var needed = MobilizationReadiness.MinStateCode(nation.Control, ruleset.Recruitment, ruleset.Flags.SeatAsymmetry);
+        var joins = snapshot.State.CityById(slot.TargetCityId) is { } city
+            ? MobilizationReceivingArmy.Find(snapshot.State, city, nation, ruleset, slot.Troops)?.Army.Id
+            : null;
+        return new TrainingView(
+            index, slot.UnitTypeId, slot.Troops, slot.StateCode, slot.TargetCityId, needed, slot.StateCode >= needed, joins);
+    }
+
+    internal static string? RelationTo(GameState state, Ruleset ruleset, string from, string to) => Relation(state, ruleset, from, to);
 
     private static NationRow Row(CampaignSnapshot snapshot, NationState nation, string viewerNationId)
     {

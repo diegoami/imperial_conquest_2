@@ -25,7 +25,7 @@ public sealed class McpProtocolTests
     private static readonly string[] Tools =
     [
         "get_status", "get_map", "list_nations", "list_armies", "list_fleets", "list_cities", "get_nation", "get_city", "get_force", "get_events",
-        "get_rules", "await_turn", "get_battle", "plan_moves", "check_attack", "get_city_orders", "preview_tax", "move_unit", "attack", "army_order",
+        "get_turn_digest", "get_my_orders", "get_rules", "await_turn", "get_battle", "plan_moves", "check_attack", "get_city_orders", "preview_tax", "move_unit", "attack", "army_order",
         "fleet_order", "supply_order", "city_order", "recruitment_order", "diplomacy_order", "set_tax", "end_turn", "battle_order",
     ];
 
@@ -54,6 +54,9 @@ public sealed class McpProtocolTests
             ("list_armies", Args(("nation", "north-realm")), typeof(ArmyListView)),
             ("list_fleets", null, typeof(FleetListView)),
             ("list_cities", null, typeof(CityListView)),
+            ("list_cities", Args(("compact", true), ("near", "north-army-1"), ("within", 3), ("changed_since_seq", 0)), typeof(CityListView)),
+            ("get_turn_digest", null, typeof(TurnDigestView)),
+            ("get_my_orders", null, typeof(SubmittedOrdersView)),
             ("get_nation", Args(("nation", "north-realm")), typeof(NationView)),
             ("get_city", Args(("city_id", "north-capital")), typeof(CityView)),
             ("get_force", Args(("unit_id", "north-army-1")), typeof(ForceView)),
@@ -62,6 +65,7 @@ public sealed class McpProtocolTests
             ("get_battle", null, typeof(BattleView)),
             ("await_turn", Args(("seconds", 1)), typeof(AwaitTurnView)),
             ("plan_moves", Args(("unit_id", "north-army-1")), typeof(PlanResult<MovesView>)),
+            ("plan_moves", Args(("unit_id", "north-army-1"), ("compact", true)), typeof(PlanResult<MovesView>)),
             ("check_attack", Args(("attacker_id", "north-army-1")), typeof(PlanResult<AttackOptionsView>)),
             ("get_city_orders", Args(("city_id", "north-capital")), typeof(PlanResult<CityOrdersView>)),
             ("preview_tax", Args(("rate", 10)), typeof(PlanResult<TaxPreviewView>)),
@@ -279,6 +283,72 @@ public sealed class McpProtocolTests
         {
             directory.Delete(recursive: true);
         }
+    }
+
+    [Fact]
+    public async Task An_attack_sent_again_after_its_target_is_gone_returns_the_first_answer()
+    {
+        using var factory = new ServerFactory();
+        using var http = factory.CreateClient();
+        var created = await CreateAsync(http, factory.AdminToken, 11UL);
+        await using var north = await ConnectAsync(factory, created.North);
+        Assert.True(Outcome(await north.CallToolAsync("move_unit", Args(("unit_id", "north-army-1"), ("x", 3), ("y", 2)), null, null, None)).Accepted);
+        var attack = Args(("attacker_id", "north-army-1"), ("target_id", "south-army-1"), ("request_id", "strike"));
+
+        var first = Outcome(await north.CallToolAsync("attack", attack, null, null, None));
+        Assert.True(first.Accepted, first.Message);
+        var ids = new[] { "north-army-1", "south-army-1" };
+        var gone = 0;
+        foreach (var id in ids)
+        {
+            gone += (await north.CallToolAsync("get_force", Args(("unit_id", id)), null, null, None)).IsError ?? false ? 1 : 0;
+        }
+
+        Assert.True(gone > 0, "the battle must remove an army for this test to mean anything");
+        var again = Outcome(await north.CallToolAsync("attack", attack, null, null, None));
+        Assert.Equal((true, first.Seq, first.StateHash, "strike"), (again.Accepted, again.Seq, again.StateHash, again.RequestId));
+
+        var found = Result(await north.CallToolAsync("get_my_orders", Args(("request_id", "strike")), null, null, None)).GetProperty("orders");
+        Assert.True(Assert.Single(found.EnumerateArray()).GetProperty("executed").GetBoolean());
+        var other = Outcome(await north.CallToolAsync("attack", Args(("attacker_id", "nobody"), ("target_id", "south-capital"), ("request_id", "other")), null, null, None));
+        Assert.Equal((false, "invalid_arguments"), (other.Accepted, other.Code));
+    }
+
+    [Fact]
+    public async Task The_compact_reads_hold_what_the_full_ones_hold()
+    {
+        using var factory = new ServerFactory();
+        using var http = factory.CreateClient();
+        var created = await CreateAsync(http, factory.AdminToken, 7UL);
+        await using var north = await ConnectAsync(factory, created.North);
+
+        var full = Result(await north.CallToolAsync("list_cities", null, null, null, None));
+        Assert.Equal(JsonValueKind.Null, full.GetProperty("rows").ValueKind);
+        var compact = Result(await north.CallToolAsync("list_cities", Args(("compact", true)), null, null, None));
+        var columns = compact.GetProperty("columns").GetString()!.Split(',');
+        var rows = compact.GetProperty("rows").EnumerateArray().Select(row => columns.Zip(row.GetString()!.Split(',')).ToDictionary(pair => pair.First, pair => pair.Second)).ToArray();
+        var cities = full.GetProperty("cities").EnumerateArray().ToArray();
+        Assert.Equal(cities.Length, rows.Length);
+        Assert.All(cities.Zip(rows), pair => Assert.All(
+            columns.Except(["defenceStrength", "capital"]),
+            column => Assert.Equal(pair.First.GetProperty(column).ToString(), pair.Second[column])));
+
+        var tiles = Result(await north.CallToolAsync("plan_moves", Args(("unit_id", "north-army-1")), null, null, None)).GetProperty("value").GetProperty("tiles")
+            .EnumerateArray().Select(tile => $"{tile.GetProperty("y")}: {tile.GetProperty("x")}/{tile.GetProperty("cost")}").Order(StringComparer.Ordinal);
+        var lines = Result(await north.CallToolAsync("plan_moves", Args(("unit_id", "north-army-1"), ("compact", true)), null, null, None)).GetProperty("value").GetProperty("rows")
+            .EnumerateArray().Select(row => row.GetString()!.Split(": ")).SelectMany(row => row[1].Split(' ').Select(tile => row[0] + ": " + tile)).Order(StringComparer.Ordinal);
+        Assert.Equal(tiles, lines);
+
+        Assert.Empty(Result(await north.CallToolAsync("list_cities", Args(("changed_since_seq", compact.GetProperty("seq").GetInt32())), null, null, None)).GetProperty("cities").EnumerateArray());
+        foreach (var bad in new[] { Args(("near", "north-army-1")), Args(("near", "nowhere"), ("within", 2)), Args(("compact", "maybe")), Args(("changed", 1)) })
+        {
+            var refused = await north.CallToolAsync("list_cities", bad, null, null, None);
+            Assert.True(refused.IsError);
+            Assert.Equal("invalid_arguments", Result(refused).GetProperty("code").GetString());
+        }
+
+        Assert.False((await north.CallToolAsync("get_events", null, null, null, None)).IsError ?? false);
+        Assert.Empty(Result(await north.CallToolAsync("get_events", Args(("include_news", false)), null, null, None)).GetProperty("news").EnumerateArray());
     }
 
     [Fact]

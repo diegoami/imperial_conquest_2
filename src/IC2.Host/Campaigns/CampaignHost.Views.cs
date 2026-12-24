@@ -33,22 +33,37 @@ public sealed partial class CampaignHost
 
     public NationView? Nation(string nationId) => ReadViews.Nation(Snapshot, nationId);
 
-    public CityView? City(string cityId) => ReadViews.City(Snapshot, cityId);
+    public CityTable CityTable(string viewerNationId, CityQuery query)
+    {
+        _gate.Wait();
+        try
+        {
+            return ReadViews.Cities(Snapshot, viewerNationId, query, id => _cityChanges.TryGetValue(id, out var change) ? change.Seq : Seq);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    public CityView? City(string cityId, string viewerNationId) => ReadViews.City(Snapshot, cityId, viewerNationId);
 
     public ForceView? Force(string unitId) => ReadViews.Force(Snapshot, unitId);
 
     public RulesView Rules(string? topic) => RulesViews.Rules(Snapshot, _session.Scenario, topic);
 
-    public EventsView Events(string nationId, int sinceSeq)
+    public EventsView Events(string nationId, int sinceSeq, bool includeNews = true)
     {
         (int Seq, IReadOnlyList<DomainEvent> Events, IReadOnlyDictionary<string, IReadOnlySet<string>> Watched, IReadOnlyList<string> News)[]
             log;
         CampaignSnapshot snapshot;
+        int heldAfter;
         _gate.Wait();
         try
         {
             log = _eventLog.ToArray();
             snapshot = Snapshot;
+            heldAfter = _eventsHeldAfterSeq;
         }
         finally
         {
@@ -64,7 +79,8 @@ public sealed partial class CampaignHost
             sinceSeq,
             snapshot.Seq,
             events,
-            snapshot.State.NewsLog.Slots.Select(slot => slot.Text).TakeLast(NewsLines).ToArray());
+            includeNews ? snapshot.State.NewsLog.Slots.Select(slot => slot.Text).TakeLast(NewsLines).ToArray() : [],
+            heldAfter);
     }
 
     private static IEnumerable<EventView> SeatEvents(
@@ -79,8 +95,11 @@ public sealed partial class CampaignHost
     private static IReadOnlyDictionary<string, string> NewsText(string text) =>
         new Dictionary<string, string>(StringComparer.Ordinal) { ["text"] = text };
 
-    public PlanResult<MovesView> Moves(string nationId, string unitId) =>
-        Plan(nationId, snapshot => PlanViews.Moves(snapshot, nationId, unitId));
+    public PlanResult<MovesView> Moves(string nationId, string unitId, bool compact = false)
+    {
+        var plan = Plan(nationId, snapshot => PlanViews.Moves(snapshot, nationId, unitId));
+        return compact && plan.Value is { } moves ? plan with { Value = PlanViews.Compact(moves) } : plan;
+    }
 
     public PlanResult<AttackOptionsView> CheckAttack(string nationId, string attackerId) =>
         Plan(nationId, snapshot => PlanViews.CheckAttack(snapshot, nationId, attackerId));

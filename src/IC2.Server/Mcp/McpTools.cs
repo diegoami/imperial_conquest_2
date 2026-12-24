@@ -15,7 +15,7 @@ public sealed record ArmyListView(IReadOnlyList<ArmyRow> Armies);
 
 public sealed record FleetListView(IReadOnlyList<FleetRow> Fleets);
 
-public sealed record CityListView(IReadOnlyList<CityRow> Cities);
+public sealed record CityListView(IReadOnlyList<CityRow> Cities, int Seq, string? Columns, IReadOnlyList<string>? Rows);
 
 public sealed record AwaitTurnView(string State);
 
@@ -41,23 +41,40 @@ public static class McpTools
             Args(("x", Schema.Number("The window's left edge.", 0), false), ("y", Schema.Number("The window's top edge.", 0), false), ("w", Schema.Number("The window's width in tiles.", 1, ReadViews.MaximumMapWidth), false), ("h", Schema.Number("The window's height in tiles.", 1, ReadViews.MaximumMapHeight), false)),
             typeof(MapView), call => call.Host.Map(call.Token, call.NeedNumber("x"), call.NeedNumber("y"), call.NeedNumber("w", 1, ReadViews.MaximumMapWidth), call.NeedNumber("h", 1, ReadViews.MaximumMapHeight))),
         Read(host, "list_nations", "Every nation: its cities, armies, fleets, treasury and unity, and its relation to you.", None, typeof(NationListView), call => new NationListView(call.Host.Nations(call.Token))),
-        Read(host, "list_armies", "Armies with position, moves, morale, troops, units, supply and money.", Nation, typeof(ArmyListView), call => new ArmyListView(call.Host.Armies(call.Token, call.Text("nation")))),
+        Read(host, "list_armies", "Armies with position, moves, morale, troops, units, supply, money, and their strength now in the field and against a city.", Nation, typeof(ArmyListView), call => new ArmyListView(call.Host.Armies(call.Token, call.Text("nation")))),
         Read(host, "list_fleets", "Fleets with position, moves, ships, condition, supply and money.", Nation, typeof(FleetListView), call => new FleetListView(call.Host.Fleets(call.Token, call.Text("nation")))),
-        Read(host, "list_cities", "Cities with owner, position, population, fortification, supply, loyalty and garrison size.", Nation, typeof(CityListView), call => new CityListView(call.Host.Cities(call.Token, call.Text("nation")))),
-        Read(host, "get_nation", "One nation's balance sheet: income, upkeep, debt limit, relations, training slots and mercenaries.", Id("nation", "A nation id from list_nations."), typeof(NationView),
+        Read(host, "list_cities", "Cities with owner, position, population, fortification, supply, loyalty and garrison size. The whole list is long: compact gives one line per city, with its defence strength against you, and the other arguments narrow the list. get_city gives one city in full.",
+            Args(
+                ("nation", Schema.Text("A nation id from list_nations. Omit it for every nation."), false),
+                ("compact", Schema.Flag("Give rows of comma-separated values, named by columns, in place of cities."), false),
+                ("near", Schema.Text("An army, fleet or city id: only cities at most within tiles from it."), false),
+                ("within", Schema.Number("The distance for near, in tiles.", 0), false),
+                ("changed_since_seq", Schema.Number("Only cities that changed after this seq; pass back seq. A change of supply alone does not count.", 0), false)),
+            typeof(CityListView), Cities),
+        Read(host, "get_nation", "One nation's balance sheet: income, upkeep, debt limit, relations, mercenaries, and training slots with their city, whether they are ready, and the army there that would take the unit.", Id("nation", "A nation id from list_nations."), typeof(NationView),
             call => call.Host.Nation(call.Token, call.Need("nation")) ?? throw new ToolRefusal("unknown_nation", "No nation has that id.")),
-        Read(host, "get_city", "One city: its garrison units, training queue, coastal flag and fortification.", Id("city_id", "A city id from list_cities."), typeof(CityView),
+        Read(host, "get_city", "One city: its garrison units, training queue, coastal flag, fortification and defence strength against you.", Id("city_id", "A city id from list_cities."), typeof(CityView),
             call => call.Host.City(call.Token, call.Need("city_id")) ?? throw new ToolRefusal("unknown_city", "No city has that id.")),
-        Read(host, "get_force", "One army or fleet: its units, position and moves left.", Id("unit_id", "An army or fleet id."), typeof(ForceView),
+        Read(host, "get_force", "One army or fleet: its units, position and moves left; for an army also its strength in the field and against a city.", Id("unit_id", "An army or fleet id."), typeof(ForceView),
             call => call.Host.Force(call.Token, call.Need("unit_id")) ?? throw new ToolRefusal("unknown_force", "No army or fleet has that id.")),
-        Read(host, "get_events", "Events that involve your nation since a seq, then the latest news. Pass back nextSeq.", Args(("since_seq", Schema.Number("Return events after this seq.", 0), false)), typeof(EventsView), call => call.Host.Events(call.Token, call.NeedNumber("since_seq"))),
+        Read(host, "get_events", "Events that involve your nation since a seq, then the latest news. Pass back nextSeq.", Args(("since_seq", Schema.Number("Return events after this seq.", 0), false), ("include_news", Schema.Flag("False leaves out the list of latest news, which since_seq does not filter; news after since_seq is among the events either way."), false)), typeof(EventsView),
+            call => call.Host.Events(call.Token, call.Number("since_seq") ?? 0, call.Flag("include_news", fallback: true))),
+        Read(host, "get_turn_digest", "What happened between your last end of turn and this turn: treasury, unity, cities that changed hands, battles you were in, your armies and fleets that changed, relations, training slots that are ready, and the news. It stays the same during your turn.",
+            None, typeof(TurnDigestView), call => call.Host.TurnDigest(call.Token) ?? throw new ToolRefusal("no_digest", "The host has no record of your last end of turn. The next turn has a digest.")),
+        Read(host, "get_my_orders", "The orders you gave, as the host recorded them. With request_id: whether that order was executed, and its result; an empty list means the host never received it. Without arguments: the orders of your current turn.",
+            Args(("request_id", Schema.Text("Only the orders with this key."), false), ("since_seq", Schema.Number("Only orders after this seq.", 0), false)), typeof(SubmittedOrdersView),
+            call =>
+            {
+                call.Only("request_id", "since_seq");
+                return call.Host.SubmittedOrders(call.Token, call.Number("since_seq"), call.Text("request_id"));
+            }),
         Read(host, "get_rules", "The how-to-play text, the reference of every order with its arguments, and the facts of this campaign's ruleset. The facts are the authority for any number.",
             Args(("topic", Schema.Text("all (the default), how-to-play, orders, facts, or a how-to-play section title.", nullable: true), false)), typeof(RulesView), call => call.Host.Rules(call.Token, call.Text("topic"))),
         new SeatTool(host, "await_turn", "Waits until it is your turn, or your side's move in an open battle, and returns active; returns timeout when the time is up. get_status answers without waiting.",
             Access.Read, Args(("seconds", Schema.Number("How long to wait, at most 55.", 1, 55), false)), typeof(AwaitTurnView), AwaitTurn),
         Read(host, "get_battle", "The open battle: the board as rows, each unit with its slot, side, type, troops, moves and cell, which side is to move, and whether placement is still on. While it is open, every order tool except battle_order is refused battle_open.",
             None, typeof(BattleView), call => call.Host.Battle(call.Token)),
-        Plan(host, "plan_moves", "The tiles a unit can reach this turn and what each move costs. It answers only in your own turn.", Id("unit_id", "One of your armies or fleets."), typeof(PlanResult<MovesView>), call => call.Host.Moves(call.Token, call.Need("unit_id"))),
+        Plan(host, "plan_moves", "The tiles a unit can reach this turn and what each move costs. It answers only in your own turn.", Args(("unit_id", Schema.Text("One of your armies or fleets."), true), ("compact", Schema.Flag("Give rows of the form y: x/cost x/cost in place of tiles."), false)), typeof(PlanResult<MovesView>), call => call.Host.Moves(call.Token, call.Need("unit_id"), call.Flag("compact"))),
         Plan(host, "check_attack", "For one of your armies or fleets: every target, whether attacking it is legal or why not, both strengths, and whether war would follow. It answers only in your own turn.", Id("attacker_id", "One of your armies or fleets."), typeof(PlanResult<AttackOptionsView>), call => call.Host.CheckAttack(call.Token, call.Need("attacker_id"))),
         Plan(host, "get_city_orders", "For one of your cities: the fortify, recruit and ship quotes with their refusal reasons, and the training queue.", Id("city_id", "One of your cities."), typeof(PlanResult<CityOrdersView>), call => call.Host.CityOrders(call.Token, call.Need("city_id"))),
         Plan(host, "preview_tax", "The income one tax rate would bring.", Args(("rate", Schema.Number("A tax rate in percent.", 0), true)), typeof(PlanResult<TaxPreviewView>), call => call.Host.TaxPreview(call.Token, call.NeedNumber("rate"))),
@@ -112,7 +129,7 @@ public static class McpTools
     private static SeatTool Plan(GameHost host, string name, string description, (JsonObject Properties, string[] Required) input, Type result, Func<ToolCall, object?> call) =>
         new(host, name, description, Access.Plan, input, result, (toolCall, _) =>
         {
-            toolCall.Only(input.Required);
+            toolCall.Only(input.Properties.Select(property => property.Key).ToArray());
             return ValueTask.FromResult(call(toolCall));
         });
 
@@ -130,7 +147,9 @@ public static class McpTools
             }
             catch (ToolRefusal refusal)
             {
-                return new OrderOutcome(false, verb, refusal.Code, refusal.Message, [], [], 0, null, requestId);
+                // The first call may have removed the unit that the same call names again: the key still has its first answer.
+                return (string.IsNullOrWhiteSpace(requestId) ? null : call.Host.ExecutedOrder(call.Token, requestId))
+                    ?? new OrderOutcome(false, verb, refusal.Code, refusal.Message, [], [], 0, null, requestId);
             }
         });
 
@@ -142,6 +161,21 @@ public static class McpTools
                 ("arguments", Schema.Object("The order's arguments, keyed by name."), false),
                 ("request_id", RequestIdSchema, false)),
             Order(verbs));
+
+    private static CityListView Cities(ToolCall call)
+    {
+        call.Only("nation", "compact", "near", "within", "changed_since_seq");
+        var near = call.Text("near");
+        var within = call.Number("within");
+        if (near is null != within is null)
+        {
+            throw new ToolRefusal(InvalidArguments, "'near' and 'within' come together.");
+        }
+
+        var table = call.Host.CityTable(
+            call.Token, new CityQuery(call.Text("nation"), call.Flag("compact"), near, within ?? 0, call.Number("changed_since_seq")));
+        return new CityListView(table.Cities, table.Seq, table.Columns, table.Rows);
+    }
 
     private static async ValueTask<object?> AwaitTurn(ToolCall call, CancellationToken cancellationToken)
     {

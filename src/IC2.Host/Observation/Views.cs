@@ -65,7 +65,7 @@ public sealed record UnitView(string UnitTypeId, int Troops, int Quality, string
 
 public sealed record ArmyRow(
     string Id, string Nation, int X, int Y, int Moves, int Morale, int Troops, int Units,
-    int SupplyTons, int Money, bool Aboard, string? AboardFleetId);
+    int SupplyTons, int Money, bool Aboard, string? AboardFleetId, int FieldStrength, int? SiegeStrength);
 
 public sealed record FleetRow(
     string Id, string Nation, int X, int Y, int Moves, int Ships, int ConditionPercent,
@@ -75,9 +75,14 @@ public sealed record CityRow(
     string Id, string Name, string Owner, int X, int Y, int PopulationThousands, int FortificationCode,
     int SupplyTons, int Loyalty, bool Capital, int Garrison);
 
+public sealed record CityQuery(string? NationId = null, bool Compact = false, string? Near = null, int Within = 0, int? ChangedSinceSeq = null);
+
+public sealed record CityTable(int Seq, IReadOnlyList<CityRow> Cities, string? Columns, IReadOnlyList<string>? Rows);
+
 public sealed record RelationView(string NationId, string Name, string Relation);
 
-public sealed record TrainingView(int SlotIndex, string UnitTypeId, int Troops, int StateCode);
+public sealed record TrainingView(
+    int SlotIndex, string UnitTypeId, int Troops, int StateCode, string CityId, int ReadyAtStateCode, bool Ready, string? JoinsArmyId);
 
 public sealed record MercenaryView(int SlotIndex, int X, int Y, string UnitTypeId, int Troops, int Quality);
 
@@ -98,19 +103,57 @@ public sealed record NationView(
     IReadOnlyList<TrainingView> Training,
     IReadOnlyList<MercenaryView> Mercenaries);
 
-public sealed record CityView(CityRow City, bool Coastal, int FortificationPercent, IReadOnlyList<UnitView> Garrison, IReadOnlyList<TrainingView> Training);
+public sealed record CityView(CityRow City, bool Coastal, int FortificationPercent, IReadOnlyList<UnitView> Garrison, IReadOnlyList<TrainingView> Training, int? DefenceStrength);
 
-public sealed record ForceView(string Kind, string Id, string Nation, int X, int Y, int Moves, IReadOnlyList<UnitView> Units);
+public sealed record ForceView(string Kind, string Id, string Nation, int X, int Y, int Moves, IReadOnlyList<UnitView> Units,
+    int? Morale, int? FieldStrength, int? SiegeStrength);
 
 public sealed record EventView(int Seq, string Kind, IReadOnlyDictionary<string, string> Properties);
 
-public sealed record EventsView(int SinceSeq, int NextSeq, IReadOnlyList<EventView> Events, IReadOnlyList<string> News);
+public sealed record EventsView(int SinceSeq, int NextSeq, IReadOnlyList<EventView> Events, IReadOnlyList<string> News, int HeldAfterSeq);
+
+public sealed record NumberChange(int From, int To);
+
+public sealed record CityOwnerChange(string CityId, string From, string To);
+
+public sealed record DigestBattle(
+    int Seq, string Kind, string AttackerId, string AttackerNationId, string DefenderId, string DefenderNationId,
+    int AttackerPower, int DefenderPower, string WinnerNationId);
+
+public sealed record ForceMark(int X, int Y, int Size, int Condition);
+
+public sealed record ForceChange(string Id, ForceMark? From, ForceMark? To);
+
+public sealed record RelationChange(string NationId, string From, string To);
+
+public sealed record TurnDigestView(
+    int FromSeq,
+    int ToSeq,
+    int FromTurnIndex,
+    int ToTurnIndex,
+    bool Complete,
+    NumberChange Treasury,
+    NumberChange Unity,
+    NumberChange CitiesHeld,
+    IReadOnlyList<CityOwnerChange> CityOwners,
+    IReadOnlyList<DigestBattle> Battles,
+    IReadOnlyList<ForceChange> Armies,
+    IReadOnlyList<ForceChange> Fleets,
+    IReadOnlyList<RelationChange> Relations,
+    IReadOnlyList<int> TrainingReady,
+    IReadOnlyList<string> NationsEliminated,
+    IReadOnlyList<string> News);
+
+public sealed record SubmittedOrder(
+    int Seq, int TurnIndex, string? RequestId, string? Verb, string? Line, bool Executed, bool Accepted, string? Code, string? Message);
+
+public sealed record SubmittedOrdersView(int Seq, int SinceSeq, IReadOnlyList<SubmittedOrder> Orders);
 
 public sealed record PlanRefusal(string Code, string Message);
 
 public sealed record MoveOption(int X, int Y, int Cost);
 
-public sealed record MovesView(string UnitId, string Kind, int MovesLeft, IReadOnlyList<MoveOption> Tiles);
+public sealed record MovesView(string UnitId, string Kind, int MovesLeft, IReadOnlyList<MoveOption> Tiles, IReadOnlyList<string>? Rows = null);
 
 public sealed record AttackOption(
     string TargetId,

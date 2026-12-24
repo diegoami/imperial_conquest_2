@@ -92,7 +92,7 @@ Each event is one SSE message: `id:` its journal index, `event:` its kind, `data
 
 The MCP endpoint is `/mcp` over Streamable HTTP. A client sends `Authorization: Bearer <token>` with every request. A seat token makes the connection that seat: the tools act and read for it and never ask which seat. A spectator token has no seat: every tool answers `forbidden`, and the client can list and read the primer, scenario and map resources of each campaign. An admin token is refused.
 
-The 28 tools and the four resources are in [mcp-tools.md](mcp-tools.md).
+The 30 tools and the four resources are in [mcp-tools.md](mcp-tools.md).
 
 Sessions: a client that initializes with protocol version 2025-11-25 or earlier gets a session (`Mcp-Session-Id`) and may open the server's stream with `GET /mcp`; the server sends nothing on its own, so the stream stays quiet. A later version is served without a session. A session belongs to the token that opened it: another token on the same session is refused with 403.
 
