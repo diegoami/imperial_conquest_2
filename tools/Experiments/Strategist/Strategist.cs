@@ -446,6 +446,11 @@ public sealed partial class Strategist(StrategistSettings settings) : IPlayer
             number -= count;
         }
 
+        if (_prize is not null)
+        {
+            return "archers"; // the strongest load a fleet can carry to that capital
+        }
+
         // From here on mobilization is the limit, and in a large nation every order takes the same share of it.
         return settings.Heavy ? number % 3 < 2 ? "heavy_infantry" : "archers"
             : number % 2 == 0 ? "heavy_infantry" : _money > 0 ? "light_infantry" : "archers";
