@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
-import { checkClassicalCampaign, checkMap, checkReferenceWorld, readCamera, traceMapDrawing } from "./check-web-map.mjs";
+import { checkBattleMap, checkClassicalCampaign, checkMap, checkReferenceWorld, readCamera, traceMapDrawing } from "./check-web-map.mjs";
+import { romeThreatenedOnTwoFronts, selectTacticalTarget, threatenedRome } from "./check-web-tactical-fixture.mjs";
+import { checkBrowserTacticalCombat, checkToyTacticalReference, tacticalNativeProof } from "./check-web-tactical-parity.mjs";
 
-const [url, desktopSavePath, modulesRoot, moveReferencePath, balanceReferencePath] = process.argv.slice(2);
+const [url, desktopSavePath, modulesRoot, moveReferencePath, balanceReferencePath, cli] = process.argv.slice(2);
 if (!url || !desktopSavePath || !modulesRoot) {
     throw new Error("Usage: node scripts/check-web-proof.mjs <url> <desktop-save> <playwright-root>");
 }
@@ -12,10 +14,39 @@ const require = createRequire(resolve(modulesRoot, "package.json"));
 const { chromium } = require("playwright");
 const normalizeLines = text => text.replaceAll("\r\n", "\n");
 const desktop = normalizeLines(readFileSync(desktopSavePath, "utf8"));
+const nativeTactical = cli && tacticalNativeProof(cli, "rendered/web-proof-screenshots/tactical-parity");
 const browser = await chromium.launch({ channel: process.env.IC2_BROWSER_CHANNEL });
+async function newInstantPage() {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await page.addInitScript(() => localStorage.setItem("ic2.web.human-battles", "Instant"));
+    return page;
+}
+
+async function reloadToStart(page) {
+    const start = page.getByRole("heading", { name: "Choose a campaign", exact: true });
+    for (let attempt = 1; ; attempt++) {
+        await page.reload();
+        try {
+            await start.waitFor({ timeout: 30000 });
+            return;
+        } catch (error) {
+            if (attempt >= 3)
+                throw new Error(`The start screen did not appear after ${attempt} reloads (#2142, F9).`, { cause: error });
+        }
+    }
+}
+
+// The campaign list opens on the desktop's own Classical Faithful world (#2174), so a check that plays
+// Italy, 500 BC picks that card first.
+const chooseItaly = page =>
+    page.locator(".campaign-card").filter({ has: page.getByText("Italy, 500 BC", { exact: true }) }).click();
+async function openItaly(page) {
+    await page.goto(url);
+    await chooseItaly(page);
+}
 
 try {
-    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    const page = await newInstantPage();
     await traceMapDrawing(page);
     const errors = [];
     page.on("pageerror", error => {
@@ -30,10 +61,16 @@ try {
     await page.goto(url);
     const begin = page.getByRole("button", { name: "Begin", exact: true });
     await begin.waitFor({ timeout: 60000 });
+    const cards = await page.locator(".campaign-card").allTextContents();
+    assert.match(cards[0], /Desktop Classical Faithful/, "the desktop's Classical Faithful world is the first campaign");
+    assert.match(cards.at(-2), /Italy, 500 BC/, "the Italy campaigns come last");
+    assert.match(cards.at(-1), /Italy, 500 BC/, "the Italy campaigns come last");
+    await chooseItaly(page);
     assert.equal(await page.locator("#seat").inputValue(), "rome");
-    assert.equal(await page.getByRole("button", { name: /Desktop Classical/ }).count(), 0);
+    assert.equal(await page.getByRole("button", { name: /Desktop Classical/ }).count(), 2);
     assert.equal(await page.getByRole("button", { name: /^Continue/ }).count(), 0);
-    assert.match(await page.getByRole("button", { name: /Italy, 500 BC/ }).textContent(), /Italy, 500 BC.*\d+ seats/s);
+    const italy = page.locator(".campaign-card").filter({ has: page.getByText("Italy, 500 BC", { exact: true }) });
+    assert.match(await italy.textContent(), /Italy, 500 BC.*\d+ seats/s);
     await page.waitForFunction(() => {
         const thumbnail = document.querySelector("[data-campaign-thumbnail]");
         return thumbnail.getContext("2d").getImageData(0, 0, 1, 1).data[3] === 255;
@@ -277,7 +314,7 @@ try {
     await page.getByText("Saved in this browser.", { exact: true }).waitFor();
     assert.equal(await readSave(), desktop, "skipping the progress display leaves the resulting save unchanged");
 
-    await page.reload();
+    await reloadToStart(page);
     await page.getByRole("button", { name: /^Continue · Rome · Turn 1 / }).click();
     await page.getByText("Saved campaign reloaded.", { exact: true }).waitFor();
     await page.getByRole("button", { name: "Save", exact: true }).click();
@@ -319,7 +356,7 @@ try {
     });
     await dialog.getByText(/belongs to a different campaign/).waitFor();
 
-    await page.reload();
+    await reloadToStart(page);
     await page.getByRole("button", { name: /^Continue · Rome · Turn 1 / }).click();
     await page.getByRole("heading", { name: "Roma · Rome" }).waitFor();
     await page.getByText("L1 Whole", { exact: true }).waitFor();
@@ -349,13 +386,25 @@ try {
     assert.deepEqual(declined.relations, withOffer.save.state.relations, "decline leaves relations unchanged");
     await checkAllianceWarWarnings(page, openingBalance);
     await checkIdleForcesAfterReload(openingBalance);
-    const historyPage = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    const historyPage = await newInstantPage();
     try {
         await checkReportHistory(historyPage, beforeEnd);
     } finally {
         await historyPage.close();
     }
     await checkPeaceAutosave(openingBalance);
+    await checkTacticalHandoff(openingBalance);
+    await checkOpeningTacticalReport();
+    await checkTacticalLapOutcomes(openingBalance);
+    await checkTacticalSaves();
+    await checkStartScreenLoad(openingBalance);
+    await checkBattlePlayback(openingBalance);
+    await checkBattleArt(openingBalance);
+    await checkSound();
+    if (nativeTactical) {
+        checkToyTacticalReference(nativeTactical);
+        await checkBrowserTacticalCombat(browser, url, openingBalance, nativeTactical);
+    }
     await checkReferenceWorld(page, url);
     await checkClassicalCampaign(page, url);
     assert.deepEqual(errors, [], "no browser errors");
@@ -420,9 +469,9 @@ async function checkIdleForcesAfterReload(openingSave) {
     const armies = fixture.save.state.armies;
     const roman = armies.find(army => army.id === "army-rome");
     armies.push({ ...roman, id: "rome-reserve", x: 104, y: 103, moves: 6 });
-    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    const page = await newInstantPage();
     try {
-        await page.goto(url);
+        await openItaly(page);
         await page.getByRole("button", { name: "Begin", exact: true }).click();
         await page.getByRole("button", { name: "Menu", exact: true }).click();
         await page.getByLabel("Import save file").setInputFiles({
@@ -454,7 +503,7 @@ async function checkIdleForcesAfterReload(openingSave) {
         await page.getByRole("button", { name: "Reload save", exact: true }).click();
         await page.getByText("Saved campaign reloaded.", { exact: true }).waitFor();
         await checkIdle();
-        await page.reload();
+        await reloadToStart(page);
         await page.getByRole("button", { name: /^Continue · Rome · Turn 0 / }).click();
         await page.getByText("Saved campaign reloaded.", { exact: true }).waitFor();
         await checkIdle();
@@ -477,7 +526,7 @@ async function checkIdleForcesAfterReload(openingSave) {
 }
 
 async function checkReportHistory(page, beforeEnd) {
-    await page.goto(url);
+    await openItaly(page);
     await page.getByRole("button", { name: "Begin", exact: true }).click();
     await page.getByRole("button", { name: "Menu", exact: true }).click();
     await page.getByLabel("Import save file").setInputFiles({
@@ -561,22 +610,13 @@ async function checkReportHistory(page, beforeEnd) {
 
 async function checkPeaceAutosave(openingSave) {
     const campaign = "italy-500bc";
-    const fixture = JSON.parse(openingSave);
+    const fixture = threatenedRome(openingSave);
     const state = fixture.save.state;
-    const roman = state.armies.find(army => army.id === "army-rome");
-    const etruscan = state.armies.find(army => army.id === "army-etruria");
-    // The Etruscans win the field battle, but Rome still has the bigger army overall.
-    state.armies.push({ ...roman, id: "rome-reserve", morale: 100,
-        units: [{ ...roman.units[0], troops: 350000 }] });
-    Object.assign(roman, { x: 101, y: 105, units: [{ ...roman.units[0], troops: 1000 }] });
-    Object.assign(etruscan, { x: 102, y: 105, morale: 100 });
-    state.randomSeed = 42;
     const rome = state.relations.nationIds.indexOf("rome");
     const etruria = state.relations.nationIds.indexOf("etruria");
-    state.relations.matrix[rome][etruria] = state.relations.matrix[etruria][rome] = 3;
 
     for (const [answer, relation] of [["Accept peace", -18], ["Decline peace", 3]]) {
-        const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+        const page = await newInstantPage();
         try {
             await page.route(`**/data/rulesets/${campaign}.json`, async route => {
                 const response = await route.fetch();
@@ -584,7 +624,7 @@ async function checkPeaceAutosave(openingSave) {
                 ruleset.combat.autoPeaceChanceNumerator = ruleset.combat.autoPeaceChanceDenominator;
                 await route.fulfill({ response, json: ruleset });
             });
-            await page.goto(url);
+            await openItaly(page);
             await page.getByRole("button", { name: "Begin", exact: true }).click();
             await page.getByRole("button", { name: "Menu", exact: true }).click();
             await page.getByLabel("Import save file").setInputFiles({
@@ -610,7 +650,7 @@ async function checkPeaceAutosave(openingSave) {
             const answered = await readAutosave();
             assert.equal(JSON.parse(answered).save.state.relations.matrix[rome][etruria], relation);
 
-            await page.reload();
+            await reloadToStart(page);
             await page.getByRole("button", { name: /^Continue · Rome · Turn 1 / }).click();
             await page.getByRole("button", { name: "Save", exact: true }).click();
             await page.getByText("Saved in this browser.", { exact: true }).waitFor();
@@ -621,6 +661,537 @@ async function checkPeaceAutosave(openingSave) {
         }
     }
     console.log("Peace offers block saving until answered, then either reply autosaves and survives Continue.");
+}
+
+async function checkTacticalHandoff(openingSave) {
+    for (const entry of ["map", "AI turn"]) {
+        const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
+        const errors = [];
+        page.on("pageerror", error => errors.push(error.message));
+        try {
+            const button = name => page.getByRole("button", { name, exact: true });
+            await openItaly(page);
+            await button("Begin").click();
+            await button("Menu").click();
+            const mode = page.getByLabel("Human field battles");
+            assert.equal(await mode.inputValue(), "Tactical");
+            await page.getByLabel("Import save file").setInputFiles({
+                name: "before-field-battle.json",
+                mimeType: "application/json",
+                buffer: Buffer.from(JSON.stringify(threatenedRome(openingSave)))
+            });
+            await page.getByText("Saved game imported.", { exact: true }).waitFor();
+            await page.waitForFunction(() => JSON.parse(window.ic2.saves.read("italy-500bc", 0).text)
+                .save.state.armies.some(army => army.id === "rome-reserve"));
+            const readAutosave = () => page.evaluate(() => window.ic2.saves.read("italy-500bc", 0).text);
+            const before = await readAutosave();
+            if (entry === "map") {
+                await selectTacticalTarget(page);
+                await page.getByText("You will command the field battle.", { exact: true }).waitFor();
+                await button("Menu").click();
+                await mode.selectOption("Instant");
+                await button("Close menu").click();
+                await page.getByText("The battle resolves immediately.", { exact: true }).waitFor();
+                await button("Menu").click();
+                await mode.selectOption("Tactical");
+                await button("Close menu").click();
+            }
+            const camera = await readCamera(page);
+            if (entry === "map")
+                await button("Attack Etruscans").click();
+            else
+                await page.getByRole("button", { name: /End turn/ }).click();
+
+            const battle = page.getByRole("dialog", { name: "Tactical battle" });
+            await battle.getByRole("grid", { name: "Battlefield" }).waitFor();
+            await checkBattleMap(page, camera);
+            assert.equal(await readAutosave(), before, "the current autosave survives an open battle");
+            if (entry === "AI turn") {
+                await battle.getByRole("button", { name: "Save and load", exact: true }).click();
+                const menu = page.getByRole("dialog", { name: "Save and load" });
+                await menu.getByRole("button", { name: "Save slot 1", exact: true }).click();
+                await menu.getByText(/Finish the battle first: the turn is in progress/).waitFor();
+                assert.equal(await page.evaluate(() => window.ic2.saves.read("italy-500bc", 1)), null);
+                await menu.getByRole("button", { name: "Close menu", exact: true }).click();
+            }
+            await battle.getByRole("button", { name: "Surrender", exact: true }).click();
+            await battle.getByRole("button", { name: "Confirm surrender", exact: true }).click();
+            await battle.getByRole("heading", { name: "Battle ended", exact: true }).waitFor();
+            const romeLosses = battle.getByRole("table", { name: "Rome" }).getByRole("row", { name: /^Total / });
+            const troopCounts = (await romeLosses.getByRole("cell").allTextContents()).map(text => Number(text.replace(/[^0-9]/g, "")));
+            assert.deepEqual(troopCounts, [1000, 0, 1000]);
+            await battle.getByRole("button", { name: /^Exchange log/ }).click();
+            assert.ok(await battle.getByText("Rome surrendered.", { exact: true }).isVisible());
+            assert.equal(await readAutosave(), before, "the result must be acknowledged before autosave");
+            if (entry === "map") {
+                await battle.getByRole("button", { name: "Undo", exact: true }).click();
+                await battle.getByRole("grid", { name: "Battlefield" }).waitFor();
+                assert.equal(await battle.getByText("Rome surrendered.", { exact: true }).count(), 0);
+                await battle.getByRole("button", { name: "Surrender", exact: true }).click();
+                await battle.getByRole("button", { name: "Confirm surrender", exact: true }).click();
+                await battle.getByRole("heading", { name: "Battle ended", exact: true }).waitFor();
+            }
+            await battle.getByRole("button", { name: "Continue", exact: true }).click();
+            await battle.waitFor({ state: "hidden" });
+            await page.getByRole("heading", { name: entry === "map" ? "Turn 0 report" : "Turn 1 report" }).waitFor();
+            assert.equal(await page.getByLabel("Report history").locator("option").count(), 1);
+            assert.deepEqual(await readCamera(page), camera, "the battle returns to the same camera");
+
+            const peace = button("Decline peace");
+            const peaceOffered = await peace.isVisible();
+            if (peaceOffered)
+                await peace.click();
+            if (entry === "AI turn") {
+                await page.waitForFunction(() => window.ic2.saves.read("italy-500bc", 0)?.summary.turn === 1);
+                if (nativeTactical) {
+                    const orders = ["end", "battle surrender yes"];
+                    if (peaceOffered)
+                        orders.push("peace-no");
+                    nativeTactical("ai-interruption", before, orders, await readAutosave());
+                }
+            } else
+                assert.equal(await readAutosave(), before, "a map battle does not create a turn-start autosave");
+            assert.deepEqual(errors, []);
+        } finally {
+            await page.close();
+        }
+    }
+    console.log("Tactical field battles open from the map and AI turns, preserve the camera, and delay autosave until the AI lap returns.");
+}
+
+async function checkOpeningTacticalReport() {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
+    try {
+        // The Samnites complete their turn, then the Etruscans attack before Rome's first turn.
+        await page.route("**/data/rulesets/italy-500bc.json", async route => {
+            const ruleset = await (await route.fetch()).json();
+            ruleset.flags.newGameTurnOrder = "fixed";
+            await route.fulfill({ json: ruleset });
+        });
+        await page.route("**/data/worlds/italy-500bc.json", async route => {
+            const world = await (await route.fetch()).json();
+            const openingOrder = ["samnites", "etruria", "rome"];
+            world.turnOrder = [...openingOrder, ...world.turnOrder.filter(nation => !openingOrder.includes(nation))];
+            const roman = world.startingArmies.find(army => army.id === "army-rome");
+            const etruscan = world.startingArmies.find(army => army.id === "army-etruria");
+            world.startingArmies.push({ ...roman, id: "rome-reserve", morale: 100,
+                units: [{ ...roman.units[0], troops: 350000 }] });
+            Object.assign(roman, { x: 101, y: 105, units: [{ ...roman.units[0], troops: 1000 }] });
+            Object.assign(etruscan, { x: 102, y: 105, morale: 100 });
+            await route.fulfill({ json: world });
+        });
+
+        const battle = page.getByRole("dialog", { name: "Tactical battle" });
+        const autosave = () => page.evaluate(() => window.ic2.saves.read("italy-500bc", 0));
+        await openItaly(page);
+        await page.getByRole("button", { name: "Begin", exact: true }).click();
+        await battle.getByRole("heading", { level: 1, name: /Etruscans.*Rome/ }).waitFor();
+        await battle.getByRole("grid", { name: "Battlefield" }).waitFor();
+        assert.equal(await autosave(), null, "Rome's first turn has not started");
+        assert.equal(await page.getByLabel("Report history").count(), 0);
+
+        await battle.getByRole("button", { name: "Surrender", exact: true }).click();
+        await battle.getByRole("button", { name: "Confirm surrender", exact: true }).click();
+        await battle.getByRole("heading", { name: "Battle ended", exact: true }).waitFor();
+        assert.equal(await autosave(), null, "the opening battle is still awaiting acknowledgment");
+        await battle.getByRole("button", { name: "Continue", exact: true }).click();
+
+        await page.getByRole("heading", { name: "Turn 0 report", exact: true }).waitFor();
+        const reports = page.getByLabel("Report history").locator("option");
+        assert.deepEqual(await reports.allTextContents(), ["Turn 0 · Campaign opening"]);
+        const events = page.locator(".report-events");
+        assert.equal(await events.getByText(/Turn decided · Nation Id samnites · Commands Issued/).count(), 1,
+            "the completed AI turn from before the battle appears once in the opening report");
+        await events.getByText("Etruscans destroys army of Rome.", { exact: true }).waitFor();
+        const peace = page.getByRole("button", { name: "Decline peace", exact: true });
+        if (await peace.isVisible())
+            await peace.click();
+        await page.waitForFunction(() => window.ic2.saves.read("italy-500bc", 0)?.summary.turn === 0);
+    } finally {
+        await page.close();
+    }
+    console.log("The campaign opening report includes the AI turn before the tactical battle and the battle outcome.");
+}
+
+async function checkTacticalLapOutcomes(openingSave) {
+    for (const seatFalls of [false, true]) {
+        const fixture = seatFalls ? threatenedRome(openingSave) : romeThreatenedOnTwoFronts(openingSave);
+        if (seatFalls) {
+            // Ready to play at import, but a field defeat drops Rome below the deposition threshold.
+            fixture.save.state.nations.find(nation => nation.id === "rome").unity = 410;
+        }
+        const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
+        const errors = [];
+        page.on("pageerror", error => errors.push(error.message));
+        try {
+            const button = name => page.getByRole("button", { name, exact: true });
+            const battle = page.getByRole("dialog", { name: "Tactical battle" });
+            const result = page.getByRole("region", { name: "Game result" });
+            const readAutosave = () => page.evaluate(() => window.ic2.saves.read("italy-500bc", 0).text);
+            await openItaly(page);
+            await button("Begin").click();
+            await button("Menu").click();
+            await page.getByLabel("Import save file").setInputFiles({
+                name: seatFalls ? "tactical-seat-fall.json" : "two-battles.json",
+                mimeType: "application/json",
+                buffer: Buffer.from(JSON.stringify(fixture))
+            });
+            await page.getByText("Saved game imported.", { exact: true }).waitFor();
+            await page.waitForFunction(() => JSON.parse(window.ic2.saves.read("italy-500bc", 0).text)
+                .save.state.armies.some(army => army.id === "rome-reserve"));
+            const before = await readAutosave();
+            await page.getByRole("button", { name: /End turn/ }).click();
+            const opponents = seatFalls ? ["Etruscans"] : ["Etruscans", "Samnites"];
+            for (const opponent of opponents) {
+                await battle.getByRole("grid", { name: "Battlefield" }).waitFor();
+                await battle.getByRole("heading", { level: 1, name: new RegExp(opponent) }).waitFor();
+                assert.equal(await page.getByLabel("Report history").count(), 0, "the lap is still in progress");
+                assert.equal(await readAutosave(), before, "no new autosave during the lap");
+                await battle.getByRole("button", { name: "Surrender", exact: true }).click();
+                await battle.getByRole("button", { name: "Confirm surrender", exact: true }).click();
+                await battle.getByRole("heading", { name: "Battle ended", exact: true }).waitFor();
+                assert.equal(await result.isVisible(), false, "the tactical result comes before the campaign outcome");
+                assert.equal(await readAutosave(), before, "no new autosave before acknowledging a result");
+                await battle.getByRole("button", { name: "Continue", exact: true }).click();
+            }
+            await battle.waitFor({ state: "hidden" });
+            await page.getByRole("heading", { name: "Turn 1 report", exact: true }).waitFor();
+            assert.equal(await page.getByLabel("Report history").locator("option").count(), 1);
+            for (const opponent of opponents)
+                await page.locator(".report-events").getByText(`${opponent} destroys army of Rome.`, { exact: true }).waitFor();
+            if (seatFalls) {
+                await result.getByRole("heading", { name: "Campaign ended", exact: true }).waitFor();
+                await result.getByText(/Your unpopularity has forced the army to overthrow you/).waitFor();
+                assert.equal(await readAutosave(), before, "a fallen seat has no new turn to autosave");
+                await reloadToStart(page);
+                await page.getByRole("button", { name: /^Continue / }).click();
+                await page.getByText("Saved campaign reloaded.", { exact: true }).waitFor();
+                assert.equal(await result.count(), 0, "the previous autosave resumes the campaign from before the fall");
+                await page.getByRole("button", { name: /End turn/ }).waitFor();
+            } else {
+                const peace = button("Decline peace");
+                if (await peace.isVisible())
+                    await peace.click();
+                await page.waitForFunction(() => window.ic2.saves.read("italy-500bc", 0)?.summary.turn === 1);
+                const after = JSON.parse(await readAutosave()).save.state;
+                assert.ok(!after.armies.some(army => army.id === "army-rome" || army.id === "rome-2"),
+                    "both surrendered armies are gone from the new turn-start save");
+            }
+            assert.deepEqual(errors, []);
+        } finally {
+            await page.close();
+        }
+    }
+    console.log("Two battles in one AI lap reach one report and autosave. A tactical defeat can also end the campaign after acknowledgment, and the previous autosave resumes.");
+}
+
+async function checkTacticalSaves() {
+    for (const exact of [false, true]) {
+        const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
+        try {
+            if (exact) {
+                const improved = readFileSync(new URL("../data/rulesets/improved.json", import.meta.url), "utf8");
+                await page.route("**/data/rulesets/italy-500bc.json", route =>
+                    route.fulfill({ contentType: "application/json", body: improved }));
+                await page.route("**/data/scenarios/italy-500bc.json", async route => {
+                    const response = await route.fetch();
+                    const scenario = await response.json();
+                    scenario.rulesetId = "improved";
+                    await route.fulfill({ response, json: scenario });
+                });
+            }
+            const button = name => page.getByRole("button", { name, exact: true });
+            const menu = page.getByRole("dialog", { name: "Save and load" });
+            const board = page.getByRole("grid", { name: "Battlefield" });
+            const battle = page.getByRole("dialog", { name: "Tactical battle" });
+            const openBattleMenu = () => battle.getByRole("button", { name: "Save and load", exact: true }).click();
+            const readSlot = slot => page.evaluate(index => window.ic2.saves.read("italy-500bc", index)?.text, slot);
+            const importText = text => page.getByLabel("Import save file").setInputFiles({
+                name: "tactical-save.json", mimeType: "application/json", buffer: Buffer.from(text)
+            });
+            const store = async slot => {
+                const previous = await readSlot(slot);
+                await menu.getByRole("button", { name: `Save slot ${slot}`, exact: true }).click();
+                await menu.getByText("Saved in this browser.", { exact: true }).waitFor();
+                await page.waitForFunction(({ index, before }) => {
+                    const text = window.ic2.saves.read("italy-500bc", index)?.text;
+                    return Boolean(text) && text !== before;
+                }, { index: slot, before: previous });
+                return readSlot(slot);
+            };
+            const closeMenu = () => menu.getByRole("button", { name: "Close menu", exact: true }).click();
+
+            await openItaly(page);
+            await button("Begin").click();
+            await page.waitForFunction(() => window.ic2.saves.read("italy-500bc", 0)?.summary.turn === 0);
+            const initial = await readSlot(0);
+            assert.equal(JSON.parse(initial).save.rulesetId, exact ? "improved" : "italy-500bc");
+            await button("Menu").click();
+            await importText(JSON.stringify(threatenedRome(initial)));
+            await page.getByText("Saved game imported.", { exact: true }).waitFor();
+            await page.waitForFunction(() => JSON.parse(window.ic2.saves.read("italy-500bc", 0).text)
+                .save.state.armies.some(army => army.id === "rome-reserve"));
+            const autosave = await readSlot(0);
+            await selectTacticalTarget(page);
+            await button("Attack Etruscans").click();
+            await board.waitFor();
+            await openBattleMenu();
+            await menu.getByLabel("Human field battles").selectOption("Instant");
+            const openingCheckpoint = await store(1);
+            assert.ok(JSON.parse(openingCheckpoint).save.battle.atHalfRoundStart);
+            await closeMenu();
+            await board.getByRole("button", { name: /Friendly:/ }).first().click();
+            await board.getByRole("button", { name: "Column 14, row 3, empty", exact: true }).click();
+            await battle.getByText(/placed at \(13,2\)/).waitFor();
+            await openBattleMenu();
+
+            let saved = openingCheckpoint;
+            if (exact) {
+                await menu.getByRole("button", { name: "Save slot 1", exact: true }).click();
+                await menu.getByText(/Save at the start of a half-round/).waitFor();
+                assert.equal(await readSlot(1), openingCheckpoint, "the refused save preserves the named slot");
+                await menu.getByRole("button", { name: "Export save", exact: true }).click();
+                await menu.getByText(/Could not export.*Save at the start of a half-round/).waitFor();
+            } else {
+                saved = await store(1);
+                assert.equal(JSON.parse(saved).save.battle.atHalfRoundStart, false);
+            }
+            assert.equal(await readSlot(0), autosave, "battle orders and named saves preserve the turn-start autosave");
+
+            await reloadToStart(page);
+            await page.getByRole("button", { name: /^Continue · Rome · Turn 0 / }).click();
+            await board.waitFor();
+            await openBattleMenu();
+            const reopened = await store(2);
+            if (nativeTactical)
+                nativeTactical(exact ? "improved-reopen" : "faithful-reopen", saved, [], reopened, "instant");
+            if (exact) {
+                assert.equal(reopened, saved, "Improved reopens exactly");
+            } else {
+                const snapshot = JSON.parse(reopened).save;
+                const before = JSON.parse(saved).save;
+                assert.equal(snapshot.battle.counter, before.battle.counter + 1, "Faithful reruns setup on reopen");
+                assert.deepEqual(snapshot.state, before.state);
+            }
+            const downloading = page.waitForEvent("download");
+            await menu.getByRole("button", { name: "Export save", exact: true }).click();
+            const exported = readFileSync(await (await downloading).path(), "utf8");
+            assert.equal(exported, reopened, "export uses the same native save");
+            await menu.getByText("Saved game exported.", { exact: true }).waitFor();
+            await importText(exported);
+            await battle.getByText("Saved game imported.", { exact: true }).waitFor();
+            await board.waitFor();
+            assert.equal(await readSlot(0), autosave, "importing an open battle does not overwrite the autosave");
+        } finally {
+            await page.close();
+        }
+    }
+    console.log("Faithful and Improved battle slots reopen under Instant, honor save restrictions, and round-trip native files.");
+}
+
+async function checkBattlePlayback(openingSave) {
+    let reference;
+    for (const mode of ["normal", "skip", "reduced"]) {
+        const page = await browser.newPage({ viewport: { width: 1440, height: 900 },
+            reducedMotion: mode === "reduced" ? "reduce" : "no-preference" });
+        try {
+            const button = name => page.getByRole("button", { name, exact: true });
+            const battle = page.getByRole("dialog", { name: "Tactical battle" });
+            const board = battle.getByRole("grid", { name: "Battlefield" });
+            const menu = page.getByRole("dialog", { name: "Save and load" });
+            await openItaly(page);
+            await button("Begin").click();
+            await button("Menu").click();
+            const setPause = async (label, value) => {
+                const input = menu.getByLabel(label);
+                await input.fill(value);
+                await input.press("Tab");
+            };
+            await setPause("Shot pause (seconds)", "0.75");
+            await setPause("Attack pause (seconds)", "0.9");
+            await page.getByLabel("Import save file").setInputFiles({
+                name: "before-playback.json", mimeType: "application/json",
+                buffer: Buffer.from(JSON.stringify(threatenedRome(openingSave)))
+            });
+            await page.getByText("Saved game imported.", { exact: true }).waitFor();
+            await selectTacticalTarget(page);
+            await button("Attack Etruscans").click();
+            if (mode === "skip")
+                await button("Skip playback").click();
+            await battle.getByRole("button", { name: "Save and load", exact: true }).waitFor();
+            await page.evaluate(() => {
+                window.sawBattleTravel = false;
+                const observer = new MutationObserver(() => {
+                    if (document.querySelector(".tactical-pose")) {
+                        window.sawBattleTravel = true;
+                        observer.disconnect();
+                    }
+                });
+                observer.observe(document.querySelector("#app"), { childList: true, subtree: true });
+            });
+            await board.getByRole("button", { name: /Friendly:/ }).first().click();
+            await board.getByRole("button", { name: "Column 14, row 3, empty", exact: true }).click();
+            if (mode === "skip")
+                await button("Skip playback").click();
+            await battle.getByText(/placed at \(13,2\)/).waitFor();
+            if (mode === "normal")
+                assert.equal(await page.evaluate(() => window.sawBattleTravel), true);
+            if (mode === "reduced")
+                assert.equal(await page.evaluate(() => window.sawBattleTravel), false);
+            const cells = await board.getByRole("button").evaluateAll(items => items.map(item => item.getAttribute("aria-label")));
+            await battle.getByRole("button", { name: "Save and load", exact: true }).click();
+            assert.equal(await menu.getByLabel("Shot pause (seconds)").inputValue(), "0.75");
+            assert.equal(await menu.getByLabel("Attack pause (seconds)").inputValue(), "0.9");
+            await menu.getByRole("button", { name: "Save slot 1", exact: true }).click();
+            await menu.getByText("Saved in this browser.", { exact: true }).waitFor();
+            const saved = await page.evaluate(() => window.ic2.saves.read("italy-500bc", 1).text);
+            await menu.getByRole("button", { name: "Close menu", exact: true }).click();
+            await battle.getByRole("button", { name: "Surrender", exact: true }).click();
+            await battle.getByRole("button", { name: "Confirm surrender", exact: true }).click();
+            if (mode === "skip")
+                await button("Skip playback").click();
+            await battle.getByRole("heading", { name: "Battle ended", exact: true }).waitFor();
+            await battle.getByRole("button", { name: /^Exchange log/ }).click();
+            const exchanges = await battle.getByRole("region", { name: "Battle exchanges" }).getByRole("listitem").allTextContents();
+            const outcome = { cells, saved, exchanges };
+            if (reference)
+                assert.deepEqual(outcome, reference, `${mode} uses the same board, save and exchange log`);
+            else
+                reference = outcome;
+
+            await reloadToStart(page);
+            await page.getByRole("button", { name: /^Continue · Rome · Turn 0 / }).click();
+            await battle.getByRole("button", { name: "Save and load", exact: true }).click();
+            assert.equal(await menu.getByLabel("Shot pause (seconds)").inputValue(), "0.75");
+            assert.equal(await menu.getByLabel("Attack pause (seconds)").inputValue(), "0.9");
+            assert.equal(await button("Skip playback").count(), 0, "restore does not replay the battle opening");
+        } finally {
+            await page.close();
+        }
+    }
+    console.log("Normal playback, Skip and reduced motion agree on the live board, native save and final exchange log.");
+}
+
+async function checkBattleArt(openingSave) {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
+    const screenshots = resolve("rendered/web-proof-screenshots");
+    const schemes = ["parchment", "dark", "high-contrast", "slate"];
+    mkdirSync(screenshots, { recursive: true });
+
+    try {
+        const fixture = threatenedRome(openingSave);
+        const [rome, etruria] = ["army-rome", "army-etruria"].map(id => fixture.save.state.armies.find(army => army.id === id));
+        rome.units = [{ ...rome.units[0], unitTypeId: "light_cavalry", troops: 6000, quality: 7 }];
+        etruria.units = [{ ...etruria.units[0], unitTypeId: "light_infantry", troops: 6000 }];
+        const button = name => page.getByRole("button", { name, exact: true });
+        const battle = page.getByRole("dialog", { name: "Tactical battle" });
+        const board = battle.getByRole("grid", { name: "Battlefield" });
+        const menu = page.getByRole("dialog", { name: "Save and load" });
+        const friendly = board.locator(".tactical-cell.friendly");
+        const enemy = board.locator(".tactical-cell.enemy");
+        const cell = (x, y) => board.getByRole("button", { name: new RegExp(`^Column ${x}, row ${y},`) });
+        const position = async unit => {
+            const label = await unit.getAttribute("aria-label");
+            const [, x, y] = label.match(/^Column (\d+), row (\d+),/);
+            return [Number(x), Number(y)];
+        };
+        const waitForSprites = () => page.waitForFunction(() => {
+            const sprites = document.querySelectorAll(".tactical-grid img");
+            return sprites.length === 2 && [...sprites].every(image => image.complete && image.naturalWidth === 32);
+        });
+        const capture = async (stage, requiresTarget) => {
+            for (const scheme of schemes) {
+                await battle.getByRole("button", { name: "Save and load", exact: true }).click();
+                await menu.getByLabel("Colour scheme").selectOption(scheme);
+                await menu.getByRole("button", { name: "Close menu", exact: true }).click();
+                await page.waitForFunction(value => document.documentElement.dataset.scheme === value, scheme);
+                await waitForSprites();
+                assert.equal(await friendly.locator(".tactical-counter").evaluate(element => getComputedStyle(element).borderRadius), "50%");
+                assert.equal(await enemy.locator(".tactical-counter").evaluate(element => getComputedStyle(element).borderRadius), "0px");
+                assert.match(await friendly.evaluate(element => getComputedStyle(element.parentElement).backgroundImage), /battle\/ground\.bmp/);
+                assert.match(await friendly.getAttribute("aria-label"), /selected/);
+                if (requiresTarget) {
+                    assert.match(await enemy.getAttribute("aria-label"), /target/);
+                    const [x, y] = await position(friendly);
+                    const [ex, ey] = await position(enemy);
+                    // Enter the target by keyboard from the same row or column.
+                    const from = x === ex ? friendly : cell(x, ey);
+                    await from.press(x === ex ? (ey > y ? "ArrowDown" : "ArrowUp") : (ex > x ? "ArrowRight" : "ArrowLeft"));
+                    await board.locator(".tactical-cell.target:focus-visible").waitFor();
+                    const marker = await enemy.evaluate(element => {
+                        const style = getComputedStyle(element);
+                        const canvas = document.createElement("canvas");
+                        canvas.width = canvas.height = 1;
+                        const context = canvas.getContext("2d", { willReadFrequently: true });
+                        const channels = color => {
+                            context.clearRect(0, 0, 1, 1);
+                            context.fillStyle = color;
+                            context.fillRect(0, 0, 1, 1);
+                            return [...context.getImageData(0, 0, 1, 1).data];
+                        };
+                        const rings = style.boxShadow === "none" ? [] : style.boxShadow.split(/,(?![^(]*\))/)
+                            .map(layer => layer.match(/^(.*?)\s+(-?[\d.]+px)\s+(-?[\d.]+px)\s+(-?[\d.]+px)\s+(-?[\d.]+px)(\s+inset)?$/))
+                            .filter(Boolean)
+                            .map(([, color, , , , spread]) => ({ color: channels(color), spread: parseFloat(spread) }))
+                            .filter(ring => ring.spread >= 2)
+                            .map(ring => ring.color);
+                        return {
+                            style: style.outlineStyle, width: parseFloat(style.outlineWidth), outline: channels(style.outlineColor), rings };
+                    });
+                    assert.equal(marker.style, "dashed");
+                    assert.ok(marker.width >= 2, "the target outline is at least two pixels wide");
+                    assert.equal(marker.outline[3], 255, "the target outline is painted in an opaque colour");
+                    assert.ok(marker.rings.some(ring => ring[3] === 255 && ring.some((channel, index) => channel !== marker.outline[index])),
+                        "the keyboard focus ring is painted in an opaque colour of its own");
+                }
+                await page.screenshot({ path: resolve(screenshots, `battle-${stage}-${scheme}.png`) });
+            }
+        };
+
+        await openItaly(page);
+        await button("Begin").click();
+        await button("Menu").click();
+        await page.getByLabel("Import save file").setInputFiles({
+            name: "battle-art.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(fixture))
+        });
+        await page.getByText("Saved game imported.", { exact: true }).waitFor();
+        await selectTacticalTarget(page);
+        await button("Attack Etruscans").click();
+        await waitForSprites();
+        await friendly.click();
+        const [defenderColumn] = await position(enemy);
+        await cell(defenderColumn, 3).click();
+        await battle.getByText(/placed at/).waitFor();
+        await capture("placement", false);
+
+        await battle.getByRole("button", { name: "End half-round", exact: true }).click();
+        let targeted = false;
+        for (let round = 0; round < 6 && !targeted; round++) {
+            await friendly.click();
+            const [x, y] = await position(friendly);
+            const [ex, ey] = await position(enemy);
+            const moves = Number((await battle.getByText(/^Moves: \d+$/).textContent()).split(":")[1]);
+            const gap = Math.max(Math.abs(ex - x), Math.abs(ey - y));
+            const approach = Math.min(gap - 1, moves - 1);
+            if (approach > 0) {
+                const advance = (start, end) => start + Math.sign(end - start) * Math.min(Math.abs(end - start), approach);
+                await cell(advance(x, ex), advance(y, ey)).click();
+                await battle.getByText(/moved to|refused:/i).waitFor();
+            }
+            const [afterX, afterY] = await position(friendly);
+            if (Math.max(Math.abs(ex - afterX), Math.abs(ey - afterY)) === 1) {
+                await enemy.click();
+                targeted = (await enemy.getAttribute("aria-label")).includes(", target");
+            }
+            if (!targeted)
+                await battle.getByRole("button", { name: "End half-round", exact: true }).click();
+        }
+        assert.ok(targeted, "the art fixture reached a legal melee target");
+        await capture("melee-target", true);
+    } finally {
+        await page.close();
+    }
+    console.log("Authored counters, selection and the keyboard-focused melee target passed across all four colour schemes.");
 }
 
 async function compareBalanceSheet(page, reference) {
@@ -679,4 +1250,178 @@ async function checkNationStatus(page, state, openingCamera) {
     await diplomacy.waitFor({ state: "detached" });
     assert.ok(await button("Undo").isDisabled());
     console.log("Nation facts preserve desktop visibility and capital links preserve camera history.");
+}
+
+async function checkStartScreenLoad(openingSave) {
+    const page = await newInstantPage();
+    const errors = [];
+        page.on("pageerror", error => errors.push(error.message));
+        try {
+            await page.goto(url);
+        const start = page.getByRole("heading", { name: "Choose a campaign", exact: true });
+        await start.waitFor({ timeout: 60000 });
+        const italy = page.locator(".campaign-card").filter({ has: page.getByText("Italy, 500 BC", { exact: true }) });
+        const classical = page.locator(".campaign-card").filter({ has: page.getByText("Classical Mediterranean, 270 BC", { exact: true }) });
+        const begin = page.getByRole("button", { name: "Begin", exact: true });
+        const load = page.getByRole("button", { name: "Load a saved game", exact: true });
+        const dialog = page.getByRole("dialog", { name: "Load a saved game" });
+        const realm = page.getByRole("heading", { name: "Realm", exact: true });
+        const group = title => dialog.locator(".save-group").filter({ has: page.getByRole("heading", { name: title, exact: true }) });
+        const quit = async () => {
+            await page.getByRole("button", { name: "Menu", exact: true }).click();
+            await page.getByRole("button", { name: "Quit to campaign start" }).click();
+            await start.waitFor();
+        };
+
+        await load.click();
+        await dialog.getByText("This browser holds no saved game yet.", { exact: true }).waitFor();
+        await page.keyboard.press("Escape");
+        await dialog.waitFor({ state: "hidden" });
+        await page.waitForFunction(() => document.activeElement?.getAttribute("data-save") === "open",
+            null, { timeout: 5000 });
+
+        // Two campaigns' saves: Italy's slot 1 holds the opening save, and a new Classical game writes its autosave.
+        await page.evaluate(text => window.ic2.saves.put({
+            summary: { campaign: "italy-500bc", slot: 1, name: "Opening", nation: "Rome", turn: 0, year: 500, battle: false },
+            text, preferences: null
+        }), openingSave);
+        await classical.click();
+        await begin.click();
+        await realm.waitFor();
+        await page.waitForFunction(() => window.ic2.saves.read("mediterranean-270bc", 0)?.summary.turn === 0);
+        const classicalSave = await page.evaluate(() => window.ic2.saves.read("mediterranean-270bc", 0).text);
+        await quit();
+
+        // The panel lists both campaigns in the catalog's order (#2174: the desktop Classical world first,
+        // the Italy campaigns last), and the other campaign's save opens although its card is selected.
+        await italy.click();
+        await load.click();
+        await dialog.waitFor();
+        assert.deepEqual(await dialog.locator("h3").allTextContents(), ["Classical Mediterranean, 270 BC", "Italy, 500 BC"]);
+        assert.equal(await group("Italy, 500 BC").getByRole("button", { name: "Load slot 1" }).count(), 1);
+        assert.match(await group("Italy, 500 BC").textContent(), /Opening\s*Rome · Turn 0 · 500 BC/);
+        assert.equal(await group("Classical Mediterranean, 270 BC").getByRole("button", { name: "Load slot 1" }).count(), 0,
+            "an empty slot is not listed");
+        await group("Classical Mediterranean, 270 BC").getByRole("button", { name: "Load autosave" }).click();
+        await page.getByText("Saved campaign reloaded.", { exact: true }).waitFor();
+        await realm.waitFor();
+        assert.equal(await page.locator(".campaign-title").textContent(), "Classical Mediterranean, 270 BC");
+        assert.equal(await page.evaluate(() => window.ic2.saves.read("mediterranean-270bc", 0).text), classicalSave);
+        assert.equal(await page.evaluate(() => window.ic2.saves.read("mediterranean-270bc", 1)), null,
+            "loading a save starts no new game");
+
+        // A file import takes the campaign from the file, not from the selected card.
+        await quit();
+        await classical.click();
+        await load.click();
+        await dialog.getByLabel("Import save file").setInputFiles({
+            name: "opening.json", mimeType: "application/json", buffer: Buffer.from(openingSave)
+        });
+        await page.getByText("Saved game imported.", { exact: true }).waitFor();
+        await realm.waitFor();
+        assert.equal(await page.locator(".campaign-title").textContent(), "Italy, 500 BC",
+            "the file decides the campaign");
+        await page.getByRole("button", { name: "Save", exact: true }).click();
+        await page.getByText("Saved in this browser.", { exact: true }).waitFor();
+        assert.equal(await page.evaluate(() => window.ic2.saves.read("italy-500bc", 1).text), openingSave);
+
+        await quit();
+        await load.click();
+        const unknown = JSON.parse(openingSave);
+        unknown.save.scenarioId = "unknown-campaign";
+        await dialog.getByLabel("Import save file").setInputFiles({
+            name: "unknown.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(unknown))
+        });
+        await dialog.getByText(/which this build does not offer/).waitFor();
+        assert.ok(await dialog.isVisible(), "a refused import leaves the dialog open");
+        await page.keyboard.press("Escape");
+        await dialog.waitFor({ state: "hidden" });
+        assert.deepEqual(errors, []);
+        console.log("The start screen loads any campaign's save and imports a file without starting a new game.");
+    } finally {
+        await page.close();
+    }
+}
+
+// #2169: the browser plays the desktop's ten authored sound cues, through the desktop's own cue lists.
+async function checkSound() {
+    const page = await newInstantPage();
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    try {
+        await openItaly(page);
+        await page.getByRole("button", { name: "Begin", exact: true }).click();
+        await page.getByRole("heading", { name: "Realm", exact: true }).waitFor();
+
+        const served = await page.evaluate(async () => Promise.all(
+            ["unit_move", "fleet_move", "battle", "battle_arrows", "battle_javelin", "battle_melee",
+                "city_captured", "siege_failed", "fleet_sunk", "nation_conquered"].map(async name => {
+                const response = await fetch(`sfx/${name}.wav`);
+                const bytes = new Uint8Array(await response.arrayBuffer());
+                return {
+                    name, status: response.status, type: response.headers.get("content-type"),
+                    header: String.fromCharCode(...bytes.subarray(0, 4)) + String.fromCharCode(...bytes.subarray(8, 12))
+                };
+            })));
+        for (const file of served) {
+            assert.equal(file.status, 200, `${file.name}.wav is served`);
+            assert.match(file.type, /^audio\/(wav|x-wav|wave|vnd\.wave)/, `${file.name}.wav is served as audio`);
+            assert.equal(file.header, "RIFFWAVE", `${file.name}.wav is a RIFF WAVE file`);
+        }
+
+        // The opening lap's computer attack on Rome sounds the battle cue; a computer-owned move stays silent.
+        // Under Instant the opening lap is published by the first submission, so the check ends the turn.
+        await page.evaluate(() => window.ic2Sound.clear());
+        await page.getByRole("button", { name: /End turn/ }).click();
+        await page.waitForFunction(() => window.ic2Sound.log().some(([key, what]) => key === "sfx.battle" && what === "ended"),
+            null, { timeout: 30000 });
+        const opening = await page.evaluate(() => window.ic2Sound.log());
+        assert.ok(!opening.some(([key]) => key === "sfx.unit_move" || key === "sfx.fleet_move"),
+            "a computer-owned army or fleet makes no step sound");
+
+        // Steps queue one after another and a second cue for a playing key is dropped, never restarted.
+        await page.evaluate(() => {
+            window.ic2Sound.clear();
+            window.ic2Sound.play(["sfx.unit_move", "sfx.unit_move", "sfx.unit_move", "sfx.city_captured", "sfx.city_captured"]);
+        });
+        await page.waitForFunction(() => {
+            const log = window.ic2Sound.log();
+            return log.filter(([key, what]) => key === "sfx.unit_move" && what === "ended").length === 3 &&
+                log.filter(([key, what]) => key === "sfx.city_captured" && what === "ended").length === 1;
+        }, null, { timeout: 20000 });
+        const played = await page.evaluate(() => window.ic2Sound.log());
+        assert.deepEqual(played.filter(([key]) => key === "sfx.unit_move").map(([, what]) => what),
+            ["started", "ended", "started", "ended", "started", "ended"], "steps play one at a time");
+        assert.deepEqual(played.filter(([key]) => key === "sfx.city_captured").map(([, what]) => what),
+            ["started", "ended"], "the second cue for a playing key is dropped");
+
+        // The preference lives in the menu and survives a reload.
+        const menu = page.getByRole("dialog", { name: "Save and load" });
+        await page.getByRole("button", { name: "Menu", exact: true }).click();
+        await menu.locator("#sound").selectOption("Off");
+        await page.evaluate(() => {
+            window.ic2Sound.clear();
+            window.ic2Sound.play(["sfx.battle"]);
+        });
+        await page.waitForTimeout(500);
+        assert.deepEqual(await page.evaluate(() => window.ic2Sound.log()), [], "sound off plays nothing");
+        await page.reload();
+        await page.getByRole("heading", { name: "Choose a campaign", exact: true }).waitFor({ timeout: 60000 });
+        assert.equal(await page.evaluate(() => window.ic2Sound.enabled()), false, "sound off survives a reload");
+        await page.locator(".campaign-card").filter({ has: page.getByText("Italy, 500 BC", { exact: true }) }).click();
+        await page.getByRole("button", { name: "Begin", exact: true }).click();
+        await page.getByRole("heading", { name: "Realm", exact: true }).waitFor();
+        await page.getByRole("button", { name: "Menu", exact: true }).click();
+        assert.equal(await menu.locator("#sound").inputValue(), "Off");
+        await menu.locator("#sound").selectOption("On");
+        await page.evaluate(() => {
+            window.ic2Sound.clear();
+            window.ic2Sound.play(["sfx.battle"]);
+        });
+        await page.waitForFunction(() => window.ic2Sound.log().some(([, what]) => what === "ended"), null, { timeout: 20000 });
+        assert.deepEqual(errors, []);
+        console.log("The ten authored cues are served, the desktop's cue list drives them, and the Sound setting holds.");
+    } finally {
+        await page.close();
+    }
 }

@@ -39,7 +39,7 @@ public partial class App
 
     private Task NextIdleArmy()
     {
-        if (_session is null || _session.IsGameOver || _turnInProgress)
+        if (_session is null || _session.IsGameOver || _turnInProgress || BattleVisible)
             return Task.CompletedTask;
         var idle = IdleArmyPieces.ToArray();
         if (idle.Length == 0)
@@ -50,7 +50,7 @@ public partial class App
 
     private async Task EndTurn()
     {
-        if (_session is null || _session.IsGameOver || _turnInProgress)
+        if (_session is null || _session.IsGameOver || _turnInProgress || BattleVisible)
             return;
 
         _turnInProgress = true;
@@ -59,55 +59,24 @@ public partial class App
         _selectedReport = null;
         _currentPin = 0;
         ClearDraft();
-        var before = _session.State;
-        var nations = before.TurnOrder.Skip(before.ActiveSeatIndex + 1)
+        var turn = _campaignAction = new CampaignAction(_session);
+        var before = turn.Before;
+        _playingNation = before.TurnOrder.Skip(before.ActiveSeatIndex + 1)
             .Concat(before.TurnOrder.Take(before.ActiveSeatIndex))
             .Where(id => before.NationById(id) is { Control: SeatControl.Ai, Eliminated: false })
-            .Select(NationName).ToArray();
-        _playingNation = nations.FirstOrDefault();
+            .Select(NationName).FirstOrDefault();
+        _actionLabel = "End turn";
         try
         {
             await JS.InvokeVoidAsync("ic2Map.clearPins", _canvas);
             StateHasChanged();
             await JS.InvokeVoidAsync("ic2.nextPaint");
-            var output = CaptureEvents("end", out var events);
-            var report = TurnReport.Build(_session, HumanNation, events, output.StrategicTimeline, before);
-            foreach (var nation in nations)
-            {
-                if (_skipProgress)
-                    break;
-                _playingNation = nation;
-                StateHasChanged();
-                await Task.Delay(65);
-            }
-            AddReport(report);
-            _message = output.GameOver ? string.Join('\n', output.Lines) : string.Empty;
-            _turnStartForces = TurnStartForces(_session.State);
-            if (_session.State.Calendar.TurnIndex != before.Calendar.TurnIndex)
-                _turnStartTreasury = CurrentTreasury;
-            RefreshSelection();
-            _writeAutoOnDraw = true;
+            await RouteCampaignOutput(turn.Submit("end"));
         }
-        finally
+        catch
         {
-            _playingNation = null;
-            _turnInProgress = false;
-        }
-    }
-
-    private SessionOutput CaptureEvents(string command, out IReadOnlyList<DomainEvent> events)
-    {
-        IReadOnlyList<DomainEvent> recorded = [];
-        void Receive(IReadOnlyList<DomainEvent> batch) => recorded = batch.ToArray();
-        _session!.EventsPublished += Receive;
-        try
-        {
-            return _session.Submit(command);
-        }
-        finally
-        {
-            _session.EventsPublished -= Receive;
-            events = recorded;
+            ResetBattleFlow();
+            throw;
         }
     }
 
@@ -254,8 +223,14 @@ public partial class App
                 return null;
             var enemy = NationName(target.Nation);
             var action = target.Kind == "city" ? $"Besiege {PieceName(target)}" : $"Attack {enemy}";
-            var consequence = atWar ? "The battle resolves immediately."
-                : DescribeDeclaration(state, battleState, target.Nation);
+            var tactical = verb == "attack-army" && _session.HumanBattles == HumanBattleMode.Tactical &&
+                TacticalBattleSession.CanBeFought(battleState, force.Id, target.Id, rules);
+            var consequence = atWar ? "The battle resolves immediately." : DescribeDeclaration(state, battleState, target.Nation);
+            if (tactical)
+            {
+                const string tacticalNotice = "You will command the field battle.";
+                consequence = atWar ? tacticalNotice : $"{consequence} {tacticalNotice}";
+            }
             var combatRefusal = rejection?.Code == BesiegeCityRejections.AttackerHasNoStrength
                 ? "This army has no siege strength."
                 : rejection?.Message;
@@ -263,16 +238,24 @@ public partial class App
         }
     }
 
-    private void ResolveTargetOrder(string command)
+    private async Task ResolveTargetOrder(string command)
     {
-        if (TargetOrder is not { Refusal: null } target || target.Command != command)
+        if (BattleVisible || _turnInProgress || TargetOrder is not { Refusal: null } target || target.Command != command)
             return;
-        var before = _session!.State;
-        var output = CaptureEvents(command, out var events);
+        var session = _session!;
+        var action = new CampaignAction(session);
+        var output = action.Submit(command);
+        if (output.OpenBattleView is not null || output.EndedBattleReport is not null)
+        {
+            _campaignAction = action;
+            _actionLabel = target.Action;
+            await RouteCampaignOutput(output);
+            return;
+        }
         _message = string.Join('\n', output.Lines);
         if (output.Battles.Count > 0)
-            AddReport(TurnReport.Build(_session, HumanNation, events, output.StrategicTimeline, before, target.Action));
-        var boarded = target.Carrier is { } carrier && _session.State.FleetById(carrier.Id)?.CarriedArmyId == _selected?.Id;
+            AddReport(TurnReport.Build(session, HumanNation, action, target.Action));
+        var boarded = target.Carrier is { } carrier && session.State.FleetById(carrier.Id)?.CarriedArmyId == _selected?.Id;
         if (boarded)
             _selected = target.Carrier;
         RefreshSelection(resetMeter: boarded);

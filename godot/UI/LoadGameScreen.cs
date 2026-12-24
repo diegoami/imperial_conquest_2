@@ -15,7 +15,13 @@ public partial class LoadGameScreen : Control
     public string? SavesDirectoryForCheck { private get; set; }
     public string? RecentFolderForCheck { private get; set; }
 
-    private const string SavesDirectory = "user://saves";
+    /// <summary>
+    /// Where the Load browser starts, resolved by <see cref="SaveLocations"/>: the player's Documents
+    /// folder in the running game (#2162), and <c>user://saves</c> in a headless check that hosts this
+    /// screen.
+    /// </summary>
+    private static string SavesDirectory => SaveLocations.Saves(
+        OS.GetSystemDir(OS.SystemDir.Documents), ProjectSettings.GlobalizePath("user://saves"), SaveLocations.PlayerFolderInUse);
     private const string RecentFolderPreference = "user://last-save-folder.txt";
     private static string? _lastBrowsedFolder;
     private FileDialog? _browseDialog;
@@ -35,7 +41,7 @@ public partial class LoadGameScreen : Control
     {
         if (_completed || !IsInsideTree() || IsQueuedForDeletion()) return;
         var folder = RecentFolder() is { } last && Directory.Exists(last)
-            ? last : SavesDirectoryForCheck ?? ProjectSettings.GlobalizePath(SavesDirectory);
+            ? last : SavesDirectoryForCheck ?? SavesDirectory;
         if (!Directory.Exists(folder)) folder = OS.GetSystemDir(OS.SystemDir.Documents);
         BrowseDialog.CurrentDir = folder;
         BrowseDialog.PopupCentered();

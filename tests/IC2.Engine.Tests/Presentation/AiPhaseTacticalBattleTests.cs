@@ -38,6 +38,60 @@ public sealed class AiPhaseTacticalBattleTests
         return session;
     }
 
+    [Theory]
+    [InlineData(HumanBattleMode.Tactical)]
+    [InlineData(HumanBattleMode.Instant)]
+    public void The_initial_AI_lap_observes_the_requested_battle_mode(HumanBattleMode mode)
+    {
+        var toy = TacticalSessionTestbed.Toy;
+        var codes = toy.Ruleset.Diplomacy.StateCodes;
+        var east = toy.World.NationById("north")! with { Id = "east", Name = "Eastern League", CapitalCityId = "orient" };
+        var world = toy.World with
+        {
+            Nations = ValueList.Of(toy.World.NationById("north")!, toy.World.NationById("south")!, east),
+            Cities = ValueList.From(toy.World.Cities.Append(toy.World.CityById("arx")! with
+                { Id = "orient", Name = "Orient", X = 7, Y = 0, Owner = "east", Allegiance = "east" })),
+            StartingArmies = ValueList.Of(
+                TacticalSessionTestbed.Army("north-army-1", "north", 3, 2, 68,
+                    TacticalSessionTestbed.Unit("light_infantry", 15000, 6, "Foot")),
+                TacticalSessionTestbed.Army("south-army-1", "south", 4, 2, 59,
+                    TacticalSessionTestbed.Unit("heavy_infantry", 400, 6, "Guards"))),
+            TurnOrder = ValueList.Of("east", "north", "south"),
+            StartingRelations = DiplomaticRelations.Uniform(ValueList.Of("north", "south", "east"), codes.Peace)
+                .WithRelation("north", "south", codes.War),
+        };
+        var scenario = toy.Scenario with
+            { Seats = ValueList.From(toy.Scenario.Seats.Append(toy.Scenario.Seats[1] with { Nation = "east" })) };
+        var session = new GameSession(world, toy.Ruleset, scenario, seedOverride: 1,
+            humanSeatNationId: "south", humanBattles: mode);
+        var batches = new List<IReadOnlyList<DomainEvent>>();
+        session.EventsPublished += batches.Add;
+        var status = session.Submit(mode == HumanBattleMode.Instant ? "status" : "battle show");
+        var openingEvents = Assert.Single(batches);
+
+        if (mode == HumanBattleMode.Instant)
+        {
+            Assert.Null(status.OpenBattleView);
+            Assert.Single(status.Battles);
+            Assert.Empty(openingEvents);
+        }
+        else
+        {
+            Assert.Equal("north", session.State.ActiveNationId);
+            Assert.Equal("south", Assert.IsType<TacticalBattleView>(status.OpenBattleView).DefenderNationId);
+            Assert.Equal("east", Assert.Single(openingEvents.OfType<AiTurnDecided>()).NationId);
+            session.Submit("battle show");
+            Assert.Equal(2, batches.Count);
+            Assert.Empty(batches[1]);
+            var finished = session.BattleSurrender(true);
+            Assert.NotNull(finished.EndedBattleReport);
+            Assert.Null(finished.OpenBattleView);
+            Assert.Equal(3, batches.Count);
+            Assert.Equal("north", Assert.Single(batches[2].OfType<AiTurnDecided>()).NationId);
+        }
+        Assert.Equal("south", session.State.ActiveNationId);
+    }
+
     [Fact]
     public void An_attack_on_the_humans_army_opens_the_battle_with_the_human_to_place_and_the_resumed_turn_matches_the_reference()
     {

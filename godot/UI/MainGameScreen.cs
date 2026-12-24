@@ -41,13 +41,15 @@ public partial class MainGameScreen : Control
     public bool StartAtCapital { get; init; }
 
     /// <summary>
-    /// Where <see cref="OnSavePressed"/> writes — the same <c>user://saves</c> convention
-    /// <see cref="LoadGameScreen"/> already reads <c>*.json</c> saves from (its own private constant of
-    /// the same name and value; duplicated rather than shared, since neither file may add a third file
-    /// this task does not own to hold it in common).
+    /// Where <see cref="OnSavePressed"/> writes and where Save As starts, resolved by
+    /// <see cref="SaveLocations"/>: the player's Documents folder in the running game (#2162), and
+    /// <c>user://saves</c> in a headless check that hosts this screen.
     /// </summary>
-    private const string SavesDirectory = "user://saves";
+    private string SavesDirectory => SavesDirectoryForCheck ?? SaveLocations.Saves(
+        OS.GetSystemDir(OS.SystemDir.Documents), ProjectSettings.GlobalizePath("user://saves"), SaveLocations.PlayerFolderInUse);
 
+    /// <summary>Check hook (#2180): a saves folder of the check's own, such as one that cannot be created.</summary>
+    public string? SavesDirectoryForCheck { private get; set; }
 
     /// <summary>Exposed (rather than kept private) so <c>godot/Checks/ScreenshotTour.cs</c> can drive a
     /// selection and open the news log for the visual sign-off screenshot without simulating clicks.</summary>
@@ -1040,11 +1042,30 @@ public partial class MainGameScreen : Control
         var dialog = SaveAsDialog;
         var folder = _lastSaveAsFolder is { } last && Directory.Exists(last)
             ? last
-            : ProjectSettings.GlobalizePath(SavesDirectory);
-        Directory.CreateDirectory(folder);
+            : SavesDirectory;
+        // #2180: the dialog opens all the same, so the player can choose a folder that works.
+        if (!TryCreateSavesFolder(folder)) folder = OS.GetUserDataDir();
         dialog.CurrentDir = folder;
         dialog.CurrentFile = SuggestedSaveFileName(folder);
         dialog.PopupCentered();
+    }
+
+    /// <summary>Creates the folder Save and Save As start in, or says why it cannot be used (#2180).</summary>
+    private bool TryCreateSavesFolder(string folder)
+    {
+        try
+        {
+            Directory.CreateDirectory(folder);
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException
+            or ArgumentException or NotSupportedException)
+        {
+            var message = $"The saves folder '{folder}' cannot be used ({ex.Message}). Choose another with Save As.";
+            ShowSaveAsMessage(message);
+            (ActiveOverlay as TacticalBattleScreen)?.ShowMessage(message);
+            return false;
+        }
     }
 
     /// <summary>Check hook: Save As as if the dialog had chosen <paramref name="path"/>.</summary>
@@ -2640,15 +2661,15 @@ public partial class MainGameScreen : Control
     /// </summary>
     private void OnSavePressed(string? checkUniqueSuffix)
     {
-        var directory = ProjectSettings.GlobalizePath(SavesDirectory);
-        Directory.CreateDirectory(directory);
-
         var suffix = checkUniqueSuffix ?? CheckSaveSuffix;
         if (suffix is null && (LastSavedPath ?? OpenedPath) is { } existing)
         {
             SaveToFile(existing);
             return;
         }
+
+        var directory = SavesDirectory;
+        if (!TryCreateSavesFolder(directory)) return;
 
         var fileName = suffix is null
             ? SuggestedSaveFileName(directory)

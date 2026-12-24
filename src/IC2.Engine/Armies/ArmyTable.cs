@@ -304,8 +304,9 @@ public static class ArmyTable
             else if (nextSurvivor[k] != int.MaxValue)
             {
                 // A new record between survivors: it can only stand in a dead slot between them.
-                var reused = dead.GetViewBetween(last + 1, nextSurvivor[k] - 1);
-                if (reused.Count == 0)
+                // Survivors in neighbouring slots leave none, and GetViewBetween throws on such an empty range.
+                var reused = last + 1 < nextSurvivor[k] ? dead.GetViewBetween(last + 1, nextSurvivor[k] - 1) : null;
+                if (reused is null || reused.Count == 0)
                 {
                     violation = $"new {kind.Noun} '{id}' was placed between surviving {kind.Plural}";
                     break;

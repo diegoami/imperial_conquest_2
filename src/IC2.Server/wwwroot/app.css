@@ -1,0 +1,105 @@
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+  line-height: 1.4;
+}
+
+body {
+  margin: 1rem;
+  max-width: 72rem;
+}
+
+header form,
+section form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  margin: 0.5rem 0 1rem;
+}
+
+input,
+select,
+textarea,
+button {
+  font: inherit;
+}
+
+textarea,
+pre {
+  font-family: ui-monospace, monospace;
+}
+
+pre {
+  overflow: auto;
+  padding: 0.5rem;
+  border: 1px solid currentColor;
+  max-height: 28rem;
+  white-space: pre-wrap;
+}
+
+table {
+  border-collapse: collapse;
+  margin: 0.5rem 0 1rem;
+}
+
+caption {
+  text-align: left;
+  font-weight: 600;
+}
+
+th,
+td {
+  border: 1px solid currentColor;
+  padding: 0.2rem 0.5rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+td[data-phase="active"] {
+  font-weight: 700;
+}
+
+#feed,
+#console-feed {
+  padding-left: 1.5rem;
+  max-height: 20rem;
+  overflow: auto;
+}
+
+ol li {
+  margin: 0.15rem 0;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.note {
+  font-size: 0.9rem;
+}
+
+#error {
+  border: 2px solid currentColor;
+  padding: 0.5rem 1rem;
+  margin: 0.5rem 0;
+}
+
+[role="status"] {
+  font-weight: 600;
+}
+
+button[aria-current="page"] {
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+label {
+  display: block;
+  font-weight: 600;
+}

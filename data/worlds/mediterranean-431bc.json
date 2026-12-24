@@ -136,7 +136,7 @@
     {
       "id": "athens",
       "name": "Athens",
-      "colorHex": "#41708E",
+      "colorHex": "#a888f8",
       "leaderName": "assembly",
       "capitalCityId": "athens",
       "treasury": 19000,
@@ -147,11 +147,11 @@
       "mobilizedPercent": 20,
       "population": 240,
       "battleColorsHex": [
-        "#41708E",
+        "#a888f8",
         "#FFFFFF",
-        "#FFD54F"
+        "#000000"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#000000",
       "_provenance": {
         "_group": "historical: period frame in docs/design/mediterranean-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/mediterranean-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; tribal/uncertain centres are not asserted historical capitals.",
@@ -169,7 +169,7 @@
     {
       "id": "sparta",
       "name": "Sparta",
-      "colorHex": "#B23A2A",
+      "colorHex": "#783818",
       "leaderName": "kings and gerousia",
       "capitalCityId": "sparta",
       "treasury": 4500,
@@ -180,11 +180,11 @@
       "mobilizedPercent": 20,
       "population": 24,
       "battleColorsHex": [
-        "#B23A2A",
+        "#783818",
         "#FFFFFF",
-        "#FFD54F"
+        "#ffffff"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#ffffff",
       "_provenance": {
         "_group": "historical: period frame in docs/design/mediterranean-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/mediterranean-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; tribal/uncertain centres are not asserted historical capitals.",
@@ -202,7 +202,7 @@
     {
       "id": "corinth",
       "name": "Corinth",
-      "colorHex": "#8F5A2E",
+      "colorHex": "#e8f868",
       "leaderName": "assembly",
       "capitalCityId": "corinth",
       "treasury": 7000,
@@ -213,11 +213,11 @@
       "mobilizedPercent": 20,
       "population": 45,
       "battleColorsHex": [
-        "#8F5A2E",
+        "#e8f868",
         "#FFFFFF",
-        "#FFD54F"
+        "#000000"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#000000",
       "_provenance": {
         "_group": "historical: period frame in docs/design/mediterranean-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/mediterranean-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; tribal/uncertain centres are not asserted historical capitals.",
@@ -235,7 +235,7 @@
     {
       "id": "argos",
       "name": "Argos",
-      "colorHex": "#984A63",
+      "colorHex": "#c8a8f8",
       "leaderName": "king and council",
       "capitalCityId": "argos",
       "treasury": 4000,
@@ -246,11 +246,11 @@
       "mobilizedPercent": 20,
       "population": 19,
       "battleColorsHex": [
-        "#984A63",
+        "#c8a8f8",
         "#FFFFFF",
-        "#FFD54F"
+        "#000000"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#000000",
       "_provenance": {
         "_group": "historical: period frame in docs/design/mediterranean-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/mediterranean-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; tribal/uncertain centres are not asserted historical capitals.",
@@ -268,7 +268,7 @@
     {
       "id": "boeotia",
       "name": "Boeotia",
-      "colorHex": "#6A6530",
+      "colorHex": "#f8f8d8",
       "leaderName": "Boeotarchs",
       "capitalCityId": "thebes_greece",
       "treasury": 4000,
@@ -279,11 +279,11 @@
       "mobilizedPercent": 20,
       "population": 20,
       "battleColorsHex": [
-        "#6A6530",
+        "#f8f8d8",
         "#FFFFFF",
-        "#FFD54F"
+        "#000000"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#000000",
       "_provenance": {
         "_group": "historical: period frame in docs/design/mediterranean-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/mediterranean-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; tribal/uncertain centres are not asserted historical capitals.",
@@ -301,7 +301,7 @@
     {
       "id": "macedon",
       "name": "Macedon",
-      "colorHex": "#395A93",
+      "colorHex": "#a848f8",
       "leaderName": "Perdiccas II",
       "capitalCityId": "aegae",
       "treasury": 4000,
@@ -312,11 +312,11 @@
       "mobilizedPercent": 20,
       "population": 24,
       "battleColorsHex": [
-        "#395A93",
+        "#a848f8",
         "#FFFFFF",
-        "#FFD54F"
+        "#ffffff"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#ffffff",
       "_provenance": {
         "_group": "historical: period frame in docs/design/mediterranean-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/mediterranean-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; tribal/uncertain centres are not asserted historical capitals.",
@@ -334,7 +334,7 @@
     {
       "id": "thessaly",
       "name": "Thessaly",
-      "colorHex": "#566A38",
+      "colorHex": "#dc654f",
       "leaderName": "Tetrarchs",
       "capitalCityId": "larisa",
       "treasury": 4500,
@@ -345,11 +345,11 @@
       "mobilizedPercent": 20,
       "population": 21,
       "battleColorsHex": [
-        "#566A38",
+        "#dc654f",
         "#FFFFFF",
-        "#FFD54F"
+        "#ffffff"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#ffffff",
       "_provenance": {
         "_group": "historical: period frame in docs/design/mediterranean-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/mediterranean-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; tribal/uncertain centres are not asserted historical capitals.",
@@ -367,7 +367,7 @@
     {
       "id": "epirus",
       "name": "Epirus",
-      "colorHex": "#8A4B29",
+      "colorHex": "#d89828",
       "leaderName": "Molossian king",
       "capitalCityId": "ambracia",
       "treasury": 4500,
@@ -378,11 +378,11 @@
       "mobilizedPercent": 20,
       "population": 21,
       "battleColorsHex": [
-        "#8A4B29",
+        "#d89828",
         "#FFFFFF",
-        "#FFD54F"
+        "#000000"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#000000",
       "_provenance": {
         "_group": "historical: period frame in docs/design/mediterranean-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/mediterranean-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; tribal/uncertain centres are not asserted historical capitals.",
@@ -400,7 +400,7 @@
     {
       "id": "persia",
       "name": "Persia",
-      "colorHex": "#6A3C88",
+      "colorHex": "#a878b8",
       "leaderName": "Great King",
       "capitalCityId": "sardis",
       "treasury": 30500,
@@ -411,11 +411,11 @@
       "mobilizedPercent": 20,
       "population": 505,
       "battleColorsHex": [
-        "#6A3C88",
+        "#a878b8",
         "#FFFFFF",
-        "#FFD54F"
+        "#000000"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#000000",
       "_provenance": {
         "_group": "historical: period frame in docs/design/mediterranean-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/mediterranean-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; tribal/uncertain centres are not asserted historical capitals.",
@@ -433,7 +433,7 @@
     {
       "id": "carthage",
       "name": "Carthage",
-      "colorHex": "#7B446E",
+      "colorHex": "#485888",
       "leaderName": "Suffetes",
       "capitalCityId": "carthage",
       "treasury": 9000,
@@ -444,11 +444,11 @@
       "mobilizedPercent": 20,
       "population": 101,
       "battleColorsHex": [
-        "#7B446E",
+        "#485888",
         "#FFFFFF",
-        "#FFD54F"
+        "#ffffff"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#ffffff",
       "_provenance": {
         "_group": "historical: period frame in docs/design/mediterranean-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/mediterranean-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; tribal/uncertain centres are not asserted historical capitals.",
@@ -466,7 +466,7 @@
     {
       "id": "syracuse",
       "name": "Syracuse",
-      "colorHex": "#B87924",
+      "colorHex": "#c898a8",
       "leaderName": "assembly",
       "capitalCityId": "syracuse",
       "treasury": 7500,
@@ -477,11 +477,11 @@
       "mobilizedPercent": 20,
       "population": 70,
       "battleColorsHex": [
-        "#B87924",
+        "#c898a8",
         "#FFFFFF",
-        "#FFD54F"
+        "#000000"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#000000",
       "_provenance": {
         "_group": "historical: period frame in docs/design/mediterranean-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/mediterranean-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; tribal/uncertain centres are not asserted historical capitals.",
@@ -499,7 +499,7 @@
     {
       "id": "taras",
       "name": "Taras",
-      "colorHex": "#2E7A76",
+      "colorHex": "#d8c8b8",
       "leaderName": "city council",
       "capitalCityId": "taras",
       "treasury": 7500,
@@ -510,11 +510,11 @@
       "mobilizedPercent": 20,
       "population": 66,
       "battleColorsHex": [
-        "#2E7A76",
+        "#d8c8b8",
         "#FFFFFF",
-        "#FFD54F"
+        "#000000"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#000000",
       "_provenance": {
         "_group": "historical: period frame in docs/design/mediterranean-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/mediterranean-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; tribal/uncertain centres are not asserted historical capitals.",
@@ -532,7 +532,7 @@
     {
       "id": "rome",
       "name": "Rome",
-      "colorHex": "#A24E32",
+      "colorHex": "#b84848",
       "leaderName": "Consuls",
       "capitalCityId": "rome",
       "treasury": 3000,
@@ -543,11 +543,11 @@
       "mobilizedPercent": 20,
       "population": 20,
       "battleColorsHex": [
-        "#A24E32",
+        "#b84848",
         "#FFFFFF",
-        "#FFD54F"
+        "#ffffff"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#ffffff",
       "_provenance": {
         "_group": "historical: period frame in docs/design/mediterranean-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/mediterranean-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; tribal/uncertain centres are not asserted historical capitals.",
@@ -565,7 +565,7 @@
     {
       "id": "etruria",
       "name": "Etruria",
-      "colorHex": "#8A683C",
+      "colorHex": "#2818c8",
       "leaderName": "city rulers",
       "capitalCityId": "volsinii",
       "treasury": 5000,
@@ -576,11 +576,11 @@
       "mobilizedPercent": 20,
       "population": 46,
       "battleColorsHex": [
-        "#8A683C",
+        "#2818c8",
         "#FFFFFF",
-        "#FFD54F"
+        "#ffffff"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#ffffff",
       "_provenance": {
         "_group": "historical: period frame in docs/design/mediterranean-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/mediterranean-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; tribal/uncertain centres are not asserted historical capitals.",
@@ -598,7 +598,7 @@
     {
       "id": "massalia",
       "name": "Massalia",
-      "colorHex": "#4E8A6B",
+      "colorHex": "#f8b818",
       "leaderName": "city council",
       "capitalCityId": "massalia",
       "treasury": 6500,
@@ -609,11 +609,11 @@
       "mobilizedPercent": 20,
       "population": 34,
       "battleColorsHex": [
-        "#4E8A6B",
+        "#f8b818",
         "#FFFFFF",
-        "#FFD54F"
+        "#000000"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#000000",
       "_provenance": {
         "_group": "historical: period frame in docs/design/mediterranean-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/mediterranean-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; tribal/uncertain centres are not asserted historical capitals.",
@@ -631,7 +631,7 @@
     {
       "id": "barbarians",
       "name": "Barbarians",
-      "colorHex": "#522727",
+      "colorHex": "#181878",
       "leaderName": "War leader",
       "capitalCityId": null,
       "treasury": 0,
@@ -643,7 +643,13 @@
       "population": 0,
       "_provenance": {
         "_group": "designed: off-map arrival role with the era's frontier identities in the guide (Thracian and Illyrian raiders at 431, the Gauls at 280 and 218, Numidian and Iberian riders at 218); not a unified historical people; docs/design/barbarians.md."
-      }
+      },
+      "glyphColorHex": "#ffffff",
+      "battleColorsHex": [
+        "#181878",
+        "#FFFFFF",
+        "#ffffff"
+      ]
     }
   ],
   "cities": [

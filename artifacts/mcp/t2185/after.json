@@ -1,0 +1,204 @@
+{
+ "reads": "compact",
+ "orders": 173,
+ "cityTablesChecked": 21,
+ "finalStateHash": "831ecd0696673529d3b92bdad2e4c49ce55de46591feb25b9a008deedff5b24f",
+ "tools": {
+  "all": {
+   "calls": 452,
+   "sent": 65294,
+   "received": 1436963,
+   "data": 593564,
+   "ms": 33968.2
+  },
+  "list_armies": {
+   "calls": 48,
+   "sent": 5363,
+   "received": 254902,
+   "data": 89668,
+   "ms": 590.2
+  },
+  "list_nations": {
+   "calls": 22,
+   "sent": 2288,
+   "received": 157396,
+   "data": 54531,
+   "ms": 265.4
+  },
+  "get_nation": {
+   "calls": 23,
+   "sent": 3496,
+   "received": 145639,
+   "data": 50894,
+   "ms": 304.8
+  },
+  "plan_moves": {
+   "calls": 52,
+   "sent": 7143,
+   "received": 139364,
+   "data": 60150,
+   "ms": 19881.9
+  },
+  "get_status": {
+   "calls": 23,
+   "sent": 2346,
+   "received": 125625,
+   "data": 42947,
+   "ms": 318.7
+  },
+  "list_cities": {
+   "calls": 21,
+   "sent": 2986,
+   "received": 104611,
+   "data": 46062,
+   "ms": 275.3
+  },
+  "resources/read": {
+   "calls": 2,
+   "sent": 249,
+   "received": 84791,
+   "data": 63854,
+   "ms": 492.4
+  },
+  "end_turn": {
+   "calls": 20,
+   "sent": 2460,
+   "received": 63576,
+   "data": 26823,
+   "ms": 7509.2
+  },
+  "get_rules": {
+   "calls": 1,
+   "sent": 115,
+   "received": 51129,
+   "data": 19641,
+   "ms": 34.4
+  },
+  "get_turn_digest": {
+   "calls": 22,
+   "sent": 2354,
+   "received": 49782,
+   "data": 16809,
+   "ms": 261.7
+  },
+  "tools/list": {
+   "calls": 1,
+   "sent": 65,
+   "received": 45309,
+   "data": 48835,
+   "ms": 27.0
+  },
+  "move_unit": {
+   "calls": 51,
+   "sent": 8283,
+   "received": 41593,
+   "data": 14243,
+   "ms": 917.4
+  },
+  "list_fleets": {
+   "calls": 20,
+   "sent": 2060,
+   "received": 25562,
+   "data": 8471,
+   "ms": 226.7
+  },
+  "recruitment_order": {
+   "calls": 24,
+   "sent": 4824,
+   "received": 22554,
+   "data": 8088,
+   "ms": 463.8
+  },
+  "supply_order": {
+   "calls": 21,
+   "sent": 4424,
+   "received": 18993,
+   "data": 6503,
+   "ms": 390.6
+  },
+  "check_attack": {
+   "calls": 18,
+   "sent": 2283,
+   "received": 17166,
+   "data": 5545,
+   "ms": 304.4
+  },
+  "get_force": {
+   "calls": 7,
+   "sent": 838,
+   "received": 16975,
+   "data": 5908,
+   "ms": 94.7
+  },
+  "city_order": {
+   "calls": 15,
+   "sent": 3598,
+   "received": 14479,
+   "data": 5222,
+   "ms": 231.1
+  },
+  "get_city": {
+   "calls": 13,
+   "sent": 1549,
+   "received": 11273,
+   "data": 3576,
+   "ms": 179.3
+  },
+  "siege": {
+   "calls": 13,
+   "sent": 2176,
+   "received": 10563,
+   "data": 3536,
+   "ms": 229.2
+  },
+  "diplomacy_order": {
+   "calls": 10,
+   "sent": 1831,
+   "received": 9358,
+   "data": 3364,
+   "ms": 176.0
+  },
+  "army_order": {
+   "calls": 11,
+   "sent": 2526,
+   "received": 8201,
+   "data": 2692,
+   "ms": 215.2
+  },
+  "get_map": {
+   "calls": 1,
+   "sent": 134,
+   "received": 6101,
+   "data": 2162,
+   "ms": 31.6
+  },
+  "attack": {
+   "calls": 7,
+   "sent": 1177,
+   "received": 5683,
+   "data": 1907,
+   "ms": 131.1
+  },
+  "get_city_orders": {
+   "calls": 2,
+   "sent": 254,
+   "received": 4626,
+   "data": 1666,
+   "ms": 348.9
+  },
+  "preview_tax": {
+   "calls": 3,
+   "sent": 339,
+   "received": 1015,
+   "data": 242,
+   "ms": 49.8
+  },
+  "set_tax": {
+   "calls": 1,
+   "sent": 133,
+   "received": 697,
+   "data": 225,
+   "ms": 17.4
+  }
+ }
+}

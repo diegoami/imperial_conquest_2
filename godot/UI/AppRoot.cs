@@ -54,6 +54,25 @@ public partial class AppRoot : Control
             // The rename to "Open Imperial Conquest" moved user://; bring the old folder's saves and settings.
             var userData = OS.GetUserDataDir();
             UserDataMigration.Run(UserDataMigration.FormerDirectoryBeside(userData), userData);
+            // #2162: the running game's saves live in Documents\Open Imperial Conquest\saves; bring the old
+            // ones over once and stop opening the Load browser in the folder they came from. When that folder
+            // cannot be written the saves stay under user:// (#2180).
+            var documents = OS.GetSystemDir(OS.SystemDir.Documents);
+            if (SaveLocations.UsePlayerFolder(documents))
+            {
+                var oldSaves = Path.Combine(userData, SaveLocations.SavesFolderName);
+                var newSaves = SaveLocations.PlayerSaves(documents);
+                SaveFolderMigration.Run(oldSaves, newSaves);
+                // The marker says the copy finished; until then Load keeps opening where the saves still are.
+                if (File.Exists(Path.Combine(newSaves, SaveFolderMigration.MarkerFileName)))
+                {
+                    RedirectRememberedFolder(oldSaves, newSaves);
+                }
+            }
+            else
+            {
+                GD.PushWarning($"The saves folder under Documents ('{documents}') cannot be written; saves stay in user://saves.");
+            }
             SettingsScreen.LoadAndApply(ProjectSettings.GlobalizePath("user://settings.json"), this);
         }
 
@@ -74,6 +93,30 @@ public partial class AppRoot : Control
     }
 
     private ulong? _lastObserverSeed;
+
+    /// <summary>
+    /// #2162: the Load browser's remembered folder still names the old <c>user://saves</c> folder after the
+    /// move; point it at the new one when it does, so Load opens where the saves now are.
+    /// </summary>
+    private static void RedirectRememberedFolder(string oldSaves, string newSaves)
+    {
+        var preference = ProjectSettings.GlobalizePath("user://last-save-folder.txt");
+        var remembered = LoadGameModel.ReadRecentFolder(preference);
+        if (remembered is null || !IsInOrUnder(remembered, oldSaves))
+        {
+            return;
+        }
+
+        LoadGameModel.RememberRecentFolder(preference, newSaves);
+    }
+
+    private static bool IsInOrUnder(string folder, string root)
+    {
+        var full = Path.GetFullPath(folder).TrimEnd(Path.DirectorySeparatorChar);
+        var parent = Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar);
+        return string.Equals(full, parent, StringComparison.OrdinalIgnoreCase)
+            || full.StartsWith(parent + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+    }
 
     public void StartObserverCampaign(bool loop, string? scenarioId = null, ulong? seedOverride = null, string? recordingDirectory = null, bool completeCampaign = false, string? followNationId = null)
     {

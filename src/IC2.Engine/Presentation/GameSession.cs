@@ -334,9 +334,10 @@ public sealed partial class GameSession
     /// order — the command's own events (one dispatch in <see cref="HandleMove"/>, <see cref="HandleBuy"/>
     /// or <see cref="IssueCommand"/>) and every seat's <see cref="TurnCoordinator.RunTurn"/> result's
     /// events (one for the ending seat, then one per AI seat <see cref="PlayUntilOneFullLapOrRepeat"/>
-    /// walks through). The accumulator is cleared at the start of every <see cref="Submit"/> call and
-    /// drained into the <see cref="EventsPublished"/> handler just before the call returns, exactly
-    /// like <see cref="_pendingBattleResults"/> and <see cref="_pendingSeatFalls"/>; nothing it carries
+    /// walks through). On the first submission of a new campaign suspended at a tactical battle, it
+    /// also includes the events committed during the opening AI lap. The accumulator is cleared on
+    /// other submissions and drained into the <see cref="EventsPublished"/> handler before the call returns,
+    /// exactly like <see cref="_pendingBattleResults"/> and <see cref="_pendingSeatFalls"/>; nothing it carries
     /// is rendered, so a subscriber (or its absence) cannot change any line, news entry or state
     /// change. <strong>The accumulator reads from <see cref="CommandResult.Events"/> and
     /// <see cref="TurnResult.Events"/>, not from a session-scoped sink the dispatcher and coordinator
@@ -780,13 +781,15 @@ public sealed partial class GameSession
     /// #719: leader names the players typed at New Game, by nation id, replacing the leader the New Game draw
     /// picked. A blank name keeps the drawn one. <see langword="null"/> renames nobody.
     /// </param>
+    /// <param name="humanBattles">The field battle mode, applied before the opening AI lap.</param>
     /// <exception cref="ArgumentException">
     /// <paramref name="humanSeatNationId"/> names a nation <paramref name="scenario"/> assigns no seat to.
     /// </exception>
     public GameSession(
         World world, Ruleset ruleset, Scenario scenario, ulong? seedOverride = null,
         string? humanSeatNationId = null, IReadOnlyDictionary<string, string>? leaderNames = null,
-        World? embeddedWorld = null, Scenario? embeddedScenario = null)
+        World? embeddedWorld = null, Scenario? embeddedScenario = null,
+        HumanBattleMode humanBattles = HumanBattleMode.Instant)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(ruleset);
@@ -826,6 +829,7 @@ public sealed partial class GameSession
         World = world;
         Ruleset = ruleset;
         Scenario = scenario;
+        HumanBattles = humanBattles;
 
         _registry = SystemRegistry.FromEngineAssembly();
         _dispatcher = new CommandDispatcher(_registry, ruleset, world, NullEventSink.Instance)
@@ -1458,7 +1462,7 @@ public sealed partial class GameSession
     /// <see cref="HumanBattleMode.Instant"/> (<c>--human-battles</c>); the Godot UI sets <see cref="HumanBattleMode.Tactical"/>
     /// (T127).
     /// </summary>
-    public HumanBattleMode HumanBattles { get; init; } = HumanBattleMode.Instant;
+    public HumanBattleMode HumanBattles { get; set; } = HumanBattleMode.Instant;
 
     /// <summary>
     /// T25 (plan #474): the same <see cref="Battle.BattleResult"/> list the most recent <see cref="Submit"/>
@@ -1513,8 +1517,9 @@ public sealed partial class GameSession
 
     /// <summary>
     /// T149: every <see cref="DomainEvent"/> one <see cref="Submit"/> call published, raised once with
-    /// the whole list in publication order just before the call returns. Sol's review of PR 793 (R1,
-    /// R2, R4) — the cue list reads it, the Godot UI's <c>MainGameScreen</c> subscribes once when the
+    /// the whole list in publication order just before the call returns. The first call after an opening
+    /// AI lap suspends for a battle also delivers the events already committed in that lap. Sol's review of
+    /// PR 793 (R1, R2, R4) — the cue list reads it, the Godot UI's <c>MainGameScreen</c> subscribes once when the
     /// session is attached, and a subscriber (or its absence) reads no field, mutates no state and
     /// adds no line: the accumulator lives on the session itself, drained by
     /// <see cref="Submit"/>'s own return paths, never a sink the dispatcher or coordinator was rebuilt
@@ -1532,6 +1537,8 @@ public sealed partial class GameSession
         ArgumentNullException.ThrowIfNull(rawLine);
         using var strategicAction = StrategicUndoForCommand(rawLine);
         LastDialogCommandResult = null;
+        LastOrderResult = null;
+        LastBattleOrderResult = null;
         LastStrategicTimeline = StrategicTravelBatch.Empty;
         LastObserverBattles = ValueList<ObserverBattleReplay>.Empty;
         _observerBattlesThisCall.Clear();
@@ -1560,9 +1567,10 @@ public sealed partial class GameSession
     {
         ArgumentNullException.ThrowIfNull(rawLine);
 
-        // T149: the per-call event accumulator is cleared on every entry. A subscriber that subscribes
-        // once and stays subscribed sees one batch per Submit, never anything stale from a prior call.
-        _eventsThisCall.Clear();
+        // The prelude and suspended lap together mark the first chance to publish opening AI events.
+        // Consuming the prelude below prevents later submissions from carrying forward any stale events.
+        if (_pendingPrelude is null || _lap is null)
+            _eventsThisCall.Clear();
 
         var lines = new List<string>();
         if (_pendingPrelude is { Count: > 0 } prelude)
@@ -1836,6 +1844,7 @@ public sealed partial class GameSession
 
         var command = new MoveArmyCommand(State.ActiveNationId, armyId, x, y, HumanMoveWalk());
         var result = _dispatcher.Dispatch(State, command);
+        LastOrderResult = result;
 
         if (result.IsRejected)
         {
@@ -1981,6 +1990,7 @@ public sealed partial class GameSession
     {
         var command = new BuySupplyCommand(State.ActiveNationId, armyId, cityId, tons);
         var result = _dispatcher.Dispatch(State, command);
+        LastOrderResult = result;
 
         if (result.IsRejected)
         {
@@ -1997,7 +2007,9 @@ public sealed partial class GameSession
             : $"costing {purchased.TalentsPaid} talents";
         return new[]
         {
-            $"{armyId} bought {purchased.AdmittedTons} tons of supply at {cityId}, {costText}.",
+            tons < 0 && purchased.WasFreeOwnCity
+                ? $"{armyId} returned {-purchased.AdmittedTons} tons of supply to {cityId}."
+                : $"{armyId} bought {purchased.AdmittedTons} tons of supply at {cityId}, {costText}.",
         };
     }
 
@@ -2010,6 +2022,7 @@ public sealed partial class GameSession
     {
         var command = new BuySupplyCommand(State.ActiveNationId, armyId, CityId: null, tons, fleetId);
         var result = _dispatcher.Dispatch(State, command);
+        LastOrderResult = result;
 
         if (result.IsRejected)
         {
@@ -2023,7 +2036,9 @@ public sealed partial class GameSession
         var purchased = result.Events.OfType<ArmySupplyPurchasedFromFleet>().First();
         return new[]
         {
-            $"{armyId} bought {purchased.AdmittedTons} tons of supply from fleet {fleetId}, free.",
+            tons < 0
+                ? $"{armyId} returned {-purchased.AdmittedTons} tons of supply to fleet {fleetId}."
+                : $"{armyId} bought {purchased.AdmittedTons} tons of supply from fleet {fleetId}, free.",
         };
     }
 
@@ -2032,6 +2047,7 @@ public sealed partial class GameSession
     {
         var command = new BuySupplyCommand(State.ActiveNationId, armyId, CityId: null, tons, ProviderArmyId: providerArmyId);
         var result = _dispatcher.Dispatch(State, command);
+        LastOrderResult = result;
 
         if (result.IsRejected)
         {
@@ -2045,7 +2061,9 @@ public sealed partial class GameSession
         var taken = result.Events.OfType<ArmySupplyTakenFromArmy>().First();
         return new[]
         {
-            $"{armyId} took {taken.AdmittedTons} tons of supply from army {providerArmyId}, free.",
+            tons < 0
+                ? $"{armyId} returned {-taken.AdmittedTons} tons of supply to army {providerArmyId}."
+                : $"{armyId} took {taken.AdmittedTons} tons of supply from army {providerArmyId}, free.",
         };
     }
 

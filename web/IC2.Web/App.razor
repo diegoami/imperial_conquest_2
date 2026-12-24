@@ -4,7 +4,7 @@
 @using IC2.Engine.Battle
 
 <div class="frame">
-    <header class="topbar" inert="@_saveMenu">
+    <header class="topbar" inert="@CampaignInert">
         <strong class="brand">Open Imperial Conquest</strong>
         @if (_session is not null)
         {
@@ -65,21 +65,18 @@
             <div class="campaign-cards">
                 @foreach (var campaign in Campaigns)
                 {
-                    if (_openings.TryGetValue(campaign.Id, out var opening))
-                    {
-                        <button class="campaign-card" aria-pressed="@(campaign == _campaign ? "true" : "false")"
-                                @onclick="() => ChooseCampaign(campaign)" disabled="@_starting">
-                            <canvas data-campaign-thumbnail="@campaign.Id" aria-hidden="true"></canvas>
-                            <span>
-                                <strong>@campaign.Title</strong>
-                                <span class="campaign-brief">@campaign.Brief</span>
-                                <small>@(opening.World.Nations.Count - (opening.Scenario.Barbarians is null ? 0 : 1)) seats</small>
-                            </span>
-                        </button>
-                    }
+                    <button class="campaign-card" aria-pressed="@(campaign == _campaign ? "true" : "false")"
+                            @onclick="() => ChooseCampaign(campaign)" disabled="@(_starting || _loadingCampaigns)">
+                        <canvas data-campaign-thumbnail="@campaign.Id" aria-hidden="true"></canvas>
+                        <span>
+                            <strong>@campaign.Title</strong>
+                            <span class="campaign-brief">@campaign.Brief</span>
+                            <small>@(campaign.Seats?.Length ?? 0) seats</small>
+                        </span>
+                    </button>
                 }
             </div>
-            @if (ChosenOpening is not null)
+            @if (Campaigns.Length > 0 && !_loadingCampaigns)
             {
                 <div class="new-game-actions">
                     <label for="seat">Nation</label>
@@ -90,13 +87,14 @@
                         }
                     </select>
                     <button class="primary icon-action" @onclick="Begin" disabled="@_starting"><CommandIcon Name="end" /> Begin</button>
+                    <button class="icon-action start-load" @onclick="OpenLoadMenu" data-save="open" disabled="@(_starting || _saveBusy)"><CommandIcon Name="load" /> Load a saved game</button>
                 </div>
             }
         </main>
     }
     else
     {
-        <main class="stage" inert="@_saveMenu">
+        <main class="stage" inert="@CampaignInert">
             <section class="map" aria-label="Strategic map" @ref="_map">
                 <canvas class="map-viewport" tabindex="0"
                         aria-label="Strategic map. Drag to pan. Use arrow keys to place the map cursor and Enter to select or order."
@@ -406,7 +404,7 @@
             </aside>
         </main>
     }
-    <footer class="statusbar" aria-label="Campaign commands" inert="@_saveMenu">
+    <footer class="statusbar" aria-label="Campaign commands" inert="@CampaignInert">
         @if (_session is not null)
         {
             <div class="map-controls command-tools" role="group" aria-label="Map camera" @ref="_cameraControls">
@@ -430,6 +428,36 @@
             </div>
         }
     </footer>
+    @if (BattleOverlayVisible && _session is { } battleSession)
+    {
+        <div class="battle-overlay" role="dialog" aria-modal="true" aria-label="Tactical battle" tabindex="-1" @ref="_battleOverlay" inert="@_saveMenu" @onkeydown="BattleOverlayKey">
+            @if (_battleResult is { } result && !PlayingBattle)
+            {
+                <TacticalBattleResult Report="result" Session="battleSession" Entries="_battleHistory.ResultEntries"
+                                      Busy="_battleBusy" CanUndo="battleSession.CanUndoTactical" Continue="ContinueAfterBattle"
+                                      Undo="() => SubmitBattleOrder(game => game.BattleUndo())" />
+            }
+            else if (DisplayedBattle is { } snapshot)
+            {
+                <TacticalBoard @key="_battleId" Board="@WebTacticalBoard.FromSnapshot(battleSession, snapshot, HumanNation, _selectedBattleSlot, PlayingBattle ? _battlePlayback : null)"
+                               World="battleSession.World"
+                               SelectUnit="slot => _selectedBattleSlot = slot" SubmitOrder="SubmitBattleOrder"
+                               CanUndo="@battleSession.CanUndoTactical" Busy="@(_battleBusy || _saveBusy || PlayingBattle)" Message="@(PlayingBattle ? null : _battleMessage)">
+                    <Information><TacticalExchangeLog Entries="_battleHistory.Entries" /></Information>
+                    <Toolbar>
+                        @if (PlayingBattle)
+                        {
+                            <button class="icon-action" @onclick="SkipBattlePlayback">Skip playback</button>
+                        }
+                        else
+                        {
+                            <button class="icon-action" @onclick="OpenSaveMenu" data-save="open" disabled="@(_battleBusy || _saveBusy)"><CommandIcon Name="menu" /> Save and load</button>
+                        }
+                    </Toolbar>
+                </TacticalBoard>
+            }
+        </div>
+    }
     @if (_saveMenu && _session is not null)
     {
         <div class="menu-backdrop">
@@ -451,7 +479,7 @@
                             <label for="@($"slot-name-{index}")">Slot @index name</label>
                             <input id="@($"slot-name-{index}")" @bind="_slotNames[index]" maxlength="55"/>
                         }
-                        <span>@(saved is null ? "Empty" : $"{saved.Nation} · Turn {saved.Turn} · {saved.Year} BC")</span>
+                        <span>@(saved is null ? "Empty" : $"{saved.Nation} · Turn {saved.Turn} · {saved.Year} BC{(saved.Battle ? " · Battle" : "")}")</span>
                         @if (index != 0)
                         {
                             <button class="icon-action" @onclick="() => StoreSave(index, true)" disabled="@(_saveBusy || _session.IsGameOver)"><CommandIcon Name="save" /> Save slot @index</button>
@@ -460,10 +488,10 @@
                     </div>
                 }
                 <div class="save-actions">
-                    <button class="icon-action" @onclick="ExportSave" disabled="@_session.IsGameOver"><CommandIcon Name="down" /> Export save</button>
+                    <button class="icon-action" @onclick="ExportSave" disabled="@(_saveBusy || _session.IsGameOver)"><CommandIcon Name="down" /> Export save</button>
                     <label for="save-import" class="icon-action"><CommandIcon Name="up" /> Import save file</label>
-                    <InputFile OnChange="ImportSave" id="save-import" accept=".json,application/json" />
-                    <button class="icon-action" @onclick="QuitToStart"><CommandIcon Name="back" /> Quit to campaign start</button>
+                    <InputFile OnChange="ImportSave" id="save-import" accept=".json,application/json" disabled="@_saveBusy" />
+                    <button class="icon-action" @onclick="QuitToStart" disabled="@_saveBusy"><CommandIcon Name="back" /> Quit to campaign start</button>
                 </div>
                 <div class="scheme-choice">
                     <label for="scheme">Colour scheme</label>
@@ -474,6 +502,64 @@
                             <option value="@scheme.Id">@scheme.Name</option>
                         }
                     </select>
+                </div>
+                <div class="scheme-choice">
+                    <label for="human-battles">Human field battles</label>
+                    <select id="human-battles" value="@_humanBattleMode.ToString()" @onchange="ChooseBattleMode">
+                        <option value="Tactical">Tactical</option>
+                        <option value="Instant">Instant</option>
+                    </select>
+                </div>
+                <div class="scheme-choice">
+                    <label for="sound">Sound</label>
+                    <select id="sound" value="@(_soundEnabled ? "On" : "Off")" @onchange="ChooseSound">
+                        <option value="On">On</option>
+                        <option value="Off">Off</option>
+                    </select>
+                </div>
+                <div class="scheme-choice">
+                    <label for="battle-shot-pause">Shot pause (seconds)</label>
+                    <input id="battle-shot-pause" type="number" min="0" max="3" step="0.01"
+                           value="@_battlePauses.Shot.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                           @onchange="args => ChangeBattlePause(args, shot: true)" />
+                    <label for="battle-attack-pause">Attack pause (seconds)</label>
+                    <input id="battle-attack-pause" type="number" min="0" max="3" step="0.01"
+                           value="@_battlePauses.Attack.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                           @onchange="args => ChangeBattlePause(args, shot: false)" />
+                </div>
+                <p role="status">@_message</p>
+            </section>
+        </div>
+    }
+    @if (_loadMenu && _session is null)
+    {
+        <div class="menu-backdrop">
+            <section class="save-menu" role="dialog" aria-modal="true" aria-labelledby="load-title">
+                <div class="dock-heading">
+                    <h2 id="load-title">Load a saved game</h2>
+                    <button class="icon-action" @onclick="CloseLoadMenu" data-save="close"><CommandIcon Name="close" /> Close</button>
+                </div>
+                @if (_allSaves.Length == 0)
+                {
+                    <p>This browser holds no saved game yet.</p>
+                }
+                @foreach (var group in _allSaves.GroupBy(save => save.Campaign))
+                {
+                    <section class="save-group">
+                        <h3>@(Campaigns.FirstOrDefault(campaign => campaign.Id == group.Key)?.Title ?? group.Key)</h3>
+                        @foreach (var save in group.OrderBy(save => save.Slot == 0 ? 0 : 1).ThenBy(save => save.Slot))
+                        {
+                            <div class="save-slot start-load-slot">
+                                <strong>@(save.Slot == 0 ? "Autosave" : save.Name)</strong>
+                                <span>@($"{save.Nation} · Turn {save.Turn} · {save.Year} BC{(save.Battle ? " · Battle" : "")}")</span>
+                                <button class="icon-action" @onclick="() => LoadSlot(save.Slot, save.Campaign)" disabled="@_saveBusy"><CommandIcon Name="load" /> @(save.Slot == 0 ? "Load autosave" : save.Slot < 0 ? "Load earlier save" : $"Load slot {save.Slot}")</button>
+                            </div>
+                        }
+                    </section>
+                }
+                <div class="save-actions">
+                    <label for="save-import" class="icon-action"><CommandIcon Name="up" /> Import save file</label>
+                    <InputFile OnChange="ImportSaveFile" id="save-import" accept=".json,application/json" disabled="@_saveBusy" />
                 </div>
                 <p role="status">@_message</p>
             </section>
@@ -575,10 +661,22 @@
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender)
+        {
             _scheme = await JS.InvokeAsync<string>("ic2.scheme.read");
+            await LoadSoundPreference();
+        }
         if (_session is null)
         {
             await RenderThumbnails();
+            return;
+        }
+        if (BattleOverlayVisible)
+        {
+            if (_focusBattle && !_saveMenu)
+            {
+                _focusBattle = false;
+                await _battleOverlay.FocusAsync(preventScroll: true);
+            }
             return;
         }
         if (_turnInProgress)
@@ -621,7 +719,12 @@
             Pins = _selectedReport?.Entries.Where(entry => entry.Place is not null)
                 .Select(entry => new { entry.Number, X = entry.Place!.Value.X, Y = entry.Place.Value.Y }).ToArray(),
             CurrentPin = _currentPin,
-            Nations = state.Nations.Select(nation => new { nation.Id, nation.Name, nation.ColorHex }).ToArray(),
+            // The world's own colours, as the desktop's MarkerTint reads them (#2170, #2177): the session
+            // state keeps only the colour a save was written with, and no figure colour at all.
+            Nations = _session.World.Nations.Select(nation => new
+            {
+                nation.Id, nation.Name, nation.ColorHex, nation.GlyphColorHex
+            }).ToArray(),
             Cities = state.Cities.Select(city => new
             {
                 city.Id, city.X, city.Y, city.Name, city.Owner, city.PopulationThousands,
@@ -642,6 +745,11 @@
         {
             _pendingCamera = null;
             await JS.InvokeVoidAsync("ic2Map.restoreCamera", _canvas, camera);
+        }
+        if (_restoreMapFocus)
+        {
+            _restoreMapFocus = false;
+            await _canvas.FocusAsync(preventScroll: true);
         }
         // A peace reply triggers another render. Keep the turn-start save queued until then.
         if (_writeAutoOnDraw && !_session.HasPendingPeaceOffers && !_saveBusy)

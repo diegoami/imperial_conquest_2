@@ -16,14 +16,16 @@ public partial class App
     private sealed record CameraPreference(double X, double Y, double Scale);
     private sealed record SavePreferences(CameraPreference? Camera, string? SelectedId, string? SelectedKind, bool Realm,
         HashSet<ForcePosition>? TurnStartForces = null, int? TurnStartTreasury = null);
-    private sealed record SaveSummary(string Campaign, int Slot, string Name, string Nation, int Turn, int Year);
+    private sealed record SaveSummary(string Campaign, int Slot, string Name, string Nation, int Turn, int Year, bool Battle = false);
     private sealed record StoredSave(SaveSummary Summary, string Text, SavePreferences? Preferences);
 
     private SaveSummary? _resume;
     private SaveSummary[] _slots = [];
+    private SaveSummary[] _allSaves = [];
     private readonly string[] _slotNames = ["", "Slot 1", "Slot 2", "Slot 3"];
     private CameraPreference? _pendingCamera;
     private bool _saveMenu;
+    private bool _loadMenu;
     private bool _hasSave;
     private bool _writeAutoOnDraw;
     private bool _saveBusy;
@@ -42,6 +44,63 @@ public partial class App
 
     private void CloseSaveMenu() => _saveMenu = false;
 
+    /// <summary>
+    /// #2159: the start screen's load-only panel. It lists every campaign's saves in this browser, so a save
+    /// of another campaign opens without starting a new game first.
+    /// </summary>
+    private async Task OpenLoadMenu()
+    {
+        var all = new List<SaveSummary>();
+        foreach (var campaign in Campaigns)
+            all.AddRange(await JS.InvokeAsync<SaveSummary[]>("ic2.saves.list", campaign.Id));
+        _allSaves = [.. all];
+        _loadMenu = true;
+    }
+
+    private void CloseLoadMenu() => _loadMenu = false;
+
+    /// <summary>The campaign a save file belongs to, or null when the file names none.</summary>
+    private static string? ScenarioIdOf(string text)
+    {
+        using var document = JsonDocument.Parse(text);
+        return document.RootElement.TryGetProperty(SaveFormat.PayloadField, out var payload) &&
+            payload.TryGetProperty("scenarioId", out var scenario) ? scenario.GetString() : null;
+    }
+
+    /// <summary>
+    /// #2159: import from the start screen, where no campaign is open. The file's own campaign is the one
+    /// that opens; the in-game import still wants the open campaign to be the save's.
+    /// </summary>
+    private async Task ImportSaveFile(InputFileChangeEventArgs args)
+    {
+        if (_saveBusy)
+            return;
+        _saveBusy = true;
+        try
+        {
+            await using var stream = args.File.OpenReadStream(MaxImportBytes);
+            using var reader = new StreamReader(stream);
+            var text = await reader.ReadToEndAsync();
+            var scenarioId = ScenarioIdOf(text);
+            var campaign = Campaigns.FirstOrDefault(candidate => candidate.Id == scenarioId) ??
+                throw new InvalidOperationException(
+                    $"This save belongs to '{scenarioId ?? "an unnamed campaign"}', which this build does not offer.");
+            await RestoreGame(campaign, text, null, importing: true);
+            _writeAutoOnDraw = !BattleVisible;
+            _message = "Saved game imported.";
+            if (BattleVisible)
+                _battleMessage = _message;
+        }
+        catch (Exception error)
+        {
+            _message = $"Could not import the game. {error.Message}";
+        }
+        finally
+        {
+            _saveBusy = false;
+        }
+    }
+
     private async Task ChooseScheme(ChangeEventArgs arguments)
     {
         _scheme = arguments.Value?.ToString() ?? "";
@@ -50,32 +109,37 @@ public partial class App
 
     private async Task QuitToStart()
     {
+        if (_saveBusy)
+            return;
         CloseSaveMenu();
         await ReturnToCampaigns();
     }
 
-    private string NativeSave()
+    private static string NativeSave(GameSession session)
     {
         File.Delete(SavePath);
-        var output = _session!.Submit($"save {SavePath}");
+        var output = session.Submit($"save {SavePath}");
         return File.Exists(SavePath) ? File.ReadAllText(SavePath) :
             throw new InvalidOperationException(string.Join(' ', output.Lines));
     }
 
     private async Task StoreSave(int slot, bool announce)
     {
-        if (_session is null || _session.IsGameOver || _saveBusy)
+        if (_session is not { IsGameOver: false } session || _saveBusy ||
+            (slot == 0 && session.OpenTacticalBattle is not null))
             return;
         _saveBusy = true;
         try
         {
-            var text = NativeSave();
+            var text = NativeSave(session);
             var preferences = new SavePreferences(null, _selected?.Id, _selected?.Kind, _realm, _turnStartForces, _turnStartTreasury);
-            var state = _session.State;
+            var state = session.State;
             var name = slot == 0 ? "Autosave" : _slotNames[slot].Trim();
             var summary = new SaveSummary(_campaign.Id, slot, name.Length > 0 ? name : $"Slot {slot}",
-                NationName(HumanNation), state.Calendar.TurnIndex, state.Calendar.YearBc);
+                NationName(HumanNation), state.Calendar.TurnIndex, state.Calendar.YearBc, session.OpenTacticalBattle is not null);
             var camera = _mapReady ? await JS.InvokeAsync<CameraPreference?>("ic2Map.readCamera", _canvas) : null;
+            if (!ReferenceEquals(session, _session))
+                return;
             await JS.InvokeVoidAsync("ic2.saves.put", new StoredSave(summary, text, preferences with { Camera = camera }));
             await RefreshSaves();
             if (announce)
@@ -97,6 +161,9 @@ public partial class App
 
     private async Task LoadSlot(int slot, string campaign)
     {
+        if (_saveBusy)
+            return;
+        _saveBusy = true;
         try
         {
             var stored = await JS.InvokeAsync<StoredSave?>("ic2.saves.read", campaign, slot);
@@ -106,16 +173,21 @@ public partial class App
                 throw new InvalidOperationException("This campaign is unavailable.");
             await RestoreGame(entry, stored.Text, stored.Preferences, importing: false);
             _message = "Saved campaign reloaded.";
+            if (BattleVisible)
+                _battleMessage = _message;
         }
         catch (Exception error)
         {
             _message = $"Could not reload the campaign. {error.Message}";
         }
+        finally
+        {
+            _saveBusy = false;
+        }
     }
 
     private async Task RestoreGame(Campaign campaign, string text, SavePreferences? preferences, bool importing)
     {
-        var opening = _openings[campaign.Id];
         using var document = JsonDocument.Parse(text);
         var root = document.RootElement;
         if (!root.TryGetProperty(SaveFormat.VersionField, out var version) ||
@@ -125,13 +197,12 @@ public partial class App
             throw new InvalidOperationException($"This save file is from a different version. Choose a version {SaveFormat.CurrentVersion} save.");
         if (!payload.TryGetProperty("scenarioId", out var scenario) || scenario.GetString() != campaign.Id)
             throw new InvalidOperationException("This save belongs to a different campaign. Open that campaign before importing its save.");
+        var opening = await LoadOpening(campaign);
         var save = SaveManager.Load(SavePath, text, opening.World, opening.Ruleset);
-        if (save.Battle is not null)
-            throw new InvalidOperationException("Finish the tactical battle before importing this save into the browser.");
         var human = save.State.Nations.Where(nation => nation.Control == SeatControl.Human).ToArray();
         if (human.Length != 1)
             throw new InvalidOperationException("This save needs one human player.");
-        var session = new GameSession(opening.World, opening.Ruleset, opening.Scenario, save);
+        var session = new GameSession(opening.World, opening.Ruleset, opening.Scenario, save) { HumanBattles = _humanBattleMode };
         if (_mapReady && _campaign.Id != campaign.Id)
         {
             await JS.InvokeVoidAsync("ic2Map.destroy", _canvas);
@@ -153,37 +224,67 @@ public partial class App
         {
             _pendingCamera = null;
         }
+        if (session.OpenTacticalBattle is { } battle)
+        {
+            var openingFrames = session.InitialTacticalTimeline;
+            _battlePlayback.Begin(openingFrames);
+            _battlePlayback.Finish();
+            _campaignAction = new CampaignAction(session);
+            _actionLabel = "Field battle";
+            UpdateTacticalDisplay(new SessionOutput([], false)
+            {
+                OpenBattleView = battle,
+                TacticalTimeline = openingFrames,
+            });
+        }
         CloseSaveMenu();
+        CloseLoadMenu();
         await RefreshSaves();
     }
 
     private async Task ExportSave()
     {
+        if (_session is not { IsGameOver: false } session || _saveBusy)
+            return;
+        _saveBusy = true;
         try
         {
-            await JS.InvokeVoidAsync("ic2.saves.download", $"{_campaign.Id}-turn-{_session!.State.Calendar.TurnIndex}.json", NativeSave());
+            await JS.InvokeVoidAsync("ic2.saves.download", $"{_campaign.Id}-turn-{session.State.Calendar.TurnIndex}.json", NativeSave(session));
             _message = "Saved game exported.";
         }
         catch (Exception error)
         {
             _message = $"Could not export the game. {error.Message}";
         }
+        finally
+        {
+            _saveBusy = false;
+        }
     }
 
     private async Task ImportSave(InputFileChangeEventArgs args)
     {
+        if (_saveBusy)
+            return;
+        _saveBusy = true;
         try
         {
             await using var stream = args.File.OpenReadStream(MaxImportBytes);
             using var reader = new StreamReader(stream);
             var text = await reader.ReadToEndAsync();
             await RestoreGame(_campaign, text, null, importing: true);
-            _writeAutoOnDraw = true;
+            _writeAutoOnDraw = !BattleVisible;
             _message = "Saved game imported.";
+            if (BattleVisible)
+                _battleMessage = _message;
         }
         catch (Exception error)
         {
             _message = $"Could not import the game. {error.Message}";
+        }
+        finally
+        {
+            _saveBusy = false;
         }
     }
 }

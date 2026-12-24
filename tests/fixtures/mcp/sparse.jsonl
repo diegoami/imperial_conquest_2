@@ -1,0 +1,2 @@
+{"turn": 0, "orders": [{"tool": "set_tax", "arguments": {"rate": 20}}]}
+{"turn": 7, "orders": []}

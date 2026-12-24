@@ -1,6 +1,9 @@
 # Browser game design brief (v0.13.0)
 
 Owner decisions of 2026-11-28 (round 1 of [web-interface.md](web-interface.md)): **Direction B "War Room"**; **no tactical board in v0.13.0** (battles are quick results shown as report cards); **AI turn shown as a static map, a short progress strip, then a report with pins**.
+
+Later design work extends this brief for [web tactical battles](web-tactical-battles.md) and [hosted campaigns (T324 proposal)](web-remote-campaigns.md).
+Owner decision of 2026-12-20 (v0.14.0, [#2159](https://github.com/diegoami/imperial_conquest_2/issues/2159)): the start screen has a **Load a saved game** button, so a save of any campaign, or a save file, opens without starting a new game first.
 This brief is the input to the implementation tasks under [#1905](https://github.com/diegoami/imperial_conquest_2/issues/1905). It decides appearance and behaviour; it does not decide code structure. Test target campaigns: Italy 500 BC now, Classical Mediterranean 270 BC ([#1916](https://github.com/diegoami/imperial_conquest_2/issues/1916)) when authored. The 400 x 220 map is the readability reference.
 
 ![Annotated screen flow](web/08-annotated-screen-flow.svg)
@@ -9,7 +12,7 @@ This brief is the input to the implementation tasks under [#1905](https://github
 
 | Id | Screen | Contents |
 | --- | --- | --- |
-| S1 | Campaign start | Campaign cards (map thumbnail, three-line brief, seat count), seat chooser (default Rome), **Begin**, **Continue** when a save exists, and a prominent **Download desktop game** link to GitHub Releases |
+| S1 | Campaign start | Campaign cards (map thumbnail, three-line brief, seat count), seat chooser (default Rome), **Begin**, **Continue** when a save exists, **Load a saved game** (the saves of every campaign in this browser, and import of a save file), and a prominent **Download desktop game** link to GitHub Releases |
 | S2 | Map screen | Top bar, map, minimap, zoom cluster, right dock (modes below), status bar |
 | S2a | Dock: Realm | What needs attention, taxation with a quarterly income preview, the balance sheet, nations and relations |
 | S2b | Dock: Army / Fleet | Moves meter, map-selected destination preview, units, orders |
@@ -34,8 +37,10 @@ Owner decision of 2026-12-03 ([#2040](https://github.com/diegoami/imperial_conqu
 | Chrome palette | Bronze Night, the desktop Dark scheme (`godot/UI/UserSettings.cs`) — the browser's default: background `#14110d`, panel `#1e1912`, panel raised `#2c251b`, line `#4a3f2e`, text `#ede3cc`, muted `#b8ab8e`, accent bronze `#d9a55b`, good `#7fd18a`, bad `#e5675a` |
 | Colour schemes | The desktop's four schemes — Parchment (desktop default), Dark, High contrast, Slate blue — selectable in Menu settings; a first-time visitor follows `prefers-color-scheme` (Parchment for light, Dark for dark); an explicit choice persists; map terrain colours do not change with the scheme |
 | Terrain palette | The desktop world-preview colours (`godot/UI/WorldPreview.cs`): sea `#1f3d6e`, shallows `#2b5390`, plain `#70995c`, forest `#386940`, mountains `#7d7882`, river `#5482b5` |
-| Nations | One hue each (fifteen playable plus independents) **and** a heraldic mark (shape or initial) on pieces and chips; pieces are fields filled with the owner's colour (top lightened 30 %, bottom darkened 30 %, dark edge, drop shadow) with the figure in the owner's contrast ink, shape-coded like the desktop markers — square plates for towns and capitals, round tokens for armies, hulls with a keel for fleets; territories are not coloured and have no border lines |
+| Nations | Each nation's own colours from the world, exactly as the desktop draws them (`colorHex` for the field, `glyphColorHex` for the figure, or the desktop's luminance fallback) — the owner's decision of 2026-12-22 ([#2170](https://github.com/diegoami/imperial_conquest_2/issues/2170)), which replaced the designed browser palette on screen. The desktop's Classical world carries the original game's colours; the authored worlds carry the browser's v0.13.0 sixteen-swatch palette, gated for separation ([#2177](https://github.com/diegoami/imperial_conquest_2/issues/2177)). **And** a mark (initials) on pieces and chips that stays distinct when two nations share a field colour; the initials are text, so they take whichever of black or white reads better on the field (WCAG 4.5:1), which a world's own glyph colour need not; pieces are fields filled with the owner's colour (top lightened 30 %, bottom darkened 30 %, dark edge, drop shadow), shape-coded like the desktop markers — square plates for towns and capitals, round tokens for armies, hulls with a keel for fleets; territories are not coloured and have no border lines |
 | Buttons | The desktop bevel: 1 px border, 3 px bottom edge, 3 px radius, inverted (thick top) when pressed; dock fold-outs are titled panels |
+| Piece size and place | A marker's field is centred on its tile, with its name pill hanging below it; a force standing on a city sits on the city's lower right. The size follows the desktop's tiers (`docs/asset-specification.md` par. 3): four town tiers split at 25/50/100 thousand, a larger capital, armies at 25,000/50,000 troops, fleets at 25/50 ships — the owner's decision of 2026-12-22 ([#2167](https://github.com/diegoami/imperial_conquest_2/issues/2167), [#2168](https://github.com/diegoami/imperial_conquest_2/issues/2168)) |
+| Sound | The desktop's ten authored cues (`assets/packs/authored/sfx`) through the desktop's own cue lists (`godot/Audio/SoundCues.cs`, `TacticalSoundCues.cs`): the human seat's army and fleet steps, every seat's battles, captures, failed sieges, sunk fleets and conquests, and the displayed exchanges of a tactical battle. A Sound setting (On/Off) in the menu, remembered per browser — the owner's decision of 2026-12-22 ([#2169](https://github.com/diegoami/imperial_conquest_2/issues/2169)) |
 | Type | Cinzel (the desktop display face) for the brand, headings, top-bar and command-strip buttons and dock fold-out titles; Source Sans 3 for everything else; Georgia/system fallbacks; minimum 11 px; map labels 11-14 px, capitals bold |
 | Spacing | 4 px base, dock padding 20 px, controls 36-38 px high (44 px on touch layouts) |
 | Motion | Army glide at most 400 ms; camera ease at most 500 ms; both skippable and disabled under `prefers-reduced-motion` |
@@ -58,7 +63,7 @@ Authored art only: coastlines and terrain come from the project's own Mediterran
 Each criterion is observable in Chromium (manual check, or a browser test where noted). IDs are referenced from the flow image.
 
 ### Start and opening
-- **AC-01** S1 lists every shipped campaign as a card with map thumbnail, brief of at most three lines and seat count; the seat chooser defaults to Rome; **Continue** appears if and only if an autosave or slot exists for some campaign and shows nation, turn and year.
+- **AC-01** S1 lists every shipped campaign as a card with map thumbnail, brief of at most three lines and seat count; the seat chooser defaults to Rome; **Continue** appears if and only if an autosave or slot exists for some campaign and shows nation, turn and year. **Load a saved game** opens a load-only panel that lists the saves that exist, grouped by campaign, and **Import save file** there opens the campaign the file names; loading from the panel starts no new game. *(browser test)*
 - **AC-02** After **Begin**, the map screen is interactive, from a cold load, within 10 seconds on a mid-range laptop (target; measure and record), with a progress line visible after 1 second.
 - **AC-03** On the first interactive frame the camera is at Local zoom centred on the player's capital; the capital's name and the idle army are visible and no text is under 11 px, with no user input.
 - **AC-04** The Realm dock shows the capital and idle armies and fleets with their location and remaining moves. Other towns with empty production are available in a collapsed list with a count. Selecting a list entry preserves the camera. **Show** or `C` centres it.
@@ -69,7 +74,7 @@ Each criterion is observable in Chromium (manual check, or a browser test where 
 - **AC-07** `C` centres the selection; `Backspace` restores the previous camera exactly (position and zoom), including after a report jump. *(browser test)*
 - **AC-08** Camera position and zoom are identical before and after hover, select, issue, End turn and opening the report; the one exception is rule 1's blocking decision. *(browser test)*
 - **AC-09** At L2 and L3 centred on Messana in the Classical campaign (Italy test case: Rhegium region in the 500 BC campaign), no two city labels overlap and no label overlaps a force icon of the selected object. *(browser test: bounding boxes)*
-- **AC-10** Every playable nation has a distinct hue and mark; any two nations remain distinguishable under simulated protanopia and deuteranopia (script reports minimum pair distance and fails below its threshold).
+- **AC-10** Every playable nation has its own mark. Its colours are the world's own, as the desktop draws them (`colorHex` for the field, `glyphColorHex` for the figure; the owner's decision of 2026-12-22, [#2170](https://github.com/diegoami/imperial_conquest_2/issues/2170)). In the authored worlds those are the browser's v0.13.0 sixteen-swatch palette, and the script fails when any two nations of a world are closer than 8 under simulated protanopia or deuteranopia ([#2177](https://github.com/diegoami/imperial_conquest_2/issues/2177)). In the desktop's Classical world they are the original's own colours, which that threshold does not describe (two pairs share a field colour, as in the original); there the script reports the distances and the mark tells those nations apart.
 
 ### Orders
 - **AC-11** For a selected army, the shaded reach set equals the set the engine considers reachable this turn, and the previewed cost equals the engine's path cost, over a sample of at least 20 tiles including forest, mountain and coast. *(browser test against the engine)*
@@ -94,6 +99,10 @@ Each criterion is observable in Chromium (manual check, or a browser test where 
 - **AC-24** On a touch device: tap selects, tap the preview again commits, pinch zooms, two-finger drag pans, targets are at least 44 px; phone widths load, save and export without breakage.
 - **AC-25** A CI scan of the published site finds none of the original game's files or derived data, and every shipped image has a provenance line in the repository.
 - **AC-26** Pan and zoom stay at or above 30 frames per second on a mid-range laptop with the full 400 x 220 map and about 300 forces. *(measure and record)*
+
+### Look and sound (v0.14.0)
+- **AC-28** Every marker's field is centred on its tile and its size follows the desktop's tier: a capital is the largest city marker, a town of under 25,000 is smaller than one of 25,000 or more, and an army or fleet grows with its troops or ships at the desktop's boundaries. *(browser test: marker boxes against the saved state)*
+- **AC-29** The ten authored sound cues are served as audio and played through the desktop's cue lists: a human-owned move sounds one step per tile and a computer-owned move is silent; battles, captures, failed sieges, sunk fleets and conquests sound for every seat; a displayed tactical battle sounds its exchanges; a cue for a key that is still playing is dropped rather than restarted; the Sound setting turns everything off and is remembered across a reload. *(browser test)*
 
 ### Whole-experience check
 - **AC-27** Three first-time testers, given no instructions beyond "play Rome", each within 10 minutes: find Rome, move an army, end a turn, name one event from the report, save and return. Record time per step and where each hesitated; two of three must succeed unaided for the design to be accepted, and any step all three fumbled returns to design.

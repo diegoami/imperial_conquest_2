@@ -36,6 +36,18 @@ public sealed class BuySupplyCommandHandlerTests
         };
 
     [Fact]
+    public void The_most_negative_amount_is_rejected_not_thrown_on()
+    {
+        var dispatcher = Dispatcher();
+        var before = CoreTestbed.InitialState();
+        
+        var result = dispatcher.Dispatch(before, new BuySupplyCommand(before.ActiveNationId, "north-army-1", "arx", int.MinValue));
+
+        Assert.Equal(BuySupplyRejections.InvalidAmount, result.Code);
+        Assert.Same(before, result.State);
+    }
+
+    [Fact]
     public void Unknown_army_is_rejected_and_changes_nothing()
     {
         var dispatcher = Dispatcher();
@@ -184,6 +196,82 @@ public sealed class BuySupplyCommandHandlerTests
 
         Assert.Equal(BuySupplyRejections.InvalidAmount, result.Code);
         Assert.Same(before, result.State);
+    }
+
+    /// <summary>Issue #2195: the original's down arrow next to an own city returns tons to it, free.</summary>
+    [Fact]
+    public void A_negative_amount_at_an_own_city_returns_supply_to_it_for_free()
+    {
+        var sink = new RecordingEventSink();
+        var dispatcher = Dispatcher(sink);
+        var initial = CoreTestbed.InitialState();
+        var army = initial.ArmyById("north-army-1")!;
+        var before = WithArmy(initial, army with { SupplyTons = 100, Money = 50 });
+        var city = before.CityById("arx")!;
+
+        var result = dispatcher.Dispatch(before, new BuySupplyCommand(before.ActiveNationId, army.Id, "arx", -30));
+
+        Assert.True(result.IsAccepted, result.ToString());
+        var purchased = Assert.IsType<ArmySupplyPurchased>(Assert.Single(sink.Events));
+        Assert.Equal(-30, purchased.AdmittedTons);
+        Assert.True(purchased.WasFreeOwnCity);
+        Assert.Equal(70, result.State.ArmyById(army.Id)!.SupplyTons);
+        Assert.Equal(50, result.State.ArmyById(army.Id)!.Money);
+        Assert.Equal(city.SupplyTons + 30, result.State.CityById("arx")!.SupplyTons);
+    }
+
+    /// <summary>Issue #2195: a return never takes more than the army holds, so its supply never goes below 0.</summary>
+    [Fact]
+    public void A_return_is_limited_to_what_the_army_holds()
+    {
+        var dispatcher = Dispatcher();
+        var initial = CoreTestbed.InitialState();
+        var army = initial.ArmyById("north-army-1")!;
+        var before = WithArmy(initial, army with { SupplyTons = 7 });
+        var city = before.CityById("arx")!;
+
+        var result = dispatcher.Dispatch(before, new BuySupplyCommand(before.ActiveNationId, army.Id, "arx", -100));
+
+        Assert.True(result.IsAccepted, result.ToString());
+        Assert.Equal(0, result.State.ArmyById(army.Id)!.SupplyTons);
+        Assert.Equal(city.SupplyTons + 7, result.State.CityById("arx")!.SupplyTons);
+    }
+
+    /// <summary>Issue #2195: only an own city takes supplies back; the original's paid staging floors at 0.</summary>
+    [Fact]
+    public void A_negative_amount_at_a_foreign_city_is_rejected_and_changes_nothing()
+    {
+        var dispatcher = Dispatcher();
+        var initial = CoreTestbed.InitialState();
+        var army = initial.ArmyById("north-army-1")!;
+        var before = WithArmy(initial, army with { X = 3, Y = 4, SupplyTons = 100 });
+
+        var result = dispatcher.Dispatch(before, new BuySupplyCommand(before.ActiveNationId, army.Id, "meridia", -10));
+
+        Assert.Equal(BuySupplyRejections.InvalidAmount, result.Code);
+        Assert.Same(before, result.State);
+    }
+
+    /// <summary>Issue #2195: a return to an own fleet is limited by the fleet's own room (ships x 8).</summary>
+    [Fact]
+    public void A_negative_amount_to_an_own_fleet_returns_supply_up_to_the_fleets_room()
+    {
+        var dispatcher = Dispatcher();
+        var initial = CoreTestbed.InitialState();
+        var army = initial.ArmyById("north-army-1")!; // (3, 2).
+        var before = WithArmy(initial, army with { SupplyTons = 100 });
+        var provider = new FleetState(
+            "return-provider-fleet", "north", X: 4, Y: 2, Moves: 4, Ships: 5, ConditionPercent: 90,
+            Money: 0, SupplyTons: 35, ConstructionTicksRemaining: null, BuildCityId: null, CarriedArmyId: null,
+            CoveredTileCode: null); // 5 ships hold 40 t: room 5.
+        before = before with { Fleets = ValueList.From(before.Fleets.Append(provider)) };
+
+        var result = dispatcher.Dispatch(
+            before, new BuySupplyCommand(before.ActiveNationId, army.Id, CityId: null, Tons: -50, provider.Id));
+
+        Assert.True(result.IsAccepted, result.ToString());
+        Assert.Equal(95, result.State.ArmyById(army.Id)!.SupplyTons);
+        Assert.Equal(40, result.State.FleetById(provider.Id)!.SupplyTons);
     }
 
     /// <summary>

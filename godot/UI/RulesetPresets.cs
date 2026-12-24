@@ -158,6 +158,9 @@ public static class RulesetPresets
     /// <summary>Both cards, in the order the chooser renders them — Classical Faithful first.</summary>
     public static readonly IReadOnlyList<RulesetCard> Cards = new[] { ClassicalFaithful, Improved };
 
+    /// <summary>The listed scenarios the chooser shows last (#2174).</summary>
+    private static readonly HashSet<string> LastListed = new(StringComparer.Ordinal) { "italy-500bc", "italy-500bc-barbarians" };
+
     public static RulesetCard CardFor(RulesetPreset preset) => preset switch
     {
         RulesetPreset.ClassicalFaithful => ClassicalFaithful,
@@ -170,11 +173,17 @@ public static class RulesetPresets
     /// marked <c>"listed": true</c> that no preset already offers, by id. A listed scenario that does not resolve
     /// is left out rather than breaking the chooser.
     /// </summary>
+    /// <remarks>
+    /// The owner's decision of 2026-12-22 (#2174): both Italy campaigns go last, every other card stays where it
+    /// was. The browser's campaign list follows the same rule (scripts/generate-web-campaign-catalog.mjs).
+    /// </remarks>
     public static IReadOnlyList<RulesetCard> CardsFor(GameDataRepository repository)
     {
         ArgumentNullException.ThrowIfNull(repository);
         var cards = new List<RulesetCard>(Cards);
-        foreach (var scenario in repository.Scenarios.Where(s => s.Listed).OrderBy(s => s.Id, StringComparer.Ordinal))
+        foreach (var scenario in repository.Scenarios.Where(s => s.Listed)
+            .OrderBy(s => LastListed.Contains(s.Id) ? 1 : 0)
+            .ThenBy(s => s.Id, StringComparer.Ordinal))
         {
             if (cards.Any(c => string.Equals(c.ScenarioId, scenario.Id, StringComparison.Ordinal)))
             {

@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
-import { openTownOrder } from "./check-web-map.mjs";
+import { checkBattleMap, openTownOrder } from "./check-web-map.mjs";
+import { selectTacticalTarget, threatenedRome } from "./check-web-tactical-fixture.mjs";
 
 const [url, modulesRoot, screenshots] = process.argv.slice(2);
 if (!url || !modulesRoot || !screenshots)
@@ -17,6 +18,8 @@ mkdirSync(screenshots, { recursive: true });
 const button = (page, name) => page.getByRole("button", { name, exact: true });
 const map = page => page.locator(".map-viewport");
 const camera = page => map(page).evaluate(canvas => window.ic2Map.readCamera(canvas));
+// The campaign list opens on the desktop's own Classical Faithful world (#2174); these checks play Italy, 500 BC.
+const italy = page => page.locator(".campaign-card").filter({ has: page.getByText("Italy, 500 BC", { exact: true }) });
 
 async function start(page) {
     await page.goto(url);
@@ -28,6 +31,7 @@ async function start(page) {
     assert.ok(bounds && bounds.height >= 44 && bounds.x >= 0 && bounds.y >= 0 &&
         bounds.x + bounds.width <= viewport.width && bounds.y + bounds.height <= viewport.height,
         "the desktop download link fits in the initial campaign view");
+    await italy(page).click({ timeout: 60000 });
     await button(page, "Begin").click({ timeout: 60000 });
     await page.getByText("L3 Local", { exact: true }).waitFor();
     await page.getByRole("heading", { name: "Realm", exact: true }).waitFor();
@@ -41,6 +45,14 @@ async function noHorizontalScroll(page) {
     assert.ok(end && end.x + end.width <= header.x + header.width + .5 &&
         end.y + end.height <= header.y + header.height + .5,
         `End turn stays visible in the header at ${JSON.stringify(page.viewportSize())}: ${JSON.stringify({ end, header })}`);
+}
+
+function contrast(first, second) {
+    const luminance = colour => [1, 3, 5].map(at => parseInt(colour.slice(at, at + 2), 16) / 255)
+        .map(value => value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4)
+        .reduce((sum, value, index) => sum + value * [.2126, .7152, .0722][index], 0);
+    const [low, high] = [luminance(first), luminance(second)].sort((a, b) => a - b);
+    return (high + .05) / (low + .05);
 }
 
 async function scan(page, state) {
@@ -241,9 +253,123 @@ try {
     await confirm.waitFor({ state: "hidden" });
     await phone.close();
     await checkTouchEmbark();
+    await checkBattleAccess();
     console.log("Responsive screenshots, keyboard, touch gestures, phone saves and axe checks passed.");
 } finally {
     await browser.close();
+}
+
+async function checkBattleAccess() {
+    let phoneSave;
+    for (const [width, height] of [[1280, 720], [1024, 640], [768, 1024]]) {
+        const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, hasTouch: width === 768,
+            reducedMotion: "reduce" });
+        try {
+            await start(page);
+            await page.waitForFunction(() => window.ic2.saves.read("italy-500bc", 0)?.summary.turn === 0);
+            const opening = await page.evaluate(() => window.ic2.saves.read("italy-500bc", 0).text);
+            await button(page, "Menu").click();
+            await page.getByLabel("Import save file").setInputFiles({
+                name: "battle-access.json", mimeType: "application/json",
+                buffer: Buffer.from(JSON.stringify(threatenedRome(opening)))
+            });
+            await page.getByText("Saved game imported.", { exact: true }).waitFor();
+            await selectTacticalTarget(page);
+            await button(page, "Attack Etruscans").click();
+            const battle = page.getByRole("dialog", { name: "Tactical battle" });
+            const grid = battle.getByRole("grid", { name: "Battlefield" });
+            await grid.waitFor();
+            await page.setViewportSize({ width, height });
+            await page.evaluate(() => new Promise(resolve => requestAnimationFrame(resolve)));
+            const battleCamera = await camera(page);
+            assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
+            const friendly = grid.getByRole("button", { name: /Friendly:/ }).first();
+            const box = await friendly.boundingBox();
+            assert.ok(box.width >= 44 && box.height >= 44);
+            assert.ok((await button(page, "End half-round").boundingBox()).height >= 44);
+            assert.equal(await grid.locator('button[tabindex="0"]').count(), 1);
+            await scan(page, `battlefield ${width} × ${height}`);
+            await checkBattleMap(page, battleCamera);
+
+            if (width === 768) {
+                await friendly.tap();
+                await grid.getByRole("button", { name: "Column 2, row 3, empty", exact: true }).tap();
+            } else {
+                await friendly.focus();
+                await page.keyboard.press("Enter");
+                await page.keyboard.press("ArrowRight");
+                await page.keyboard.press("ArrowDown");
+                await page.keyboard.press("ArrowDown");
+                const focused = grid.getByRole("button", { name: "Column 2, row 3, empty", exact: true });
+                assert.equal(await focused.evaluate(element => element === document.activeElement), true);
+                assert.equal(await focused.evaluate(element => element.matches(":focus-visible")), true);
+                await page.keyboard.press("Enter");
+            }
+            await battle.getByText(/placed at \(1,2\)/).waitFor();
+            await grid.getByRole("button", { name: /^Column 2, row 3, Friendly: .*selected$/ }).waitFor();
+            await page.screenshot({ path: resolve(screenshots, `battle-access-${width}x${height}.png`) });
+
+            if (width === 1280) {
+                await button(page, "Save and load").click();
+                const menu = page.getByRole("dialog", { name: "Save and load" });
+                await menu.getByRole("button", { name: "Save slot 1", exact: true }).click();
+                await menu.getByText("Saved in this browser.", { exact: true }).waitFor();
+                phoneSave = await page.evaluate(() => window.ic2.saves.read("italy-500bc", 1));
+                await menu.getByRole("button", { name: "Close menu", exact: true }).click();
+            }
+
+            const surrender = button(page, "Surrender");
+            await surrender.click();
+            const confirmation = battle.getByRole("alertdialog", { name: "Surrender the battle?" });
+            const cancel = confirmation.getByRole("button", { name: "Keep fighting", exact: true });
+            const confirm = confirmation.getByRole("button", { name: "Confirm surrender", exact: true });
+            await confirmation.waitFor();
+            await page.waitForFunction(() => document.activeElement?.textContent?.trim() === "Keep fighting");
+            await page.keyboard.press("Shift+Tab");
+            assert.ok(await confirm.evaluate(element => element === document.activeElement));
+            await page.keyboard.press("Tab");
+            assert.ok(await cancel.evaluate(element => element === document.activeElement));
+            await scan(page, `surrender confirmation ${width} × ${height}`);
+            await page.keyboard.press("Escape");
+            await confirmation.waitFor({ state: "hidden" });
+            await page.waitForFunction(() => document.activeElement?.textContent?.trim() === "Surrender");
+            await surrender.click();
+            await confirm.click();
+            await battle.getByRole("heading", { name: "Battle ended", exact: true }).waitFor();
+            await scan(page, `battle result ${width} × ${height}`);
+            await battle.getByRole("button", { name: "Continue", exact: true }).click();
+            await battle.waitFor({ state: "hidden" });
+            await page.waitForFunction(() => document.activeElement?.matches(".map-viewport"));
+            assert.deepEqual(await camera(page), battleCamera);
+        } finally {
+            await page.close();
+        }
+    }
+
+    assert.ok(phoneSave);
+    const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true,
+        reducedMotion: "reduce" });
+    try {
+        await phone.addInitScript(saved => localStorage.setItem("ic2.web.v1.italy-500bc.1", JSON.stringify(saved)), phoneSave);
+        await phone.goto(url);
+        await phone.getByRole("button", { name: /^Continue · Rome · Turn 0 / }).tap();
+        const battle = phone.getByRole("dialog", { name: "Tactical battle" });
+        await battle.getByRole("grid", { name: "Battlefield" }).waitFor();
+        assert.ok(await phone.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
+        await button(phone, "Save and load").tap();
+        const menu = phone.getByRole("dialog", { name: "Save and load" });
+        await menu.getByRole("button", { name: "Save slot 2", exact: true }).tap();
+        await menu.getByText("Saved in this browser.", { exact: true }).waitFor();
+        const saved = await phone.evaluate(() => window.ic2.saves.read("italy-500bc", 2).text);
+        const download = phone.waitForEvent("download");
+        await menu.getByRole("button", { name: "Export save", exact: true }).tap();
+        assert.equal(readFileSync(await (await download).path(), "utf8"), saved);
+        await scan(phone, "phone battle save menu");
+        await phone.screenshot({ path: resolve(screenshots, "battle-access-phone-save.png") });
+    } finally {
+        await phone.close();
+    }
+    console.log("Battle keyboard, touch, modal focus and a 390 px battle save/export passed.");
 }
 
 // #2041: the four desktop schemes pass axe with no serious or critical violation, a
@@ -251,12 +377,28 @@ try {
 async function checkSchemes() {
     for (const scheme of ["parchment", "dark", "high-contrast", "slate"]) {
         const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-        await page.addInitScript(value => localStorage.setItem("ic2.web.scheme", value), scheme);
+        await page.addInitScript(value => {
+            localStorage.setItem("ic2.web.scheme", value);
+            const fillText = CanvasRenderingContext2D.prototype.fillText;
+            CanvasRenderingContext2D.prototype.fillText = function (text, ...rest) {
+                if (this.canvas.matches(".map-viewport") && String(text).startsWith("Army of Rome"))
+                    window.selectedLabel = { fill: this.fillStyle, outline: this.strokeStyle };
+                return fillText.call(this, text, ...rest);
+            };
+        }, scheme);
         await page.goto(url);
+        await italy(page).click({ timeout: 60000 });
         await button(page, "Begin").click({ timeout: 60000 });
         await page.getByText("L3 Local", { exact: true }).waitFor();
         assert.equal(await page.locator("html").getAttribute("data-scheme"), scheme, `${scheme} applies`);
         await scan(page, `${scheme} scheme`);
+        // #2182: a hovered primary button keeps readable text; axe measures the colours on screen.
+        await page.getByRole("button", { name: /^End turn/ }).hover();
+        await scan(page, `${scheme} scheme with End turn hovered`);
+        // #2181: axe cannot read canvas text, so measure the selected army's label against its outline.
+        const label = await page.evaluate(() => window.selectedLabel);
+        assert.ok(contrast(label.fill, label.outline) >= 4.5,
+            `the selected army's label is readable in ${scheme}: ${JSON.stringify(label)}`);
         await page.close();
     }
     for (const [scheme, preference] of [["parchment", "light"], ["dark", "dark"]]) {
@@ -268,6 +410,7 @@ async function checkSchemes() {
     }
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, colorScheme: "light" });
     await page.goto(url);
+    await italy(page).click({ timeout: 60000 });
     await button(page, "Begin").click({ timeout: 60000 });
     await page.getByText("L3 Local", { exact: true }).waitFor();
     await button(page, "Menu").click();

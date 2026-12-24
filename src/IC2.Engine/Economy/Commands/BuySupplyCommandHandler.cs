@@ -68,10 +68,12 @@ public sealed class BuySupplyCommandHandler : ICommandHandler<BuySupplyCommand>
                 $"Army '{army.Id}' belongs to '{army.Nation}', not '{command.IssuingNationId}'.");
         }
 
-        if (command.Tons <= 0)
+        // A negative amount returns supply to an own provider (issue #2195); only zero is refused here, and a
+        // foreign city refuses a negative one below.
+        if (command.Tons == 0 || command.Tons == int.MinValue)
         {
             return CommandOutcome.Reject(
-                BuySupplyRejections.InvalidAmount, "Must buy a positive number of tons.");
+                BuySupplyRejections.InvalidAmount, "Must move a non-zero number of tons.");
         }
 
         var hasCityProvider = command.CityId is not null;
@@ -133,6 +135,26 @@ public sealed class BuySupplyCommandHandler : ICommandHandler<BuySupplyCommand>
                     BuySupplyRejections.CityOwnerAtWar,
                     $"City '{city.Id}''s owner '{city.Owner}' is at war with '{army.Nation}'.");
             }
+        }
+
+        if (command.Tons < 0)
+        {
+            if (!isOwnCity)
+            {
+                return CommandOutcome.Reject(
+                    BuySupplyRejections.InvalidAmount, "Supplies can only be returned to a city of your own.");
+            }
+
+            var returned = SupplyReturn.Admit(-command.Tons, army.SupplyTons, int.MaxValue - city.SupplyTons);
+            context.Events.Publish(new ArmySupplyPurchased(
+                army.Id, army.Nation, city.Id, command.Tons, -returned, 0, true));
+            return CommandOutcome.Accept(state with
+            {
+                Armies = ValueList.From(state.Armies.Select(a =>
+                    string.Equals(a.Id, army.Id, StringComparison.Ordinal) ? army with { SupplyTons = army.SupplyTons - returned } : a)),
+                Cities = ValueList.From(state.Cities.Select(c =>
+                    string.Equals(c.Id, city.Id, StringComparison.Ordinal) ? city with { SupplyTons = city.SupplyTons + returned } : c)),
+            });
         }
 
         var result = SupplyPurchase.BuyForArmy(army, city, context.IssuingNation, sellingCityNation, command.Tons, context.Ruleset);
@@ -197,7 +219,10 @@ public sealed class BuySupplyCommandHandler : ICommandHandler<BuySupplyCommand>
         // capacity (with the +1 bonus) SupplyPurchase.BuyForArmy already uses for the city path.
         var capacity = SupplyCapacity.ArmyDialogCapacityTons(army.TotalTroops, context.Ruleset);
         var room = capacity - army.SupplyTons; // not floored at 0, matching SupplyPurchase's model.
-        var admittedTons = Math.Min(command.Tons, Math.Min(provider.SupplyTons, room));
+        var admittedTons = command.Tons < 0
+            ? -SupplyReturn.Admit(-command.Tons, army.SupplyTons,
+                Math.Max(0, SupplyCapacity.FleetCapacityTons(provider.Ships, context.Ruleset) - provider.SupplyTons))
+            : Math.Min(command.Tons, Math.Min(provider.SupplyTons, room));
 
         var updatedArmy = army with { SupplyTons = army.SupplyTons + admittedTons };
         var updatedProvider = provider with { SupplyTons = provider.SupplyTons - admittedTons };
@@ -249,7 +274,10 @@ public sealed class BuySupplyCommandHandler : ICommandHandler<BuySupplyCommand>
         }
 
         var capacity = SupplyCapacity.ArmyDialogCapacityTons(army.TotalTroops, context.Ruleset);
-        var admittedTons = Math.Max(0, Math.Min(command.Tons, Math.Min(provider.SupplyTons, capacity - army.SupplyTons)));
+        var admittedTons = command.Tons < 0
+            ? -SupplyReturn.Admit(-command.Tons, army.SupplyTons,
+                Math.Max(0, SupplyCapacity.ArmyDialogCapacityTons(provider.TotalTroops, context.Ruleset) - provider.SupplyTons))
+            : Math.Max(0, Math.Min(command.Tons, Math.Min(provider.SupplyTons, capacity - army.SupplyTons)));
 
         context.Events.Publish(new ArmySupplyTakenFromArmy(army.Id, army.Nation, provider.Id, command.Tons, admittedTons));
 

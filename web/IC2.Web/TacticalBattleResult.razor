@@ -1,0 +1,53 @@
+@using IC2.Engine.Battle.Tactical
+
+<section class="tactical tactical-result" aria-labelledby="battle-result-heading">
+    <header class="tactical-header">
+        <h1 id="battle-result-heading">Battle ended</h1>
+        <p>@Outcome</p>
+    </header>
+    <div class="tactical-actions" role="group" aria-label="Battle result commands">
+        <button class="primary" disabled="@Busy" @onclick="Continue">Continue</button>
+        @if (CanUndo)
+        {
+            <button disabled="@Busy" @onclick="Undo">Undo</button>
+        }
+    </div>
+    <div class="tactical-result-forces">
+        @Troops(Nation(Report.WinnerNationId), Report.WinnerStartByType, Report.WinnerFinishByType, Report.WinnerStartTotal, Report.WinnerFinishTotal)
+        @Troops(Nation(Report.LoserNationId), Report.LoserStartByType, Report.LoserFinishByType, Report.LoserStartTotal, Report.LoserFinishTotal)
+    </div>
+    <p>Captured @Report.CapturedMoney.ToString("N0") talents and @Report.CapturedSupplyTons.ToString("N0") tons of supplies.</p>
+    <TacticalExchangeLog Entries="Entries" />
+</section>
+
+@code {
+    [Parameter, EditorRequired] public TacticalBattleReport Report { get; set; } = default!;
+    [Parameter, EditorRequired] public GameSession Session { get; set; } = default!;
+    [Parameter, EditorRequired] public IReadOnlyList<string> Entries { get; set; } = [];
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public bool CanUndo { get; set; }
+    [Parameter] public EventCallback Continue { get; set; }
+    [Parameter] public EventCallback Undo { get; set; }
+
+    private string Outcome => Report.Capped
+        ? $"{Nation(Report.LoserNationId)} withdrew at the half-round limit. {Nation(Report.WinnerNationId)} held the field."
+        : $"{Nation(Report.WinnerNationId)} defeated {Nation(Report.LoserNationId)}.";
+    private string Nation(string id) => Session.State.NationById(id)?.Name ?? id;
+
+    private RenderFragment Troops(string nation, ValueList<int> start, ValueList<int>? finish, int startTotal, int finishTotal) => @<table class="tactical-result-table">
+        <caption>@nation</caption>
+        <thead><tr><th scope="col">Unit type</th><th scope="col">Start</th><th scope="col">Remaining</th><th scope="col">Losses</th></tr></thead>
+        <tbody>
+            @for (var index = 0; index < Session.Ruleset.UnitTypes.Count; index++)
+            {
+                var before = index < start.Count ? start[index] : 0;
+                var after = finish is not null && index < finish.Count ? finish[index] : 0;
+                if (before != 0 || after != 0)
+                {
+                    <tr><th scope="row">@Session.Ruleset.UnitTypes[index].Name</th><td>@before.ToString("N0")</td><td>@after.ToString("N0")</td><td>@((before - after).ToString("N0"))</td></tr>
+                }
+            }
+        </tbody>
+        <tfoot><tr><th scope="row">Total</th><td>@startTotal.ToString("N0")</td><td>@finishTotal.ToString("N0")</td><td>@((startTotal - finishTotal).ToString("N0"))</td></tr></tfoot>
+    </table>;
+}

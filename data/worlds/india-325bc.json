@@ -136,7 +136,7 @@
     {
       "id": "magadha",
       "name": "Magadha",
-      "colorHex": "#395A93",
+      "colorHex": "#a848f8",
       "leaderName": "Dhana Nanda",
       "capitalCityId": "pataliputra",
       "treasury": 13500,
@@ -147,11 +147,11 @@
       "mobilizedPercent": 20,
       "population": 215,
       "battleColorsHex": [
-        "#395A93",
+        "#a848f8",
         "#FFFFFF",
-        "#FFD54F"
+        "#ffffff"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#ffffff",
       "_provenance": {
         "_group": "historical: period frame in docs/design/india-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/india-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; tribal/uncertain centres are not asserted historical capitals.",
@@ -169,7 +169,7 @@
     {
       "id": "puru",
       "name": "Puru",
-      "colorHex": "#B23A2A",
+      "colorHex": "#f8f8d8",
       "leaderName": "Porus",
       "capitalCityId": "bucephala",
       "treasury": 4000,
@@ -180,11 +180,11 @@
       "mobilizedPercent": 20,
       "population": 25,
       "battleColorsHex": [
-        "#B23A2A",
+        "#f8f8d8",
         "#FFFFFF",
-        "#FFD54F"
+        "#000000"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#000000",
       "_provenance": {
         "_group": "historical: period frame in docs/design/india-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/india-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; tribal/uncertain centres are not asserted historical capitals.",
@@ -202,7 +202,7 @@
     {
       "id": "taxila",
       "name": "Taxila",
-      "colorHex": "#2E7A76",
+      "colorHex": "#d8c8b8",
       "leaderName": "Ambhi",
       "capitalCityId": "taxila",
       "treasury": 3500,
@@ -213,11 +213,11 @@
       "mobilizedPercent": 20,
       "population": 27,
       "battleColorsHex": [
-        "#2E7A76",
+        "#d8c8b8",
         "#FFFFFF",
-        "#FFD54F"
+        "#000000"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#000000",
       "_provenance": {
         "_group": "historical: period frame in docs/design/india-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/india-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; tribal/uncertain centres are not asserted historical capitals.",
@@ -235,7 +235,7 @@
     {
       "id": "macedonian_indus",
       "name": "Macedonian Indus command",
-      "colorHex": "#6A3C88",
+      "colorHex": "#2818c8",
       "leaderName": "the satraps Peithon and Philip",
       "capitalCityId": "alexandria_indus",
       "treasury": 6500,
@@ -246,11 +246,11 @@
       "mobilizedPercent": 20,
       "population": 25,
       "battleColorsHex": [
-        "#6A3C88",
+        "#2818c8",
         "#FFFFFF",
-        "#FFD54F"
+        "#ffffff"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#ffffff",
       "_provenance": {
         "_group": "historical: period frame in docs/design/india-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/india-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; tribal/uncertain centres are not asserted historical capitals.",
@@ -268,7 +268,7 @@
     {
       "id": "malloi",
       "name": "Malloi-Madraka confederacy",
-      "colorHex": "#6A6530",
+      "colorHex": "#d89828",
       "leaderName": "the confederacy",
       "capitalCityId": "mulasthana",
       "treasury": 3500,
@@ -279,11 +279,11 @@
       "mobilizedPercent": 20,
       "population": 15,
       "battleColorsHex": [
-        "#6A6530",
+        "#d89828",
         "#FFFFFF",
-        "#FFD54F"
+        "#000000"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#000000",
       "_provenance": {
         "_group": "historical: period frame in docs/design/india-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/india-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; tribal/uncertain centres are not asserted historical capitals.",
@@ -301,7 +301,7 @@
     {
       "id": "abhisara",
       "name": "Abhisara",
-      "colorHex": "#984A63",
+      "colorHex": "#c8a8f8",
       "leaderName": "the hill king",
       "capitalCityId": "abhisara",
       "treasury": 3000,
@@ -312,11 +312,11 @@
       "mobilizedPercent": 20,
       "population": 5,
       "battleColorsHex": [
-        "#984A63",
+        "#c8a8f8",
         "#FFFFFF",
-        "#FFD54F"
+        "#000000"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#000000",
       "_provenance": {
         "_group": "historical: period frame in docs/design/india-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/india-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; tribal/uncertain centres are not asserted historical capitals.",
@@ -334,7 +334,7 @@
     {
       "id": "malava",
       "name": "Malava-Avanti",
-      "colorHex": "#8A4B29",
+      "colorHex": "#783818",
       "leaderName": "the Malava gana",
       "capitalCityId": "ujjain",
       "treasury": 5000,
@@ -345,11 +345,11 @@
       "mobilizedPercent": 20,
       "population": 49,
       "battleColorsHex": [
-        "#8A4B29",
+        "#783818",
         "#FFFFFF",
-        "#FFD54F"
+        "#ffffff"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#ffffff",
       "_provenance": {
         "_group": "historical: period frame in docs/design/india-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/india-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; tribal/uncertain centres are not asserted historical capitals.",
@@ -367,7 +367,7 @@
     {
       "id": "vidarbha",
       "name": "Vidarbha",
-      "colorHex": "#8A683C",
+      "colorHex": "#dc654f",
       "leaderName": "the chiefdom",
       "capitalCityId": "pauni",
       "treasury": 3500,
@@ -378,11 +378,11 @@
       "mobilizedPercent": 20,
       "population": 12,
       "battleColorsHex": [
-        "#8A683C",
+        "#dc654f",
         "#FFFFFF",
-        "#FFD54F"
+        "#ffffff"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#ffffff",
       "_provenance": {
         "_group": "historical: period frame in docs/design/india-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/india-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; tribal/uncertain centres are not asserted historical capitals.",
@@ -400,7 +400,7 @@
     {
       "id": "asmaka",
       "name": "Asmaka",
-      "colorHex": "#4E8A6B",
+      "colorHex": "#f8b818",
       "leaderName": "the chiefdom",
       "capitalCityId": "pratishthana",
       "treasury": 5000,
@@ -411,11 +411,11 @@
       "mobilizedPercent": 20,
       "population": 45,
       "battleColorsHex": [
-        "#4E8A6B",
+        "#f8b818",
         "#FFFFFF",
-        "#FFD54F"
+        "#000000"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#000000",
       "_provenance": {
         "_group": "historical: period frame in docs/design/india-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/india-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; tribal/uncertain centres are not asserted historical capitals.",
@@ -433,7 +433,7 @@
     {
       "id": "kuntala",
       "name": "Kuntala",
-      "colorHex": "#4A5FA5",
+      "colorHex": "#c898a8",
       "leaderName": "the chiefdom",
       "capitalCityId": "banavasi",
       "treasury": 4000,
@@ -444,11 +444,11 @@
       "mobilizedPercent": 20,
       "population": 18,
       "battleColorsHex": [
-        "#4A5FA5",
+        "#c898a8",
         "#FFFFFF",
-        "#FFD54F"
+        "#000000"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#000000",
       "_provenance": {
         "_group": "historical: period frame in docs/design/india-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/india-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; tribal/uncertain centres are not asserted historical capitals.",
@@ -466,7 +466,7 @@
     {
       "id": "andhra",
       "name": "Andhra coast",
-      "colorHex": "#39718B",
+      "colorHex": "#a878b8",
       "leaderName": "the coastal chiefs",
       "capitalCityId": "dharanikota",
       "treasury": 5000,
@@ -477,11 +477,11 @@
       "mobilizedPercent": 20,
       "population": 13,
       "battleColorsHex": [
-        "#39718B",
+        "#a878b8",
         "#FFFFFF",
-        "#FFD54F"
+        "#000000"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#000000",
       "_provenance": {
         "_group": "historical: period frame in docs/design/india-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/india-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; tribal/uncertain centres are not asserted historical capitals.",
@@ -499,7 +499,7 @@
     {
       "id": "kalinga",
       "name": "Kalinga",
-      "colorHex": "#B87924",
+      "colorHex": "#e8f868",
       "leaderName": "the coastal court",
       "capitalCityId": "sisupalgarh",
       "treasury": 6000,
@@ -510,11 +510,11 @@
       "mobilizedPercent": 20,
       "population": 24,
       "battleColorsHex": [
-        "#B87924",
+        "#e8f868",
         "#FFFFFF",
-        "#FFD54F"
+        "#000000"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#000000",
       "_provenance": {
         "_group": "historical: period frame in docs/design/india-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/india-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; tribal/uncertain centres are not asserted historical capitals.",
@@ -532,7 +532,7 @@
     {
       "id": "saurashtra",
       "name": "Saurashtra-Anarta",
-      "colorHex": "#8F5A2E",
+      "colorHex": "#b84848",
       "leaderName": "the coastal chiefs",
       "capitalCityId": "bharukachchha",
       "treasury": 7000,
@@ -543,11 +543,11 @@
       "mobilizedPercent": 20,
       "population": 40,
       "battleColorsHex": [
-        "#8F5A2E",
+        "#b84848",
         "#FFFFFF",
-        "#FFD54F"
+        "#ffffff"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#ffffff",
       "_provenance": {
         "_group": "historical: period frame in docs/design/india-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/india-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; tribal/uncertain centres are not asserted historical capitals.",
@@ -565,7 +565,7 @@
     {
       "id": "chola",
       "name": "Chola",
-      "colorHex": "#41708E",
+      "colorHex": "#a888f8",
       "leaderName": "the Chola king",
       "capitalCityId": "uraiyur",
       "treasury": 6500,
@@ -576,11 +576,11 @@
       "mobilizedPercent": 20,
       "population": 32,
       "battleColorsHex": [
-        "#41708E",
+        "#a888f8",
         "#FFFFFF",
-        "#FFD54F"
+        "#000000"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#000000",
       "_provenance": {
         "_group": "historical: period frame in docs/design/india-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/india-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; tribal/uncertain centres are not asserted historical capitals.",
@@ -598,7 +598,7 @@
     {
       "id": "pandya",
       "name": "Pandya",
-      "colorHex": "#7B446E",
+      "colorHex": "#485888",
       "leaderName": "the Pandya king",
       "capitalCityId": "madurai",
       "treasury": 6000,
@@ -609,11 +609,11 @@
       "mobilizedPercent": 20,
       "population": 28,
       "battleColorsHex": [
-        "#7B446E",
+        "#485888",
         "#FFFFFF",
-        "#FFD54F"
+        "#ffffff"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#ffffff",
       "_provenance": {
         "_group": "historical: period frame in docs/design/india-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/india-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; tribal/uncertain centres are not asserted historical capitals.",
@@ -631,7 +631,7 @@
     {
       "id": "barbarians",
       "name": "Barbarians",
-      "colorHex": "#522727",
+      "colorHex": "#181878",
       "leaderName": "War leader",
       "capitalCityId": null,
       "treasury": 0,
@@ -643,7 +643,13 @@
       "population": 0,
       "_provenance": {
         "_group": "designed: off-map arrival role with the era's frontier identities in the guide (the hill and forest peoples at 325, the northwestern Saka-Parthian pressure at 185, labelled as designed); not a unified historical people; docs/design/barbarians.md."
-      }
+      },
+      "glyphColorHex": "#ffffff",
+      "battleColorsHex": [
+        "#181878",
+        "#FFFFFF",
+        "#ffffff"
+      ]
     }
   ],
   "cities": [

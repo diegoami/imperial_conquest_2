@@ -43,6 +43,7 @@ public partial class App
 
     private void AttachSession(GameSession session, SavePreferences? preferences = null)
     {
+        ResetBattleFlow();
         _session = session;
         _writeAutoOnDraw = false;
         _turnStartForces = preferences?.TurnStartForces ?? TurnStartForces(session.State);
@@ -57,6 +58,7 @@ public partial class App
         _inspectingNation = null;
         _diplomacyConfirmation = null;
         _session.StrategicUndoEnabled = true;
+        _session.TacticalUndoEnabled = true;
         _orderPreview = new OrderPreview(_session);
         _selected = null;
         RefreshSelection();
@@ -112,7 +114,7 @@ public partial class App
 
     private async Task PickTile(MouseEventArgs mouse)
     {
-        if (_turnInProgress)
+        if (_turnInProgress || BattleVisible)
             return;
         var tile = await JS.InvokeAsync<MapHit?>("ic2Map.hit", _canvas, mouse.ClientX, mouse.ClientY, _landingTiles is not null);
         if (tile is null)
@@ -123,7 +125,7 @@ public partial class App
     [JSInvokable]
     public Task ChooseMapTile(int x, int y) => InvokeAsync(() =>
     {
-        if (!_turnInProgress)
+        if (!_turnInProgress && !BattleVisible)
         {
             ChooseTile(x, y);
             StateHasChanged();
@@ -282,7 +284,7 @@ public partial class App
             _message = MovementRefusal(tile.X, tile.Y);
             return;
         }
-        var output = _session.Submit(OrderPreview.Command(piece, current));
+        var output = SubmitWithSound(session => session.Submit(OrderPreview.Command(piece, current)));
         _message = string.Join('\n', output.Lines);
         RefreshSelection(resetMeter: false);
     }
@@ -292,6 +294,7 @@ public partial class App
         if (_turnInProgress || !_session!.CanUndoStrategic)
             return;
         var output = _session.StrategicUndo();
+        StopSound();
         _answeredOfferTurn = -1;
         RefreshSelection();
         _message = string.Join('\n', output.Lines);
@@ -385,7 +388,7 @@ public partial class App
     {
         if (LandingArmyId is not { } armyId || _landingTarget is not { } target)
             return;
-        var output = _session!.Submit($"disembark-army {armyId} {target.X} {target.Y}");
+        var output = SubmitWithSound(session => session.Submit($"disembark-army {armyId} {target.X} {target.Y}"));
         _message = string.Join('\n', output.Lines);
         RefreshSelection(resetMeter: false);
     }

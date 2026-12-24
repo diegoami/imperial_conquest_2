@@ -136,7 +136,7 @@
     {
       "id": "wei",
       "name": "Wei of Liang",
-      "colorHex": "#B23A2A",
+      "colorHex": "#d89828",
       "leaderName": "King Hui of Liang",
       "capitalCityId": "anyi",
       "treasury": 6000,
@@ -147,11 +147,11 @@
       "mobilizedPercent": 20,
       "population": 76,
       "battleColorsHex": [
-        "#B23A2A",
+        "#d89828",
         "#FFFFFF",
-        "#FFD54F"
+        "#000000"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#000000",
       "_provenance": {
         "_group": "historical: period frame in docs/design/china-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/china-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; the sources' uncertain seats use the brief's labelled anchors.",
@@ -169,7 +169,7 @@
     {
       "id": "qin",
       "name": "Qin",
-      "colorHex": "#395A93",
+      "colorHex": "#485888",
       "leaderName": "Duke Xiao of Qin",
       "capitalCityId": "xianyang",
       "treasury": 7000,
@@ -180,11 +180,11 @@
       "mobilizedPercent": 20,
       "population": 108,
       "battleColorsHex": [
-        "#395A93",
+        "#485888",
         "#FFFFFF",
-        "#FFD54F"
+        "#ffffff"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#ffffff",
       "_provenance": {
         "_group": "historical: period frame in docs/design/china-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/china-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; the sources' uncertain seats use the brief's labelled anchors.",
@@ -202,7 +202,7 @@
     {
       "id": "chu",
       "name": "Chu",
-      "colorHex": "#4E8A6B",
+      "colorHex": "#c898a8",
       "leaderName": "King Xuan of Chu",
       "capitalCityId": "jiangling",
       "treasury": 10500,
@@ -213,11 +213,11 @@
       "mobilizedPercent": 20,
       "population": 127,
       "battleColorsHex": [
-        "#4E8A6B",
+        "#c898a8",
         "#FFFFFF",
-        "#FFD54F"
+        "#000000"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#000000",
       "_provenance": {
         "_group": "historical: period frame in docs/design/china-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/china-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; the sources' uncertain seats use the brief's labelled anchors.",
@@ -235,7 +235,7 @@
     {
       "id": "qi",
       "name": "Qi",
-      "colorHex": "#2E7A76",
+      "colorHex": "#c8a8f8",
       "leaderName": "King Wei of Qi",
       "capitalCityId": "linzi",
       "treasury": 8000,
@@ -246,11 +246,11 @@
       "mobilizedPercent": 20,
       "population": 83,
       "battleColorsHex": [
-        "#2E7A76",
+        "#c8a8f8",
         "#FFFFFF",
-        "#FFD54F"
+        "#000000"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#000000",
       "_provenance": {
         "_group": "historical: period frame in docs/design/china-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/china-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; the sources' uncertain seats use the brief's labelled anchors.",
@@ -268,7 +268,7 @@
     {
       "id": "zhao",
       "name": "Zhao",
-      "colorHex": "#6A3C88",
+      "colorHex": "#2818c8",
       "leaderName": "the Zhao marquess",
       "capitalCityId": "handan",
       "treasury": 7500,
@@ -279,11 +279,11 @@
       "mobilizedPercent": 20,
       "population": 96,
       "battleColorsHex": [
-        "#6A3C88",
+        "#2818c8",
         "#FFFFFF",
-        "#FFD54F"
+        "#ffffff"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#ffffff",
       "_provenance": {
         "_group": "historical: period frame in docs/design/china-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/china-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; the sources' uncertain seats use the brief's labelled anchors.",
@@ -301,7 +301,7 @@
     {
       "id": "yan",
       "name": "Yan",
-      "colorHex": "#8A4B29",
+      "colorHex": "#783818",
       "leaderName": "Duke Wen of Yan",
       "capitalCityId": "ji",
       "treasury": 7500,
@@ -312,11 +312,11 @@
       "mobilizedPercent": 20,
       "population": 55,
       "battleColorsHex": [
-        "#8A4B29",
+        "#783818",
         "#FFFFFF",
-        "#FFD54F"
+        "#ffffff"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#ffffff",
       "_provenance": {
         "_group": "historical: period frame in docs/design/china-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/china-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; the sources' uncertain seats use the brief's labelled anchors.",
@@ -334,7 +334,7 @@
     {
       "id": "han",
       "name": "Han",
-      "colorHex": "#984A63",
+      "colorHex": "#a888f8",
       "leaderName": "Marquess Zhao of Han",
       "capitalCityId": "xinzheng",
       "treasury": 4500,
@@ -345,11 +345,11 @@
       "mobilizedPercent": 20,
       "population": 43,
       "battleColorsHex": [
-        "#984A63",
+        "#a888f8",
         "#FFFFFF",
-        "#FFD54F"
+        "#000000"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#000000",
       "_provenance": {
         "_group": "historical: period frame in docs/design/china-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/china-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; the sources' uncertain seats use the brief's labelled anchors.",
@@ -367,7 +367,7 @@
     {
       "id": "zhou",
       "name": "Zhou royal domain",
-      "colorHex": "#8A683C",
+      "colorHex": "#f8f8d8",
       "leaderName": "King Xian of Zhou",
       "capitalCityId": "luoyang",
       "treasury": 4500,
@@ -378,11 +378,11 @@
       "mobilizedPercent": 20,
       "population": 37,
       "battleColorsHex": [
-        "#8A683C",
+        "#f8f8d8",
         "#FFFFFF",
-        "#FFD54F"
+        "#000000"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#000000",
       "_provenance": {
         "_group": "historical: period frame in docs/design/china-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/china-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; the sources' uncertain seats use the brief's labelled anchors.",
@@ -400,7 +400,7 @@
     {
       "id": "song",
       "name": "Song",
-      "colorHex": "#4A5FA5",
+      "colorHex": "#a848f8",
       "leaderName": "the Song duke",
       "capitalCityId": "shangqiu",
       "treasury": 4500,
@@ -411,11 +411,11 @@
       "mobilizedPercent": 20,
       "population": 40,
       "battleColorsHex": [
-        "#4A5FA5",
+        "#a848f8",
         "#FFFFFF",
-        "#FFD54F"
+        "#ffffff"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#ffffff",
       "_provenance": {
         "_group": "historical: period frame in docs/design/china-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/china-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; the sources' uncertain seats use the brief's labelled anchors.",
@@ -433,7 +433,7 @@
     {
       "id": "zhongshan",
       "name": "Zhongshan",
-      "colorHex": "#39718B",
+      "colorHex": "#d8c8b8",
       "leaderName": "the Zhongshan king",
       "capitalCityId": "lingshou",
       "treasury": 3500,
@@ -444,11 +444,11 @@
       "mobilizedPercent": 20,
       "population": 18,
       "battleColorsHex": [
-        "#39718B",
+        "#d8c8b8",
         "#FFFFFF",
-        "#FFD54F"
+        "#000000"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#000000",
       "_provenance": {
         "_group": "historical: period frame in docs/design/china-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/china-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; the sources' uncertain seats use the brief's labelled anchors.",
@@ -466,7 +466,7 @@
     {
       "id": "lu",
       "name": "Lu",
-      "colorHex": "#B87924",
+      "colorHex": "#e8f868",
       "leaderName": "the Lu duke",
       "capitalCityId": "qufu",
       "treasury": 3000,
@@ -477,11 +477,11 @@
       "mobilizedPercent": 20,
       "population": 11,
       "battleColorsHex": [
-        "#B87924",
+        "#e8f868",
         "#FFFFFF",
-        "#FFD54F"
+        "#000000"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#000000",
       "_provenance": {
         "_group": "historical: period frame in docs/design/china-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/china-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; the sources' uncertain seats use the brief's labelled anchors.",
@@ -499,7 +499,7 @@
     {
       "id": "wey",
       "name": "Wey of Puyang",
-      "colorHex": "#8F5A2E",
+      "colorHex": "#b84848",
       "leaderName": "the Wey marquess",
       "capitalCityId": "puyang",
       "treasury": 3000,
@@ -510,11 +510,11 @@
       "mobilizedPercent": 20,
       "population": 9,
       "battleColorsHex": [
-        "#8F5A2E",
+        "#b84848",
         "#FFFFFF",
-        "#FFD54F"
+        "#ffffff"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#ffffff",
       "_provenance": {
         "_group": "historical: period frame in docs/design/china-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/china-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; the sources' uncertain seats use the brief's labelled anchors.",
@@ -532,7 +532,7 @@
     {
       "id": "yue",
       "name": "Yue",
-      "colorHex": "#41708E",
+      "colorHex": "#a878b8",
       "leaderName": "the Yue court",
       "capitalCityId": "shanyin",
       "treasury": 5000,
@@ -543,11 +543,11 @@
       "mobilizedPercent": 20,
       "population": 9,
       "battleColorsHex": [
-        "#41708E",
+        "#a878b8",
         "#FFFFFF",
-        "#FFD54F"
+        "#000000"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#000000",
       "_provenance": {
         "_group": "historical: period frame in docs/design/china-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/china-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; the sources' uncertain seats use the brief's labelled anchors.",
@@ -565,7 +565,7 @@
     {
       "id": "shu",
       "name": "Shu",
-      "colorHex": "#6A6530",
+      "colorHex": "#f8b818",
       "leaderName": "the Shu king",
       "capitalCityId": "chengdu",
       "treasury": 4000,
@@ -576,11 +576,11 @@
       "mobilizedPercent": 20,
       "population": 31,
       "battleColorsHex": [
-        "#6A6530",
+        "#f8b818",
         "#FFFFFF",
-        "#FFD54F"
+        "#000000"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#000000",
       "_provenance": {
         "_group": "historical: period frame in docs/design/china-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/china-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; the sources' uncertain seats use the brief's labelled anchors.",
@@ -598,7 +598,7 @@
     {
       "id": "ba",
       "name": "Ba",
-      "colorHex": "#566A38",
+      "colorHex": "#dc654f",
       "leaderName": "the Ba king",
       "capitalCityId": "jiangzhou",
       "treasury": 4000,
@@ -609,11 +609,11 @@
       "mobilizedPercent": 20,
       "population": 27,
       "battleColorsHex": [
-        "#566A38",
+        "#dc654f",
         "#FFFFFF",
-        "#FFD54F"
+        "#ffffff"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#ffffff",
       "_provenance": {
         "_group": "historical: period frame in docs/design/china-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/china-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; the sources' uncertain seats use the brief's labelled anchors.",
@@ -631,7 +631,7 @@
     {
       "id": "barbarians",
       "name": "Barbarians",
-      "colorHex": "#522727",
+      "colorHex": "#181878",
       "leaderName": "War leader",
       "capitalCityId": null,
       "treasury": 0,
@@ -643,7 +643,13 @@
       "population": 0,
       "_provenance": {
         "_group": "designed: off-map arrival role with the era's frontier identities in the guide (the Yiqu and northern frontier peoples at 350; the Xiongnu-Donghu-Yuezhi edge seats and the Ordos pressure at 230, labelled as designed); not a unified historical people; docs/design/barbarians.md."
-      }
+      },
+      "glyphColorHex": "#ffffff",
+      "battleColorsHex": [
+        "#181878",
+        "#FFFFFF",
+        "#ffffff"
+      ]
     }
   ],
   "cities": [

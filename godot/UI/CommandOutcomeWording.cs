@@ -206,6 +206,7 @@ public static class CommandOutcomeWording
         static bool Routine(string line) => line is "economy.buy-supply accepted."
             or "naval.buy-fleet-supply accepted." or "economy.transfer-money accepted."
             || Regex.IsMatch(line, @"^.+ bought [1-9][0-9]* tons of supply (?:at .+|from (?:fleet|army) .+), .+\.$", RegexOptions.CultureInvariant)
+            || Regex.IsMatch(line, @"^.+ returned [1-9][0-9]* tons of supply to .+\.$", RegexOptions.CultureInvariant)
             || Regex.IsMatch(line, @"^.+ received [1-9][0-9]* talents from .+\.$", RegexOptions.CultureInvariant);
         // Unknown, mixed, refused, zero-moved and clamped-funding receipts remain visible.
         if (lines.Length > 0 && lines.All(Routine))

@@ -75,6 +75,16 @@ export function readCamera(page) {
     return page.locator(".map-viewport").evaluate(canvas => window.ic2Map.readCamera(canvas));
 }
 
+export async function checkBattleMap(page, camera) {
+    const map = page.locator(".map-viewport");
+    const beforePins = await map.evaluate(canvas => window.ic2Map.readPins(canvas));
+    for (const key of ["Home", "f", "Backspace", "e", "n"])
+        await page.keyboard.press(key);
+    assert.deepEqual(await readCamera(page), camera, "campaign shortcuts are inactive on the battle board");
+    assert.deepEqual(await map.evaluate(canvas => window.ic2Map.readPins(canvas)), beforePins,
+        "battle keyboard input leaves campaign report pins alone");
+}
+
 export async function openTownOrder(page, name, touch = false) {
     const orders = page.locator(".town-orders");
     const summaries = [orders.locator(":scope > summary"), orders.locator("details > summary").filter({ hasText: name })];
@@ -130,8 +140,11 @@ export async function checkMap(page) {
     const button = name => page.getByRole("button", { name, exact: true });
     const world = await page.evaluate(async () => {
         const response = await fetch("data/worlds/italy-500bc.json");
-        const { width, height, cities } = await response.json();
-        return { width, height, rhegium: cities.find(city => city.id === "rhegium") };
+        const { width, height, cities, nations } = await response.json();
+        return {
+            width, height, rhegium: cities.find(city => city.id === "rhegium"),
+            nations: nations.map(nation => ({ id: nation.id, colorHex: nation.colorHex, glyphColorHex: nation.glyphColorHex }))
+        };
     });
 
     // AC-05: use a deliberately off-centre wheel point clear of the controls.
@@ -141,6 +154,50 @@ export async function checkMap(page) {
     const initialDrawing = await drawing(page);
     assert.ok(initialDrawing.labels.some(label => label.text === "Roma"), "the capital is legible on opening");
     assert.ok(initialDrawing.labels.some(label => label.text.startsWith("Army of Rome")), "the army is legible on opening");
+
+    // #2167/#2168: every marker's field is centred on its tile (a force on a city sits on the city's lower
+    // right), and its size follows the desktop's tier, read from the saved state rather than the marker.
+    const markers = await page.evaluate(() => window.ic2Map.readMarkers(document.querySelector(".map-viewport")));
+    // #2170/#2177: the map draws each nation in the world's own pair, not the colour a save was written with.
+    const drawn = await page.evaluate(() => window.ic2Map.readNations(document.querySelector(".map-viewport")));
+    const romeInWorld = world.nations.find(nation => nation.id === "rome");
+    assert.deepEqual(drawn.find(nation => nation.id === "rome"),
+        { id: "rome", mark: "RO", colour: romeInWorld.colorHex.toLowerCase(), ink: romeInWorld.glyphColorHex.toLowerCase(),
+            textInk: drawn.find(nation => nation.id === "rome").textInk },
+        "Rome is drawn in the world's own field and figure colours");
+    const saved = JSON.parse(await page.evaluate(() => window.ic2.saves.read("italy-500bc", 0).text)).save.state;
+    const cityTiles = new Set(saved.cities.map(city => city.y * world.width + city.x));
+    const capitals = new Set(saved.nations.map(nation => nation.capitalCityId));
+    const cityScale = city => capitals.has(city.id) ? 1.25 : city.populationThousands >= 100 ? 1.1
+        : city.populationThousands >= 50 ? 1 : city.populationThousands >= 25 ? .9 : .8;
+    const forceScale = (kind, strength) => kind === "fleet"
+        ? (strength >= 50 ? 1.2 : strength >= 25 ? 1 : .8)
+        : (strength >= 50000 ? 1.2 : strength >= 25000 ? 1 : .8);
+    assert.ok(markers.some(marker => marker.capital) && markers.filter(marker => marker.kind === "city").length > 20);
+    for (const marker of markers) {
+        const onCity = marker.kind !== "city" && cityTiles.has(marker.y * world.width + marker.x);
+        // Marker boxes are in the canvas's own coordinates, as the renderer draws them.
+        const expectedX = box.width / 2 + (marker.x + .5 - opening.x) * opening.scale + (onCity ? 13 : 0);
+        const expectedY = box.height / 2 + (marker.y + .5 - opening.y) * opening.scale + (onCity ? 9 : 0);
+        assert.ok(Math.abs(marker.box.x + marker.box.w / 2 - expectedX) <= .01 &&
+            Math.abs(marker.box.y + (marker.box.h - 8) / 2 - expectedY) <= .01,
+            `${marker.kind} ${marker.id} is centred on its tile: ${JSON.stringify(marker.box)}`);
+        if (marker.kind === "city") {
+            const city = saved.cities.find(candidate => candidate.id === marker.id);
+            assert.equal(marker.scale, cityScale(city), `${city.name} is drawn at its tier`);
+            continue;
+        }
+        if (marker.count !== 1)
+            continue;
+        const force = marker.kind === "fleet"
+            ? saved.fleets.find(candidate => candidate.id === marker.id)
+            : saved.armies.find(candidate => candidate.id === marker.id);
+        const strength = marker.kind === "fleet" ? force.ships : force.units.reduce((sum, unit) => sum + unit.troops, 0);
+        assert.equal(marker.strength, strength, `${marker.id} shows its real strength`);
+        assert.equal(marker.scale, forceScale(marker.kind, strength), `${marker.id} is drawn at its tier`);
+    }
+    assert.equal(new Set(markers.filter(marker => marker.kind === "city").map(marker => marker.scale)).size >= 2, true,
+        "cities are not all the same size");
     const offset = { x: 92, y: 73 };
     await page.mouse.move(box.x + box.width / 2 + offset.x, box.y + box.height / 2 + offset.y);
     await page.mouse.wheel(0, -100);
@@ -287,7 +344,9 @@ export async function checkReferenceWorld(page, url) {
         const camera = window.ic2Map.readCamera(canvas);
         const x = frame.left + frame.width / 2 + (205.5 - camera.x) * camera.scale;
         const y = frame.top + frame.height / 2 + (114.5 - camera.y) * camera.scale;
-        return [-16, 14].map(offset => window.ic2Map.hit(canvas, x, y + offset));
+        // #2167: the town is centred on the tile and the fleet sits on its lower right, so the town's
+        // left half and the fleet's own centre are inspected separately.
+        return [[-8, 0], [13, 9]].map(([dx, dy]) => window.ic2Map.hit(canvas, x + dx, y + dy));
     });
     assert.deepEqual(markers, [
         { x: 205, y: 114, kind: "city", id: "c" },
@@ -328,27 +387,39 @@ export async function checkReferenceWorld(page, url) {
             const top = shade(hex, "#ffffff", .3), bottom = shade(hex, "#000000", .3);
             return top.map((c, i) => Math.round(c + (bottom[i] - c) * t));
         };
-        // City markers lift 16 px, so their box top sits 30 px above the tile centre; the tile
-        // field spans boxTop - 4..boxTop + 20. Sample beside the figure near the tile's top edge.
-        const markerField = (x, y, dx, dy) => tilePixel(x, y, dx, dy - 4 - 30);
+        // #2167: a town is centred on its tile and its name hangs below its pill, so a plain tile is
+        // sampled at its lower edge, clear of the name of the town above it. The field is sampled beside
+        // the figure near its top edge, from the marker's own box and size tier.
+        const markers = window.ic2Map.readMarkers(canvas);
+        const markerField = (id, dx) => {
+            const marker = markers.find(candidate => candidate.kind === "city" && candidate.id === id);
+            const px = Math.round(marker.box.x + marker.box.w / 2 + dx * marker.scale);
+            const py = Math.round(marker.box.y + 2.5);
+            const data = ctx.getImageData(px, py, 1, 1).data;
+            return { rgb: [data[0], data[1], data[2]], t: (py - marker.box.y) / (24 * marker.scale) };
+        };
         return {
-            plain: tilePixel(204, 111),
-            rivalPlain: tilePixel(200, 107),
-            romeTown: markerField(204, 110, 10, 2.5),
-            carthageTown: markerField(200, 106, -10, 2.5),
-            romeExpected: field("#dc654f", 2.5 / 24),
-            carthageExpected: field("#a848f8", 2.5 / 24)
+            plain: tilePixel(204, 111, 0, 12),
+            rivalPlain: tilePixel(200, 107, 0, 12),
+            romeTown: markerField("b", 10),
+            carthageTown: markerField("e", -10)
         };
     });
     assert.deepEqual(samples.plain, samples.rivalPlain,
         "two plain tiles owned by different nations sample the same colour");
     assert.deepEqual(samples.plain, [0x70, 0x99, 0x5c], "plain ground is the terrain colour, not a nation tint");
-    for (const [name, actual, expected] of [
-        ["Rome", samples.romeTown, samples.romeExpected],
-        ["Carthage", samples.carthageTown, samples.carthageExpected]
+    for (const [name, actual, hex] of [
+        ["Rome", samples.romeTown, "#B71C1C"],
+        ["Carthage", samples.carthageTown, "#00479d"]
     ]) {
-        const drift = Math.max(...actual.map((c, i) => Math.abs(c - expected[i])));
-        assert.ok(drift <= 5, `the ${name} town piece is filled with its nation's colour (drift ${drift})`);
+        // #2170: the field takes the world's own colorHex, shaded like the desktop marker.
+        const channels = hex => [0, 2, 4].map(i => parseInt(hex.replace("#", "").slice(i, i + 2), 16));
+        const shade = (from, target, amount) => channels(from)
+            .map((c, i) => Math.round(c + (channels(target)[i] - c) * amount));
+        const top = shade(hex, "#ffffff", .3), bottom = shade(hex, "#000000", .3);
+        const expected = top.map((c, i) => Math.round(c + (bottom[i] - c) * actual.t));
+        const drift = Math.max(...actual.rgb.map((c, i) => Math.abs(c - expected[i])));
+        assert.ok(drift <= 5, `the ${name} town piece is filled with its nation's colour (drift ${drift}: ${JSON.stringify(actual)} against ${JSON.stringify(expected)})`);
     }
     // The map terrain does not change with the scheme (#2041): the same plain tile samples
     // identically after switching to Parchment and re-reading the chrome tokens.
@@ -359,20 +430,20 @@ export async function checkReferenceWorld(page, url) {
         const camera = window.ic2Map.readCamera(canvas);
         const data = canvas.getContext("2d").getImageData(
             Math.round(frame.left + frame.width / 2 + (204.5 - camera.x) * camera.scale),
-            Math.round(frame.top + frame.height / 2 + (111.5 - camera.y) * camera.scale), 1, 1).data;
+            Math.round(frame.top + frame.height / 2 + (111.5 - camera.y) * camera.scale + 12), 1, 1).data;
         document.documentElement.dataset.scheme = "dark";
         window.ic2Map.retheme();
         return [data[0], data[1], data[2]];
     });
     assert.deepEqual(groundUnderScheme, samples.plain,
         "the plain ground keeps its terrain colour under another scheme");
-    // The minimap carries one dot per city in its owner's colour, capitals larger.
+    // The minimap carries one dot per city in its owner's colour (#2170: the world's own colorHex), capitals larger.
     const cities = [
-        { id: "a", x: 202, y: 110, capital: true, fill: "#dc654f" },
-        { id: "b", x: 204, y: 110, capital: false, fill: "#dc654f" },
-        { id: "c", x: 205, y: 114, capital: false, fill: "#dc654f" },
-        { id: "d", x: 196, y: 109, capital: false, fill: "#dc654f" },
-        { id: "e", x: 200, y: 106, capital: false, fill: "#a848f8" }
+        { id: "a", x: 202, y: 110, capital: true, fill: "#b71c1c" },
+        { id: "b", x: 204, y: 110, capital: false, fill: "#b71c1c" },
+        { id: "c", x: 205, y: 114, capital: false, fill: "#b71c1c" },
+        { id: "d", x: 196, y: 109, capital: false, fill: "#b71c1c" },
+        { id: "e", x: 200, y: 106, capital: false, fill: "#00479d" }
     ];
     const dotProbe = await page.locator(".minimap canvas").evaluate(canvas => {
         const box = canvas.getBoundingClientRect();

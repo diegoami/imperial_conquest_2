@@ -48,6 +48,22 @@
 
     window.ic2 = {
         nextPaint: () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+        battleMode: {
+            read: () => localStorage.getItem("ic2.web.human-battles") ?? "Tactical",
+            put: value => localStorage.setItem("ic2.web.human-battles", value)
+        },
+        battlePauses: {
+            read() {
+                try {
+                    return JSON.parse(localStorage.getItem("ic2.web.battle-pauses")) ?? { shot: 0.1, attack: 0.2 };
+                } catch {
+                    return { shot: 0.1, attack: 0.2 };
+                }
+            },
+            put: value => localStorage.setItem("ic2.web.battle-pauses", JSON.stringify(value)),
+            reducedMotion: () => matchMedia("(prefers-reduced-motion: reduce)").matches,
+            frame: () => new Promise(resolve => requestAnimationFrame(resolve))
+        },
         scheme: {
             read: () => localStorage.getItem(schemeKey) ?? "",
             put(value) {
@@ -102,9 +118,26 @@ new MutationObserver(() => {
     focusedMenu = menu;
     if (menu)
         menu.querySelector('[data-save="close"]').focus();
-    else if (wasOpen)
-        document.querySelector('[data-save="open"]')?.focus();
+    else if (wasOpen) {
+        const opener = document.querySelector('.battle-overlay [data-save="open"]') ??
+            document.querySelector('[data-save="open"]');
+        opener?.focus();
+    }
 }).observe(document.querySelector("#app"), { childList: true, subtree: true });
+
+function containTab(event, dialog) {
+    const controls = [...dialog.querySelectorAll("button, input, select, textarea, a[href], summary, [tabindex]")]
+        .filter(control => !control.disabled && control.tabIndex >= 0 && !control.closest("[inert]") && control.getClientRects().length);
+    const first = controls[0];
+    const last = controls.at(-1);
+    if (!first)
+        return;
+    const active = document.activeElement;
+    if (!dialog.contains(active) || (event.shiftKey ? active === first || active === dialog : active === last)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+    }
+}
 
 document.addEventListener("keydown", event => {
     const key = event.key.toLowerCase();
@@ -113,13 +146,16 @@ document.addEventListener("keydown", event => {
             event.preventDefault();
             focusedMenu.querySelector('[data-save="close"]').click();
         } else if (key === "tab") {
-            const controls = [...focusedMenu.querySelectorAll("button:not(:disabled), input:not(:disabled)")];
-            const boundary = event.shiftKey ? controls[0] : controls.at(-1);
-            if (document.activeElement === boundary) {
-                event.preventDefault();
-                (event.shiftKey ? controls.at(-1) : controls[0]).focus();
-            }
+            containTab(event, focusedMenu);
         }
+        return;
+    }
+    const battle = document.querySelector(".battle-overlay");
+    if (battle) {
+        if (key === "tab")
+            containTab(event, battle.querySelector(".tactical-dialog") ?? battle);
+        else if (event.target.closest(".tactical-cell") && (key.startsWith("arrow") || key === "home" || key === "end"))
+            event.preventDefault();
         return;
     }
     if (event.defaultPrevented || event.altKey ||

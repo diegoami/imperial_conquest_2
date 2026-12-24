@@ -1,0 +1,227 @@
+using System.Diagnostics;
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+using IC2.Engine.Ai;
+using IC2.Engine.Battle;
+using IC2.Engine.Model;
+using IC2.Engine.Presentation;
+using IC2.Engine.Serialization;
+using IC2.Host;
+using IC2.Host.Campaigns;
+using IC2.Host.Observation;
+using IC2.Host.Orders;
+using IC2.Host.Persistence;
+
+namespace IC2.Experiments;
+
+/// <summary>The first place where a replay is not the record.</summary>
+public sealed class DivergedException(string message) : Exception(message);
+
+/// <summary>Plays a setup, live or from its record, and hands every finished round to the caller.</summary>
+public static class Runner
+{
+    public const string AiController = "ai";
+    public const string SeatController = "external";
+
+    private static readonly Lazy<GameDataRepository> LazyData = new(() => GameDataRepository.Load(Path.Combine(Identity.Root, "data")));
+
+    public static ResolvedScenario Resolve(string scenarioId) => LazyData.Value.Resolve(scenarioId);
+
+    /// <summary>All seats, the designated one too, are played by the engine's AI through <see cref="AiGameRunner"/>.</summary>
+    public static Result Production(Setup setup, Action<RoundRow> onRound)
+    {
+        var game = Resolve(setup.ScenarioId);
+        var scenario = game.Scenario with
+        {
+            Seats = ValueList.From(game.Scenario.Seats.Select(seat => seat with { Control = SeatControl.Ai })),
+        };
+        Ledger? ledger = null;
+        var done = false;
+        // A round is at most one turn of every seat, so this many turns reach the round cap; the callback stops the game there.
+        var cap = checked(setup.RoundCap * scenario.Seats.Count);
+        try
+        {
+            AiGameRunner.Run(game.World, game.Ruleset, scenario, setup.Seed, cap, step =>
+            {
+                if (ledger is null)
+                {
+                    ledger = new Ledger(setup.Seat, step.Before, game.Ruleset, scenario, external: false);
+                    onRound(ledger.Rows[0]);
+                }
+
+                foreach (var decided in step.Events.OfType<AiTurnDecided>().Where(_ => step.SeatId == setup.Seat))
+                {
+                    ledger.Orders(decided.CommandsIssued - decided.CommandsRejected, decided.CommandsRejected, "ai");
+                }
+
+                ledger.Step(step.After, Fights(step.Events), 1);
+                if (step.After.Calendar.TurnIndex != step.Before.Calendar.TurnIndex)
+                {
+                    onRound(ledger.EndRound());
+                    if (ledger.Round >= setup.RoundCap)
+                    {
+                        done = true;
+                        throw new CapReached();
+                    }
+                }
+            });
+        }
+        catch (CapReached)
+        {
+        }
+
+        return ledger!.Finish(ledger.Verdict.IsGameOver ? "the game ended" : done ? "round cap" : "turn cap");
+    }
+
+    /// <summary>The designated seat is external: a programmed player gives its orders through the host, which journals them.</summary>
+    public static Result Play(Setup setup, IPlayer player, string dataDirectory, Action<RoundRow> onRound)
+    {
+        var campaign = new Campaign(setup, dataDirectory, onRound);
+        var seat = new Seat(campaign.Host, Campaign.Token, setup.Seat, (verb, arguments) =>
+            verb == "end" ? throw new InvalidOperationException("The runner ends the turn.") : campaign.Order(verb, arguments));
+        while (campaign.Goes(setup.RoundCap))
+        {
+            player.Turn(seat);
+            if (campaign.Goes(setup.RoundCap) && campaign.Order("end", null) is { Accepted: false } refused)
+            {
+                throw new InvalidOperationException($"The turn could not be ended: {refused.Code} {refused.Message}");
+            }
+        }
+
+        return campaign.Finish();
+    }
+
+    /// <summary>Gives the journalled orders again from the opening and compares every result with the record.</summary>
+    public static Result Replay(Setup setup, IReadOnlyList<JournalEntry> journal, int? alter, Action<RoundRow> onRound)
+    {
+        var campaign = new Campaign(setup, null, onRound);
+        var opening = journal.FirstOrDefault(entry => entry.Kind == "campaign_started")
+            ?? throw new DivergedException("the journal has no opening");
+        campaign.Expect("the opening", opening.StateHash, campaign.StateHash);
+        if (alter is not null && journal.All(entry => entry.Seq != alter || !entry.HasLine || !Regex.IsMatch(entry.Line!, @"\d+$")))
+        {
+            throw new ArgumentException($"There is no order at seq {alter} that ends in a number, so it cannot be altered.");
+        }
+
+        foreach (var entry in journal)
+        {
+            if (entry.Kind == "refused" && entry.Actor == setup.Seat)
+            {
+                campaign.Ledger.Orders(0, 1, entry.Code ?? "refused");
+            }
+
+            if (!entry.HasLine)
+            {
+                continue;
+            }
+
+            if (entry.Actor != setup.Seat || entry.Verb == "battle")
+            {
+                throw new ArgumentException("Only a record of one external seat with instant battles can be verified.");
+            }
+
+            var line = entry.Seq == alter
+                ? Regex.Replace(entry.Line!, @"\d+$", number => (int.Parse(number.Value) + 1).ToString())
+                : entry.Line!;
+            var outcome = campaign.Line(line);
+            var where = $"seq {entry.Seq} (round {campaign.Ledger.Round}, {entry.Verb})";
+            campaign.Expect(where, (entry.Seq, entry.Accepted, entry.Code, entry.StateHash), (outcome.Seq, outcome.Accepted, outcome.Code, outcome.StateHash!));
+        }
+
+        return campaign.Finish();
+    }
+
+    private static IEnumerable<Fight> Fights(IEnumerable<IC2.Engine.Core.DomainEvent> events) =>
+        events.OfType<BattleResolved>().Where(e => e.Result.Kind != BattleKind.Naval).Select(e => new Fight(
+            e.Result.AttackerNationId, e.Result.DefenderNationId, e.Result.WinnerNationId, e.Result.Kind == BattleKind.Siege));
+
+    private sealed class CapReached : Exception;
+
+    private sealed class Campaign
+    {
+        public const string Token = "experiment-seat-token-0123456789";
+
+        private readonly Setup _setup;
+        private readonly CampaignHost _campaign;
+        private readonly Action<RoundRow> _onRound;
+        private readonly HashSet<string> _cities;
+
+        public Campaign(Setup setup, string? dataDirectory, Action<RoundRow> onRound)
+        {
+            if (setup.Battles != "instant")
+            {
+                throw new ArgumentException("Experiments use instant battles.");
+            }
+
+            (_setup, _onRound) = (setup, onRound);
+            var game = Resolve(setup.ScenarioId);
+            Host = new GameHost(LazyData.Value, dataDirectory);
+            var info = Host.CreateCampaignAsync(
+                new CampaignOptions(
+                    setup.ScenarioId, setup.Seed, new Dictionary<string, SeatKind> { [setup.Seat] = SeatKind.Llm }, HumanBattleMode.Instant,
+                    LlmTurnTimeoutSeconds: null),
+                new Dictionary<string, string> { [setup.Seat] = Token }, CancellationToken.None).GetAwaiter().GetResult();
+            _campaign = Host.Campaign(info.CampaignId);
+            _cities = _campaign.Snapshot.State.Cities.Select(city => city.Id).ToHashSet(StringComparer.Ordinal);
+            Ledger = new Ledger(setup.Seat, _campaign.Snapshot.State, game.Ruleset, game.Scenario, external: true);
+            onRound(Ledger.Rows[0]);
+        }
+
+        public GameHost Host { get; }
+
+        public Ledger Ledger { get; }
+
+        public string StateHash => _campaign.StateHash;
+
+        public bool Goes(int cap) => !_campaign.Snapshot.IsGameOver && !Ledger.SeatLost && Ledger.Round < cap;
+
+        public OrderOutcome Order(string verb, JsonObject? arguments) =>
+            Take(() => _campaign.SubmitOrderAsync(_setup.Seat, verb, arguments, null).GetAwaiter().GetResult());
+
+        public OrderOutcome Line(string line) =>
+            Take(() => _campaign.SubmitLineAsync(_setup.Seat, line).GetAwaiter().GetResult());
+
+        public void Expect<T>(string where, T recorded, T now)
+        {
+            if (!EqualityComparer<T>.Default.Equals(recorded, now))
+            {
+                throw new DivergedException($"{where}: recorded {recorded}, now {now}");
+            }
+        }
+
+        public Result Finish() => Ledger.Finish(
+            Ledger.Verdict.IsGameOver ? "the game ended" : Ledger.SeatLost || _campaign.Snapshot.IsGameOver ? "the seat fell"
+            : Ledger.Round >= _setup.RoundCap ? "round cap" : "the record ends here");
+
+        private OrderOutcome Take(Func<OrderOutcome> give)
+        {
+            var before = _campaign.Snapshot;
+            var outcome = give();
+            Ledger.Orders(outcome.Accepted ? 1 : 0, outcome.Accepted ? 0 : 1, outcome.Code ?? "refused");
+            var after = _campaign.Snapshot;
+            if (after.Seq == before.Seq)
+            {
+                return outcome;
+            }
+
+            var ended = outcome is { Accepted: true, Verb: "end" };
+            // The journal names every computer seat it passed; a nation already gone when the turn ended did not move.
+            var turns = ended
+                ? 1 + _campaign.Journal.Last(entry => entry.Seq == after.Seq && entry.HasLine).ComputerSeatsPlayed!
+                    .Count(nation => before.State.NationById(nation) is { Eliminated: false })
+                : 0;
+            Ledger.Step(after.State, Fights(outcome.Seq, before.State), turns);
+            if (ended)
+            {
+                _onRound(Ledger.EndRound());
+            }
+
+            return outcome;
+        }
+
+        private IEnumerable<Fight> Fights(int seq, GameState before) => _campaign.Events(_setup.Seat, seq - 1, includeNews: false).Events
+            .Where(e => e.Kind == "battle.resolved" && before.FleetById(e.Properties["attackerId"]) is null)
+            .Select(e => new Fight(
+                e.Properties["attackerNationId"], e.Properties["defenderNationId"], e.Properties["winnerNationId"], _cities.Contains(e.Properties["defenderId"])));
+    }
+}

@@ -321,6 +321,23 @@ public sealed class ArmyTableTests
         Assert.True(deaths > 0, "the run must remove armies for the check to mean anything");
     }
 
+    /// <summary>#2201: survivors in neighbouring slots leave no slot between them for a new army. That dropped the turn with an exception.</summary>
+    [Fact]
+    public void A_new_army_between_two_neighbouring_survivors_drops_the_dead_slots_and_does_not_throw()
+    {
+        var classical = IC2.Engine.Tests.Ai.AiTestbed.Classical;
+        var before = GameStateFactory.CreateInitial(classical.World, classical.Ruleset, classical.Scenario);
+        var first = before.Armies[0];
+        var armies = before.Armies.ToList();
+        armies.Insert(1, first with { Id = "newcomer" });
+        var after = before with { Armies = ValueList.From(armies) };
+
+        var recorded = ArmyTable.Record(before, after, classical.Ruleset);
+
+        Assert.Null(recorded.DeadArmySlots);
+        Assert.Equal(armies.Select(army => army.Id), recorded.Armies.Select(army => army.Id));
+    }
+
     /// <summary>Records the army order every dispatched command saw.</summary>
     private sealed class SpyDispatch : ICommandDispatch
     {

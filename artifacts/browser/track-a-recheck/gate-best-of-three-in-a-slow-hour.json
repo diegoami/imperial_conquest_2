@@ -1,0 +1,117 @@
+{
+  "browser": "141.0.7390.37",
+  "browserChannel": null,
+  "platform": "win32",
+  "processor": "Intel(R) Core(TM) i9-14900HX",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "coldNavigationMs": 6669,
+  "beginToInteractiveMs": 5929,
+  "beginToProgressMs": 14,
+  "width": 400,
+  "height": 220,
+  "forces": 300,
+  "frames": 180,
+  "meanFps": 52.2,
+  "p95FrameMs": 33.3,
+  "tactical": {
+    "columns": 14,
+    "rows": 12,
+    "visibleSprites": 40,
+    "placements": 3,
+    "attackPauseSeconds": 0.9,
+    "playbackFrames": 37,
+    "meanPlaybackFps": 20.6,
+    "p95PlaybackFrameMs": 64.9,
+    "selectionMs": [
+      84.4,
+      40.8,
+      12.3
+    ]
+  },
+  "attempts": [
+    {
+      "run": 1,
+      "coldNavigationMs": 6669,
+      "beginToInteractiveMs": 5929,
+      "beginToProgressMs": 14,
+      "width": 400,
+      "height": 220,
+      "forces": 300,
+      "frames": 180,
+      "meanFps": 51.4,
+      "p95FrameMs": 33.3,
+      "tactical": {
+        "columns": 14,
+        "rows": 12,
+        "visibleSprites": 40,
+        "placements": 3,
+        "attackPauseSeconds": 0.9,
+        "playbackFrames": 37,
+        "meanPlaybackFps": 20.6,
+        "p95PlaybackFrameMs": 64.9,
+        "selectionMs": [
+          84.4,
+          40.8,
+          12.3
+        ]
+      }
+    },
+    {
+      "run": 2,
+      "coldNavigationMs": 16387,
+      "beginToInteractiveMs": 13259,
+      "beginToProgressMs": 13,
+      "width": 400,
+      "height": 220,
+      "forces": 300,
+      "frames": 180,
+      "meanFps": 50.9,
+      "p95FrameMs": 33.3,
+      "tactical": {
+        "columns": 14,
+        "rows": 12,
+        "visibleSprites": 40,
+        "placements": 3,
+        "attackPauseSeconds": 0.9,
+        "playbackFrames": 37,
+        "meanPlaybackFps": 20.3,
+        "p95PlaybackFrameMs": 61.4,
+        "selectionMs": [
+          88.4,
+          10.7,
+          10.4
+        ]
+      }
+    },
+    {
+      "run": 3,
+      "coldNavigationMs": 17122,
+      "beginToInteractiveMs": 13731,
+      "beginToProgressMs": 14,
+      "width": 400,
+      "height": 220,
+      "forces": 300,
+      "frames": 180,
+      "meanFps": 52.2,
+      "p95FrameMs": 33.3,
+      "tactical": {
+        "columns": 14,
+        "rows": 12,
+        "visibleSprites": 40,
+        "placements": 3,
+        "attackPauseSeconds": 0.9,
+        "playbackFrames": 38,
+        "meanPlaybackFps": 20.5,
+        "p95PlaybackFrameMs": 64.7,
+        "selectionMs": [
+          95.8,
+          10.4,
+          9.5
+        ]
+      }
+    }
+  ]
+}

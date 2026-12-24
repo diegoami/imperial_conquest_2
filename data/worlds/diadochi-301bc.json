@@ -136,7 +136,7 @@
     {
       "id": "seleucid",
       "name": "Seleucid kingdom",
-      "colorHex": "#6A3C88",
+      "colorHex": "#2818c8",
       "leaderName": "Seleucus",
       "capitalCityId": "seleucia_tigris",
       "treasury": 18000,
@@ -147,11 +147,11 @@
       "mobilizedPercent": 20,
       "population": 291,
       "battleColorsHex": [
-        "#6A3C88",
+        "#2818c8",
         "#FFFFFF",
-        "#FFD54F"
+        "#ffffff"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#ffffff",
       "_provenance": {
         "_group": "historical: period frame in docs/design/diadochi-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/near-east-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; tribal/uncertain centres are not asserted historical capitals.",
@@ -169,7 +169,7 @@
     {
       "id": "lysimachus",
       "name": "Thrace and Anatolia",
-      "colorHex": "#8A4B29",
+      "colorHex": "#b84848",
       "leaderName": "Lysimachus",
       "capitalCityId": "lysimacheia",
       "treasury": 14000,
@@ -180,11 +180,11 @@
       "mobilizedPercent": 20,
       "population": 195,
       "battleColorsHex": [
-        "#8A4B29",
+        "#b84848",
         "#FFFFFF",
-        "#FFD54F"
+        "#ffffff"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#ffffff",
       "_provenance": {
         "_group": "historical: period frame in docs/design/diadochi-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/near-east-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; tribal/uncertain centres are not asserted historical capitals.",
@@ -202,7 +202,7 @@
     {
       "id": "egypt",
       "name": "Egypt",
-      "colorHex": "#B87924",
+      "colorHex": "#f8f8d8",
       "leaderName": "Ptolemy",
       "capitalCityId": "alexandria",
       "treasury": 12500,
@@ -213,11 +213,11 @@
       "mobilizedPercent": 20,
       "population": 201,
       "battleColorsHex": [
-        "#B87924",
+        "#f8f8d8",
         "#FFFFFF",
-        "#FFD54F"
+        "#000000"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#000000",
       "_provenance": {
         "_group": "historical: period frame in docs/design/diadochi-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/near-east-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; tribal/uncertain centres are not asserted historical capitals.",
@@ -235,7 +235,7 @@
     {
       "id": "macedon",
       "name": "Macedon",
-      "colorHex": "#395A93",
+      "colorHex": "#a848f8",
       "leaderName": "Cassander",
       "capitalCityId": "pella",
       "treasury": 10500,
@@ -246,11 +246,11 @@
       "mobilizedPercent": 20,
       "population": 134,
       "battleColorsHex": [
-        "#395A93",
+        "#a848f8",
         "#FFFFFF",
-        "#FFD54F"
+        "#ffffff"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#ffffff",
       "_provenance": {
         "_group": "historical: period frame in docs/design/diadochi-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/near-east-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; tribal/uncertain centres are not asserted historical capitals.",
@@ -268,7 +268,7 @@
     {
       "id": "demetrius",
       "name": "Demetrius",
-      "colorHex": "#7B446E",
+      "colorHex": "#485888",
       "leaderName": "Demetrius",
       "capitalCityId": "tyre",
       "treasury": 10000,
@@ -279,11 +279,11 @@
       "mobilizedPercent": 20,
       "population": 113,
       "battleColorsHex": [
-        "#7B446E",
+        "#485888",
         "#FFFFFF",
-        "#FFD54F"
+        "#ffffff"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#ffffff",
       "_provenance": {
         "_group": "historical: period frame in docs/design/diadochi-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/near-east-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; tribal/uncertain centres are not asserted historical capitals.",
@@ -301,7 +301,7 @@
     {
       "id": "cilicia",
       "name": "Cilicia",
-      "colorHex": "#8F303A",
+      "colorHex": "#783818",
       "leaderName": "Pleistarchus",
       "capitalCityId": "tarsus",
       "treasury": 5500,
@@ -312,11 +312,11 @@
       "mobilizedPercent": 20,
       "population": 50,
       "battleColorsHex": [
-        "#8F303A",
+        "#783818",
         "#FFFFFF",
-        "#FFD54F"
+        "#ffffff"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#ffffff",
       "_provenance": {
         "_group": "historical: period frame in docs/design/diadochi-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/near-east-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; tribal/uncertain centres are not asserted historical capitals.",
@@ -334,7 +334,7 @@
     {
       "id": "epirus",
       "name": "Epirus",
-      "colorHex": "#566A38",
+      "colorHex": "#d89828",
       "leaderName": "Aeacid king",
       "capitalCityId": "ambracia",
       "treasury": 4500,
@@ -345,11 +345,11 @@
       "mobilizedPercent": 20,
       "population": 21,
       "battleColorsHex": [
-        "#566A38",
+        "#d89828",
         "#FFFFFF",
-        "#FFD54F"
+        "#000000"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#000000",
       "_provenance": {
         "_group": "historical: period frame in docs/design/diadochi-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/near-east-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; tribal/uncertain centres are not asserted historical capitals.",
@@ -367,7 +367,7 @@
     {
       "id": "aetolia",
       "name": "Aetolia",
-      "colorHex": "#984A63",
+      "colorHex": "#c8a8f8",
       "leaderName": "League strategos",
       "capitalCityId": "thermon",
       "treasury": 5000,
@@ -378,11 +378,11 @@
       "mobilizedPercent": 20,
       "population": 24,
       "battleColorsHex": [
-        "#984A63",
+        "#c8a8f8",
         "#FFFFFF",
-        "#FFD54F"
+        "#000000"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#000000",
       "_provenance": {
         "_group": "historical: period frame in docs/design/diadochi-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/near-east-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; tribal/uncertain centres are not asserted historical capitals.",
@@ -400,7 +400,7 @@
     {
       "id": "athens",
       "name": "Athens",
-      "colorHex": "#4A5FA5",
+      "colorHex": "#a888f8",
       "leaderName": "Assembly",
       "capitalCityId": "athens",
       "treasury": 6500,
@@ -411,11 +411,11 @@
       "mobilizedPercent": 20,
       "population": 49,
       "battleColorsHex": [
-        "#4A5FA5",
+        "#a888f8",
         "#FFFFFF",
-        "#FFD54F"
+        "#000000"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#000000",
       "_provenance": {
         "_group": "historical: period frame in docs/design/diadochi-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/near-east-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; tribal/uncertain centres are not asserted historical capitals.",
@@ -433,7 +433,7 @@
     {
       "id": "rhodes",
       "name": "Rhodes",
-      "colorHex": "#39718B",
+      "colorHex": "#a878b8",
       "leaderName": "Council",
       "capitalCityId": "rhodes_city",
       "treasury": 6000,
@@ -444,11 +444,11 @@
       "mobilizedPercent": 20,
       "population": 36,
       "battleColorsHex": [
-        "#39718B",
+        "#a878b8",
         "#FFFFFF",
-        "#FFD54F"
+        "#000000"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#000000",
       "_provenance": {
         "_group": "historical: period frame in docs/design/diadochi-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/near-east-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; tribal/uncertain centres are not asserted historical capitals.",
@@ -466,7 +466,7 @@
     {
       "id": "islands",
       "name": "Island League",
-      "colorHex": "#2E7A76",
+      "colorHex": "#d8c8b8",
       "leaderName": "League council",
       "capitalCityId": "delos",
       "treasury": 7000,
@@ -477,11 +477,11 @@
       "mobilizedPercent": 20,
       "population": 33,
       "battleColorsHex": [
-        "#2E7A76",
+        "#d8c8b8",
         "#FFFFFF",
-        "#FFD54F"
+        "#000000"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#000000",
       "_provenance": {
         "_group": "historical: period frame in docs/design/diadochi-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/near-east-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; tribal/uncertain centres are not asserted historical capitals.",
@@ -499,7 +499,7 @@
     {
       "id": "cappadocia",
       "name": "Cappadocia",
-      "colorHex": "#6A6530",
+      "colorHex": "#f8b818",
       "leaderName": "Local king",
       "capitalCityId": "mazaca",
       "treasury": 4500,
@@ -510,11 +510,11 @@
       "mobilizedPercent": 20,
       "population": 26,
       "battleColorsHex": [
-        "#6A6530",
+        "#f8b818",
         "#FFFFFF",
-        "#FFD54F"
+        "#000000"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#000000",
       "_provenance": {
         "_group": "historical: period frame in docs/design/diadochi-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/near-east-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; tribal/uncertain centres are not asserted historical capitals.",
@@ -532,7 +532,7 @@
     {
       "id": "bithynia",
       "name": "Bithynia and Pontus",
-      "colorHex": "#3A7045",
+      "colorHex": "#dc654f",
       "leaderName": "Local kings",
       "capitalCityId": "chalcedon",
       "treasury": 6000,
@@ -543,11 +543,11 @@
       "mobilizedPercent": 20,
       "population": 62,
       "battleColorsHex": [
-        "#3A7045",
+        "#dc654f",
         "#FFFFFF",
-        "#FFD54F"
+        "#ffffff"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#ffffff",
       "_provenance": {
         "_group": "historical: period frame in docs/design/diadochi-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/near-east-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; tribal/uncertain centres are not asserted historical capitals.",
@@ -565,7 +565,7 @@
     {
       "id": "armenia",
       "name": "Armenia",
-      "colorHex": "#8A683C",
+      "colorHex": "#e8f868",
       "leaderName": "Orontid rulers",
       "capitalCityId": "armavir",
       "treasury": 4000,
@@ -576,11 +576,11 @@
       "mobilizedPercent": 20,
       "population": 15,
       "battleColorsHex": [
-        "#8A683C",
+        "#e8f868",
         "#FFFFFF",
-        "#FFD54F"
+        "#000000"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#000000",
       "_provenance": {
         "_group": "historical: period frame in docs/design/diadochi-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/near-east-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; tribal/uncertain centres are not asserted historical capitals.",
@@ -598,7 +598,7 @@
     {
       "id": "atropatene",
       "name": "Atropatene",
-      "colorHex": "#37648E",
+      "colorHex": "#c898a8",
       "leaderName": "Atropates",
       "capitalCityId": "gazaca",
       "treasury": 4500,
@@ -609,11 +609,11 @@
       "mobilizedPercent": 20,
       "population": 20,
       "battleColorsHex": [
-        "#37648E",
+        "#c898a8",
         "#FFFFFF",
-        "#FFD54F"
+        "#000000"
       ],
-      "glyphColorHex": "#FFD54F",
+      "glyphColorHex": "#000000",
       "_provenance": {
         "_group": "historical: period frame in docs/design/diadochi-campaigns.md; designed: regional/polity compression and gameplay balance; docs/design/near-east-campaigns.md. No historical census or exact-year border claim.",
         "capitalCityId": "designed: gameplay administrative centre of the grouped seat; tribal/uncertain centres are not asserted historical capitals.",
@@ -631,7 +631,7 @@
     {
       "id": "barbarians",
       "name": "Barbarians",
-      "colorHex": "#522727",
+      "colorHex": "#181878",
       "leaderName": "War leader",
       "capitalCityId": null,
       "treasury": 0,
@@ -643,7 +643,13 @@
       "population": 0,
       "_provenance": {
         "_group": "designed: off-map arrival role, not a unified historical people; docs/design/barbarians.md."
-      }
+      },
+      "glyphColorHex": "#ffffff",
+      "battleColorsHex": [
+        "#181878",
+        "#FFFFFF",
+        "#ffffff"
+      ]
     }
   ],
   "cities": [

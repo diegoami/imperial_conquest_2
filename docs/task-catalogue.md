@@ -128,3 +128,39 @@ Open and recent tasks only. Merged tasks (T01–T191 and others) are in their cl
 - [T294](tasks/T294.md) — Seeded random maps with five regional styles (contract and decomposition)
 - [T295](tasks/T295.md) — Intermittent ConqueredHumanTreasuryTests failure under suite load (#1816)
 - [T296](tasks/T296.md) — Pin the continuous observer's followed nation (`--observe-follow`)
+
+## Web tactical battles
+
++- [T298](tasks/T298.md) — Prepare deterministic tactical battle proof scenarios (#2057)
+- [T299](tasks/T299.md) — Collect complete session submissions for resumable web turns (#2058)
+- [T300](tasks/T300.md) — Project engine tactical state for the browser (#2059)
+- [T301](tasks/T301.md) — Render the battle board, rosters, and input controls (#2060)
+- [T302](tasks/T302.md) — Resume the campaign turn loop around tactical battles (#2061)
+- [T303](tasks/T303.md) — Show tactical exchanges and acknowledge results (#2062)
+- [T304](tasks/T304.md) — Restore battle saves and apply the approved save policy (#2063)
+- [T305](tasks/T305.md) — Play tactical movement and combat timelines (#2064)
+- [T306](tasks/T306.md) — Apply battle art and the four web color schemes (#2065)
+- [T307](tasks/T307.md) — Verify battle access, narrow layouts, and map return (#2066)
+- [T308](tasks/T308.md) — Prove browser parity through the tactical life cycle (#2067)
+- [T309](tasks/T309.md) — Measure tactical performance and run full regression (#2068)
+- [T326](tasks/T326.md) — Export the authored scenario catalog to the browser (#2115)
+- [T327](tasks/T327.md) — Publish the Classical Faithful and Improved browser openings (#2124)
+
+## MCP server and LLM players
+
+- [T310](tasks/T310.md) - Engine seam for remote hosts: typed order outcome and in-memory checkpoint
+- [T311](tasks/T311.md) - Game host core: campaign actor, seat authority, order gateway
+- [T312](tasks/T312.md) - Observation and planning API
+- [T313](tasks/T313.md) - Journal, checkpoints and deterministic replay
+- [T314](tasks/T314.md) - Turn orchestrator: clocks, auto-pass, pause, seat handover, feed
+- [T315](tasks/T315.md) - HTTP host API, seat tokens and rate limits
+- [T316](tasks/T316.md) - MCP server over Streamable HTTP: tools, resources, contract tests
+- [T317](tasks/T317.md) - MCP stdio proxy
+- [T318](tasks/T318.md) - Scripted seat player
+- [T319](tasks/T319.md) - Rules for LLM players
+- [T320](tasks/T320.md) - Server-hosted diagnostic page
+- [T321](tasks/T321.md) - End-to-end acceptance: multi-LLM campaign, human versus LLM, recovery, sandbox
+- [T322](tasks/T322.md) - Real LLM play evidence and client setup
+- [T323](tasks/T323.md) - Built-in provider runner (only if the owner asks for it)
+- [T324](tasks/T324.md) - Remote sessions in the web client (blocked)
+- [T325](tasks/T325.md) - Tactical battles for LLM seats

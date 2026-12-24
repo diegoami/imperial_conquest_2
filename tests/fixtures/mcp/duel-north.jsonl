@@ -1,0 +1,5 @@
+{"turn": 0, "orders": [{"tool": "set_tax", "arguments": {"rate": 20}}, {"tool": "move_unit", "arguments": {"unit_id": "north-army-1", "x": 1, "y": 2}}]}
+{"turn": 1, "orders": [{"tool": "move_unit", "arguments": {"unit_id": "north-army-1", "x": 0, "y": 2}}]}
+{"turn": 2, "orders": [{"tool": "move_unit", "arguments": {"unit_id": "north-army-1", "x": 1, "y": 2}}]}
+{"turn": 3, "orders": [{"tool": "set_tax", "arguments": {"rate": 20}}]}
+{"turn": 4, "orders": [{"tool": "move_unit", "arguments": {"unit_id": "north-army-1", "x": 0, "y": 2}}]}

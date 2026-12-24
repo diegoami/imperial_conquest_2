@@ -45,6 +45,79 @@ public sealed class BuyFleetSupplyCommandHandlerTests
         Assert.Equal(500 - 20, updatedCity.SupplyTons); // only the admitted 20 tons left the city.
     }
 
+    /// <summary>Issue #2195: a fleet gives supply back to an own city, free and limited to what it holds.</summary>
+    [Fact]
+    public void CityProvider_OwnCity_TakesSupplyBack_ForFree_AndNeverMoreThanTheFleetHolds()
+    {
+        var state = NavalTestbed.InitialState();
+        var fleet = Fleet("return-fleet-own", 3, 3, ships: 10, supply: 60, money: 20);
+        var city = City("return-city-own", 3, 3, owner: NationId, supply: 500);
+        state = state with { Fleets = ValueList.Of(fleet), Cities = ValueList.From(state.Cities.Append(city)) };
+        var dispatcher = NavalTestbed.RealEngineDispatcher();
+
+        var some = dispatcher.Dispatch(
+            state, new BuyFleetSupplyCommand(NationId, fleet.Id, city.Id, ProviderFleetId: null, Tons: -25));
+        Assert.True(some.IsAccepted, some.ToString());
+        Assert.Equal(35, some.State.FleetById(fleet.Id)!.SupplyTons);
+        Assert.Equal(525, some.State.CityById(city.Id)!.SupplyTons);
+        Assert.Equal(20, some.State.FleetById(fleet.Id)!.Money);
+
+        var all = dispatcher.Dispatch(
+            some.State, new BuyFleetSupplyCommand(NationId, fleet.Id, city.Id, ProviderFleetId: null, Tons: -100));
+        Assert.True(all.IsAccepted, all.ToString());
+        Assert.Equal(0, all.State.FleetById(fleet.Id)!.SupplyTons);
+        Assert.Equal(560, all.State.CityById(city.Id)!.SupplyTons);
+    }
+
+    /// <summary>The most negative amount cannot be negated; it is refused like zero, never thrown on.</summary>
+    [Fact]
+    public void TheMostNegativeAmount_IsRejected()
+    {
+        var state = NavalTestbed.InitialState();
+        var fleet = Fleet("min-fleet", 3, 3, ships: 10, supply: 60, money: 20);
+        var city = City("min-city", 3, 3, owner: NationId, supply: 500);
+        state = state with { Fleets = ValueList.Of(fleet), Cities = ValueList.From(state.Cities.Append(city)) };
+
+        var result = NavalTestbed.RealEngineDispatcher().Dispatch(
+            state, new BuyFleetSupplyCommand(NationId, fleet.Id, city.Id, ProviderFleetId: null, Tons: int.MinValue));
+
+        Assert.Equal(BuyFleetSupplyRejections.InvalidAmount, result.Code);
+        Assert.Same(state, result.State);
+    }
+
+    /// <summary>Issue #2195: only an own city takes supply back.</summary>
+    [Fact]
+    public void CityProvider_ForeignCity_RefusesANegativeAmount()
+    {
+        var state = NavalTestbed.InitialState();
+        var fleet = Fleet("return-fleet-foreign", 3, 3, ships: 10, supply: 60);
+        var city = City("return-city-foreign", 3, 3, owner: OtherNationId, supply: 500);
+        state = state with { Fleets = ValueList.Of(fleet), Cities = ValueList.From(state.Cities.Append(city)) };
+
+        var result = NavalTestbed.RealEngineDispatcher().Dispatch(
+            state, new BuyFleetSupplyCommand(NationId, fleet.Id, city.Id, ProviderFleetId: null, Tons: -10));
+
+        Assert.Equal(BuyFleetSupplyRejections.InvalidAmount, result.Code);
+        Assert.Same(state, result.State);
+    }
+
+    /// <summary>Issue #2195: a fleet returns supply to another own fleet up to that fleet's room.</summary>
+    [Fact]
+    public void FleetProvider_TakesSupplyBack_UpToItsOwnRoom()
+    {
+        var state = NavalTestbed.InitialState();
+        var fleet = Fleet("return-fleet-a", 3, 3, ships: 10, supply: 60);
+        var provider = Fleet("return-fleet-b", 3, 3, ships: 5, supply: 35); // cap 40, room 5.
+        state = state with { Fleets = ValueList.Of(fleet, provider) };
+
+        var result = NavalTestbed.RealEngineDispatcher().Dispatch(
+            state, new BuyFleetSupplyCommand(NationId, fleet.Id, ProviderCityId: null, provider.Id, Tons: -30));
+
+        Assert.True(result.IsAccepted, result.ToString());
+        Assert.Equal(55, result.State.FleetById(fleet.Id)!.SupplyTons);
+        Assert.Equal(40, result.State.FleetById(provider.Id)!.SupplyTons);
+    }
+
     /// <summary>DoD 7: a foreign, non-hostile city charges one talent per five tons, credited to its owner.</summary>
     [Fact]
     public void CityProvider_ForeignCity_NotAtWar_IsPaid_AndCreditsTheSellersNation()
