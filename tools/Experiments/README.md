@@ -1,0 +1,65 @@
+# Experiments: run, verify and compare whole campaigns
+
+Headless, no server and no credentials (#2186). One campaign is one directory; a record is never overwritten.
+
+```bash
+dotnet build tools/Experiments -c Release --nologo -v q
+```
+
+```bash
+dotnet run --project tools/Experiments -c Release --no-build -- run --out artifacts/experiments/production-270
+```
+
+```bash
+dotnet run --project tools/Experiments -c Release --no-build -- verify artifacts/experiments/production-270
+```
+
+```bash
+dotnet run --project tools/Experiments -c Release --no-build -- compare artifacts/experiments/production-270 artifacts/experiments/pass-270
+```
+
+- `run`: `--player production|pass`, `--scenario`, `--seat`, `--seed`, `--rounds` (default: Classical Faithful, Seleucid, seed 270, 480
+  rounds, which is 270 to 250 BC). `production` lets the engine's AI play the seat too; `pass` ends every turn at once.
+- `adopt <dir> --out <dir> --player <name> --version <v>`: the same record from a campaign played through the MCP host, which is what
+  `tools/McpPlay/play.py save` writes, or the pilot in `artifacts/mcp/t2184`.
+- `verify`: checks the files and the input data, then plays the campaign again from the opening. Every round's row must be equal, and for
+  an external seat every order's result and state hash. It stops at the first difference. `verify <dir> --alter <seq>` changes one order by 1
+  to show that; it must fail.
+- `compare`: a table, and what is not the same in every run. `--json <file>` writes it for a program.
+
+Exit codes: 0 done, 1 the record does not hold, 2 usage, 3 the run failed (its record is kept, with the reason in `status`).
+
+## The record
+
+| File | Holds |
+| --- | --- |
+| `manifest.json` | Format version, player and its version and settings, setup, engine (commit, source hash, build fingerprint), hashes of the input data, result, timing, hashes of the other files |
+| `rounds.jsonl` | One row a round: the seat's cities, peak, gains and losses, treasury, unity, forces, orders, opponents left, every nation's cities, state hash |
+| `journal.jsonl` | External seats only: every order with its result and state hash, as the host wrote it |
+
+A **round** is every nation once; a **nation turn** is one nation's move. They are counted separately. For the production AI a row is taken
+when the round closes, for an external seat when its turn comes back, so round 0 of an external seat already holds the moves of the
+nations before it. Orders of the production AI are counted, not listed: replaying the seed gives them again.
+
+`outcome` is scored from the engine's state, never by the player:
+
+| Outcome | Means |
+| --- | --- |
+| `won` | The engine's own verdict names the seat, and it holds every city |
+| `seat-lost` | The nation was conquered or its leader deposed; `seatLostInRound` says when. A production run goes on to show who prevails |
+| `other-won`, `expired` | Another nation won; the last year came without a winner |
+| `stalled` | Not over, and at least one whole round changed nothing of substance |
+| `incomplete` | Not over: the cap, or the end of the orders |
+
+## What to keep in mind when comparing
+
+- The engine gives a computer seat and an external seat different rules (`controllerNote` in the manifest). The production baseline is a
+  reference for an external player, not the same task. `compare` says when controllers differ.
+- `engine.sourceHash` is the same in every checkout of the same sources. `fingerprint` is the hash of the built file and is not.
+- Checkpoints: a production run has none, since a whole game takes about two minutes. A run through the host has the host's own.
+- Instant battles and one external seat only.
+
+## Adding a player
+
+Implement `IPlayer` in `Player.cs` and add it to `Players.All`. It gets the seat's reads and orders and gives orders for one turn; the runner ends
+the turn, journals and scores.

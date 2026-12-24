@@ -16,6 +16,7 @@ public readonly record struct Fight(string Attacker, string Defender, string Win
 public sealed class Ledger
 {
     private readonly string _seat;
+    private readonly bool _external;
     private readonly Ruleset _ruleset;
     private readonly Scenario _scenario;
     private readonly int _startCities;
@@ -32,9 +33,9 @@ public sealed class Ledger
     private int _idleRounds;
     private int? _seatLostInRound;
 
-    public Ledger(string seat, GameState opening, Ruleset ruleset, Scenario scenario)
+    public Ledger(string seat, GameState opening, Ruleset ruleset, Scenario scenario, bool external)
     {
-        (_seat, _state, _roundStart, _ruleset, _scenario) = (seat, opening, opening, ruleset, scenario);
+        (_seat, _state, _roundStart, _ruleset, _scenario, _external) = (seat, opening, opening, ruleset, scenario, external);
         _startCities = Cities(opening);
         _startRound = opening.Calendar.TurnIndex;
         _peak = new Peak(_startCities, 0);
@@ -90,7 +91,9 @@ public sealed class Ledger
             _peak = new Peak(Cities(after), Round);
         }
 
-        if (_seatLostInRound is null && after.NationById(_seat) is not { Eliminated: false })
+        // A deposed leader loses an external seat while the nation lives on under the AI.
+        if (_seatLostInRound is null
+            && (after.NationById(_seat) is not { Eliminated: false } nation || (_external && nation.Control != SeatControl.Human)))
         {
             _seatLostInRound = Round;
         }

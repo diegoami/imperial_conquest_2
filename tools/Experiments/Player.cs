@@ -42,6 +42,6 @@ public static class Players
 {
     public const string Production = "production";
 
-    public static IReadOnlyDictionary<string, Func<IPlayer>> All { get; } =
-        new Dictionary<string, Func<IPlayer>>(StringComparer.Ordinal) { ["pass"] = () => new PassPlayer() };
+    public static Dictionary<string, Func<IPlayer>> All { get; } =
+        new(StringComparer.Ordinal) { ["pass"] = () => new PassPlayer() };
 }

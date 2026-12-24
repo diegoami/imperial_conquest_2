@@ -45,7 +45,7 @@ public static class Runner
             {
                 if (ledger is null)
                 {
-                    ledger = new Ledger(setup.Seat, step.Before, game.Ruleset, scenario);
+                    ledger = new Ledger(setup.Seat, step.Before, game.Ruleset, scenario, external: false);
                     onRound(ledger.Rows[0]);
                 }
 
@@ -163,7 +163,7 @@ public static class Runner
                 new Dictionary<string, string> { [setup.Seat] = Token }, CancellationToken.None).GetAwaiter().GetResult();
             _campaign = Host.Campaign(info.CampaignId);
             _cities = _campaign.Snapshot.State.Cities.Select(city => city.Id).ToHashSet(StringComparer.Ordinal);
-            Ledger = new Ledger(setup.Seat, _campaign.Snapshot.State, game.Ruleset, game.Scenario);
+            Ledger = new Ledger(setup.Seat, _campaign.Snapshot.State, game.Ruleset, game.Scenario, external: true);
             onRound(Ledger.Rows[0]);
         }
 
@@ -190,7 +190,7 @@ public static class Runner
         }
 
         public Result Finish() => Ledger.Finish(
-            _campaign.Snapshot.IsGameOver || Ledger.Verdict.IsGameOver ? "the game ended" : Ledger.SeatLost ? "the seat fell"
+            Ledger.Verdict.IsGameOver ? "the game ended" : Ledger.SeatLost || _campaign.Snapshot.IsGameOver ? "the seat fell"
             : Ledger.Round >= _setup.RoundCap ? "round cap" : "the record ends here");
 
         private OrderOutcome Take(Func<OrderOutcome> give)
