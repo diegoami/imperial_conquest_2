@@ -75,6 +75,9 @@ public sealed record StrategistSettings
     /// <summary>A capital is assaulted by turns only when it should fall within this many; 0: whenever the stacks together are strong.</summary>
     public int WallTurns { get; init; }
 
+    /// <summary>Stacks go for a capital that ends its nation, across the sea too, whatever else there is to take; at least this many towns must come with it.</summary>
+    public int PrizeTowns { get; init; } = 8;
+
     /// <summary>The settings with some of them changed: "Name=value,Name=value".</summary>
     public StrategistSettings With(string changes)
     {

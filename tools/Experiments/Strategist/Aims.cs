@@ -8,6 +8,23 @@ public sealed partial class Strategist
     private string? _gather;
     private bool _busy;
     private string? _next;
+    private CityFact? _prize;
+
+    /// <summary>The enemy capital whose fall would end a whole nation now, the most towns for the least wall.</summary>
+    private CityFact? Prize()
+    {
+        var best = _aims.Where(Hostile).Select(CapitalOf).Where(capital => capital is not null)
+            .Select(capital => (Capital: capital!, Held: _cities.Values.Where(city => city.Owner == capital!.Owner).ToList()))
+            .Where(entry => entry.Held.Count >= settings.PrizeTowns && Ends(entry.Capital, _nations[entry.Capital.Owner].Unity, entry.Held))
+            .OrderByDescending(entry => entry.Held.Count / (40_000.0 + Worn(entry.Capital))).ThenBy(entry => entry.Capital.Id, StringComparer.Ordinal)
+            .Select(entry => entry.Capital).FirstOrDefault();
+        if (best is not null && best.Id != _prize?.Id)
+        {
+            Say($"  prize: {best.Id} ({best.Defence}) would end {best.Owner}, unity {_nations[best.Owner].Unity}, {_nations[best.Owner].Cities} towns");
+        }
+
+        return best;
+    }
     private string? _opening;
 
     private bool MayOpenWar(int homes) => settings.OpenWars && homes >= 40 && Unity >= settings.HoldUnity
@@ -57,6 +74,7 @@ public sealed partial class Strategist
         _opening = null;
         _next = _aims.FirstOrDefault(aim => !Hostile(aim) && _cities.Values.Any(city => city.Owner == aim && _map.Shores(Tile(city)).Any(shores.Contains)));
         _busy = !Restless && _aims.Take(3).Any(aim => Hostile(aim) && _cities.Values.Count(city => city.Owner == aim && _map.Shores(Tile(city)).Any(shores.Contains)) > 2);
+        _prize = Prize();
         _gather = LastWall();
         SendTrains();
     }
@@ -115,7 +133,7 @@ public sealed partial class Strategist
             }
 
             var march = _map.MarchTo(Tile(capital));
-            var near = Mine.Where(army => march[army.Tile] <= 90 && army.Siege >= 15_000).ToList();
+            var near = Mine.Where(army => march[army.Tile] <= (capital.Id == _prize?.Id ? 160 : 90) && army.Siege >= 15_000).ToList();
             if (settings.WallTurns == 0 ? near.Count >= 2 && near.Sum(army => army.Siege) >= 1.6 * capital.Defence : Breaks(capital, near))
             {
                 return capital.Id;
