@@ -1,0 +1,229 @@
+{
+ "focus": [
+  "ptolemaic",
+  "bithynia",
+  "galatia",
+  "media",
+  "armenia"
+ ],
+ "treasury_floor": -16000,
+ "plan": [
+  "archers",
+  "archers",
+  "archers",
+  "heavy_infantry"
+ ],
+ "bridges": [
+  {
+   "port": "lampsacus",
+   "tile": [
+    163,
+    44
+   ],
+   "far": "sestos",
+   "stacks": 0,
+   "after": [
+    "ptolemaic",
+    "media",
+    "armenia",
+    "galatia",
+    "bithynia"
+   ],
+   "left": 10
+  },
+  {
+   "port": "cyzicus",
+   "tile": [
+    160,
+    46
+   ],
+   "far": "sestos",
+   "stacks": 0,
+   "after": [
+    "ptolemaic",
+    "media",
+    "armenia",
+    "galatia",
+    "bithynia"
+   ],
+   "left": 10
+  }
+ ],
+ "recruit_at": [
+  "antioch"
+ ],
+ "capital": 6,
+ "hunt_focus": 2.5,
+ "full": 20,
+ "march": 16,
+ "heavy": 0,
+ "peace_weight": 0.1,
+ "attack_ratio": 1.25,
+ "hunt_turns": 6,
+ "batches": [
+  [
+   "heavy_infantry",
+   10
+  ],
+  [
+   "archers",
+   22
+  ],
+  [
+   "heavy_infantry",
+   10
+  ],
+  [
+   "archers",
+   20
+  ],
+  [
+   "heavy_infantry",
+   8
+  ],
+  [
+   "archers",
+   20
+  ]
+ ],
+ "break_order": [
+  "bithynia",
+  "galatia",
+  "armenia",
+  "media",
+  "ptolemaic"
+ ],
+ "guard_tiles": 40,
+ "main": [
+  "ptolemaic"
+ ],
+ "batter": [
+  "ptolemaic"
+ ],
+ "flush": -9000,
+ "rich": 1000,
+ "rich_plan": [
+  "archers",
+  "heavy_infantry"
+ ],
+ "local": true,
+ "hunt": 5.0,
+ "shop_least": 200,
+ "gather_tiles": 60,
+ "phases": [
+  {
+   "when": {
+    "turn": 150,
+    "men": 600000
+   },
+   "set": {
+    "focus": [
+     "carthage",
+     "numidia"
+    ],
+    "main": [
+     "ptolemaic",
+     "carthage"
+    ],
+    "batter": [
+     "ptolemaic",
+     "carthage",
+     "numidia"
+    ],
+    "gather_tiles": 150,
+    "wall_unity": 520
+   }
+  },
+  {
+   "when": {
+    "gone": [
+     "carthage"
+    ],
+    "turn": 200
+   },
+   "set": {
+    "focus": [
+     "thracia",
+     "greece",
+     "dacia",
+     "macedonia",
+     "carthage",
+     "numidia"
+    ],
+    "bridges": [
+     {
+      "port": "lampsacus",
+      "tile": [
+       163,
+       44
+      ],
+      "far": "sestos",
+      "stacks": 9,
+      "after": [
+       "ptolemaic",
+       "media",
+       "armenia",
+       "galatia",
+       "bithynia"
+      ],
+      "left": 10
+     },
+     {
+      "port": "cyzicus",
+      "tile": [
+       160,
+       46
+      ],
+      "far": "sestos",
+      "stacks": 9,
+      "after": [
+       "ptolemaic",
+       "media",
+       "armenia",
+       "galatia",
+       "bithynia"
+      ],
+      "left": 10
+     },
+     {
+      "port": "miletus",
+      "tile": [
+       165,
+       66
+      ],
+      "far": "rhodus",
+      "stacks": 4,
+      "capital": true
+     }
+    ],
+    "peace_weight": 0.3,
+    "main": [
+     "thracia",
+     "greece",
+     "dacia",
+     "macedonia",
+     "illyria",
+     "gaul",
+     "rome",
+     "celtiberia",
+     "carthage",
+     "numidia"
+    ],
+    "batter": [
+     "ptolemaic",
+     "carthage",
+     "numidia",
+     "greece",
+     "thracia",
+     "dacia",
+     "macedonia",
+     "illyria",
+     "gaul",
+     "celtiberia",
+     "rome"
+    ],
+    "gather_tiles": 80
+   }
+  }
+ ]
+}

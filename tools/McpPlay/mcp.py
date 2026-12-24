@@ -44,16 +44,18 @@ def post(payload, session=None):
             time.sleep(0.5)
 
 
+OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+
 def post_once(payload, session):
     body = json.dumps(payload).encode()
     headers = {"Authorization": "Bearer " + TOKEN, "Content-Type": "application/json",
                "Accept": "application/json, text/event-stream", "MCP-Protocol-Version": "2025-06-18"}
     if session:
         headers["Mcp-Session-Id"] = session
-    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     for _ in range(20):
         try:
-            with opener.open(urllib.request.Request(URL, body, headers), timeout=300) as r:
+            with OPENER.open(urllib.request.Request(URL, body, headers), timeout=300) as r:
                 raw, sid = r.read(), r.headers.get("Mcp-Session-Id")
             break
         except urllib.error.HTTPError as e:
@@ -140,11 +142,21 @@ def call(tool, arguments, fmt=None):
     return data, shown
 
 
+_seen = {"log": None, "at": 0, "orders": {}}
+
+
 def orders_in_log():
-    """request_id -> (tool, arguments, answered) of every order this log holds."""
-    found = {}
+    """request_id -> (tool, arguments, answered) of every order this log holds. Reads only what was added since the last call."""
+    if _seen["log"] != LOG or not os.path.exists(LOG) or os.path.getsize(LOG) < _seen["at"]:
+        _seen.update(log=LOG, at=0, orders={})
+    found = _seen["orders"]
     if os.path.exists(LOG):
-        for line in open(LOG):
+        with open(LOG, "rb") as file:
+            file.seek(_seen["at"])
+            data = file.read()
+        data = data[:data.rfind(b"\n") + 1]
+        _seen["at"] += len(data)
+        for line in data.splitlines():
             try:
                 record = json.loads(line)
             except ValueError:

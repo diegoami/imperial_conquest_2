@@ -365,6 +365,24 @@ public sealed record TerrainGrid(
     /// <exception cref="InvalidOperationException">The encoding is inconsistent or the wrong length.</exception>
     public int[] Decode(int width, int height)
     {
+        // Every command and every AI probe asks for the same grid, and decoding it was most of their time. The grid is immutable, so
+        // it is decoded once; the caller gets its own copy, as it always did.
+        if (DecodedGrids.TryGetValue(this, out var decoded) && decoded.Width == width && decoded.Height == height)
+        {
+            return (int[])decoded.Cells.Clone();
+        }
+
+        var cells = DecodeCells(width, height);
+        DecodedGrids.AddOrUpdate(this, new DecodedGrid(width, height, (int[])cells.Clone()));
+        return cells;
+    }
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<TerrainGrid, DecodedGrid> DecodedGrids = new();
+
+    private sealed record DecodedGrid(int Width, int Height, int[] Cells);
+
+    private int[] DecodeCells(int width, int height)
+    {
         // Computed as a long and range-checked rather than with `checked`, so an absurd map size is an
         // InvalidOperationException the loader turns into a typed MalformedGameDataException, not an
         // OverflowException escaping untyped past GameDataValidation's catch.
