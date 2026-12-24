@@ -21,7 +21,7 @@ internal sealed class Stack(ArmyRow row, int tile)
 
     public int Units { get; set; } = row.Units;
 
-    public int Supply { get; } = row.SupplyTons;
+    public int Supply { get; set; } = row.SupplyTons;
 
     public int Money { get; set; } = row.Money;
 
@@ -124,6 +124,7 @@ public sealed partial class Strategist(StrategistSettings settings) : IPlayer
         Pay();
         _money = Status().You.Treasury;
         Solvency();
+        Fortify();
         foreach (var id in MarchingOrder())
         {
             if (_armies.TryGetValue(id, out var army) && !_reserved.Contains(id))
@@ -401,19 +402,60 @@ public sealed partial class Strategist(StrategistSettings settings) : IPlayer
         }
     }
 
+    /// <summary>Feeds the stack from the towns beside it: its own for nothing, a neutral one for a talent per five tons from its purse.</summary>
     private void Supply(Stack army)
     {
         var room = (army.Troops / 100) - army.Supply;
-        foreach (var town in _map.Near(army.Tile).Select(tile => _townAt.GetValueOrDefault(tile)).Where(town => town?.Owner == Me))
+        foreach (var town in _map.Near(army.Tile).Select(tile => _townAt.GetValueOrDefault(tile)).Where(town => town is not null && town.Supply > 0 && !Hostile(town.Owner))
+                     .OrderBy(town => town!.Owner != Me).ThenByDescending(town => town!.Supply).ToList())
         {
             if (room <= 20)
             {
                 return;
             }
 
-            if (Order("buy", ("army_id", army.Id), ("city_id", town!.Id), ("tons", room)))
+            var tons = Math.Min(room, town!.Supply);
+            if (town.Owner != Me)
             {
-                room = _seat.Reads.City(_seat.Token, town.Id)!.City.SupplyTons > 0 ? 0 : room / 2;
+                if (Spare < 1_000 || army.Supply * 100 > army.Troops / 2)
+                {
+                    return;
+                }
+
+                if (army.Money < (tons / 5) + 5 && Order("transfer-money", ("unit_id", army.Id), ("amount", (tons / 5) + 5 - army.Money)))
+                {
+                    army.Money += (tons / 5) + 5 - army.Money;
+                }
+            }
+
+            if (Order("buy", ("army_id", army.Id), ("city_id", town.Id), ("tons", tons)))
+            {
+                army.Supply += tons;
+                room -= tons;
+                _cities[town.Id] = town with { Supply = town.Supply - tons };
+                _townAt[Tile(town)] = _cities[town.Id];
+            }
+        }
+    }
+
+    /// <summary>Money that nothing else can use goes into walls, first where an enemy is near. A walled town also trains recruits.</summary>
+    private void Fortify()
+    {
+        var budget = Spare - 12_000;
+        foreach (var town in Homes.Where(town => town.Walls < 90).Select(town => (Town: town, Danger: _armies.Values.Where(army => Hostile(army.Nation))
+                         .Select(army => _map.Distance(army.Tile, Tile(town))).DefaultIfEmpty(99).Min()))
+                     .Where(entry => entry.Danger is > 1 and <= 30).OrderBy(entry => entry.Danger).ThenBy(entry => entry.Town.Id, StringComparer.Ordinal).ToList())
+        {
+            var cost = 10 * town.Town.People;
+            if (budget < cost)
+            {
+                return;
+            }
+
+            if (Order("order-city", ("city_id", town.Town.Id), ("order_id", "fortify"), ("points", Math.Min(10, 100 - town.Town.Walls))))
+            {
+                budget -= cost;
+                _money -= cost;
             }
         }
     }
@@ -426,7 +468,7 @@ public sealed partial class Strategist(StrategistSettings settings) : IPlayer
         {
             var town = _townAt.GetValueOrDefault(_map.At(offer.X, offer.Y));
             var cost = offer.Troops * Kinds[offer.UnitTypeId].Pay / 1000 * offer.Quality;
-            if (town is null || Hostile(town.Owner) || army.Units >= 20 || army.Troops + offer.Troops > StackMen || cost + 100 > Math.Min(Spare, 1000))
+            if (town is null || Hostile(town.Owner) || army.Supply * 10_000L / Math.Max(1, army.Troops) < 15 || army.Units >= 20 || army.Troops + offer.Troops > StackMen || cost + 100 > Math.Min(Spare, 1000))
             {
                 continue;
             }

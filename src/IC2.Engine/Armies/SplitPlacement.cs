@@ -158,7 +158,7 @@ public static class SplitPlacement
     {
         ArgumentNullException.ThrowIfNull(world);
 
-        var cells = world.Terrain.Decode(world.Width, world.Height);
+        var cells = world.Terrain.View(world.Width, world.Height);
         return cells[(point.Y * world.Width) + point.X];
     }
 
@@ -173,7 +173,7 @@ public static class SplitPlacement
             return false;
         }
 
-        var cells = world.Terrain.Decode(world.Width, world.Height);
+        var cells = world.Terrain.View(world.Width, world.Height);
         var code = cells[(point.Y * world.Width) + point.X];
         return world.TileTypeByCode(code)?.PassableByFleets == true;
     }

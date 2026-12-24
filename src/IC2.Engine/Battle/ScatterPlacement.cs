@@ -81,7 +81,7 @@ public static class ScatterPlacement
         ArgumentException.ThrowIfNullOrWhiteSpace(movingId);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(requestedDistance);
 
-        var terrain = world.Terrain.Decode(world.Width, world.Height);
+        var terrain = world.Terrain.View(world.Width, world.Height);
         var stepX = Math.Sign(origin.X - awayFrom.X);
         var stepY = Math.Sign(origin.Y - awayFrom.Y);
 
@@ -108,7 +108,7 @@ public static class ScatterPlacement
         string movingId,
         GameState state,
         World world,
-        int[] terrain,
+        System.Collections.Immutable.ImmutableArray<int> terrain,
         out int bestTileCode)
     {
         GridPoint? best = null;
@@ -154,7 +154,7 @@ public static class ScatterPlacement
         string movingId,
         GameState state,
         World world,
-        int[] terrain)
+        System.Collections.Immutable.ImmutableArray<int> terrain)
     {
         if ((uint)point.X >= (uint)world.Width || (uint)point.Y >= (uint)world.Height)
         {

@@ -48,7 +48,7 @@ public static class BarbarianArrivalPlanner
         if (policy.ChancePercent == 0 || state.Armies.Count(a => a.Nation == policy.NationId) >= policy.ArmyCap)
             return null;
 
-        var cells = world.Terrain.Decode(world.Width, world.Height);
+        var cells = world.Terrain.View(world.Width, world.Height);
         var occupied = new bool[cells.Length];
         void Occupy(int x, int y)
         {

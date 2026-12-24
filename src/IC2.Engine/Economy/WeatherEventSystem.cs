@@ -111,7 +111,7 @@ public sealed class WeatherEventSystem : IGameSystem
 
         // ---- 2. Roll: (N, r) from the season and week as passed, then each centre in order.
         var (numerator, denominator, radius) = OddsFor(rules, seasonIndex, week);
-        var terrain = world.Terrain.Decode(world.Width, world.Height);
+        var terrain = world.Terrain.View(world.Width, world.Height);
 
         void Paint(int x, int y)
         {

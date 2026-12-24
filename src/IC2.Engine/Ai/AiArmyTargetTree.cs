@@ -452,7 +452,7 @@ public static class AiArmyTargetTree
         var original = ScoreResupplyCity(view, army, atWar);
         // Owner decision 2026-10-31: the reachable tiers belong to Improved only.
         if (ClassicalArmyNavigation.Applies(view)) return original;
-        var terrainCells = view.World.Terrain.Decode(view.World.Width, view.World.Height);
+        var terrainCells = view.World.Terrain.View(view.World.Width, view.World.Height);
         if (original.City is { } picked && IsUsableDestination(view, army, picked.X, picked.Y, terrainCells))
         {
             return original;
@@ -893,7 +893,7 @@ public static class AiArmyTargetTree
 
         // Otherwise the capital alone is the candidate. If usable, that is the destination.
         if (faithful) return (capital.X, capital.Y);
-        var cells = view.World.Terrain.Decode(view.World.Width, view.World.Height);
+        var cells = view.World.Terrain.View(view.World.Width, view.World.Height);
         return IsUsableDestination(view, army, capital.X, capital.Y, cells) ? (capital.X, capital.Y) : null;
     }
 
@@ -925,7 +925,7 @@ public static class AiArmyTargetTree
             return null;
         }
 
-        var terrainCells = view.World.Terrain.Decode(view.World.Width, view.World.Height);
+        var terrainCells = view.World.Terrain.View(view.World.Width, view.World.Height);
         (int X, int Y)? best = null;
         var bestAnchorDistance = int.MaxValue;
         var bestArmyDistance = int.MaxValue;
@@ -1019,7 +1019,7 @@ public static class AiArmyTargetTree
         (int X, int Y)? best = null;
         var bestDistance = int.MaxValue;
         string? bestId = null;
-        var terrainCells = view.World.Terrain.Decode(view.World.Width, view.World.Height);
+        var terrainCells = view.World.Terrain.View(view.World.Width, view.World.Height);
 
         foreach (var city in state.Cities)
         {
@@ -1100,7 +1100,7 @@ public static class AiArmyTargetTree
     /// three-step path across a mountain costs more than the army has. Used by
     /// <see cref="EmergencyMoveDestination"/> to pick an attainable distinct tile.
     /// </summary>
-    private static bool IsEmergencyReachable(AiView view, ArmyState army, int x, int y, int[] terrainCells)
+    private static bool IsEmergencyReachable(AiView view, ArmyState army, int x, int y, System.Collections.Immutable.ImmutableArray<int> terrainCells)
     {
         var walk = WalkTowards(view, army, x, y, terrainCells);
         return walk is not null
@@ -1130,11 +1130,11 @@ public static class AiArmyTargetTree
     {
         ArgumentNullException.ThrowIfNull(view);
         ArgumentNullException.ThrowIfNull(army);
-        var terrainCells = view.World.Terrain.Decode(view.World.Width, view.World.Height);
+        var terrainCells = view.World.Terrain.View(view.World.Width, view.World.Height);
         return WalkTowards(view, army, x, y, terrainCells) is { Moved: true };
     }
 
-    private static bool IsUsableDestination(AiView view, ArmyState army, int x, int y, int[] terrainCells) =>
+    private static bool IsUsableDestination(AiView view, ArmyState army, int x, int y, System.Collections.Immutable.ImmutableArray<int> terrainCells) =>
         IsReachable(view, army, x, y)
         && WalkTowards(view, army, x, y, terrainCells) is { Moved: true };
 
@@ -1143,7 +1143,7 @@ public static class AiArmyTargetTree
     /// the army's remaining moves, the ruleset's terrain costs and every city, army, fleet and impassable
     /// tile as a blocker; <see langword="null"/> for a destination off the map.
     /// </summary>
-    private static MovementWalkResult? WalkTowards(AiView view, ArmyState army, int x, int y, int[] terrainCells, int? moves = null)
+    private static MovementWalkResult? WalkTowards(AiView view, ArmyState army, int x, int y, System.Collections.Immutable.ImmutableArray<int> terrainCells, int? moves = null)
     {
         var world = view.World;
         if ((uint)x >= (uint)world.Width || (uint)y >= (uint)world.Height)

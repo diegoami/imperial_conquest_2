@@ -11,6 +11,7 @@ public sealed partial class Strategist
 {
     private readonly List<Route> _routes = [];
     private readonly HashSet<string> _following = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _boarding = new(StringComparer.Ordinal);
     private HashSet<int> _landings = [];
     private Dictionary<string, FleetRow> _fleets = [];
 
@@ -58,7 +59,9 @@ public sealed partial class Strategist
 
         var shores = Shores();
         var carrying = _routes.Where(route => route.Fleet is not null && _fleets.TryGetValue(route.Fleet, out var fleet) && fleet.CarriedArmyId is not null).ToHashSet();
-        _routes.RemoveAll(route => !carrying.Contains(route) && (Wanted(shores, route.To) == 0 || !Leaves(shores, route.From)));
+        _routes.RemoveAll(route => !carrying.Contains(route) && (Wanted(shores, route.To) == 0
+            || (!Leaves(shores, route.From) && !Mine.Any(army => _boarding.Contains(army.Id) && Landmass(army) == route.From))));
+        _boarding.RemoveWhere(id => !_armies.ContainsKey(id) || _routes.All(route => route.From != Landmass(_armies[id])));
         if (Unity < settings.HoldUnity)
         {
             return;
@@ -105,7 +108,10 @@ public sealed partial class Strategist
     }
 
     /// <summary>The stacks of a landmass leave it when hardly anything is left to take there.</summary>
-    private bool Leaves(Dictionary<int, Shore> shores, int id) => shores.TryGetValue(id, out var shore) && shore.Stacks.Count > 0
+    private bool Leaves(Dictionary<int, Shore> shores, int id) => Done(shores, id)
+        || (shores.TryGetValue(id, out var shore) && Restless && shore.Stacks.Count(army => _lazy.Contains(army.Id)) >= 2);
+
+    private bool Done(Dictionary<int, Shore> shores, int id) => shores.TryGetValue(id, out var shore) && shore.Stacks.Count > 0
         && shore.RivalTowns <= Math.Max(2, Math.Min(settings.Leftover, shore.OwnTowns / 6));
 
     /// <summary>How many stacks this landmass still calls for.</summary>
@@ -233,6 +239,7 @@ public sealed partial class Strategist
             }
 
             _reserved.Add(army.Id);
+            _boarding.Add(army.Id);
             wanted--;
             if (Embark(army, fleet, route, at) && route.Board != route.Land)
             {
@@ -246,6 +253,11 @@ public sealed partial class Strategist
         var march = _map.MarchTo(route.Board);
         var stacks = Mine.Where(army => Landmass(army) == route.From && !_reserved.Contains(army.Id) && march[army.Tile] < Geography.Far
             && (army.Siege >= 12_000 || _following.Contains(army.Id)) && !Staging(army)).ToList();
+        if (!Done(shores, route.From))
+        {
+            stacks.RemoveAll(army => !_lazy.Contains(army.Id) && !_following.Contains(army.Id) && !_boarding.Contains(army.Id));
+        }
+
         var stay = shores[route.From].RivalTowns == 0 ? 0 : Math.Min(2, stacks.Count / 4);
         return stacks.OrderBy(army => !_following.Contains(army.Id)).ThenBy(army => march[army.Tile]).ThenBy(army => army.Id, StringComparer.Ordinal)
             .Take(stacks.Count - stay).ToList();
@@ -303,6 +315,7 @@ public sealed partial class Strategist
         }
 
         _following.Remove(army.Id);
+        _boarding.Remove(army.Id);
         if (route.Board == route.Land)
         {
             Disembark(army.Id, route);

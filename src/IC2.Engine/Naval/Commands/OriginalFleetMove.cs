@@ -23,7 +23,7 @@ internal static class OriginalFleetMove
         var state = context.State;
         var rules = context.Ruleset;
         var world = context.World;
-        var cells = world.Terrain.Decode(world.Width, world.Height);
+        var cells = world.Terrain.View(world.Width, world.Height);
         var fleet = originalFleet;
         var target = new GridPoint(command.X, command.Y);
         var origin = new GridPoint(fleet.X, fleet.Y);
@@ -160,7 +160,7 @@ internal static class OriginalFleetMove
         return CommandOutcome.Accept(state);
     }
 
-    private static TargetKind ClassifyTarget(GameState state, World world, int[] cells, GridPoint point, out string? id)
+    private static TargetKind ClassifyTarget(GameState state, World world, System.Collections.Immutable.ImmutableArray<int> cells, GridPoint point, out string? id)
     {
         id = null;
         var fleet = state.Fleets.FirstOrDefault(f => !f.IsUnderConstruction && f.X == point.X && f.Y == point.Y);

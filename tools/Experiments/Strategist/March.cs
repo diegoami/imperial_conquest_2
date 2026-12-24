@@ -49,6 +49,7 @@ public sealed partial class Strategist
 
     private void March(Stack army)
     {
+        _lazy.Remove(army.Id);
         Supply(army);
         if (army.Moves <= 0)
         {
@@ -75,6 +76,11 @@ public sealed partial class Strategist
             return;
         }
 
+        if (!soon && Forage(army, reach))
+        {
+            return;
+        }
+
         var free = choices.Where(choice => !_claimed.ContainsKey(choice.Name) || choice.Name == _gather).ToList();
         var order = free.Count > 0 ? free : choices;
         if (_goals.TryGetValue(army.Id, out var name) && choices.FirstOrDefault(choice => choice.Name == name) is { } old && !_claimed.ContainsKey(name))
@@ -90,6 +96,7 @@ public sealed partial class Strategist
             }
         }
 
+        _lazy.Add(army.Id);
         Idle(army, reach);
     }
 
@@ -154,7 +161,7 @@ public sealed partial class Strategist
     {
         var hungry = army.Supply * 100 < army.Troops * 45 / 100;
         var step = reach.Where(step => !Threatened(step.Key, army))
-            .Select(step => (Left: march[step.Key] - (hungry && Pantry(step.Key) ? 3 : 0), Cost: step.Value, Tile: step.Key))
+            .Select(step => (Left: march[step.Key] - (hungry && Pantry(step.Key) > 40 ? 3 : 0), Cost: step.Value, Tile: step.Key))
             .OrderBy(step => step.Left).ThenBy(step => step.Cost).ThenBy(step => step.Tile).FirstOrDefault((Left: Geography.Far, Cost: 0, Tile: -1));
         if (step.Left >= march[army.Tile] || step.Left >= Geography.Far - 3)
         {
@@ -168,12 +175,46 @@ public sealed partial class Strategist
         return true;
     }
 
-    /// <summary>An own town beside the tile that is large enough to feed an army.</summary>
-    private bool Pantry(int tile) => _map.Near(tile).Any(near => _townAt.TryGetValue(near, out var town) && town.Owner == Me && town.People >= 8);
+    /// <summary>The supplies stored in own towns beside the tile.</summary>
+    private int Pantry(int tile)
+    {
+        var tons = 0;
+        foreach (var near in _map.Near(tile))
+        {
+            if (_townAt.TryGetValue(near, out var town) && town.Owner == Me)
+            {
+                tons += town.Supply;
+            }
+        }
+
+        return tons;
+    }
+
+    /// <summary>A starving stack loses morale and marches less, and nobody joins it: it goes to the best stocked town in reach before it goes on.</summary>
+    private bool Forage(Stack army, Dictionary<int, int> reach)
+    {
+        var need = (army.Troops / 100) - army.Supply;
+        if (army.Supply * 100 > army.Troops * 12 / 100)
+        {
+            return false;
+        }
+
+        var best = reach.Where(step => !Threatened(step.Key, army)).Select(step => (Tons: Math.Min(Pantry(step.Key), need), Cost: step.Value, Tile: step.Key))
+            .OrderByDescending(step => step.Tons - (step.Cost * 4)).ThenBy(step => step.Tile).FirstOrDefault();
+        if (best.Tons * 5 < need)
+        {
+            return false;
+        }
+
+        Go(army, best.Tile);
+        Supply(army);
+        Hire(army);
+        return true;
+    }
 
     private void Rest(Stack army, Dictionary<int, int> reach)
     {
-        var safe = reach.Where(step => !Threatened(step.Key, army)).OrderBy(step => !Pantry(step.Key)).ThenBy(step => step.Value).ThenBy(step => step.Key).ToList();
+        var safe = reach.Where(step => !Threatened(step.Key, army)).OrderByDescending(step => Math.Min(Pantry(step.Key), army.Troops / 100)).ThenBy(step => step.Value).ThenBy(step => step.Key).ToList();
         if (safe.Count > 0)
         {
             Go(army, safe[0].Key);
@@ -218,8 +259,8 @@ public sealed partial class Strategist
             return false;
         }
 
-        return _own.Training.Any(slot => !slot.Ready && slot.StateCode >= slot.ReadyAtStateCode - 8 && _cities.TryGetValue(slot.CityId, out var town)
-            && _map.Distance(Tile(town), army.Tile) <= 2);
+        return _own.Training.Count(slot => !slot.Ready && slot.StateCode >= slot.ReadyAtStateCode - 8 && _cities.TryGetValue(slot.CityId, out var town)
+            && _map.Distance(Tile(town), army.Tile) <= 2) >= Math.Min(4, settings.MarchUnits - army.Units);
     }
 
     /// <summary>Everybody near a capital that must fall assaults it, sure of failing or not.</summary>

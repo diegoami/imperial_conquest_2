@@ -7,6 +7,19 @@ public sealed partial class Strategist
     private List<string> _aims = [];
     private string? _gather;
     private bool _busy;
+    private string? _next;
+    private readonly HashSet<string> _lazy = new(StringComparer.Ordinal);
+    private int _idleTurns;
+
+    /// <summary>Many stacks have had nothing to do for some turns: time for the next war, the next wall or the next shore.</summary>
+    private bool Restless => _idleTurns >= 4;
+
+    private void CountIdle()
+    {
+        var stacks = Mine.Count(army => army.Siege >= 12_000);
+        var lazy = Mine.Count(army => army.Siege >= 12_000 && _lazy.Contains(army.Id));
+        _idleTurns = lazy >= 2 && lazy >= 0.35 * stacks ? Math.Min(_idleTurns + 1, 8) : Math.Max(_idleTurns - 1, 0);
+    }
 
     /// <summary>
     /// The rivals whose towns lie among ours come first, those at war with us before the others, and the nation being broken stays the
@@ -36,7 +49,9 @@ public sealed partial class Strategist
             Say($"  aim: {_aims[0]}, then {string.Join(' ', _aims.Skip(1).Take(3))}");
         }
 
-        _busy = _aims.Take(3).Any(aim => Hostile(aim) && _cities.Values.Count(city => city.Owner == aim && _map.Shores(Tile(city)).Any(shores.Contains)) > 2);
+        CountIdle();
+        _next = _aims.FirstOrDefault(aim => !Hostile(aim) && _cities.Values.Any(city => city.Owner == aim && _map.Shores(Tile(city)).Any(shores.Contains)));
+        _busy = !Restless && _aims.Take(3).Any(aim => Hostile(aim) && _cities.Values.Count(city => city.Owner == aim && _map.Shores(Tile(city)).Any(shores.Contains)) > 2);
         _gather = LastWall();
         SendTrains();
     }
@@ -52,7 +67,7 @@ public sealed partial class Strategist
         }
 
         // Every other nation is left in peace while there is work in the wars we have.
-        return Unity >= settings.HoldUnity && place == 0 ? weight : _busy ? 0 : weight * 0.05;
+        return Unity >= settings.HoldUnity && nation == _next && (place == 0 || !_busy) ? Math.Max(weight, 1) : _busy ? 0 : weight * 0.05;
     }
 
     /// <summary>How many towns its fall should bring, by the public capture rules.</summary>
@@ -89,7 +104,7 @@ public sealed partial class Strategist
     {
         foreach (var nation in _aims.Where(Hostile))
         {
-            if (CapitalOf(nation) is not { } capital || (_nations[nation].Unity > settings.WallUnity && _nations[nation].Cities > 9))
+            if (CapitalOf(nation) is not { } capital || (_nations[nation].Unity > settings.WallUnity && _nations[nation].Cities > 9 && !Restless))
             {
                 continue;
             }
