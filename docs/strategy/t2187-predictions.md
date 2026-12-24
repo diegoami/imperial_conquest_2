@@ -12,3 +12,12 @@ shaped the directives. **Reserved for evaluation, never played: seeds 1001 to 10
 
 Common expectation: the opening army is spent by round 50 to 60; from then on the quarterly mercenaries decide. Failure means unity under 400.
 A run ends at the last year (round 480), at the fall of the seat, or at a stated compute cap.
+
+## Second round, written after A1 to A3 and more research games, before A4's first turn
+
+A1 to A3 all lost the seat (rounds 115, 47 and 63). A4 on seed 270 is the session's fourth scored attempt. Research games on seed 270 were played in
+between, so A4 is not an unseen test.
+
+| Attempt | Idea | Prediction |
+| --- | --- | --- |
+| A4 | Phase 1: one connected front in Asia and Africa, Ptolemaic first, its capital battered by every stack; no crossing, no new wars; hire mercenaries every quarter. Phase 2, when the south is won and 700,000 men stand ready: ferries, then capital after capital | 165 to 180 cities and 700,000 men by round 150; above 200 by round 220; seat alive at round 480; a win is possible but less likely than not |
