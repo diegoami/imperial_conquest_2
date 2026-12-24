@@ -331,6 +331,7 @@ public sealed partial class CampaignHost
     private void Replay(JournalRead read, int from)
     {
         var trace = new List<(int Seq, string StateHash)>();
+        Seq = from;
         foreach (var entry in read.Entries.Where(entry => entry.Seq > from && entry.HasLine).OrderBy(entry => entry.Seq))
         {
             var watch = BeforeLine(entry.Actor, entry.Line!);

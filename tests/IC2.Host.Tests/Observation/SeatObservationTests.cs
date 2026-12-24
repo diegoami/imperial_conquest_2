@@ -176,6 +176,33 @@ public sealed class SeatObservationTests
     }
 
     [Fact]
+    public async Task A_digest_is_the_same_when_the_host_died_between_the_journal_and_the_checkpoint()
+    {
+        using var sandbox = new HostSandbox();
+        var host = new GameHost(sandbox.Repository, sandbox.HostData);
+        var info = await host.CreateCampaignAsync(new CampaignOptions("toy-3city", null, Kinds("north")), Tokens(("north", NorthToken)), None);
+        await host.SubmitOrderAsync(NorthToken, "end", null, "first", None);
+        var folder = Path.Combine(sandbox.HostData, "campaigns", info.CampaignId);
+        var kept = new[] { "checkpoints", "digests" }
+            .Select(name => Assert.Single(Directory.GetFiles(Path.Combine(folder, name))))
+            .Select(path => (Path: path, Text: File.ReadAllText(path)))
+            .ToArray();
+        await host.SubmitOrderAsync(NorthToken, "end", null, "second", None);
+        var digest = host.TurnDigest(NorthToken)!;
+        Assert.Equal((1, 2), (digest.FromSeq, digest.ToSeq));
+
+        foreach (var (path, text) in kept)
+        {
+            Array.ForEach(Directory.GetFiles(Path.GetDirectoryName(path)!), File.Delete);
+            File.WriteAllText(path, text);
+        }
+
+        var reopened = new GameHost(sandbox.Repository, sandbox.HostData);
+        Assert.Equal(1, reopened.Campaign(info.CampaignId).RecoveredFromSeq);
+        Assert.Equal(J(digest), J(reopened.TurnDigest(NorthToken)));
+    }
+
+    [Fact]
     public async Task An_order_is_found_by_its_key_and_an_unknown_key_finds_nothing()
     {
         using var sandbox = new HostSandbox();
