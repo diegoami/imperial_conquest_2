@@ -56,7 +56,7 @@ makes one up.
 - `brief.py`: the start-of-turn reads. It keeps the city table and asks only for what changed.
 - `goto.py <unit> <x> <y> <request_id>`: one `move_unit` along a shortest path. **It ignores enemies**; in #2184 that cost an army.
 - `replay.py <run dir> [--alter <seq>] [--stats <file>]`: replay and verify a recorded run from the opening. It needs the
-  `commands.jsonl` and `turns.jsonl` of #2184, which `save` does not write (a record format for experiments is #2186).
+  `commands.jsonl` and `turns.jsonl` of #2184, which `save` does not write. For a saved record use [tools/Experiments](../Experiments/README.md): `adopt`, then `verify`.
 - `bench.py <run dir> --reads recorded|compact [--server <dll>]`: calls, bytes and time of a run's decisions with the old and the new reads.
 - `smoke.py`: launch, disconnect, ambiguous answer, restart, restore, refused orders, a fallen seat and a finished game against a real
   host, in under a minute:
