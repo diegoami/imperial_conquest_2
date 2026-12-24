@@ -45,10 +45,10 @@ public sealed record StrategistSettings
     public int AvoidTiles { get; init; } = 11;
 
     /// <summary>Enemies near a stack, all together, that it still stands up to.</summary>
-    public double CrowdRatio { get; init; } = 1.3;
+    public double CrowdRatio { get; init; } = 99;
 
     /// <summary>Share of the spare credit that recruits leave for hiring mercenaries.</summary>
-    public double HireShare { get; init; } = 0.15;
+    public double HireShare { get; init; }
 
     /// <summary>Units at which a stack leaves its recruiting town.</summary>
     public int MarchUnits { get; init; } = 16;
@@ -61,19 +61,19 @@ public sealed record StrategistSettings
     public double Credit { get; init; } = 0.8;
 
     /// <summary>Weak stacks wait at home while enemies are about.</summary>
-    public bool WeakWait { get; init; } = true;
+    public bool WeakWait { get; init; }
 
     /// <summary>Stacks with nothing better to do go far for mercenaries.</summary>
-    public bool FarShop { get; init; } = true;
+    public bool FarShop { get; init; }
 
     /// <summary>A stack without a near enemy may open the next war.</summary>
     public bool OpenWars { get; init; } = true;
 
     /// <summary>Heavy units first when recruiting and hiring; light infantry fills no large stack.</summary>
-    public bool Heavy { get; init; } = true;
+    public bool Heavy { get; init; }
 
     /// <summary>A capital is assaulted by turns only when it should fall within this many; 0: whenever the stacks together are strong.</summary>
-    public int WallTurns { get; init; } = 3;
+    public int WallTurns { get; init; }
 
     /// <summary>The settings with some of them changed: "Name=value,Name=value".</summary>
     public StrategistSettings With(string changes)
@@ -458,7 +458,7 @@ public sealed partial class Strategist(StrategistSettings settings) : IPlayer
 
         var reserve = (int)(settings.HireShare * _debtLimit * settings.Credit);
         // A small nation cannot outgrow its bills in time, so what a recruit will cost each quarter counts from the start.
-        var ahead = _debtLimit < 2_500 ? 3 : _debtLimit < 6_000 ? 1 : 0;
+        var ahead = _debtLimit < 2_500 ? 3 : 0;
         var bills = 0;
         int Left() => _money - _floor - reserve + (ahead == 0 ? 2 * Math.Min(0, Net) : Math.Min(2, ahead) * Math.Min(0, Net - bills)) - (ahead == 3 ? bills : 0);
         var free = 40 - _seat.Reads.Nation(_seat.Token, Me)!.Training.Count;
