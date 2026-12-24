@@ -85,6 +85,14 @@ public sealed record AiGameResult(
         SiegesFailed);
 }
 
+/// <summary>One nation turn of a running game, as <see cref="AiGameRunner"/> hands it to a caller that measures it (#2186).</summary>
+/// <param name="Turn">The nation turn's number, from 1.</param>
+/// <param name="SeatId">The nation that moved.</param>
+/// <param name="Before">The state before its turn.</param>
+/// <param name="After">The state after its turn.</param>
+/// <param name="Events">What the turn published.</param>
+public sealed record AiGameStep(int Turn, string SeatId, GameState Before, GameState After, IReadOnlyList<DomainEvent> Events);
+
 /// <summary>
 /// Plays one all-AI game from a scenario and a seed, to a victory condition or to a turn cap, and hands
 /// back the whole transcript.
@@ -132,9 +140,10 @@ public static class AiGameRunner
     /// makes one of the fifty soak runs differ from another.
     /// </param>
     /// <param name="turnCap">The maximum number of seat turns to play. Must be positive.</param>
+    /// <param name="onTurn">Called after every nation turn. It only watches: nothing it does reaches the game.</param>
     /// <exception cref="ArgumentNullException">Any reference argument is null.</exception>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="turnCap"/> is not positive.</exception>
-    public static AiGameResult Run(World world, Ruleset ruleset, Scenario scenario, ulong seed, int turnCap)
+    public static AiGameResult Run(World world, Ruleset ruleset, Scenario scenario, ulong seed, int turnCap, Action<AiGameStep>? onTurn = null)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(ruleset);
@@ -195,6 +204,8 @@ public static class AiGameRunner
             var result = coordinator.RunTurn(state);
             state = result.State;
             turnsPlayed++;
+
+            onTurn?.Invoke(new AiGameStep(turnsPlayed, seatId, before, state, result.Events));
 
             var turnCommands = 0;
             foreach (var published in result.Events)

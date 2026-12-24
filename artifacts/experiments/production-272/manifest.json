@@ -1,0 +1,73 @@
+{
+  "formatVersion": 1,
+  "runId": "production-272",
+  "status": "finished",
+  "startedUtc": "2026-12-24T16:49:08.7734574+00:00",
+  "player": {
+    "name": "production",
+    "version": "79ac567e643f",
+    "settings": "the engine's AI, as for every other seat"
+  },
+  "setup": {
+    "scenarioId": "classical-mediterranean",
+    "seat": "seleucid",
+    "seed": 272,
+    "battles": "instant",
+    "controller": "ai",
+    "roundCap": 480
+  },
+  "opponents": "the engine's production AI at engine.sourceHash",
+  "controllerNote": "Every seat is played by the engine's AI. The ruleset's faithful seat asymmetry gives an AI seat other rules than an external one (readiness and range of recruits, moves after a split, a landing or a mobilization, transport capacity, debt, trade and peace offers), so compare with an external player as a reference, not as the same task.",
+  "engine": {
+    "commit": "ba581db0c85b94b11b93f2b4c319bb12b458ff1e",
+    "modified": false,
+    "sourceHash": "79ac567e643f40c876cc8529116878360294c825a6b10a853e79e7efd6e58c32",
+    "fingerprint": "850dcc2e72f702e86ba110d365484dde89582f1318f602f586aee4bac258f678"
+  },
+  "inputs": {
+    "data/rulesets/classical-faithful.json": "49158eef7c9d910f6ed12b2cc8ead4fbd08e7b998ac41edd229b81a5178049b9",
+    "data/scenarios/classical-mediterranean.json": "38f05ca10dda8d90a6d598bfa171a49fa3fb98b09d5a550107b2a5b87b255787",
+    "data/worlds/classical-mediterranean.json": "823e813b9504cdbf8e5298ee5a723f49ebe5f7d92717cd9a7d080503a9d34e13",
+    "data/worlds/classical-mediterranean.terrain.b64": "a358d65dbad5da5131d362b9e5515348aea830e62de60ea9e692bff05137c476"
+  },
+  "result": {
+    "outcome": "expired",
+    "termination": "the game ended",
+    "gameEnding": "expired",
+    "winner": null,
+    "rounds": 480,
+    "nationTurns": 6320,
+    "seatLostInRound": null,
+    "totalCities": 334,
+    "citiesAtStart": 62,
+    "citiesAtEnd": 100,
+    "peak": {
+      "cities": 100,
+      "round": 474
+    },
+    "citiesGained": 54,
+    "citiesLost": 16,
+    "survivingOpponents": 9,
+    "ordersAccepted": 2286,
+    "ordersRefused": 0,
+    "refusalsByCode": {},
+    "battles": {
+      "fieldWon": 15,
+      "fieldLost": 26,
+      "siegesWon": 24,
+      "siegesFailed": 3,
+      "citiesDefended": 0,
+      "citiesLostToSiege": 16
+    },
+    "idleRounds": 0,
+    "finalStateHash": "291b3f7ed98f50a6321822812bf42232d1a639bcb6a9cad66fc40a18ab43225c"
+  },
+  "timing": {
+    "seconds": 135.2,
+    "millisecondsPerRound": 281.6,
+    "slowestRoundMilliseconds": 2131.7
+  },
+  "files": {
+    "rounds.jsonl": "98a4a7cb484e08bbd694c1526144722175eb9b32f9cba9a89488a9ae19ea58a2"
+  }
+}

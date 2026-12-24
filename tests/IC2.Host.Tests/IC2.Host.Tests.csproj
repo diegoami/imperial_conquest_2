@@ -12,6 +12,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../../src/IC2.Host/IC2.Host.csproj" />
+    <ProjectReference Include="../../tools/Experiments/IC2.Experiments.csproj" />
   </ItemGroup>
 
 </Project>
