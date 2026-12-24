@@ -347,6 +347,9 @@ public sealed class McpProtocolTests
             Assert.Equal("invalid_arguments", Result(refused).GetProperty("code").GetString());
         }
 
+        var slim = Result(await north.CallToolAsync("get_nation", Args(("nation", "north-realm"), ("include_mercenaries", false)), null, null, None));
+        Assert.Empty(slim.GetProperty("mercenaries").EnumerateArray());
+        Assert.Equal("north-realm", slim.GetProperty("nation").GetProperty("id").GetString());
         Assert.False((await north.CallToolAsync("get_events", null, null, null, None)).IsError ?? false);
         Assert.Empty(Result(await north.CallToolAsync("get_events", Args(("include_news", false)), null, null, None)).GetProperty("news").EnumerateArray());
     }

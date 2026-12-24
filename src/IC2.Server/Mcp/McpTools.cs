@@ -51,8 +51,12 @@ public static class McpTools
                 ("within", Schema.Number("The distance for near, in tiles.", 0), false),
                 ("changed_since_seq", Schema.Number("Only cities that changed after this seq; pass back seq. A change of supply alone does not count.", 0), false)),
             typeof(CityListView), Cities),
-        Read(host, "get_nation", "One nation's balance sheet: income, upkeep, debt limit, relations, mercenaries, and training slots with their city, whether they are ready, and the army there that would take the unit.", Id("nation", "A nation id from list_nations."), typeof(NationView),
-            call => call.Host.Nation(call.Token, call.Need("nation")) ?? throw new ToolRefusal("unknown_nation", "No nation has that id.")),
+        Read(host, "get_nation", "One nation's balance sheet: income, upkeep, debt limit, relations, mercenaries, and training slots with their city, whether they are ready, and the army there that would take the unit.", Args(("nation", Schema.Text("A nation id from list_nations."), true), ("include_mercenaries", Schema.Flag("False leaves the mercenaries for hire out; they are most of the answer."), false)), typeof(NationView),
+            call =>
+            {
+                var nation = call.Host.Nation(call.Token, call.Need("nation")) ?? throw new ToolRefusal("unknown_nation", "No nation has that id.");
+                return call.Flag("include_mercenaries", fallback: true) ? nation : nation with { Mercenaries = [] };
+            }),
         Read(host, "get_city", "One city: its garrison units, training queue, coastal flag, fortification and defence strength against you.", Id("city_id", "A city id from list_cities."), typeof(CityView),
             call => call.Host.City(call.Token, call.Need("city_id")) ?? throw new ToolRefusal("unknown_city", "No city has that id.")),
         Read(host, "get_force", "One army or fleet: its units, position and moves left; for an army also its strength in the field and against a city.", Id("unit_id", "An army or fleet id."), typeof(ForceView),
@@ -61,7 +65,7 @@ public static class McpTools
             call => call.Host.Events(call.Token, call.Number("since_seq") ?? 0, call.Flag("include_news", fallback: true))),
         Read(host, "get_turn_digest", "What happened between your last end of turn and this turn: treasury, unity, cities that changed hands, battles you were in, your armies and fleets that changed, relations, training slots that are ready, and the news. It stays the same during your turn.",
             None, typeof(TurnDigestView), call => call.Host.TurnDigest(call.Token) ?? throw new ToolRefusal("no_digest", "The host has no record of your last end of turn. The next turn has a digest.")),
-        Read(host, "get_my_orders", "The orders you gave, as the host recorded them. With request_id: whether that order was executed, and its result; an empty list means the host never received it. Without arguments: the orders of your current turn.",
+        Read(host, "get_my_orders", "The orders you gave, as the host recorded them. With request_id: whether that order was executed, and its result; an empty list means the host has no record of it. Without arguments: the orders of your current turn.",
             Args(("request_id", Schema.Text("Only the orders with this key."), false), ("since_seq", Schema.Number("Only orders after this seq.", 0), false)), typeof(SubmittedOrdersView),
             call =>
             {

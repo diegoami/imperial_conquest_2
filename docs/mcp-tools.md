@@ -22,7 +22,7 @@ Read and plan tools carry `readOnlyHint`; act tools do not. Every tool carries `
 | `list_armies` | `nation` | Armies: position, moves, morale, troops, units, supply, money, `fieldStrength`, `siegeStrength` | `invalid_arguments` |
 | `list_fleets` | `nation` | Fleets: position, moves, ships, condition, supply, money | `invalid_arguments` |
 | `list_cities` | `nation`, `compact`, `near`, `within`, `changed_since_seq` | Cities: owner, position, population, fortification, supply, loyalty, garrison; see "Reading cities cheaply" | `invalid_arguments` |
-| `get_nation` | `nation` | One nation's balance sheet, relations, training (with each slot's city, whether it is ready and the army it would join) and mercenaries | `invalid_arguments`, `unknown_nation` |
+| `get_nation` | `nation`, `include_mercenaries` | One nation's balance sheet, relations, training (with each slot's city, whether it is ready and the army it would join) and mercenaries (left out, as an empty list, with `include_mercenaries: false`) | `invalid_arguments`, `unknown_nation` |
 | `get_city` | `city_id` | One city: garrison, training queue, coastal flag, fortification, `defenceStrength` against you | `invalid_arguments`, `unknown_city` |
 | `get_force` | `unit_id` | One army or fleet: units, position, moves left; for an army morale, `fieldStrength`, `siegeStrength` | `invalid_arguments`, `unknown_force` |
 | `get_events` | `since_seq`, `include_news` | Events that involve you since a seq, then the news; pass back `nextSeq`. Events up to `heldAfterSeq` are no longer held | `invalid_arguments` |

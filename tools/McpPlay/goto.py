@@ -48,7 +48,7 @@ def main(unit, x, y, request_id):
         print("no moves:", json.dumps(data.get("refusal")))
         return
     best = min(data["value"]["tiles"], key=lambda t: (dist.get((t["x"], t["y"]), 1 << 30), t["cost"]))
-    _, shown = mcp.call("move_unit", {"unit_id": unit, "x": best["x"], "y": best["y"], "request_id": request_id})
+    _, shown = mcp.order("move_unit", {"unit_id": unit, "x": best["x"], "y": best["y"], "request_id": request_id})
     print(shown.split("\n")[0], "| remaining path cost", dist.get((best["x"], best["y"])))
 
 
