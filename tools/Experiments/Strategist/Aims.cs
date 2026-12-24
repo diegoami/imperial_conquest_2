@@ -15,7 +15,7 @@ public sealed partial class Strategist
     {
         var best = _aims.Where(Hostile).Select(CapitalOf).Where(capital => capital is not null)
             .Select(capital => (Capital: capital!, Held: _cities.Values.Where(city => city.Owner == capital!.Owner).ToList()))
-            .Where(entry => entry.Held.Count >= settings.PrizeTowns && Ends(entry.Capital, _nations[entry.Capital.Owner].Unity, entry.Held))
+            .Where(entry => entry.Held.Count >= settings.PrizeTowns && Worn(entry.Capital) <= settings.PrizeWall && Ends(entry.Capital, _nations[entry.Capital.Owner].Unity, entry.Held))
             .OrderByDescending(entry => entry.Held.Count / (40_000.0 + Worn(entry.Capital))).ThenBy(entry => entry.Capital.Id, StringComparer.Ordinal)
             .Select(entry => entry.Capital).FirstOrDefault();
         if (best is not null && best.Id != _prize?.Id)

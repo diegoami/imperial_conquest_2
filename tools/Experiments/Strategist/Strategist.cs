@@ -78,6 +78,15 @@ public sealed record StrategistSettings
     /// <summary>Stacks go for a capital that ends its nation, across the sea too, whatever else there is to take; at least this many towns must come with it.</summary>
     public int PrizeTowns { get; init; } = 8;
 
+    /// <summary>The strongest wall such a stroke is meant for.</summary>
+    public int PrizeWall { get; init; } = 110_000;
+
+    /// <summary>While there is a prize only archers are recruited.</summary>
+    public bool PrizeArchers { get; init; }
+
+    /// <summary>With money at hand, recruits are heavy infantry two times in three.</summary>
+    public bool RichHeavy { get; init; }
+
     /// <summary>The settings with some of them changed: "Name=value,Name=value".</summary>
     public StrategistSettings With(string changes)
     {
@@ -446,13 +455,13 @@ public sealed partial class Strategist(StrategistSettings settings) : IPlayer
             number -= count;
         }
 
-        if (_prize is not null)
+        if (settings.PrizeArchers && _prize is not null)
         {
             return "archers"; // the strongest load a fleet can carry to that capital
         }
 
         // From here on mobilization is the limit, and in a large nation every order takes the same share of it.
-        return settings.Heavy ? number % 3 < 2 ? "heavy_infantry" : "archers"
+        return settings.Heavy || (settings.RichHeavy && _money > 2_000) ? number % 3 < 2 ? "heavy_infantry" : "archers"
             : number % 2 == 0 ? "heavy_infantry" : _money > 0 ? "light_infantry" : "archers";
     }
 
