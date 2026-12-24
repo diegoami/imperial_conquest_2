@@ -36,6 +36,18 @@ public sealed class BuySupplyCommandHandlerTests
         };
 
     [Fact]
+    public void The_most_negative_amount_is_rejected_not_thrown_on()
+    {
+        var dispatcher = Dispatcher();
+        var before = CoreTestbed.InitialState();
+        
+        var result = dispatcher.Dispatch(before, new BuySupplyCommand(before.ActiveNationId, "north-army-1", "arx", int.MinValue));
+
+        Assert.Equal(BuySupplyRejections.InvalidAmount, result.Code);
+        Assert.Same(before, result.State);
+    }
+
+    [Fact]
     public void Unknown_army_is_rejected_and_changes_nothing()
     {
         var dispatcher = Dispatcher();
