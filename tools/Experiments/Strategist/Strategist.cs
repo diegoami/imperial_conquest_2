@@ -68,11 +68,11 @@ public sealed partial class Strategist(StrategistSettings settings) : IPlayer
     private const int StackMen = 100_000;
     private static readonly Dictionary<string, UnitFacts> Kinds = new(StringComparer.Ordinal)
     {
-        ["light_infantry"] = new(15_000, 2, 1, 1),
-        ["archers"] = new(3_500, 4, 1, 3),
-        ["heavy_infantry"] = new(6_000, 20, 2, 1.5),
-        ["light_cavalry"] = new(7_000, 15, 3, 1),
-        ["heavy_cavalry"] = new(2_500, 30, 4, 1),
+        ["light_infantry"] = new(15_000, 2, 1, 1, 20),
+        ["archers"] = new(3_500, 4, 1, 3, 40),
+        ["heavy_infantry"] = new(6_000, 20, 2, 1.5, 100),
+        ["light_cavalry"] = new(7_000, 15, 3, 1, 60),
+        ["heavy_cavalry"] = new(2_500, 30, 4, 1, 120),
     };
 
     private readonly Dictionary<string, CityFact> _cities = new(StringComparer.Ordinal);
@@ -87,6 +87,9 @@ public sealed partial class Strategist(StrategistSettings settings) : IPlayer
     private List<MercenaryView> _offers = [];
     private Dictionary<string, int> _claimed = [];
     private HashSet<string> _reserved = [];
+    private Dictionary<string, Stack> _before = [];
+    private int _hired;
+    private Dictionary<string, string> _founders = []; // who held each town at the opening
     private int? _citiesSeq;
     private int _named;
     private int _recruited;
@@ -95,7 +98,7 @@ public sealed partial class Strategist(StrategistSettings settings) : IPlayer
     private int _debtLimit;
     private int _floor;
 
-    private sealed record UnitFacts(int Size, int Price, int Pay, double Worth);
+    private sealed record UnitFacts(int Size, int Price, int Pay, double Worth, int Weight);
 
     public PlayerInfo Info { get; } = new("strategist", "1", settings.ToString());
 
@@ -133,9 +136,18 @@ public sealed partial class Strategist(StrategistSettings settings) : IPlayer
             }
         }
 
+        ReadArmies();
+        _before = Mine.ToDictionary(army => army.Id, StringComparer.Ordinal);
         var you = Status().You;
+        if (_turn % 6 == 0)
+        {
+            var near = _offers.Where(offer => _townAt.TryGetValue(_map.At(offer.X, offer.Y), out var town) && !Hostile(town.Owner)
+                && Homes.Any(home => Geography.Distance(home.X, home.Y, offer.X, offer.Y) <= 12)).ToList();
+            Say($"  offers near: {near.Count} with {near.Sum(offer => offer.Troops) / 1000}k men, sizes {string.Join(' ', near.Select(offer => offer.Troops).OrderDescending().Take(12))}");
+        }
+
         Say($"turn {_turn}: {you.Cities} towns, treasury {you.Treasury} (limit -{_debtLimit}, {Net} a quarter), tax {_own.TaxRatePercent}, unity {you.Unity}, {Mine.Count()} stacks with "
-            + $"{Mine.Sum(army => army.Troops) / 1000}k men; aims {string.Join(' ', _aims.Take(4))}; war with "
+            + $"{Mine.Sum(army => army.Troops) / 1000}k men, hired {_hired / 1000}k of {_offers.Sum(offer => offer.Troops) / 1000 + (_hired / 1000)}k; aims {string.Join(' ', _aims.Take(4))}; war with "
             + string.Join(' ', _nations.Values.Where(nation => Hostile(nation.Id) && !nation.Eliminated).Select(nation => $"{nation.Id} {nation.Cities}/{nation.Unity}")));
     }
 
@@ -147,6 +159,11 @@ public sealed partial class Strategist(StrategistSettings settings) : IPlayer
         _own = _seat.Reads.Nation(_seat.Token, Me)!;
         _offers = [.. _own.Mercenaries];
         ReadCities();
+        if (_founders.Count == 0)
+        {
+            _founders = _cities.Values.ToDictionary(city => city.Id, city => city.Owner, StringComparer.Ordinal);
+        }
+
         _map ??= new Geography(_seat.Reads, _seat.Token, _cities.Values);
         _townAt = _cities.Values.ToDictionary(city => _map.At(city.X, city.Y));
         ReadNations();
@@ -156,6 +173,23 @@ public sealed partial class Strategist(StrategistSettings settings) : IPlayer
         _floor = -(int)(_debtLimit * settings.Credit);
         _claimed = [];
         _reserved = [];
+        _hired = 0;
+        CountLosses();
+    }
+
+    /// <summary>What the other nations did to our stacks since our last turn.</summary>
+    private void CountLosses()
+    {
+        foreach (var (id, was) in _before)
+        {
+            var now = _armies.TryGetValue(id, out var army) ? army.Troops : 0;
+            if (was.Troops - now >= 4_000)
+            {
+                var foe = _armies.Values.Where(other => Hostile(other.Nation)).OrderBy(other => _map.Distance(other.Tile, was.Tile)).ThenBy(other => other.Id, StringComparer.Ordinal).FirstOrDefault();
+                Say($"  lost: {id} {was.Troops} to {now} men (field {was.Field}, siege {was.Siege}) at {_map.Spot(was.Tile)}"
+                    + (foe is null ? "" : $"; nearest enemy {foe.Nation} {foe.Field} at {_map.Distance(foe.Tile, was.Tile)}"));
+            }
+        }
     }
 
     private CampaignStatusView Status() => _seat.Reads.Status(_seat.Token);
@@ -256,49 +290,97 @@ public sealed partial class Strategist(StrategistSettings settings) : IPlayer
         }
     }
 
-    /// <summary>Money while the realm is firm; below 11 percent loyalty only rises.</summary>
+    /// <summary>
+    /// High tax wears loyalty down slowly, low tax restores it. What must not happen: a town under loyalty 30 rebels, and when its nation is
+    /// dead and more than seven of that nation's old towns are under 40, all of those leave at once and the nation is reborn. With more
+    /// money than there is use for, low tax also feeds unity.
+    /// </summary>
     private void Tax()
     {
-        var weak = Homes.Count(city => city.Loyalty < 38);
-        var firm = (Unity >= 760 && weak <= Math.Max(3, _cities.Values.Count(city => city.Owner == Me) / (Spare < 1_500 ? 5 : 12))) || (_money < -0.6 * _debtLimit && Net < 0 && Unity >= 700);
-        var rate = firm ? 40 : 10;
+        var homes = Homes.ToList();
+        var rebirth = homes.GroupBy(city => _founders[city.Id], StringComparer.Ordinal)
+            .Any(group => group.Key != Me && (!_nations.TryGetValue(group.Key, out var nation) || nation.Eliminated)
+                && group.Count(city => city.Loyalty < 42) > 6 && group.Any(city => city.Loyalty < 37));
+        var fragile = homes.Count(city => city.Loyalty < 33 && !city.Capital) > Math.Max(1, homes.Count / 40);
+        var pressed = _money + (2 * Math.Min(0, Net)) < -0.8 * _debtLimit;
+        var high = pressed ? Unity >= 600 && !rebirth : Unity >= 720 && !rebirth && !fragile && _money < 25_000;
+        var rate = high ? 40 : 10;
         if (_own.TaxRatePercent != rate)
         {
             Order("set-tax", ("rate", rate));
         }
     }
 
-    /// <summary>A seat below its debt limit falls. When the next quarters lead there, the least useful stack goes home.</summary>
+    /// <summary>
+    /// A seat below its debt limit falls. In the last turn before a bill that would lead there, the battalions that cost most for what they
+    /// are worth are dismissed, one by one, until the bill can be paid.
+    /// </summary>
     private void Solvency()
     {
-        if (_money + (2 * Net) > -0.9 * _debtLimit || _money > -0.5 * _debtLimit)
+        var short_ = (int)(-0.96 * _debtLimit) - (_money + Net);
+        if (_turn % 6 != 5 || short_ <= 0)
         {
             return;
         }
 
-        var idle = Mine.Where(army => !IsTrain(army) && army.Troops >= 3000).ToList();
-        if (idle.Count <= 2)
+        var dismissed = 0;
+        foreach (var army in Mine.OrderBy(army => army.Siege + army.Field).ThenBy(army => army.Id, StringComparer.Ordinal).ToList())
         {
-            return;
+            var units = _seat.Reads.Force(_seat.Token, army.Id)!.Units.Select((unit, index) => (Unit: unit, Index: index, Cost: unit.Troops / 200 * Kinds[unit.UnitTypeId].Pay
+                * (unit.Mercenary ? unit.Quality / 5.0 : 1))).OrderByDescending(entry => entry.Index).ToList();
+            foreach (var entry in units.Take(units.Count - 1))
+            {
+                if (short_ <= 0)
+                {
+                    break;
+                }
+
+                if (Kinds[entry.Unit.UnitTypeId].Pay > 1 && Order("disband-unit", ("army_id", army.Id), ("unit_index", entry.Index)))
+                {
+                    short_ -= (int)entry.Cost;
+                    dismissed++;
+                }
+            }
         }
 
-        var army = idle.OrderBy(army => (double)army.Field / army.Troops).ThenBy(army => army.Id, StringComparer.Ordinal).First();
-        if (Order("disband-army", ("army_id", army.Id)))
+        if (dismissed > 0)
         {
-            Say($"  {army.Id} ({army.Troops} men) goes home: treasury {_money}, {Net} a quarter");
+            Say($"  {dismissed} battalions dismissed: treasury {_money}, {Net} a quarter");
             ReadArmies();
         }
     }
 
     /// <summary>Every ready slot becomes a unit, last slot first so that the numbers of the others stay.</summary>
+    /// <remarks>Recruits in a town defend it and are safe there. One battalion alone outside is lost to the first enemy that passes, so they come
+    /// out together, or when a stack waits for them, and never while an enemy that could destroy them is near.</remarks>
     private void Mobilize()
     {
-        foreach (var slot in _own.Training.Where(slot => slot.Ready).OrderByDescending(slot => slot.SlotIndex))
+        ReadArmies();
+        foreach (var group in _own.Training.GroupBy(slot => slot.CityId, StringComparer.Ordinal))
         {
-            Order("mobilize", ("slot", slot.SlotIndex), ("new_army_id", NewName()));
+            var ready = group.Where(slot => slot.Ready).OrderByDescending(slot => slot.SlotIndex).ToList();
+            var tile = Tile(_cities[group.Key]);
+            var soon = group.Count(slot => !slot.Ready && slot.StateCode >= slot.ReadyAtStateCode - 8);
+            var field = ready.Sum(slot => (double)slot.Troops * Kinds[slot.UnitTypeId].Weight / 100 / 80 * 59);
+            var company = Mine.Where(army => _map.Distance(army.Tile, tile) <= 2).Sum(army => army.Field);
+            var foe = _armies.Values.Where(army => Hostile(army.Nation) && _map.Distance(army.Tile, tile) <= settings.AvoidTiles).Select(army => army.Field).DefaultIfEmpty(0).Max();
+            if (ready.Count > 0 && ((foe > 0 && foe * 1.1 > field + company) || (ready.Count + soon < 5 && company == 0 && ready.Count < 4)))
+            {
+                continue;
+            }
+
+            Release(ready);
         }
 
         ReadArmies();
+    }
+
+    private void Release(List<TrainingView> ready)
+    {
+        foreach (var slot in ready)
+        {
+            Order("mobilize", ("slot", slot.SlotIndex), ("new_army_id", NewName()));
+        }
     }
 
     private List<CityFact> RecruitingTowns()
@@ -441,10 +523,10 @@ public sealed partial class Strategist(StrategistSettings settings) : IPlayer
     /// <summary>Money that nothing else can use goes into walls, first where an enemy is near. A walled town also trains recruits.</summary>
     private void Fortify()
     {
-        var budget = Spare - 12_000;
+        var budget = _money - 6_000;
         foreach (var town in Homes.Where(town => town.Walls < 90).Select(town => (Town: town, Danger: _armies.Values.Where(army => Hostile(army.Nation))
                          .Select(army => _map.Distance(army.Tile, Tile(town))).DefaultIfEmpty(99).Min()))
-                     .Where(entry => entry.Danger is > 1 and <= 30).OrderBy(entry => entry.Danger).ThenBy(entry => entry.Town.Id, StringComparer.Ordinal).ToList())
+                     .Where(entry => entry.Danger is > 1 and <= 14).OrderBy(entry => entry.Danger).ThenBy(entry => entry.Town.Id, StringComparer.Ordinal).ToList())
         {
             var cost = 10 * town.Town.People;
             if (budget < cost)
@@ -487,6 +569,7 @@ public sealed partial class Strategist(StrategistSettings settings) : IPlayer
 
             if (Order("hire-mercenary", ("army_id", army.Id), ("pool_slot", offer.SlotIndex)))
             {
+                _hired += offer.Troops;
                 army.Units++;
                 army.Troops += offer.Troops;
                 army.Money -= cost;
