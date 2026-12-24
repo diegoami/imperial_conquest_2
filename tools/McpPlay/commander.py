@@ -11,7 +11,7 @@ import mcp
 NEAR = [(dx, dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1) if dx or dy]
 DEFAULTS = {
     "tax": "auto", "tax_high": 40, "tax_low": 10, "tax_unity": 760, "weak_loyalty": 38, "weak_cities": 3, "plan": ["archers"], "full": 20, "march": 16, "minimum_strength": 40000, "treasury_floor": 0,
-    "margin": 1.1, "attack_ratio": 1.9, "hunt": 3.0, "hold_unity": 740, "hunt_turns": 5, "hunt_focus": 2, "capital": 1.5, "heavy": 0, "shop_below": 14, "shop_distance": 14, "shop_small": 9, "shop_far": 32, "shop_least": 300, "flush": 0, "trains": True, "train_units": 10, "guard_tiles": 25, "guard_field": 20000, "batches": [], "main": [], "batter": [], "muster": None, "break_order": [], "rich": 4000,
+    "margin": 1.1, "attack_ratio": 1.9, "hunt": 3.0, "hold_unity": 740, "hunt_turns": 5, "hunt_focus": 2, "capital": 1.5, "heavy": 0, "shop_below": 14, "shop_distance": 14, "shop_small": 9, "shop_far": 32, "shop_least": 300, "flush": 0, "trains": True, "train_units": 10, "guard_tiles": 25, "guard_field": 20000, "batches": [], "main": [], "batter": [], "local": False, "gather_tiles": 45, "muster": None, "break_order": [], "rich": 4000,
     "rich_plan": ["heavy_infantry", "archers"], "avoid_ratio": 0.85, "avoid_tiles": 11, "jackpot": 9, "focus": [], "spare": [], "recruit_at": [], "fortify": [], "max_stacks": 12,
     "bridges": [], "trade": True, "accept_peace": True, "peace_weight": 0.6, "recruit": True, "mercenaries": True, "mercenary_reserve": 1000,
 }
@@ -52,6 +52,8 @@ class Commander:
             self.count += 1
             arguments["request_id"] = "t%03d-%03d" % (self.turn, self.count)
         result = mcp.order(tool, arguments)[0]
+        if "accepted" not in result:
+            raise RuntimeError("%s %s: %s" % (tool, arguments, result))
         if not result["accepted"]:
             self.refused.append((tool, result["code"]))
         return result
@@ -187,6 +189,17 @@ class Commander:
                 return True
         return False
 
+    def last_wall(self):
+        """A capital whose fall ends its nation (unity at most 415), of a nation the directives let us batter: all stacks gather there."""
+        for nation in self.d["batter"]:
+            capital = self.capital_of(nation)
+            if capital and self.hostile(nation) and self.nations[nation]["unity"] <= 415:
+                near = [a for a in self.mine() if a["siegeStrength"] >= 40000 and cheb((a["x"], a["y"]), (capital["x"], capital["y"])) <= self.d["gather_tiles"]
+                        and (a["x"], a["y"]) in self.field((capital["x"], capital["y"]))]
+                if len(near) >= 3:
+                    return capital["id"]
+        return None
+
     def rested(self, army):
         """Its strength against a city once it is supplied and rested: morale rises by one a turn up to 70."""
         return army["siegeStrength"] * 70 // max(1, army["morale"])
@@ -216,6 +229,7 @@ class Commander:
     def targets(self, army):
         found = []
         train = self.is_train(army)
+        self.homes = [(c["x"], c["y"]) for c in self.cities.values() if c["owner"] == self.me]
         ward = None  # the train this army guards
         if self.d["trains"] and not train:
             wards = [a for a in self.mine() if self.is_train(a) and cheb((a["x"], a["y"]), (army["x"], army["y"])) <= self.d["guard_tiles"]
@@ -231,7 +245,8 @@ class Commander:
             if city["owner"] == self.me or city["owner"] in self.d["spare"]:
                 continue
             mark = train and city["capital"] and self.kept.get("train_nation", {}).get(army["id"]) == city["owner"]
-            if mark and city["owner"] in self.d["batter"]:
+            wall = city["id"] == self.gather and strength >= 40000
+            if wall or mark and city["owner"] in self.d["batter"]:
                 pass
             elif city["defenceStrength"] * (1.04 if mark else self.d["margin"]) >= (self.rested(army) if mark else strength):
                 continue
@@ -253,6 +268,12 @@ class Commander:
                 weight *= 3.0 / (1 + self.d["focus"].index(city["owner"]))
             if self.main and city["owner"] != self.main and army["fieldStrength"] >= self.d["guard_field"]:
                 weight *= 0.03 if turns > 1 else 0.3
+            if wall and cheb(here, (city["x"], city["y"])) <= self.d["gather_tiles"]:
+                found.append((200 / turns, city["id"], turns))
+                continue
+            if self.d["local"] and not (train and weight >= 100):  # one connected front: near targets, beside what is already ours
+                beside_ours = sum(1 for h in self.homes if cheb(h, (city["x"], city["y"])) <= 7)
+                weight *= (1.0 if beside_ours >= 2 else 0.35) / turns ** 0.7
             found.append((weight * self.value(city, strength) / turns, city["id"], turns))
         if self.own["nation"]["unity"] < self.d["hold_unity"]:
             # Below 650 every enemy siege turns our own towns against us. Hold what is ours and take back what lies among it.
@@ -296,6 +317,22 @@ class Commander:
         if not history or history[-1]["directives"] != given:
             history.append({"turn": self.turn, "directives": given})
 
+    def net(self):
+        o = self.own
+        return o["taxIncome"] + o["taxBaseQuarterShare"] + o["tradeIncome"] - o["cityAndWealthUpkeep"] - o["recruitmentSlotUpkeep"] \
+            - o["regularsUpkeep"] - o["mercenariesPay"] - o["shipUpkeep"]
+
+    def solvency(self):
+        """A seat below its debt limit falls. When the next quarters lead there, the least useful army is sent home."""
+        if self.treasury + 2 * self.net() > -0.9 * self.own["debtLimit"] or self.treasury > -0.6 * self.own["debtLimit"]:
+            return
+        idle = [a for a in self.mine() if not self.is_train(a) and a["troops"] >= 5000]
+        if len(idle) > 4:
+            army = min(idle, key=lambda a: a["fieldStrength"] / a["troops"])
+            if self.verb("army_order", "disband-army", army_id=army["id"])["accepted"]:
+                self.log("  %s (%d men) sent home: treasury %d, net %d a quarter" % (army["id"], army["troops"], self.treasury, self.net()))
+                self.refresh_armies()
+
     def diplomacy(self):
         for decision in self.status["decisions"]:
             if decision["kind"] == "peace_treaty":
@@ -307,6 +344,7 @@ class Commander:
         if rate == "auto":  # Money while the empire is firm; below 11 percent loyalty only rises.
             weak = sum(1 for c in self.cities.values() if c["owner"] == self.me and c["loyalty"] < self.d["weak_loyalty"])
             firm = self.own["nation"]["unity"] >= self.d["tax_unity"] and weak <= self.d["weak_cities"]
+            firm = firm or self.treasury < -0.6 * self.own["debtLimit"] and self.net() < 0 and self.own["nation"]["unity"] >= 700
             rate = self.d["tax_high"] if firm else self.d["tax_low"]
         if self.own["taxRatePercent"] != rate:
             self.order("set_tax", rate=rate)
@@ -398,7 +436,7 @@ class Commander:
         """Mercenaries beside the army: they do not count toward mobilization. Their pay comes from the army's purse."""
         if not self.d["mercenaries"] or army["units"] >= self.limit(army):
             return
-        spare = self.money - self.d["treasury_floor"] - self.d["mercenary_reserve"]
+        spare = self.money - self.d["treasury_floor"] - self.d["mercenary_reserve"] + 2 * min(0, self.net())
         weight = {"light_infantry": 1, "archers": 3, "heavy_infantry": 1.5, "light_cavalry": 1, "heavy_cavalry": 1}
         price = {"archers": 1, "light_infantry": 1, "heavy_infantry": 2, "light_cavalry": 3, "heavy_cavalry": 4}
         for offer in sorted(self.offers, key=lambda o: -o["troops"] * weight[o["unitTypeId"]]):
@@ -496,7 +534,7 @@ class Commander:
         """A worn stack goes out of its way for mercenaries when it can be beside them soon."""
         flush = self.money > self.d["flush"]  # money to spare: go further and take smaller offers
         if not self.d["mercenaries"] or army["units"] > (17 if flush else self.d["shop_below"]) or army["troops"] > 85000 \
-                or self.money - self.d["treasury_floor"] - self.d["mercenary_reserve"] < 500:
+                or self.money - self.d["treasury_floor"] - self.d["mercenary_reserve"] + 2 * min(0, self.net()) < 500:
             return False
         weight = {"light_infantry": 1, "archers": 3, "heavy_infantry": 1.5, "light_cavalry": 1, "heavy_cavalry": 1}
         worth = {}
@@ -554,7 +592,7 @@ class Commander:
         choices = self.targets(army) if army["siegeStrength"] >= 8000 else []
         if (army["units"] <= (12 if self.money > self.d["flush"] else 6) or not (choices and min(c[2] for c in choices[:3]) <= 1)) and not train and self.shop(army, reach):
             return
-        free = [c for c in choices if self.claimed.get(c[1], 0) < 1]
+        free = [c for c in choices if self.claimed.get(c[1], 0) < 1 or c[1] == self.gather]
         # Keep last turn's goal unless something can be taken at once or another goal is far better.
         goals = self.kept.setdefault("goals", {})
         old = next((c for c in choices if c[1] == goals.get(army["id"])), None)
@@ -594,7 +632,7 @@ class Commander:
                     self.nations = {n["id"]: n for n in self.read("list_nations")["nations"]}
                     self.relation = {n["id"]: n["relationToYou"] for n in self.nations.values()}
                     self.log("  %s (%d) took %s from %s" % (army["id"], army["siegeStrength"], name, before) if self.cities[name]["owner"] == self.me
-                             else "  %s (%d) FAILED at %s" % (army["id"], army["siegeStrength"], name))
+                             else "  %s (%d) FAILED at %s, now %d" % (army["id"], army["siegeStrength"], name, self.cities[name]["defenceStrength"]))
                     self.refresh_armies()
                     if army["id"] in self.armies:
                         self.supply(self.armies[army["id"]])
@@ -636,6 +674,8 @@ class Commander:
             away = self.field((far["x"], far["y"]))
             fleets = {f["id"]: f for f in self.read("list_fleets", nation=self.me)["fleets"]}
             fleet = next((f for i, f in fleets.items() if i.startswith(name)), None)
+            if plan.get("after") and any(self.nations.get(n, {}).get("cities", 0) > plan.get("left", 0) for n in plan["after"]):
+                continue
             if fleet is None:
                 port = self.cities[plan["port"]]
                 if port["owner"] == self.me and plan["stacks"] > 0:
@@ -656,6 +696,12 @@ class Commander:
                 self.sail(fleet, tile)
                 continue
             limit = fleet["ships"] * 500
+            # Whoever stands on the few tiles beside the ferry goes first: nobody else can use them.
+            wanted = plan["stacks"] - sum(1 for a in self.mine() if (a["x"], a["y"]) in away and a["siegeStrength"] >= self.d["minimum_strength"])
+            for army in [a for a in self.mine() if cheb((a["x"], a["y"]), tile) == 1 and (a["x"], a["y"]) not in away]:
+                if wanted > 0 or army["id"] in self.kept["following"]:
+                    self.reserved.add(army["id"])
+                    self.cross(army, fleet, tile, away, limit)
             for army in [a for a in self.mine() if a["id"] in self.overseas and (a["x"], a["y"]) not in away]:
                 self.reserved.add(army["id"])
                 self.cross(army, fleet, tile, away, limit)
@@ -683,11 +729,14 @@ class Commander:
         if army["troops"] > limit:
             units = self.read("get_force", unit_id=army["id"])["units"]
             order = sorted(range(len(units)), key=lambda i: (units[i]["unitTypeId"], -units[i]["troops"]))
-            second, load = [], 0
-            for i in order[1::2]:
+            stay, load = [], 0  # what this trip carries; the rest follows, in more than one part when it must
+            for i in order[0::2] + order[1::2]:
                 if load + units[i]["troops"] <= limit:
-                    second.append(i)
+                    stay.append(i)
                     load += units[i]["troops"]
+            second = [i for i in range(len(units)) if i not in stay]
+            if not stay or not second:
+                return
             self.kept["named"] += 1
             name = "s%d" % self.kept["named"]
             if not self.verb("army_order", "split-army", army_id=army["id"], new_army_id=name, unit_indexes=sorted(second))["accepted"]:
@@ -745,12 +794,14 @@ class Commander:
         self.fortify()
         self.recruit()
         self.overseas = set()
+        self.gather = self.last_wall()
         # The main effort: the first nation of the list that still stands gets every heavy stack that can reach it.
         self.main = next((n for n in self.d["main"] if self.nations.get(n, {}).get("cities", 0) > 0), None)
         self.assign_trains()
         self.bridges()
         self.pay()
         self.money = self.read("get_status")["you"]["treasury"]
+        self.solvency()
         self.besieged = {}
         for army in self.mine():
             goal = self.cities.get(self.kept["goals"].get(army["id"], ""))
