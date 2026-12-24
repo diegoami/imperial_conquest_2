@@ -87,4 +87,28 @@ public static class FleetToFleetSupplyTransfer
 
         return new Result(updatedBuyer, updatedProvider, admittedTons);
     }
+
+    /// <summary>
+    /// Gives <paramref name="tons"/> of the buyer's supply back to <paramref name="provider"/> (issue #2195):
+    /// at most what the buyer holds and what the provider's hold can still take. Free, like <see cref="Transfer"/>.
+    /// </summary>
+    public static Result Return(FleetState buyer, FleetState provider, int tons, Ruleset ruleset)
+    {
+        ArgumentNullException.ThrowIfNull(buyer);
+        ArgumentNullException.ThrowIfNull(provider);
+        ArgumentNullException.ThrowIfNull(ruleset);
+        if (string.Equals(buyer.Id, provider.Id, StringComparison.Ordinal))
+        {
+            throw new ArgumentException(
+                "A fleet cannot supply itself -- the command handler must reject this before calling Return.",
+                nameof(provider));
+        }
+
+        var room = Math.Max(0, SupplyCapacity.FleetCapacityTons(provider.Ships, ruleset) - provider.SupplyTons);
+        var returned = SupplyReturn.Admit(tons, buyer.SupplyTons, room);
+        return new Result(
+            buyer with { SupplyTons = buyer.SupplyTons - returned },
+            provider with { SupplyTons = provider.SupplyTons + returned },
+            -returned);
+    }
 }

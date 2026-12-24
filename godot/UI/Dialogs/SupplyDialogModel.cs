@@ -45,7 +45,9 @@ public sealed record MoneyViaChoice(string Label, string? FleetId, string? ArmyI
 /// <para>
 /// <strong>Free provider: each press applies at once.</strong> An own city or own fleet composes one
 /// <c>buy</c> of the step and the engine clamps it — including a giveback when the army is past its room
-/// [confirmed: code, <c>TAFSupply_ChangeSupply</c>]. <strong>Paid provider: a press stages an amount</strong>
+/// [confirmed: code, <c>TAFSupply_ChangeSupply</c>]. A <em>minus</em> press returns the tons to the own
+/// city, fleet or army the same way, as the original's down arrows do (issue #2195; the engine limits it to
+/// what the unit holds and the provider can take). <strong>Paid provider: a press stages an amount</strong>
 /// [confirmed: code, <c>TAFSupply_ChangeBuyAmount</c>], floored at 0 and clamped to the stock, the room
 /// (<c>troops / armySupplyTonsPerTroops + supplyDialogArmyCapacityBonus − supply</c>, never floored at 0)
 /// and, under per-unit purses, <c>money × supplyTonsPerTalent</c>; under <c>improved</c> the treasury pays
@@ -235,9 +237,10 @@ public sealed class SupplyDialogModel
             return null;
         }
 
-        // The free path only adds: the engine clamps the request and gives supply back when the army is
-        // already past its room, which is the original's own behaviour.
-        return stepTons > 0 ? BuyLine(provider, stepTons) : null;
+        // The free path is signed: a + press takes from the provider (the engine clamps it and gives supply
+        // back when the army is already past its room), a - press returns tons to it (issue #2195; the
+        // original's down arrows, manual ch. 4). The engine limits a return to what the unit holds.
+        return BuyLine(provider, stepTons);
     }
 
     /// <summary>

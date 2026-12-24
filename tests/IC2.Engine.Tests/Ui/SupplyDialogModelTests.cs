@@ -109,6 +109,19 @@ public sealed class SupplyDialogModelTests
         Assert.Equal(0, model.StagedTons);
     }
 
+    /// <summary>Issue #2195: the original's down arrows next to an own city, fleet or army return tons at once.</summary>
+    [Fact]
+    public void A_minus_press_on_a_free_provider_composes_one_signed_buy()
+    {
+        var model = Model(Scripted());
+        SelectById(model, OwnCityId);
+        Assert.Equal($"buy {ArmyId} {OwnCityId} -10", model.PressSupply(-SupplyDialogModel.SupplyStepTons));
+        Assert.Equal($"buy {ArmyId} {OwnCityId} -100", model.PressSupply(-SupplyDialogModel.SupplyLargeStepTons));
+
+        SelectById(model, OwnFleetId);
+        Assert.Equal($"buy {ArmyId} fleet {OwnFleetId} -10", model.PressSupply(-SupplyDialogModel.SupplyStepTons));
+    }
+
     [Fact]
     public void The_free_fleet_path_composes_one_buy_with_the_fleet_token_per_press()
     {

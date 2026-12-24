@@ -198,6 +198,21 @@ public partial class SupplyArmyCheck : Control
         Check(
             _dialog.ReplyForCheck.Contains("Supply +10 t", StringComparison.Ordinal),
             $"the actual transferred supply is shown while the dialog stays open ('{_dialog.ReplyForCheck}')");
+
+        // Issue #2195: the original's down arrow returns the tons to the own city.
+        var beforeReturn = TakeSnapshot(ArmyId);
+        _dialog.PressSupplyForCheck(-10);
+        var afterReturn = TakeSnapshot(ArmyId);
+        Check(afterReturn.Commands == beforeReturn.Commands + 1, $"the -10 press issues exactly one command ({afterReturn.Commands - beforeReturn.Commands})");
+        Check(afterReturn.ArmySupply == beforeReturn.ArmySupply - 10, $"the army returns 10 t ({beforeReturn.ArmySupply} -> {afterReturn.ArmySupply})");
+        Check(afterReturn.OwnCitySupply == beforeReturn.OwnCitySupply + 10, $"the city takes 10 t back ({beforeReturn.OwnCitySupply} -> {afterReturn.OwnCitySupply})");
+        Check(afterReturn.ArmyMoney == beforeReturn.ArmyMoney && afterReturn.Treasury == beforeReturn.Treasury, "a return moves no money");
+        Check(
+            _dialog.ReplyForCheck.Contains("Supply -10 t", StringComparison.Ordinal),
+            $"the returned supply is shown while the dialog stays open ('{_dialog.ReplyForCheck}')");
+
+        // Put the 10 t back where the following steps expect them.
+        _dialog.PressSupplyForCheck(10);
     }
 
     private void PressFleet()
