@@ -36,10 +36,12 @@ public sealed class BuyFleetSupplyCommandHandler : ICommandHandler<BuyFleetSuppl
                 BuyFleetSupplyRejections.UnderConstruction, $"Fleet '{fleet.Id}' is still under construction.");
         }
 
-        if (command.Tons <= 0)
+        // A negative amount returns supply to an own provider (issue #2195); only zero is refused here, and a
+        // foreign city refuses a negative one below.
+        if (command.Tons == 0)
         {
             return CommandOutcome.Reject(
-                BuyFleetSupplyRejections.InvalidAmount, "Must buy a positive number of tons.");
+                BuyFleetSupplyRejections.InvalidAmount, "Must move a non-zero number of tons.");
         }
 
         var hasCityProvider = command.ProviderCityId is not null;
@@ -93,6 +95,26 @@ public sealed class BuyFleetSupplyCommandHandler : ICommandHandler<BuyFleetSuppl
                     BuyFleetSupplyRejections.CityOwnerAtWar,
                     $"City '{city.Id}''s owner '{city.Owner}' is at war with '{fleet.Nation}'.");
             }
+        }
+
+        if (command.Tons < 0)
+        {
+            if (!isOwnCity)
+            {
+                return CommandOutcome.Reject(
+                    BuyFleetSupplyRejections.InvalidAmount, "Supplies can only be returned to a city of your own.");
+            }
+
+            var returned = SupplyReturn.Admit(-command.Tons, fleet.SupplyTons, int.MaxValue - city.SupplyTons);
+            context.Events.Publish(new FleetSupplyPurchased(
+                fleet.Id, fleet.Nation, city.Id, null, command.Tons, -returned, 0, true));
+            return CommandOutcome.Accept(state with
+            {
+                Fleets = ValueList.From(state.Fleets.Select(f =>
+                    string.Equals(f.Id, fleet.Id, StringComparison.Ordinal) ? fleet with { SupplyTons = fleet.SupplyTons - returned } : f)),
+                Cities = ValueList.From(state.Cities.Select(c =>
+                    string.Equals(c.Id, city.Id, StringComparison.Ordinal) ? city with { SupplyTons = city.SupplyTons + returned } : c)),
+            });
         }
 
         var result = SupplyPurchase.BuyForFleet(
@@ -163,7 +185,9 @@ public sealed class BuyFleetSupplyCommandHandler : ICommandHandler<BuyFleetSuppl
                 $"Fleet '{provider.Id}' is not within one tile of fleet '{fleet.Id}'.");
         }
 
-        var transfer = FleetToFleetSupplyTransfer.Transfer(fleet, provider, command.Tons, context.Ruleset);
+        var transfer = command.Tons < 0
+            ? FleetToFleetSupplyTransfer.Return(fleet, provider, -command.Tons, context.Ruleset)
+            : FleetToFleetSupplyTransfer.Transfer(fleet, provider, command.Tons, context.Ruleset);
 
         // DoD 8 [open]: no talents change hands on this path -- see FleetToFleetSupplyTransfer's remarks.
         context.Events.Publish(new FleetSupplyPurchased(
@@ -206,7 +230,10 @@ public sealed class BuyFleetSupplyCommandHandler : ICommandHandler<BuyFleetSuppl
         }
 
         var room = SupplyCapacity.FleetCapacityTons(fleet.Ships, context.Ruleset) - fleet.SupplyTons;
-        var admittedTons = Math.Max(0, Math.Min(command.Tons, Math.Min(provider.SupplyTons, room)));
+        var admittedTons = command.Tons < 0
+            ? -SupplyReturn.Admit(-command.Tons, fleet.SupplyTons,
+                Math.Max(0, SupplyCapacity.ArmyDialogCapacityTons(provider.TotalTroops, context.Ruleset) - provider.SupplyTons))
+            : Math.Max(0, Math.Min(command.Tons, Math.Min(provider.SupplyTons, room)));
 
         context.Events.Publish(new FleetSupplyPurchased(
             fleet.Id, fleet.Nation, null, null, command.Tons, admittedTons, TalentsPaid: 0, WasFreeOwnCity: true, ProviderArmyId: provider.Id));
