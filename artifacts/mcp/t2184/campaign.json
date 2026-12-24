@@ -10,5 +10,10 @@
  "humanTurnTimeoutSeconds": null,
  "seats": {
   "seleucid": "llm"
+ },
+ "expected": {
+  "commands": 173,
+  "endTurns": 20,
+  "finalStateHash": "831ecd0696673529d3b92bdad2e4c49ce55de46591feb25b9a008deedff5b24f"
  }
 }

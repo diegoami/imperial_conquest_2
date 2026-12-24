@@ -36,6 +36,11 @@ public sealed class AcceptanceTests
         using var http = factory.CreateClient();
         var campaign = await CreateAsync(http, factory.AdminToken, "toy-3city", new Dictionary<string, string> { ["north"] = "llm" });
         await using var north = await ConnectAsync(factory, campaign.Seat("north"));
+        var own = await CallAsync(north, "attack", new JsonObject { ["attacker_id"] = "north-army-1", ["target_id"] = "arx" });
+        Assert.Equal("battle.own-city", own.GetProperty("code").GetString());
+        var far = await CallAsync(north, "attack", new JsonObject { ["attacker_id"] = "north-army-1", ["target_id"] = "meridia" });
+        Assert.Equal("battle.siege-not-adjacent", far.GetProperty("code").GetString());
+
         var moved = await CallAsync(north, "move_unit", new JsonObject { ["unit_id"] = "north-army-1", ["x"] = 3, ["y"] = 3 });
         Assert.True(moved.GetProperty("accepted").GetBoolean(), moved.ToString());
 
@@ -46,7 +51,7 @@ public sealed class AcceptanceTests
 
         var unknown = await CallAsync(north, "attack", new JsonObject { ["attacker_id"] = "north-army-1", ["target_id"] = "nowhere" });
         Assert.Equal("invalid_arguments", unknown.GetProperty("code").GetString());
-        Assert.Contains("nowhere", unknown.GetProperty("message").GetString(), StringComparison.Ordinal);
+        Assert.Equal("No army, fleet or city has the id 'nowhere'.", unknown.GetProperty("message").GetString());
     }
 
     [Fact]
