@@ -126,8 +126,10 @@ public partial class SupplyDialog : Control
         column.AddChild(supplyButtons);
         supplyButtons.AddChild(UiKit.MakeButton("+10 t", () => PressSupply(SupplyDialogModel.SupplyStepTons)));
         supplyButtons.AddChild(UiKit.MakeButton("+100 t", () => PressSupply(SupplyDialogModel.SupplyLargeStepTons)));
-        _paidOnlyButtons.Add(AddPaidOnly(supplyButtons, "-10 t", () => PressSupply(-SupplyDialogModel.SupplyStepTons)));
-        _paidOnlyButtons.Add(AddPaidOnly(supplyButtons, "-100 t", () => PressSupply(-SupplyDialogModel.SupplyLargeStepTons)));
+        // The down arrows work on both paths: a free provider takes the tons back at once (issue #2195), a
+        // paid one stages a smaller amount.
+        supplyButtons.AddChild(UiKit.MakeButton("-10 t", () => PressSupply(-SupplyDialogModel.SupplyStepTons)));
+        supplyButtons.AddChild(UiKit.MakeButton("-100 t", () => PressSupply(-SupplyDialogModel.SupplyLargeStepTons)));
         _paidOnlyButtons.Add(AddPaidOnly(supplyButtons, "Transfer", () => SubmitIfAny(_model.TransferStaged())));
 
         _stagedLabel = UiKit.MakeLabel(string.Empty, AppTheme.Body, UiKit.TextColor);
