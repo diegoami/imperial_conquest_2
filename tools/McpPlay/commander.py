@@ -11,7 +11,8 @@ import mcp
 NEAR = [(dx, dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1) if dx or dy]
 DEFAULTS = {
     "tax": "auto", "tax_high": 40, "tax_low": 10, "tax_unity": 760, "weak_loyalty": 38, "weak_cities": 3, "plan": ["archers"], "full": 20, "march": 16, "minimum_strength": 40000, "treasury_floor": 0,
-    "margin": 1.1, "attack_ratio": 1.9, "hunt": 3.0, "hunt_turns": 5, "hunt_focus": 2, "capital": 1.5, "heavy": 0, "shop_below": 14, "shop_distance": 14, "avoid_ratio": 0.8, "focus": [], "spare": [], "recruit_at": [], "fortify": [], "max_stacks": 12,
+    "margin": 1.1, "attack_ratio": 1.9, "hunt": 3.0, "hold_unity": 740, "hunt_turns": 5, "hunt_focus": 2, "capital": 1.5, "heavy": 0, "shop_below": 14, "shop_distance": 14, "shop_small": 9, "shop_far": 32, "shop_least": 300, "flush": 0, "trains": True, "train_units": 10, "guard_tiles": 25, "guard_field": 20000, "batches": [], "main": [], "batter": [], "muster": None, "break_order": [], "rich": 4000,
+    "rich_plan": ["heavy_infantry", "archers"], "avoid_ratio": 0.85, "avoid_tiles": 11, "jackpot": 9, "focus": [], "spare": [], "recruit_at": [], "fortify": [], "max_stacks": 12,
     "bridges": [], "trade": True, "accept_peace": True, "peace_weight": 0.6, "recruit": True, "mercenaries": True, "mercenary_reserve": 1000,
 }
 
@@ -31,6 +32,8 @@ class Commander:
         self.sea = {s for s, n in names.items() if "sea" in n}
         self.state = os.environ["IC2_SEAT_TOKEN_FILE"] + ".commander.json"
         self.kept = json.load(open(self.state)) if os.path.exists(self.state) else {"cities": {}, "seq": None, "named": 0}
+        self.kept.setdefault("following", [])
+        self.kept.setdefault("goals", {})
         self.fields = {}
         self.landset = {(x, y) for y in range(self.h) for x in range(self.w) if self.rows[y][x] not in self.sea}
         self.landmass = {}
@@ -139,7 +142,7 @@ class Commander:
         """The strongest hostile army that can reach the tile next turn and is not clearly weaker than this one."""
         worst = 0
         for other in self.armies.values():
-            if self.hostile(other["nation"]) and not other["aboard"] and cheb(tile, (other["x"], other["y"])) <= 9:
+            if self.hostile(other["nation"]) and not other["aboard"] and cheb(tile, (other["x"], other["y"])) <= self.d["avoid_tiles"]:
                 if other["fieldStrength"] > army["fieldStrength"] * self.d["avoid_ratio"]:
                     worst = max(worst, other["fieldStrength"])
         return worst
@@ -160,14 +163,77 @@ class Commander:
                        and cheb((c["x"], c["y"]), (city["x"], city["y"])) < 9)
         return 1 + fall + (self.d["capital"] if city["capital"] else 0)
 
+    def is_train(self, army):
+        """A siege train: nearly all archers, whose strength against a city is out of proportion to what it costs."""
+        return self.d["trains"] and army["units"] >= self.d["train_units"] and army["siegeStrength"] >= 5.5 * army["fieldStrength"]
+
+    def capital_of(self, nation):
+        return next((c for c in self.cities.values() if c["capital"] and c["owner"] == nation), None)
+
+    def batter(self, army, reach):
+        """Even a failed assault wears a city's loyalty, walls and people down by a twentieth. While a siege train stands before a capital
+        that must fall, every other army near it assaults first, the weakest first, and the train goes in last."""
+        for name in self.besieged:
+            city = self.cities[name]
+            goal = (city["x"], city["y"])
+            ready = [(cost, tile) for tile, cost in reach.items() if cheb(tile, goal) == 1 and cost < army["moves"] and not self.threat(tile, army)]
+            if city["owner"] != self.me and ready and army["units"] >= 1:
+                self.go(army, min(ready)[1])
+                if self.order("attack", attacker_id=army["id"], target_id=name)["accepted"]:
+                    self.sieges += 1
+                    self.refresh_cities()
+                    self.refresh_armies()
+                    self.log("  %s (%d) battered %s, now %d" % (army["id"], army["siegeStrength"], name, self.cities[name]["defenceStrength"]))
+                return True
+        return False
+
+    def rested(self, army):
+        """Its strength against a city once it is supplied and rested: morale rises by one a turn up to 70."""
+        return army["siegeStrength"] * 70 // max(1, army["morale"])
+
+    def assign_trains(self):
+        """Each siege train gets one nation from directives.break_order, the first that no other train has and that still stands."""
+        given = self.kept.setdefault("train_nation", {})
+        trains = sorted((a for a in self.mine() if self.is_train(a)), key=lambda a: (a["id"] not in given, a["id"]))
+        alive = [n for n in self.d["break_order"] if n in self.nations and self.nations[n]["cities"] > 0 and self.capital_of(n)]
+        self.kept["train_nation"] = kept = {}
+        for army in trains:
+            old = given.get(army["id"])
+            dist = self.around((army["x"], army["y"]))
+            free = [n for n in alive if n not in kept.values()]
+            strong = [n for n in free if self.capital_of(n)["defenceStrength"] * (0.75 if n in self.d["batter"] else 1.04) < self.rested(army)]
+            here = [n for n in strong if self.beside(dist, (self.capital_of(n)["x"], self.capital_of(n)["y"])) is not None]
+            stay = old in free and self.capital_of(old)["defenceStrength"] * 0.65 < self.rested(army) \
+                and self.beside(dist, (self.capital_of(old)["x"], self.capital_of(old)["y"])) is not None
+            choice = old if stay else (here or strong or free or [None])[0]
+            if choice:
+                kept[army["id"]] = choice
+                capital = self.capital_of(choice)
+                self.kept["goals"][army["id"]] = capital["id"]
+                if choice not in here and choice in strong:
+                    self.overseas.add(army["id"])
+
     def targets(self, army):
         found = []
+        train = self.is_train(army)
+        ward = None  # the train this army guards
+        if self.d["trains"] and not train:
+            wards = [a for a in self.mine() if self.is_train(a) and cheb((a["x"], a["y"]), (army["x"], army["y"])) <= self.d["guard_tiles"]
+                     and self.guarded.get(a["id"], army["id"]) == army["id"]]
+            if wards and army["fieldStrength"] >= self.d["guard_field"]:
+                ward = min(wards, key=lambda a: cheb((a["x"], a["y"]), (army["x"], army["y"])))
+                self.guarded[ward["id"]] = army["id"]
         here = (army["x"], army["y"])
         moves = max(4, 10 - min(5, army["troops"] // 20000))
         strength = army["siegeStrength"]
         dist = self.around(here)
         for city in self.cities.values():
-            if city["owner"] == self.me or city["owner"] in self.d["spare"] or city["defenceStrength"] * self.d["margin"] >= strength:
+            if city["owner"] == self.me or city["owner"] in self.d["spare"]:
+                continue
+            mark = train and city["capital"] and self.kept.get("train_nation", {}).get(army["id"]) == city["owner"]
+            if mark and city["owner"] in self.d["batter"]:
+                pass
+            elif city["defenceStrength"] * (1.04 if mark else self.d["margin"]) >= (self.rested(army) if mark else strength):
                 continue
             if city["owner"] not in self.nations or cheb(here, (city["x"], city["y"])) > 90:
                 continue
@@ -176,19 +242,39 @@ class Commander:
                 continue
             turns = 1 + max(0, distance - max(0, army["moves"] - 1)) / (moves * 0.8)
             weight = 1.0 if self.hostile(city["owner"]) else self.d["peace_weight"]
+            if train:
+                nation = self.kept.get("train_nation", {}).get(army["id"])
+                weight = 100 if city["capital"] and city["owner"] == nation else 1 if turns <= 1 else 0.01
+            elif ward is not None:
+                goal = self.cities.get(self.kept["goals"].get(ward["id"], ""))
+                near = min(cheb((city["x"], city["y"]), (ward["x"], ward["y"])), 99 if goal is None else cheb((city["x"], city["y"]), (goal["x"], goal["y"])))
+                weight *= 1.5 if near <= 6 else 0.15
             if city["owner"] in self.d["focus"]:
                 weight *= 3.0 / (1 + self.d["focus"].index(city["owner"]))
+            if self.main and city["owner"] != self.main and army["fieldStrength"] >= self.d["guard_field"]:
+                weight *= 0.03 if turns > 1 else 0.3
             found.append((weight * self.value(city, strength) / turns, city["id"], turns))
+        if self.own["nation"]["unity"] < self.d["hold_unity"]:
+            # Below 650 every enemy siege turns our own towns against us. Hold what is ours and take back what lies among it.
+            home = [(c["x"], c["y"]) for c in self.cities.values() if c["owner"] == self.me]
+            for index, (score, name, turns) in enumerate(found):
+                spot = (self.cities[name]["x"], self.cities[name]["y"])
+                if score < 50 and sum(1 for h in home if cheb(h, spot) <= 7) < 3:
+                    found[index] = (score * 0.1, name, turns)
         for other in self.armies.values():  # an enemy army loose among our cities costs one or two of them a turn
             if not self.hostile(other["nation"]) or other["aboard"] or army["fieldStrength"] < other["fieldStrength"] * self.d["attack_ratio"]:
                 continue
             spot = (other["x"], other["y"])
             near = sum(1 for c in self.cities.values() if c["owner"] == self.me and cheb((c["x"], c["y"]), spot) <= 8)
+            if ward is not None:
+                goal = self.cities.get(self.kept["goals"].get(ward["id"], ""))
+                if min(cheb(spot, (ward["x"], ward["y"])), 99 if goal is None else cheb(spot, (goal["x"], goal["y"]))) <= 12:
+                    near = 12
             distance = self.beside(dist, spot)
-            if distance is not None and (near or other["nation"] in self.d["focus"][:2]):
+            if distance is not None and (near or other["nation"] in self.d["focus"][:2] or other["nation"] == self.main):
                 turns = 1 + max(0, distance - max(0, army["moves"] - 1)) / (moves * 0.8)
                 if turns <= self.d["hunt_turns"]:
-                    found.append((self.d["hunt"] * max(min(near, 4), self.d["hunt_focus"] if other["nation"] in self.d["focus"][:2] else 0) / turns, "army:" + other["id"], turns))
+                    found.append((self.d["hunt"] * max(near if near == 12 else min(near, 4), self.d["hunt_focus"] if other["nation"] in self.d["focus"][:2] or other["nation"] == self.main else 0) / turns, "army:" + other["id"], turns))
         return sorted(found, reverse=True)
 
     # ---- the turn ----------------------------------------------------------------------------------------------------------------
@@ -205,6 +291,10 @@ class Commander:
         self.refresh_cities()
         self.refresh_armies()
         self.treasury = self.own["nation"]["treasury"]
+        history = self.kept.setdefault("directives", [])  # every change the session made, with the turn it took effect
+        given = json.load(open(self.path))
+        if not history or history[-1]["directives"] != given:
+            history.append({"turn": self.turn, "directives": given})
 
     def diplomacy(self):
         for decision in self.status["decisions"]:
@@ -251,10 +341,13 @@ class Commander:
         free = 40 - len(self.read("get_nation", nation=self.me, include_mercenaries=False)["training"])
         price = {"archers": 4, "light_infantry": 2, "heavy_infantry": 20, "light_cavalry": 15, "heavy_cavalry": 30}
         size = {"archers": 3500, "light_infantry": 15000, "heavy_infantry": 6000, "light_cavalry": 7000, "heavy_cavalry": 2500}
-        plan = self.d["plan"]
+        # Every order costs the same share of mobilization, so with money in hand the largest units are the best use of it.
+        plan = self.d["rich_plan"] if self.treasury > self.d["rich"] else self.d["plan"]
         money = self.read("get_status")["you"]["treasury"]
         for index in range(free):
-            unit = plan[(self.kept.setdefault("recruited", 0)) % len(plan)]
+            number = self.kept.setdefault("recruited", 0)
+            listed = [u for u, n in self.d["batches"] for _ in range(n)]
+            unit = listed[number] if number < len(listed) else plan[(number - len(listed)) % len(plan)]
             cost = size[unit] // 200 * price[unit]
             if money - cost < self.d["treasury_floor"]:
                 break
@@ -387,7 +480,11 @@ class Commander:
                 army["x"], army["y"] = tile
 
     def staging(self, army):
-        """Waits beside a recruiting town while units are still coming."""
+        """Waits beside a recruiting town while units are still coming, or at the muster until the train is strong enough."""
+        muster = self.d["muster"]
+        if muster and (post := self.cities[muster["city"]]) and cheb((army["x"], army["y"]), (post["x"], post["y"])) <= 2 \
+                and army["siegeStrength"] >= 4 * army["fieldStrength"] and army["units"] < 20 and self.rested(army) < muster["strength"]:
+            return True
         if army["units"] >= self.d["march"] or army["siegeStrength"] >= self.d["minimum_strength"] and army["id"].startswith("army-"):
             return False
         places = {c["id"]: c for c in self.recruit_cities()}
@@ -397,7 +494,8 @@ class Commander:
 
     def shop(self, army, reach):
         """A worn stack goes out of its way for mercenaries when it can be beside them soon."""
-        if not self.d["mercenaries"] or army["units"] > self.d["shop_below"] or army["troops"] > 80000 \
+        flush = self.money > self.d["flush"]  # money to spare: go further and take smaller offers
+        if not self.d["mercenaries"] or army["units"] > (17 if flush else self.d["shop_below"]) or army["troops"] > 85000 \
                 or self.money - self.d["treasury_floor"] - self.d["mercenary_reserve"] < 500:
             return False
         weight = {"light_infantry": 1, "archers": 3, "heavy_infantry": 1.5, "light_cavalry": 1, "heavy_cavalry": 1}
@@ -408,10 +506,11 @@ class Commander:
                 worth[(offer["x"], offer["y"])] = worth.get((offer["x"], offer["y"]), 0) + offer["troops"] * weight[offer["unitTypeId"]]
         best = None
         for spot, amount in worth.items():
-            if cheb(spot, (army["x"], army["y"])) > 20 or ("shop", spot) in self.claimed:
+            if cheb(spot, (army["x"], army["y"])) > 34 or ("shop", spot) in self.claimed:
                 continue
             distance = self.field(spot).get((army["x"], army["y"]))
-            if distance is not None and distance <= self.d["shop_distance"] and amount / (4 + distance) > (best or (400,))[0]:
+            if distance is not None and distance <= self.d["shop_far" if flush or army["units"] <= self.d["shop_small"] else "shop_distance"] \
+                    and amount / (4 + distance) > (best or (self.d["shop_least"] / (2 if flush else 1),))[0]:
                 best = (amount / (4 + distance), spot)
         if best is None:
             return False
@@ -426,6 +525,16 @@ class Commander:
         self.hire(army)
         return step[0] > 0 or army["moves"] <= step[1]
 
+    def pantry(self, tile):
+        """An own town beside the tile that is large enough to feed an army."""
+        return any((c := self.at.get((tile[0] + dx, tile[1] + dy))) and c["owner"] == self.me and c["populationThousands"] >= 8 for dx, dy in NEAR)
+
+    def rest(self, army, reach):
+        safe = [(not self.pantry(tile), cost, tile) for tile, cost in reach.items() if not self.threat(tile, army)]
+        if safe:
+            self.go(army, min(safe)[2])
+        self.supply(army)
+
     def march(self, army):
         if army["moves"] <= 0:
             self.supply(army)
@@ -439,9 +548,12 @@ class Commander:
             return
         if self.staging(army):
             return
-        if self.shop(army, reach):
+        train = self.is_train(army)
+        if not train and self.batter(army, reach):
             return
         choices = self.targets(army) if army["siegeStrength"] >= 8000 else []
+        if (army["units"] <= (12 if self.money > self.d["flush"] else 6) or not (choices and min(c[2] for c in choices[:3]) <= 1)) and not train and self.shop(army, reach):
+            return
         free = [c for c in choices if self.claimed.get(c[1], 0) < 1]
         # Keep last turn's goal unless something can be taken at once or another goal is far better.
         goals = self.kept.setdefault("goals", {})
@@ -467,8 +579,12 @@ class Commander:
             goal = (city["x"], city["y"])
             field = self.field(goal)
             ready = [(cost, tile) for tile, cost in reach.items() if cheb(tile, goal) == 1 and cost < army["moves"]]
+            if ready and city["defenceStrength"] * 1.02 >= army["siegeStrength"] and city["owner"] not in self.d["batter"]:
+                self.claimed[name] = 1  # rest in reach until the morale is there
+                self.rest(army, reach)
+                return
             safe = [r for r in ready if not self.threat(r[1], army)]
-            if ready and (safe or self.value(city, army["siegeStrength"]) >= 3):
+            if ready and (safe or self.value(city, army["siegeStrength"]) >= self.d["jackpot"]):
                 self.claimed[name] = 1
                 self.go(army, min(safe or ready)[1])
                 before = city["owner"]
@@ -484,7 +600,9 @@ class Commander:
                         self.supply(self.armies[army["id"]])
                         self.hire(self.armies[army["id"]])
                 return
-            steps = [(field.get(tile, 1 << 30), cost, tile) for tile, cost in reach.items() if not self.threat(tile, army)]
+            hungry = army["supplyTons"] * 100 < army["troops"] * 45 // 100
+            steps = [(field.get(tile, 1 << 30) - (3 if hungry and self.pantry(tile) else 0), cost, tile)
+                     for tile, cost in reach.items() if not self.threat(tile, army)]
             if steps:
                 best = min(steps)
                 if best[0] < field.get((army["x"], army["y"]), 1 << 30):
@@ -538,9 +656,12 @@ class Commander:
                 self.sail(fleet, tile)
                 continue
             limit = fleet["ships"] * 500
+            for army in [a for a in self.mine() if a["id"] in self.overseas and (a["x"], a["y"]) not in away]:
+                self.reserved.add(army["id"])
+                self.cross(army, fleet, tile, away, limit)
             there = [a for a in self.mine() if (a["x"], a["y"]) in away and a["siegeStrength"] >= self.d["minimum_strength"]]
-            here = [a for a in self.mine() if (a["x"], a["y"]) not in away and (a["x"], a["y"]) in self.field(tile)
-                    and a["siegeStrength"] >= self.d["minimum_strength"]]
+            here = [a for a in self.mine() if not self.staging(a) and (a["x"], a["y"]) not in away and (a["x"], a["y"]) in self.field(tile)
+                    and not self.is_train(a) and a["id"] not in self.reserved and a["siegeStrength"] >= self.d["minimum_strength"]]
             here.sort(key=lambda a: (self.field(tile)[(a["x"], a["y"])], a["id"]))
             for army in here[:max(0, plan["stacks"] - len(there))]:
                 self.reserved.add(army["id"])
@@ -608,6 +729,7 @@ class Commander:
         self.open_turn()
         if self.status["isGameOver"] or any(s["fallen"] for s in self.status["seats"] if s["nationId"] == self.me):
             return False
+        self.guarded = {}
         self.claimed, self.reserved, self.sieges, self.fights = {}, set(), 0, 0
         self.diplomacy()
         self.mobilize()
@@ -622,16 +744,30 @@ class Commander:
         self.merge()
         self.fortify()
         self.recruit()
+        self.overseas = set()
+        # The main effort: the first nation of the list that still stands gets every heavy stack that can reach it.
+        self.main = next((n for n in self.d["main"] if self.nations.get(n, {}).get("cities", 0) > 0), None)
+        self.assign_trains()
         self.bridges()
         self.pay()
         self.money = self.read("get_status")["you"]["treasury"]
-        for army in sorted(self.mine(), key=lambda a: -a["siegeStrength"]):
+        self.besieged = {}
+        for army in self.mine():
+            goal = self.cities.get(self.kept["goals"].get(army["id"], ""))
+            if self.is_train(army) and goal and goal["owner"] in self.d["batter"] and goal["capital"] \
+                    and cheb((goal["x"], goal["y"]), (army["x"], army["y"])) <= 8 and goal["defenceStrength"] * 1.02 >= army["siegeStrength"]:
+                self.besieged[goal["id"]] = army["id"]
+        near = lambda a: any(cheb((a["x"], a["y"]), (self.cities[c]["x"], self.cities[c]["y"])) <= 12 for c in self.besieged)
+        for army in sorted(self.mine(), key=lambda a: (2 if a["id"] in self.besieged.values() else 0 if near(a) else 1 if self.is_train(a) else 3,
+                                                       a["siegeStrength"] if near(a) else -a["siegeStrength"])):
             if army["id"] in self.armies and army["id"] not in self.reserved:
                 self.march(self.armies[army["id"]])
         you = self.read("get_status")["you"]
         self.log("turn %d: %d cities, $%d (floor %d), unity %d, tax %d, stacks %s, training %d, sieges %d, fights %d, hired %d%s" % (
             self.turn, you["cities"], you["treasury"], -self.own["debtLimit"], you["unity"], you["taxRatePercent"],
-            " ".join("%s:%du/%dk/s%dk/f%dk@%d,%d" % (a["id"], a["units"], a["troops"] // 1000, a["siegeStrength"] // 1000, a["fieldStrength"] // 1000, a["x"], a["y"])
+            "%dk men, wars %s, " % (sum(a["troops"] for a in self.mine()) // 1000, ",".join(sorted(n[:3] + str(self.nations[n]["cities"]) + "u" + str(self.nations[n]["unity"]) for n, r in self.relation.items() if r == "war")))
+            + "enemy top %s, " % " ".join("%s%dk@%d,%d" % (a["nation"][:3], a["fieldStrength"] // 1000, a["x"], a["y"]) for a in sorted((a for a in self.armies.values() if self.hostile(a["nation"])), key=lambda a: -a["fieldStrength"])[:3])
+            + " ".join("%s:%du/%dk/s%dk/f%dk@%d,%d%s" % (a["id"] + ("*" if self.is_train(a) else ""), a["units"], a["troops"] // 1000, a["siegeStrength"] // 1000, a["fieldStrength"] // 1000, a["x"], a["y"], ">" + self.kept["goals"].get(a["id"], ""))
                      for a in sorted(self.mine(), key=lambda a: -a["siegeStrength"])[:6]),
             len(self.own["training"]), self.sieges, self.fights, self.hired, " refused " + str(self.refused) if self.refused else ""))
         self.order("end_turn")
