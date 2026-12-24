@@ -69,6 +69,22 @@ public sealed class BuyFleetSupplyCommandHandlerTests
         Assert.Equal(560, all.State.CityById(city.Id)!.SupplyTons);
     }
 
+    /// <summary>The most negative amount cannot be negated; it is refused like zero, never thrown on.</summary>
+    [Fact]
+    public void TheMostNegativeAmount_IsRejected()
+    {
+        var state = NavalTestbed.InitialState();
+        var fleet = Fleet("min-fleet", 3, 3, ships: 10, supply: 60, money: 20);
+        var city = City("min-city", 3, 3, owner: NationId, supply: 500);
+        state = state with { Fleets = ValueList.Of(fleet), Cities = ValueList.From(state.Cities.Append(city)) };
+
+        var result = NavalTestbed.RealEngineDispatcher().Dispatch(
+            state, new BuyFleetSupplyCommand(NationId, fleet.Id, city.Id, ProviderFleetId: null, Tons: int.MinValue));
+
+        Assert.Equal(BuyFleetSupplyRejections.InvalidAmount, result.Code);
+        Assert.Same(state, result.State);
+    }
+
     /// <summary>Issue #2195: only an own city takes supply back.</summary>
     [Fact]
     public void CityProvider_ForeignCity_RefusesANegativeAmount()

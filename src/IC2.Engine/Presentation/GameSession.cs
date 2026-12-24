@@ -2007,7 +2007,7 @@ public sealed partial class GameSession
             : $"costing {purchased.TalentsPaid} talents";
         return new[]
         {
-            purchased.AdmittedTons < 0 && purchased.WasFreeOwnCity
+            tons < 0 && purchased.WasFreeOwnCity
                 ? $"{armyId} returned {-purchased.AdmittedTons} tons of supply to {cityId}."
                 : $"{armyId} bought {purchased.AdmittedTons} tons of supply at {cityId}, {costText}.",
         };
@@ -2036,7 +2036,7 @@ public sealed partial class GameSession
         var purchased = result.Events.OfType<ArmySupplyPurchasedFromFleet>().First();
         return new[]
         {
-            purchased.AdmittedTons < 0
+            tons < 0
                 ? $"{armyId} returned {-purchased.AdmittedTons} tons of supply to fleet {fleetId}."
                 : $"{armyId} bought {purchased.AdmittedTons} tons of supply from fleet {fleetId}, free.",
         };
@@ -2061,7 +2061,7 @@ public sealed partial class GameSession
         var taken = result.Events.OfType<ArmySupplyTakenFromArmy>().First();
         return new[]
         {
-            taken.AdmittedTons < 0
+            tons < 0
                 ? $"{armyId} returned {-taken.AdmittedTons} tons of supply to army {providerArmyId}."
                 : $"{armyId} took {taken.AdmittedTons} tons of supply from army {providerArmyId}, free.",
         };

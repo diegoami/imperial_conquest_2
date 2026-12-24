@@ -38,7 +38,7 @@ public sealed class BuyFleetSupplyCommandHandler : ICommandHandler<BuyFleetSuppl
 
         // A negative amount returns supply to an own provider (issue #2195); only zero is refused here, and a
         // foreign city refuses a negative one below.
-        if (command.Tons == 0)
+        if (command.Tons == 0 || command.Tons == int.MinValue)
         {
             return CommandOutcome.Reject(
                 BuyFleetSupplyRejections.InvalidAmount, "Must move a non-zero number of tons.");
