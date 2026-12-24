@@ -11,9 +11,9 @@ import mcp
 NEAR = [(dx, dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1) if dx or dy]
 DEFAULTS = {
     "tax": "auto", "tax_high": 40, "tax_low": 10, "tax_unity": 760, "weak_loyalty": 38, "weak_cities": 3, "plan": ["archers"], "full": 20, "march": 16, "minimum_strength": 40000, "treasury_floor": 0,
-    "margin": 1.1, "attack_ratio": 1.9, "hunt": 3.0, "hold_unity": 740, "hunt_turns": 5, "hunt_focus": 2, "capital": 1.5, "heavy": 0, "shop_below": 14, "shop_distance": 14, "shop_small": 9, "shop_far": 32, "shop_least": 300, "flush": 0, "trains": True, "train_units": 10, "guard_tiles": 25, "guard_field": 20000, "batches": [], "main": [], "batter": [], "local": False, "gather_tiles": 45, "muster": None, "break_order": [], "rich": 4000,
+    "margin": 1.1, "attack_ratio": 1.9, "hunt": 3.0, "hold_unity": 740, "hunt_turns": 5, "hunt_focus": 2, "capital": 1.5, "heavy": 0, "shop_below": 14, "shop_distance": 14, "shop_small": 9, "shop_far": 32, "shop_least": 300, "flush": 0, "trains": True, "train_units": 10, "guard_tiles": 25, "guard_field": 20000, "batches": [], "main": [], "batter": [], "local": False, "gather_tiles": 45, "wall_unity": 415, "muster": None, "break_order": [], "rich": 4000,
     "rich_plan": ["heavy_infantry", "archers"], "avoid_ratio": 0.85, "avoid_tiles": 11, "jackpot": 9, "focus": [], "spare": [], "recruit_at": [], "fortify": [], "max_stacks": 12,
-    "bridges": [], "trade": True, "accept_peace": True, "peace_weight": 0.6, "recruit": True, "mercenaries": True, "mercenary_reserve": 1000,
+    "bridges": [], "phases": [], "trade": True, "accept_peace": True, "peace_weight": 0.6, "recruit": True, "mercenaries": True, "mercenary_reserve": 1000,
 }
 
 
@@ -193,7 +193,7 @@ class Commander:
         """A capital whose fall ends its nation (unity at most 415), of a nation the directives let us batter: all stacks gather there."""
         for nation in self.d["batter"]:
             capital = self.capital_of(nation)
-            if capital and self.hostile(nation) and self.nations[nation]["unity"] <= 415:
+            if capital and self.hostile(nation) and self.nations[nation]["unity"] <= self.d["wall_unity"]:
                 near = [a for a in self.mine() if a["siegeStrength"] >= 40000 and cheb((a["x"], a["y"]), (capital["x"], capital["y"])) <= self.d["gather_tiles"]
                         and (a["x"], a["y"]) in self.field((capital["x"], capital["y"]))]
                 if len(near) >= 3:
@@ -241,6 +241,9 @@ class Commander:
         moves = max(4, 10 - min(5, army["troops"] // 20000))
         strength = army["siegeStrength"]
         dist = self.around(here)
+        # The main effort of this army: the first nation of the list that still stands and that it can march to.
+        self.main = next((n for n in self.d["main"] if self.nations.get(n, {}).get("cities", 0) > 0 and any(
+            c["owner"] == n and self.beside(dist, (c["x"], c["y"])) is not None for c in self.cities.values())), None)
         for city in self.cities.values():
             if city["owner"] == self.me or city["owner"] in self.d["spare"]:
                 continue
@@ -312,10 +315,27 @@ class Commander:
         self.refresh_cities()
         self.refresh_armies()
         self.treasury = self.own["nation"]["treasury"]
+        self.phase()
         history = self.kept.setdefault("directives", [])  # every change the session made, with the turn it took effect
         given = json.load(open(self.path))
         if not history or history[-1]["directives"] != given:
             history.append({"turn": self.turn, "directives": given})
+
+    def phase(self):
+        """directives.phases = [{"when": {...}, "set": {...}}]: each phase starts once, after the one before it, when one of its
+        conditions holds, and its directives stay. Conditions: "turn", "men", "cities" (at least), "gone" (every nation listed has at
+        most "left" cities, default 0)."""
+        phases, done = self.d.get("phases", []), self.kept.get("phase", 0)
+        men = sum(a["troops"] for a in self.mine())
+        if done < len(phases):
+            when = phases[done]["when"]
+            if self.turn >= when.get("turn", 1 << 30) or men >= when.get("men", 1 << 30) or len([c for c in self.cities.values() if c["owner"] == self.me]) >= when.get("cities", 1 << 30) \
+                    or when.get("gone") and all(self.nations.get(n, {}).get("cities", 0) <= when.get("left", 0) for n in when["gone"]):
+                done += 1
+                self.log("  phase %d starts" % done)
+        self.kept["phase"] = done
+        for phase in phases[:done]:
+            self.d.update(phase["set"])
 
     def net(self):
         o = self.own
@@ -675,6 +695,8 @@ class Commander:
             fleets = {f["id"]: f for f in self.read("list_fleets", nation=self.me)["fleets"]}
             fleet = next((f for i, f in fleets.items() if i.startswith(name)), None)
             if plan.get("after") and any(self.nations.get(n, {}).get("cities", 0) > plan.get("left", 0) for n in plan["after"]):
+                continue
+            if plan.get("capital") and not far["capital"]:  # an island worth a landing only while its owner's capital is there
                 continue
             if fleet is None:
                 port = self.cities[plan["port"]]

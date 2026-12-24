@@ -21,3 +21,13 @@ between, so A4 is not an unseen test.
 | Attempt | Idea | Prediction |
 | --- | --- | --- |
 | A4 | Phase 1: one connected front in Asia and Africa, Ptolemaic first, its capital battered by every stack; no crossing, no new wars; hire mercenaries every quarter. Phase 2, when the south is won and 700,000 men stand ready: ferries, then capital after capital | 165 to 180 cities and 700,000 men by round 150; above 200 by round 220; seat alive at round 480; a win is possible but less likely than not |
+
+## Third round, written after A4 won and before any turn of these games
+
+A4 won on seed 270 in round 419, with directives the session changed five times and a siege of Rhodes given by hand. `classical-seleucid.json` holds
+that schedule as phases. It runs on seeds 271, 272 and 273 without any change during the game. None of them was played before by this session; the
+production AI was measured on them in #2186.
+
+| Attempt | Seeds | Prediction |
+| --- | --- | --- |
+| B1, B2, B3 | 271, 272, 273 | Seat alive at the end in at least two; 200 cities or more in at least two; a win in at most one. The likely failure is unity falling in long wars, as in the research games on 276 and 278 |

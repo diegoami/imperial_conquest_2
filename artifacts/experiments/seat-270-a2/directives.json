@@ -1,0 +1,3 @@
+[
+{"turn": 0, "changed": {"tax": 10, "treasury_floor": 0, "plan": ["archers", "archers", "light_infantry"], "trains": false, "full": 11, "march": 8, "heavy": 0, "focus": ["media", "armenia", "ptolemaic", "galatia", "bithynia"], "capital": 2.5, "attack_ratio": 1.9, "mercenaries": true, "flush": 3000, "rich": 6000, "bridges": [{"port": "lampsacus", "tile": [163, 44], "far": "sestos", "stacks": 2}]}, "removed": []}
+]

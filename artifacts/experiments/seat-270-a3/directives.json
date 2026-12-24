@@ -1,0 +1,3 @@
+[
+{"turn": 0, "changed": {"focus": ["media", "ptolemaic", "armenia", "galatia", "bithynia", "greece"], "treasury_floor": -15500, "trains": false, "plan": ["archers", "archers", "heavy_infantry", "archers", "archers", "archers", "heavy_infantry", "archers", "archers", "heavy_infantry"], "full": 20, "march": 14, "attack_ratio": 1.3, "capital": 4, "flush": -8000, "rich": 1000, "recruit_at": ["antioch", "miletus"], "peace_weight": 0.3, "bridges": [{"port": "lampsacus", "tile": [163, 44], "far": "sestos", "stacks": 2}]}, "removed": []}
+]
