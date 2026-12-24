@@ -1,0 +1,84 @@
+{
+  "formatVersion": 1,
+  "runId": "pilot-t2184",
+  "status": "finished",
+  "startedUtc": "2026-12-24T16:51:55.2703814+00:00",
+  "player": {
+    "name": "claude-session",
+    "version": "t2184",
+    "settings": "played through MCP, see artifacts/mcp/t2184"
+  },
+  "setup": {
+    "scenarioId": "classical-mediterranean",
+    "seat": "seleucid",
+    "seed": 270,
+    "battles": "instant",
+    "controller": "external",
+    "roundCap": 480
+  },
+  "opponents": "the engine's production AI at engine.sourceHash",
+  "controllerNote": "The designated seat has the human seat's rules; the other seats are played by the engine's AI. The seat is offered peace and treaties, and it is not deposed the way an AI seat is.",
+  "engine": {
+    "commit": "d0056fea32e634adcdc37863e91cfb2128ab9fc6",
+    "modified": false,
+    "sourceHash": "79ac567e643f40c876cc8529116878360294c825a6b10a853e79e7efd6e58c32",
+    "fingerprint": "24c13b8d5c046e20011aac087e0b20e95eaf8bf3dfb54eff51771512130e730c"
+  },
+  "inputs": {
+    "data/rulesets/classical-faithful.json": "49158eef7c9d910f6ed12b2cc8ead4fbd08e7b998ac41edd229b81a5178049b9",
+    "data/scenarios/classical-mediterranean.json": "38f05ca10dda8d90a6d598bfa171a49fa3fb98b09d5a550107b2a5b87b255787",
+    "data/worlds/classical-mediterranean.json": "823e813b9504cdbf8e5298ee5a723f49ebe5f7d92717cd9a7d080503a9d34e13",
+    "data/worlds/classical-mediterranean.terrain.b64": "a358d65dbad5da5131d362b9e5515348aea830e62de60ea9e692bff05137c476"
+  },
+  "result": {
+    "outcome": "incomplete",
+    "termination": "the record ends here",
+    "gameEnding": "undecided",
+    "winner": null,
+    "rounds": 20,
+    "nationTurns": 320,
+    "seatLostInRound": null,
+    "totalCities": 334,
+    "citiesAtStart": 61,
+    "citiesAtEnd": 71,
+    "peak": {
+      "cities": 71,
+      "round": 11
+    },
+    "citiesGained": 10,
+    "citiesLost": 0,
+    "survivingOpponents": 15,
+    "ordersAccepted": 149,
+    "ordersRefused": 24,
+    "refusalsByCode": {
+      "armies.not-adjacent": 1,
+      "diplomacy.peace-refused": 2,
+      "diplomacy.trade-cap-reached": 5,
+      "recruitment.duplicate-army-id": 3,
+      "recruitment.ineligible-town": 2,
+      "recruitment.slot-not-ready": 6,
+      "supply.city-not-within-range": 1,
+      "supply.city-owner-at-war": 3,
+      "supply.unknown-army": 1
+    },
+    "battles": {
+      "fieldWon": 7,
+      "fieldLost": 2,
+      "siegesWon": 8,
+      "siegesFailed": 5,
+      "citiesDefended": 0,
+      "citiesLostToSiege": 0
+    },
+    "idleRounds": 0,
+    "finalStateHash": "831ecd0696673529d3b92bdad2e4c49ce55de46591feb25b9a008deedff5b24f"
+  },
+  "timing": {
+    "seconds": 9.6,
+    "millisecondsPerRound": 479.6,
+    "slowestRoundMilliseconds": 1546.1
+  },
+  "files": {
+    "journal.jsonl": "ff7455050f4aa33cfad1a558f846475ba7c80f62dd70f14d2066fda0a230fe92",
+    "rounds.jsonl": "85bf01c9f09597f03bdbfb87f7e53254de0f00858c07069e5e82ad4cf4a54591"
+  }
+}
