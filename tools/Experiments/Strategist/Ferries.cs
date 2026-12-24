@@ -60,14 +60,14 @@ public sealed partial class Strategist
         var shores = Shores();
         var carrying = _routes.Where(route => route.Fleet is not null && _fleets.TryGetValue(route.Fleet, out var fleet) && fleet.CarriedArmyId is not null).ToHashSet();
         _routes.RemoveAll(route => !carrying.Contains(route) && (Wanted(shores, route.To) == 0
-            || (!Leaves(shores, route.From) && !Mine.Any(army => _boarding.Contains(army.Id) && Landmass(army) == route.From))));
+            || (!LeavesSoon(shores, route.From) && !Mine.Any(army => _boarding.Contains(army.Id) && Landmass(army) == route.From))));
         _boarding.RemoveWhere(id => !_armies.ContainsKey(id) || _routes.All(route => route.From != Landmass(_armies[id])));
         if (Unity < settings.HoldUnity)
         {
             return;
         }
 
-        foreach (var from in shores.Values.Where(shore => Leaves(shores, shore.Id)).OrderByDescending(shore => shore.Stacks.Count).ThenBy(shore => shore.Id).ToList())
+        foreach (var from in shores.Values.Where(shore => LeavesSoon(shores, shore.Id)).OrderByDescending(shore => shore.Stacks.Count).ThenBy(shore => shore.Id).ToList())
         {
             var limit = from.Stacks.Count >= 6 && Spare > 3_000 ? 3 : from.Stacks.Count >= 3 ? 2 : 1;
             while (_routes.Count(route => route.From == from.Id) < limit)
@@ -112,6 +112,10 @@ public sealed partial class Strategist
         || (PrizeShore(out var prize) && prize != id && shores.TryGetValue(id, out var base_) && base_.Stacks.Count >= 3)
         || (shores.TryGetValue(id, out var shore) && Restless && shore.Stacks.Count(army => _lazy.Contains(army.Id)) >= 2);
 
+    /// <summary>A fleet takes twelve turns to build, so the crossing is prepared while the last wars on the landmass go on.</summary>
+    private bool LeavesSoon(Dictionary<int, Shore> shores, int id) => Leaves(shores, id)
+        || (shores.TryGetValue(id, out var shore) && shore.Stacks.Count >= 4 && Spare > 4_000 && shore.RivalTowns <= Math.Max(settings.Leftover, shore.OwnTowns / 4));
+
     /// <summary>The landmass of the prize.</summary>
     private bool PrizeShore(out int id)
     {
@@ -136,6 +140,11 @@ public sealed partial class Strategist
             var march = _map.MarchTo(Tile(_prize!));
             var near = shore.Stacks.Where(army => march[army.Tile] <= 160).ToList();
             return near.Sum(army => (double)army.Siege) >= 2.2 * Worn(_prize!) || near.Any(army => army.Siege >= 1.2 * Worn(_prize!) && march[army.Tile] <= 12) ? 0 : Math.Max(1, 6 - near.Count);
+        }
+
+        if (shore.RivalTowns < settings.SmallShore && _nations.Values.Where(nation => nation.Id != Me).Sum(nation => nation.Cities) > 40)
+        {
+            return 0;
         }
 
         var full = shore.RivalTowns > 40 ? 9 : shore.RivalTowns > 12 ? 6 : 3;
@@ -170,7 +179,7 @@ public sealed partial class Strategist
         return _map.Crossing(
             from, to.Id,
             tile => used.Contains(tile) ? Geography.Far : Math.Max(0, homes.Min(home => _map.Distance(home, tile)) - 2),
-            tile => aims.Min(aim => _map.Distance(aim, tile)));
+            tile => aims.Min(aim => _map.Distance(aim, tile)), settings.Voyage);
     }
 
     private void Man(Route route)
@@ -182,7 +191,7 @@ public sealed partial class Strategist
 
         var taken = _routes.Select(other => other.Fleet).ToHashSet();
         var lane = _map.LaneTo(route.Board);
-        var idle = _fleets.Values.Where(fleet => !taken.Contains(fleet.Id) && fleet.Ships >= 20 && (fleet.UnderConstruction || lane[_map.At(fleet.X, fleet.Y)] < Geography.Far))
+        var idle = _fleets.Values.Where(fleet => !taken.Contains(fleet.Id) && fleet.Ships >= 20 && (fleet.UnderConstruction || !_map.IsSea(_map.At(fleet.X, fleet.Y)) || lane[_map.At(fleet.X, fleet.Y)] < Geography.Far))
             .OrderBy(fleet => fleet.UnderConstruction).ThenByDescending(fleet => fleet.Ships).FirstOrDefault();
         if (idle is not null)
         {
@@ -243,10 +252,17 @@ public sealed partial class Strategist
             return;
         }
 
-        var at = Sail(fleet, route.Board);
         var shores = Shores();
         var wanted = Wanted(shores, route.To);
-        foreach (var army in Passengers(route, shores))
+        var passengers = Passengers(route, shores).ToList();
+        var march = _map.MarchTo(route.Board);
+        if (!passengers.Any(army => march[army.Tile] <= 7))
+        {
+            Dock(fleet, route.Board); // a fleet in its own town cannot be attacked
+        }
+
+        var at = passengers.Any(army => march[army.Tile] <= 7) ? Sail(fleet, route.Board) : -1;
+        foreach (var army in passengers)
         {
             var follows = _following.Contains(army.Id);
             if (wanted <= 0 && !follows)
@@ -266,6 +282,11 @@ public sealed partial class Strategist
 
     private IEnumerable<Stack> Passengers(Route route, Dictionary<int, Shore> shores)
     {
+        if (!Leaves(shores, route.From) && !Mine.Any(army => _boarding.Contains(army.Id) || _following.Contains(army.Id)))
+        {
+            return []; // the ships are ready before the stacks are free
+        }
+
         var march = _map.MarchTo(route.Board);
         var stacks = Mine.Where(army => Landmass(army) == route.From && !_reserved.Contains(army.Id) && march[army.Tile] < Geography.Far
             && (army.Siege >= 12_000 || _following.Contains(army.Id)) && !Staging(army)).ToList();
@@ -384,6 +405,28 @@ public sealed partial class Strategist
         }
     }
 
+    /// <summary>Goes to the own town nearest to the boarding tile.</summary>
+    private void Dock(FleetRow fleet, int board)
+    {
+        var here = _map.At(fleet.X, fleet.Y);
+        if (_townAt.TryGetValue(here, out var town) && town.Owner == Me)
+        {
+            return;
+        }
+
+        var harbour = (_seat.Reads.Moves(_seat.Token, fleet.Id).Value?.Tiles ?? []).Select(option => _map.At(option.X, option.Y))
+            .Where(tile => _townAt.TryGetValue(tile, out var port) && port.Owner == Me)
+            .OrderBy(tile => _map.Distance(tile, board)).ThenBy(tile => tile).FirstOrDefault(-1);
+        if (harbour < 0)
+        {
+            Sail(fleet, board);
+            return;
+        }
+
+        var (x, y) = _map.Spot(harbour);
+        Order("move-fleet", ("fleet_id", fleet.Id), ("x", x), ("y", y));
+    }
+
     /// <summary>Sails toward the tile and says where the fleet is now.</summary>
     private int Sail(FleetRow fleet, int goal)
     {
@@ -394,9 +437,10 @@ public sealed partial class Strategist
         }
 
         var lane = _map.LaneTo(goal);
+        var from = _map.IsSea(here) ? lane[here] : Geography.Far;
         var best = (_seat.Reads.Moves(_seat.Token, fleet.Id).Value?.Tiles ?? []).Select(option => (Left: lane[_map.At(option.X, option.Y)], option.Cost, Tile: _map.At(option.X, option.Y)))
             .OrderBy(step => step.Left).ThenBy(step => step.Cost).ThenBy(step => step.Tile).FirstOrDefault((Left: Geography.Far, Cost: 0, Tile: here));
-        if (best.Left >= lane[here])
+        if (best.Left >= from)
         {
             return here;
         }

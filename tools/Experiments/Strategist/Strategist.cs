@@ -87,6 +87,12 @@ public sealed record StrategistSettings
     /// <summary>With money at hand, recruits are heavy infantry two times in three.</summary>
     public bool RichHeavy { get; init; }
 
+    /// <summary>How many tiles of detour a crossing without a voyage is worth.</summary>
+    public int Voyage { get; init; } = 40;
+
+    /// <summary>Landmasses with fewer rival towns than this wait until little else is left.</summary>
+    public int SmallShore { get; init; } = 3;
+
     /// <summary>The settings with some of them changed: "Name=value,Name=value".</summary>
     public StrategistSettings With(string changes)
     {
@@ -134,6 +140,7 @@ public sealed partial class Strategist(StrategistSettings settings) : IPlayer
     private Dictionary<string, int> _claimed = [];
     private HashSet<string> _reserved = [];
     private Dictionary<string, Stack> _before = [];
+    private readonly SortedDictionary<string, int> _acts = new(StringComparer.Ordinal);
     private int _hired;
     private Dictionary<string, string> _founders = []; // who held each town at the opening
     private int? _citiesSeq;
@@ -185,6 +192,12 @@ public sealed partial class Strategist(StrategistSettings settings) : IPlayer
         ReadArmies();
         _before = Mine.ToDictionary(army => army.Id, StringComparer.Ordinal);
         var you = Status().You;
+        if (_turn % 30 == 29)
+        {
+            Say("  acts: " + string.Join(' ', _acts.Select(act => $"{act.Key} {act.Value}")));
+            _acts.Clear();
+        }
+
         if (_turn % 6 == 0)
         {
             var near = _offers.Where(offer => _townAt.TryGetValue(_map.At(offer.X, offer.Y), out var town) && !Hostile(town.Owner)
@@ -284,6 +297,15 @@ public sealed partial class Strategist(StrategistSettings settings) : IPlayer
         }
 
         return outcome.Accepted;
+    }
+
+    /// <summary>Counts what the strong stacks do with their turns, for the trace.</summary>
+    private void Tally(Stack army, string act)
+    {
+        if (army.Siege >= 20_000)
+        {
+            _acts[act] = _acts.GetValueOrDefault(act) + 1;
+        }
     }
 
     private void Say(string line) => Trace?.WriteLine(line);

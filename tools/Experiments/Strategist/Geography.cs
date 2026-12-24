@@ -103,7 +103,7 @@ public sealed class Geography
         _lanes.TryGetValue(seaTile, out var known) ? known : _lanes[seaTile] = Search([seaTile], IsSea, Far);
 
     /// <summary>The cheapest crossing between two landmasses: where to board, where to land. The same tile when it touches both.</summary>
-    public (int Board, int Land, int Cost)? Crossing(int from, int to, Func<int, int> boardPenalty, Func<int, int> landPenalty)
+    public (int Board, int Land, int Cost)? Crossing(int from, int to, Func<int, int> boardPenalty, Func<int, int> landPenalty, int voyage)
     {
         var sources = new List<int>();
         var ends = new List<int>();
@@ -173,7 +173,9 @@ public sealed class Geography
         var least = Far;
         foreach (var tile in ends)
         {
+            // A tile that touches both shores carries every stack beside it in one turn; any other lane one stack in three turns or more.
             var total = cost[tile] + landPenalty(tile);
+            total += origin[tile] == tile ? 0 : voyage;
             if (cost[tile] < Far && total < least)
             {
                 (least, best) = (total, (origin[tile], tile, total));

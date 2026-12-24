@@ -79,6 +79,7 @@ public sealed partial class Strategist
         Supply(army);
         if (army.Moves <= 0)
         {
+            Tally(army, "spent");
             return;
         }
 
@@ -89,8 +90,21 @@ public sealed partial class Strategist
 
         Hire(army);
         var reach = Reach(army);
-        if (Strike(army, reach) || Staging(army) || Batter(army, reach))
+        if (Strike(army, reach))
         {
+            Tally(army, "strike");
+            return;
+        }
+
+        if (Staging(army))
+        {
+            Tally(army, "staging");
+            return;
+        }
+
+        if (Batter(army, reach))
+        {
+            Tally(army, "batter");
             return;
         }
 
@@ -99,6 +113,7 @@ public sealed partial class Strategist
         var soon = choices.Take(3).Any(choice => choice.Turns <= 1);
         if ((army.Units <= (Spare > 3_000 ? 12 : 6) || !soon) && !train && Shop(army, reach, soon))
         {
+            Tally(army, "shop");
             return;
         }
 
@@ -110,6 +125,7 @@ public sealed partial class Strategist
 
         if (!soon && Forage(army, reach))
         {
+            Tally(army, "forage");
             return;
         }
 
@@ -129,6 +145,7 @@ public sealed partial class Strategist
         }
 
         _lazy.Add(army.Id);
+        Tally(army, choices.Count == 0 ? "idle" : "blocked");
         Idle(army, reach);
     }
 
@@ -157,6 +174,7 @@ public sealed partial class Strategist
         var opens = Worn(town) < town.Defence && Worn(town) * 1.05 < army.Siege;
         if (ready.Count > 0 && town.Defence * 1.02 >= army.Siege && choice.Name != _gather && !opens)
         {
+            Tally(army, "rest");
             _claimed[choice.Name] = 1; // in reach: rest until the morale is there
             Rest(army, reach);
             return true;
@@ -167,6 +185,7 @@ public sealed partial class Strategist
         {
             _claimed[choice.Name] = 1;
             Go(army, (safe.Count > 0 ? safe : ready)[0].Key);
+            Tally(army, "siege");
             Besiege(army, town);
             return true;
         }
@@ -207,6 +226,7 @@ public sealed partial class Strategist
             return false;
         }
 
+        Tally(army, goal[..Math.Min(5, goal.Length)] is "army:" or "join:" or "board" ? goal[..4] : "approach");
         _claimed[goal] = 1;
         _goals[army.Id] = goal;
         Go(army, step.Tile);
