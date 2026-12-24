@@ -93,6 +93,12 @@ public sealed record StrategistSettings
     /// <summary>Landmasses with fewer rival towns than this wait until little else is left.</summary>
     public int SmallShore { get; init; } = 3;
 
+    /// <summary>Stacks that must stand at the shore before the first of them lands where we have none: one alone is lost.</summary>
+    public int Muster { get; init; } = 4;
+
+    /// <summary>Men in a stack above which no light infantry is hired: it fills the stack and eats its supplies, and any field army beats it.</summary>
+    public int LightLimit { get; init; } = 100_000;
+
     /// <summary>The settings with some of them changed: "Name=value,Name=value".</summary>
     public StrategistSettings With(string changes)
     {
@@ -483,7 +489,7 @@ public sealed partial class Strategist(StrategistSettings settings) : IPlayer
         }
 
         // From here on mobilization is the limit, and in a large nation every order takes the same share of it.
-        return settings.Heavy || (settings.RichHeavy && _money > 2_000) ? number % 3 < 2 ? "heavy_infantry" : "archers"
+        return settings.Heavy || (settings.RichHeavy && Spare > 5_000) ? number % 3 < 2 ? "heavy_infantry" : "archers"
             : number % 2 == 0 ? "heavy_infantry" : _money > 0 ? "light_infantry" : "archers";
     }
 
@@ -637,7 +643,7 @@ public sealed partial class Strategist(StrategistSettings settings) : IPlayer
         foreach (var offer in _offers.Where(offer => offer.Troops >= 1500 && Geography.Distance(offer.X, offer.Y, army.Tile % _map.Width, army.Tile / _map.Width) == 1)
                      .OrderByDescending(offer => offer.Troops * Worth(offer.UnitTypeId)).ToList())
         {
-            if (settings.Heavy && offer.UnitTypeId == "light_infantry" && army.Troops + offer.Troops > 50_000)
+            if (offer.UnitTypeId == "light_infantry" && army.Troops + offer.Troops > (settings.Heavy ? 50_000 : settings.LightLimit))
             {
                 continue;
             }

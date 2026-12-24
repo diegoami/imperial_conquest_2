@@ -261,6 +261,10 @@ public sealed partial class Strategist
             Dock(fleet, route.Board); // a fleet in its own town cannot be attacked
         }
 
+        // The first landing on a hostile shore is made by several stacks together.
+        var there = shores.TryGetValue(route.To, out var beyond) ? beyond.Stacks.Count : 0;
+        var ashore = passengers.Count(army => march[army.Tile] <= 8);
+        var together = there >= 2 || ashore >= Math.Min(settings.Muster, passengers.Count) || !Hostilities(route.To);
         var at = passengers.Any(army => march[army.Tile] <= 7) ? Sail(fleet, route.Board) : -1;
         foreach (var army in passengers)
         {
@@ -273,12 +277,15 @@ public sealed partial class Strategist
             _reserved.Add(army.Id);
             _boarding.Add(army.Id);
             wanted--;
-            if (Embark(army, fleet, route, at) && route.Board != route.Land)
+            if (Embark(army, fleet, route, together ? at : -1) && route.Board != route.Land)
             {
                 return; // the fleet is under way with it
             }
         }
     }
+
+    /// <summary>Enemy armies that could meet a landing there.</summary>
+    private bool Hostilities(int landmass) => _armies.Values.Any(army => Hostile(army.Nation) && _map.Landmass(army.Tile) == landmass && army.Field >= 8_000);
 
     private IEnumerable<Stack> Passengers(Route route, Dictionary<int, Shore> shores)
     {
