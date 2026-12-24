@@ -132,6 +132,7 @@ public sealed class CampaignStore
     private const string JournalFileName = "journal.jsonl";
     private const string RecordFileName = "campaign.json";
     private const string CheckpointDirectoryName = "checkpoints";
+    private const string DigestDirectoryName = "digests";
 
     private CampaignStore(string campaignId, string directory)
     {
@@ -261,8 +262,30 @@ public sealed class CampaignStore
         }
     }
 
+    public string DigestDirectory => Path.Combine(DirectoryPath, DigestDirectoryName);
+
+    public void WriteDigests(int seq, string text)
+    {
+        System.IO.Directory.CreateDirectory(DigestDirectory);
+        AtomicFile.WriteAllText(Path.Combine(DigestDirectory, CheckpointName(seq)), text);
+    }
+
+    public string? ReadDigests(int seq)
+    {
+        var path = Path.Combine(DigestDirectory, CheckpointName(seq));
+        return File.Exists(path) ? File.ReadAllText(path) : null;
+    }
+
     public void DeleteCheckpointsExcept(int seq)
     {
+        if (System.IO.Directory.Exists(DigestDirectory))
+        {
+            foreach (var path in System.IO.Directory.GetFiles(DigestDirectory).Where(path => Path.GetFileName(path) != CheckpointName(seq)))
+            {
+                File.Delete(path);
+            }
+        }
+
         if (!System.IO.Directory.Exists(CheckpointDirectory))
         {
             return;

@@ -262,17 +262,29 @@ public sealed class GameHost : ICampaignSeatApi, ICampaignAdminApi
     public NationView? Nation(string seatToken, string nationId) =>
         WithSeat(seatToken, (campaign, _) => campaign.Nation(nationId));
 
+    public CityTable CityTable(string seatToken, CityQuery query) =>
+        WithSeat(seatToken, (campaign, nationId) => campaign.CityTable(nationId, query));
+
+    public TurnDigestView? TurnDigest(string seatToken) =>
+        WithSeat(seatToken, (campaign, nationId) => campaign.TurnDigest(nationId));
+
+    public SubmittedOrdersView SubmittedOrders(string seatToken, int? sinceSeq, string? requestId) =>
+        WithSeat(seatToken, (campaign, nationId) => campaign.SubmittedOrders(nationId, sinceSeq, requestId));
+
+    public OrderOutcome? ExecutedOrder(string seatToken, string requestId) =>
+        WithSeat(seatToken, (campaign, nationId) => campaign.ExecutedOrder(nationId, requestId));
+
     public CityView? City(string seatToken, string cityId) =>
-        WithSeat(seatToken, (campaign, _) => campaign.City(cityId));
+        WithSeat(seatToken, (campaign, nationId) => campaign.City(cityId, nationId));
 
     public ForceView? Force(string seatToken, string unitId) =>
         WithSeat(seatToken, (campaign, _) => campaign.Force(unitId));
 
-    public EventsView Events(string seatToken, int sinceSeq) =>
-        WithSeat(seatToken, (campaign, nationId) => campaign.Events(nationId, sinceSeq));
+    public EventsView Events(string seatToken, int sinceSeq, bool includeNews = true) =>
+        WithSeat(seatToken, (campaign, nationId) => campaign.Events(nationId, sinceSeq, includeNews));
 
-    public PlanResult<MovesView> Moves(string seatToken, string unitId) =>
-        WithSeat(seatToken, (campaign, nationId) => campaign.Moves(nationId, unitId));
+    public PlanResult<MovesView> Moves(string seatToken, string unitId, bool compact = false) =>
+        WithSeat(seatToken, (campaign, nationId) => campaign.Moves(nationId, unitId, compact));
 
     public PlanResult<AttackOptionsView> CheckAttack(string seatToken, string attackerId) =>
         WithSeat(seatToken, (campaign, nationId) => campaign.CheckAttack(nationId, attackerId));

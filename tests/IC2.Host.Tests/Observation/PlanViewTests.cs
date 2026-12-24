@@ -181,7 +181,7 @@ public sealed class PlanViewTests
             var siege = other.CheckAttack(NorthToken, "north-sieger").Value!.Options.Single(o => o.TargetId == "meridia");
             Assert.True(siege.Legal, siege.Code);
             Assert.True(siege.AttackerStrength > 0);
-            Assert.Null(siege.DefenderStrength);
+            Assert.True(siege.DefenderStrength > 0);
             Assert.True((await OrderAsync(other, "besiege-city", ("army_id", "north-sieger"), ("city_id", "meridia"))).Accepted);
 
             var fleet = other.CheckAttack(NorthToken, "north-fleet-1").Value!.Options.Single(o => o.TargetId == "south-fleet-1");

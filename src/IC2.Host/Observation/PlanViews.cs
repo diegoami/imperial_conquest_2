@@ -66,6 +66,17 @@ public static class PlanViews
         return Refuse<MovesView>(OrderCodes.InvalidArguments, $"'{unitId}' is not an army or a fleet.");
     }
 
+    /// <summary>The same tiles as one row of text per map row: <c>y: x/cost x/cost</c>.</summary>
+    public static MovesView Compact(MovesView moves) => moves with
+    {
+        Tiles = [],
+        Rows = moves.Tiles
+            .GroupBy(tile => tile.Y)
+            .OrderBy(row => row.Key)
+            .Select(row => $"{row.Key}: {string.Join(' ', row.OrderBy(tile => tile.X).Select(tile => $"{tile.X}/{tile.Cost}"))}")
+            .ToArray(),
+    };
+
     public static PlanResult<AttackOptionsView> CheckAttack(CampaignSnapshot snapshot, string nationId, string attackerId)
     {
         var state = snapshot.State;
@@ -95,7 +106,7 @@ public static class PlanViews
             {
                 options.Add(Option(
                     city.Id, "city", city.Owner, state, ruleset, dispatcher, nationId,
-                    siegeStrength, null, false, army.Id,
+                    siegeStrength, SiegeDefence.Of(state, ruleset, city, nationId), false, army.Id,
                     candidate => AttackLegality.Check(candidate, ruleset, new BesiegeCityCommand(nationId, army.Id, city.Id))));
             }
 

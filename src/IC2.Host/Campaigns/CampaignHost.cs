@@ -34,6 +34,8 @@ public sealed partial class CampaignHost
     private string? _broken;
     private bool _paused;
     private int _journalVersion;
+    private SeatDigests _digests = new();
+    private int _eventsHeldAfterSeq;
 
     private CampaignHost(
         CampaignOptions options,
@@ -179,6 +181,7 @@ public sealed partial class CampaignHost
             options.HumanTurnTimeoutSeconds);
         var host = new CampaignHost(options, session, authority, store, record, clock ?? new SystemHostClock());
         host.OpeningLines = host.FlushOpening();
+        host.WatchFromOpening();
         if (store is not null)
         {
             store.WriteRecord(record);
@@ -254,6 +257,7 @@ public sealed partial class CampaignHost
         var session = CampaignSessions.Open(options, repository, opening);
             var host = new CampaignHost(options, session, SeatAuthority.FromHashes(seats, record.TokenHashes), store, record, clock);
         host.OpeningLines = host.FlushOpening();
+        host.WatchFromOpening();
         if (host._stateHash != started.StateHash)
         {
             throw new RecoveryException(
@@ -297,6 +301,8 @@ public sealed partial class CampaignHost
             }
 
             host.OpenFromCheckpointLines(read, checkpoint.Seq);
+            host._digests = SeatDigests.Load(store, checkpoint.Seq);
+            host._eventsHeldAfterSeq = checkpoint.Seq;
             return host;
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
@@ -325,11 +331,14 @@ public sealed partial class CampaignHost
     private void Replay(JournalRead read, int from)
     {
         var trace = new List<(int Seq, string StateHash)>();
+        Seq = from;
         foreach (var entry in read.Entries.Where(entry => entry.Seq > from && entry.HasLine).OrderBy(entry => entry.Seq))
         {
+            var watch = BeforeLine(entry.Actor, entry.Line!);
             _session.Submit(entry.Line!);
             _lines.Add(entry.Line!);
             Seq = entry.Seq;
+            AfterLine(watch);
             _stateHash = GameStateHash.Compute(_session.State);
             if (_stateHash != entry.StateHash)
             {
@@ -346,6 +355,7 @@ public sealed partial class CampaignHost
         _paused = TurnClock.IsPaused(read.Entries);
         _stateHash = GameStateHash.Compute(_session.State);
         _snapshot = Capture();
+        MarkCities(Seq);
         RecoveredFromSeq = from;
         RecoveryTrace = trace;
         TruncatedAfterSeq = read.TruncatedAfterSeq;
@@ -527,11 +537,8 @@ public sealed partial class CampaignHost
 
     private OrderOutcome SubmitBattleLine(string nationId, string line, string? requestId, string kind)
     {
-        var watchedIds = Authority.Seats.Values
-            .Where(seat => seat.IsExternal)
-            .ToDictionary(seat => seat.NationId, seat => SeatInvolvement.IdsOf(_session.State, seat.NationId), StringComparer.Ordinal);
+        var watch = BeforeLine(nationId, line);
         var ids = SeatInvolvement.IdsOf(_session.State, nationId);
-        var newsBefore = _session.State.NewsLog.Slots.ToHashSet(ReferenceEqualityComparer.Instance);
         var before = _session.OpenTacticalBattle;
         var output = _session.Submit(line);
         _lines.Add(line);
@@ -573,15 +580,7 @@ public sealed partial class CampaignHost
             (before is null) != (battle is null) ? battle is not null : null,
             battle is null ? null : ToMove(battle),
             report));
-        var news = _session.State.NewsLog.Slots
-            .Where(slot => !newsBefore.Contains(slot))
-            .Select(slot => slot.Text)
-            .ToArray();
-        _eventLog.Add((Seq, _lastEvents, watchedIds, news));
-        if (_eventLog.Count > EventLogCapacity)
-        {
-            _eventLog.RemoveAt(0);
-        }
+        AfterLine(watch);
 
         if (_store is not null && (halfRoundStarted || report is not null))
         {
@@ -701,11 +700,8 @@ public sealed partial class CampaignHost
 
     private OrderOutcome SubmitLine(string nationId, string verb, string line, string? requestId, string kind)
     {
-        var watchedIds = Authority.Seats.Values
-            .Where(seat => seat.IsExternal)
-            .ToDictionary(seat => seat.NationId, seat => SeatInvolvement.IdsOf(_session.State, seat.NationId), StringComparer.Ordinal);
+        var watch = BeforeLine(nationId, line);
         var ids = SeatInvolvement.IdsOf(_session.State, nationId);
-        var newsBefore = _session.State.NewsLog.Slots.ToHashSet(ReferenceEqualityComparer.Instance);
         var battleBefore = _session.OpenTacticalBattle;
         var output = _session.Submit(line);
         _lines.Add(line);
@@ -764,15 +760,7 @@ public sealed partial class CampaignHost
             opened ? true : null,
             opened && _session.OpenTacticalBattle is { } battle ? ToMove(battle) : null,
             null));
-        var news = _session.State.NewsLog.Slots
-            .Where(slot => !newsBefore.Contains(slot))
-            .Select(slot => slot.Text)
-            .ToArray();
-        _eventLog.Add((Seq, _lastEvents, watchedIds, news));
-        if (_eventLog.Count > EventLogCapacity)
-        {
-            _eventLog.RemoveAt(0);
-        }
+        AfterLine(watch);
 
         if (_store is not null && ((accepted && verb == "end") || opened))
         {
@@ -819,6 +807,7 @@ public sealed partial class CampaignHost
             return false;
         }
 
+        _digests.Save(_store, Seq);
         string? file;
         try
         {

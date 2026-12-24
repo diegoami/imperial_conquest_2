@@ -10,12 +10,12 @@ public static class Primer
         ## A turn
 
         - Start with `get_status`. It always answers. It tells you whether it is your turn, what is waiting for your decision, and how your nation stands.
-        - When it is your turn, read what you need: `get_map`, `list_nations`, `list_armies`, `list_fleets`, `list_cities`, `get_nation`, `get_city`, `get_force`, `get_events` and `get_rules`. Then plan: `plan_moves`, `check_attack`, `get_city_orders` and `preview_tax`.
+        - When it is your turn, read what you need: `get_map`, `list_nations`, `list_armies`, `list_fleets`, `list_cities`, `get_nation`, `get_city`, `get_force`, `get_events` and `get_rules`. `get_turn_digest` says what happened to you since your last turn. The whole list of cities is long: read it once as compact, then ask `list_cities` for what changed or for what is near. Then plan: `plan_moves`, `check_attack`, `get_city_orders` and `preview_tax`.
         - Act with the order tools: `move_unit`, `attack`, `army_order`, `fleet_order`, `supply_order`, `city_order`, `recruitment_order`, `diplomacy_order` and `set_tax`. An order takes effect at once. Nothing can undo it.
         - Finish with `end_turn`. The other nations then move, and the turn comes back to you.
         - If it is not your turn, call `await_turn`, or call `get_status` again later. When your turn runs out of time, the host ends it for you.
 
-        Give every order a `request_id` that you make up and use once. Sending the same `request_id` again returns the first answer and changes nothing.
+        Give every order a `request_id` that you make up and use once. Sending the same `request_id` again returns the first answer and changes nothing. If an answer never reached you, or you take over in the middle of a turn, `get_my_orders` lists what the host executed.
 
         ## Refusals
 

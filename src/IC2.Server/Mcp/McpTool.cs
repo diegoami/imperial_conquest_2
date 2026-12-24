@@ -100,6 +100,12 @@ public readonly record struct ToolCall(
             : throw new ToolRefusal(OrderCodes.InvalidArguments, $"'{name}' must be between {minimum} and {maximum}.");
     }
 
+    public bool Flag(string name, bool fallback = false) =>
+        !Arguments.TryGetValue(name, out var value) || value.ValueKind is JsonValueKind.Null ? fallback
+        : value.ValueKind is JsonValueKind.True or JsonValueKind.False ? value.GetBoolean()
+        : value.ValueKind is JsonValueKind.String && bool.TryParse(value.GetString(), out var read) ? read
+        : throw Expected(name, "true or false");
+
     public int NeedNumber(string name, int minimum = 0, int maximum = OrderGateway.MaximumNumber) =>
         Number(name, minimum, maximum) ?? throw Expected(name, "a whole number");
 
@@ -147,6 +153,8 @@ internal static class Schema
 
     public static JsonObject Number(string description, int minimum, int maximum = OrderGateway.MaximumNumber) =>
         new() { ["type"] = "integer", ["minimum"] = minimum, ["maximum"] = maximum, ["description"] = description };
+
+    public static JsonObject Flag(string description) => new() { ["type"] = "boolean", ["description"] = description };
 
     public static JsonObject OneOf(string description, params string[] values) =>
         new()

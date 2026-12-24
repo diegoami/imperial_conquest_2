@@ -378,6 +378,10 @@ public static class HttpApi
         "armies" => host.Armies(token, query["nation"]),
         "fleets" => host.Fleets(token, query["nation"]),
         "cities" => host.Cities(token, query["nation"]),
+        "city_table" => host.CityTable(token, new CityQuery(
+            query["nation"], true, query["near"], Int(query, "within", 0), query.ContainsKey("changed_since_seq") ? Int(query, "changed_since_seq", 0) : null)),
+        "digest" => host.TurnDigest(token) ?? throw new HttpError(404, "no_digest", "The host has no record of your last end of turn. The next turn has a digest."),
+        "orders" => host.SubmittedOrders(token, query.ContainsKey("since") ? Int(query, "since", 0) : null, query["request_id"]),
         "nation" => host.Nation(token, Required(query, "nation")) ?? throw new HttpError(404, "unknown_nation", "No such nation."),
         "city" => host.City(token, Required(query, "id")) ?? throw new HttpError(404, "unknown_city", "No such city."),
         "force" => host.Force(token, Required(query, "id")) ?? throw new HttpError(404, "unknown_force", "No such army or fleet."),

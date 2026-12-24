@@ -22,7 +22,7 @@ That builds the host (`IC2.Server`), the command-line tools in the same executab
 dotnet run --project src/IC2.Server -- serve --data-dir <directory> [--urls http://127.0.0.1:5173] [--game-data <data>] [--allow-origin <origin>] [--requests-per-minute <n>] [--burst <n>] [--no-clock]
 ```
 
-- `--data-dir` is required. Everything the host remembers lives there: `host.json` (the admin and spectator token hashes) and one folder per campaign (`campaign.json`, `journal.jsonl`, `checkpoints/`).
+- `--data-dir` is required. Everything the host remembers lives there: `host.json` (the admin and spectator token hashes) and one folder per campaign (`campaign.json`, `journal.jsonl`, `checkpoints/`, `digests/`).
 - The host binds to loopback unless `--urls` says otherwise. It is a local host: there are no accounts and no TLS. Do not expose it directly to a network you do not control.
 - `--game-data` names the game data directory (the repository's `data`); it is found automatically above the executable when it is there.
 - On first start the host creates the admin and spectator tokens and prints each once. Store them: only their hashes are kept. Every later start prints nothing about them.
@@ -76,7 +76,7 @@ Wrong or missing token: 401, with `WWW-Authenticate: Bearer`. A seat token of an
 | `GET /api/spectator/campaigns/{id}` | spectator | the turn view |
 | `GET /api/spectator/campaigns/{id}/feed?afterIndex=` | spectator | the feed as server-sent events |
 
-Read views: `status`, `map` (`x`, `y`, `w`, `h`), `nations`, `armies` (`nation`), `fleets`, `cities`, `nation` (`nation`), `city` (`id`), `force` (`id`), `events` (`since`), `battle`, `rules` (`topic`: `all`, `how-to-play`, `orders`, `facts`, or a how-to-play section title). Plan views: `moves` (`id`), `check_attack` (`id`), `city_orders` (`id`), `tax_preview` (`rate`).
+Read views: `status`, `map` (`x`, `y`, `w`, `h`), `nations`, `armies` (`nation`), `fleets`, `cities`, `nation` (`nation`), `city` (`id`), `force` (`id`), `city_table` (compact rows; `nation`, `near` with `within`, `changed_since_seq`), `digest` (what happened since your last turn), `orders` (your orders as recorded; `request_id`, `since`), `events` (`since`), `battle`, `rules` (`topic`: `all`, `how-to-play`, `orders`, `facts`, or a how-to-play section title). Plan views: `moves` (`id`), `check_attack` (`id`), `city_orders` (`id`), `tax_preview` (`rate`).
 
 `rules` holds the how-to-play text as it is, the reference of every order with its arguments, and the facts of the campaign's ruleset (victory, calendar, costs, rates, limits, unit types, terrain). When a number matters, the facts are the authority.
 
@@ -92,7 +92,7 @@ Each event is one SSE message: `id:` its journal index, `event:` its kind, `data
 
 The MCP endpoint is `/mcp` over Streamable HTTP. A client sends `Authorization: Bearer <token>` with every request. A seat token makes the connection that seat: the tools act and read for it and never ask which seat. A spectator token has no seat: every tool answers `forbidden`, and the client can list and read the primer, scenario and map resources of each campaign. An admin token is refused.
 
-The 28 tools and the four resources are in [mcp-tools.md](mcp-tools.md).
+The 30 tools and the four resources are in [mcp-tools.md](mcp-tools.md).
 
 Sessions: a client that initializes with protocol version 2025-11-25 or earlier gets a session (`Mcp-Session-Id`) and may open the server's stream with `GET /mcp`; the server sends nothing on its own, so the stream stays quiet. A later version is served without a session. A session belongs to the token that opened it: another token on the same session is refused with 403.
 
@@ -163,6 +163,18 @@ Each script line is `{"turn": <round>, "orders": [{"tool": ..., "arguments": {}}
 - A script with nothing for the round the seat has reached ends the player with exit code 0, whoever's turn it is.
 - If the connection drops mid-turn, the player exits with code 1 and does not end the turn. The host's clock ends it, as it would for a model that stopped answering.
 - Bad arguments go to stderr with exit code 2. Nothing but the JSON lines is ever written to stdout.
+
+## Resume a seat
+
+Everything a player needs to continue is in the host: the journal is written before an order is answered. After a disconnect, a restart or in a new session, in this order:
+
+1. `get_status`: whose turn it is and what waits for a decision.
+2. `get_my_orders`: the orders already given this turn. With a `request_id` it says whether that order was executed; an empty list means that the host has no record of it.
+3. `get_turn_digest`: what happened since your last turn. It is the same after a restart.
+
+An order that got no answer can always be sent again with the same `request_id`: it is executed once, whether or not the first one arrived. Never use a key for a different order: the host answers it with the first order's result. After a host restart the MCP session id is unknown (HTTP 404) and the client initializes again; `get_events` holds only what happened after `heldAfterSeq`.
+
+[`tools/McpPlay`](../tools/McpPlay/README.md) does this for one local seat: `play.py` launches, stops, reopens, saves and restores, `mcp.py resume` prints the three reads, and `smoke.py` checks all of it against a real host.
 
 ## Play with real models
 
@@ -287,7 +299,7 @@ The admin can hand a seat to a new token at any time with `PUT /api/admin/campai
 
 ## Backup and export
 
-- A campaign is its folder: `<data-dir>/campaigns/<id>/` with `campaign.json` (scenario, seed, seat kinds, token hashes, engine fingerprint), `journal.jsonl` (every submission and system event, with the state hash after each) and `checkpoints/`. `host.json` holds the admin and spectator token hashes.
+- A campaign is its folder: `<data-dir>/campaigns/<id>/` with `campaign.json` (scenario, seed, seat kinds, token hashes, engine fingerprint), `journal.jsonl` (every submission and system event, with the state hash after each), `checkpoints/`, and `digests/` (what `get_turn_digest` needs after a reopening; without it a seat has no digest until its next turn ends). `host.json` holds the admin and spectator token hashes.
 - To back up, copy the data directory while the host is stopped, or pause the host and copy it. To restore, put it back and start the host: every campaign reopens from its newest checkpoint and the journal after it, and the journal is checked line by line against the recorded hashes. A campaign whose recorded engine fingerprint differs from the running engine is reported and not opened.
 - The journal is the export of record: its `line` fields, in order, replay a campaign in a fresh host and must reach the same hash. A folder can be moved between machines with the same engine build.
 - Seat tokens are in no file, only their hashes. Keep the tokens shown at creation, or hand the seat to a new token after restoring.

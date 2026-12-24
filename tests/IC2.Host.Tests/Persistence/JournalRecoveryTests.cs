@@ -84,7 +84,10 @@ public sealed class JournalRecoveryTests
         Assert.Equal(replayed, reopened.RecoveryTrace(id)!);
         Assert.True(again.Snapshot.PendingPeaceOffers.ContainsKey("north"));
         Assert.Equal(expectedSeq, reopened.Status(NorthToken).Seq);
-        Assert.Empty(again.Events(NorthToken, 0).Events);
+        Assert.Equal(lastCheckpoint, again.Events(NorthToken, 0).HeldAfterSeq);
+        Assert.All(again.Events(NorthToken, 0).Events, entry => Assert.True(entry.Seq > lastCheckpoint));
+        Assert.Equal(
+            HostJson.Serialize(campaign.Events(NorthToken, lastCheckpoint).Events), HostJson.Serialize(again.Events(NorthToken, lastCheckpoint).Events));
         var passAgain = await reopened.AutoPassAsync(NorthToken, "auto-pass-1", None);
         Assert.True(passAgain.Accepted);
         Assert.Equal(expectedSeq, reopened.Campaign(id).Seq);
