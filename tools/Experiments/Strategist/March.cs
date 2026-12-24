@@ -31,9 +31,35 @@ public sealed partial class Strategist
         return found;
     }
 
-    /// <summary>A hostile army that can reach the tile soon and is not clearly weaker.</summary>
-    private bool Threatened(int tile, Stack army) => _armies.Values.Any(other => Hostile(other.Nation)
-        && other.Field > army.Field * settings.AvoidRatio && _map.Distance(tile, other.Tile) <= settings.AvoidTiles);
+    /// <summary>
+    /// A hostile army that can reach the tile soon and is not clearly weaker, or several that together are too many: they attack one after
+    /// the other, and each battle leaves less for the next. Own stacks beside the tile share the blows.
+    /// </summary>
+    private bool Threatened(int tile, Stack army)
+    {
+        var (sum, any) = (0, false);
+        foreach (var other in _armies.Values)
+        {
+            if (!Hostile(other.Nation))
+            {
+                continue;
+            }
+
+            var distance = _map.Distance(tile, other.Tile);
+            if (distance <= settings.AvoidTiles && other.Field > army.Field * settings.AvoidRatio)
+            {
+                return true;
+            }
+
+            if (distance <= 8)
+            {
+                sum += other.Field;
+                any = true;
+            }
+        }
+
+        return any && sum > settings.CrowdRatio * (army.Field + Mine.Where(mate => mate != army && _map.Distance(mate.Tile, tile) <= 3).Sum(mate => mate.Field));
+    }
 
     private void Go(Stack army, int tile)
     {
@@ -71,8 +97,14 @@ public sealed partial class Strategist
         var train = IsTrain(army);
         var choices = army.Siege >= 3_000 ? Targets(army) : [];
         var soon = choices.Take(3).Any(choice => choice.Turns <= 1);
-        if ((army.Units <= (Spare > 3_000 ? 12 : 6) || !soon) && !train && Shop(army, reach))
+        if ((army.Units <= (Spare > 3_000 ? 12 : 6) || !soon) && !train && Shop(army, reach, soon))
         {
+            return;
+        }
+
+        if (settings.WeakWait && !train && Weak(army) && !soon)
+        {
+            Idle(army, reach);
             return;
         }
 
@@ -98,6 +130,13 @@ public sealed partial class Strategist
 
         _lazy.Add(army.Id);
         Idle(army, reach);
+    }
+
+    /// <summary>Too weak to walk about alone while enemies do: it joins another stack or waits at home.</summary>
+    private bool Weak(Stack army)
+    {
+        var foes = _armies.Values.Where(other => Hostile(other.Nation) && _map.Distance(other.Tile, army.Tile) <= 30).Select(other => other.Field).ToList();
+        return foes.Count > 0 && army.Units < settings.MarchUnits && army.Field < foes.Max();
     }
 
     private bool Pursue(Stack army, Target choice, Dictionary<int, int> reach)
@@ -284,10 +323,12 @@ public sealed partial class Strategist
     }
 
     /// <summary>A worn stack goes out of its way for mercenaries when it can be beside them soon.</summary>
-    private bool Shop(Stack army, Dictionary<int, int> reach)
+    private bool Shop(Stack army, Dictionary<int, int> reach, bool soon)
     {
+        // Hiring costs next to nothing and does not count toward mobilization: a stack with nothing better to do goes far for it.
         var flush = Spare > 5_000;
-        if (army.Units > (flush ? 17 : 14) || army.Troops > 85_000 || Spare < 300)
+        var free = settings.FarShop && !soon && Spare > 1_000;
+        if (army.Units > (flush || free ? 17 : 14) || army.Troops > 85_000 || Spare < 300)
         {
             return false;
         }
@@ -298,15 +339,15 @@ public sealed partial class Strategist
             var tile = _map.At(offer.X, offer.Y);
             if (_townAt.TryGetValue(tile, out var town) && !Hostile(town.Owner))
             {
-                worth[tile] = worth.GetValueOrDefault(tile) + (offer.Troops * Kinds[offer.UnitTypeId].Worth);
+                worth[tile] = worth.GetValueOrDefault(tile) + (offer.Troops * Worth(offer.UnitTypeId));
             }
         }
 
-        var (best, most) = (-1, flush ? 100.0 : 200.0);
-        foreach (var (tile, amount) in worth.Where(pair => !_claimed.ContainsKey(Shelf(pair.Key)) && _map.Distance(pair.Key, army.Tile) <= 34).OrderBy(pair => pair.Key))
+        var (best, most) = (-1, free ? 45.0 : flush ? 100.0 : 200.0);
+        foreach (var (tile, amount) in worth.Where(pair => !_claimed.ContainsKey(Shelf(pair.Key)) && _map.Distance(pair.Key, army.Tile) <= (free ? 80 : 34)).OrderBy(pair => pair.Key))
         {
             var distance = _map.MarchTo(tile)[army.Tile];
-            if (distance <= (flush || army.Units <= 9 ? 32 : 14) && amount / (4 + distance) > most)
+            if (distance <= (free ? 90 : flush || army.Units <= 9 ? 32 : 14) && amount / (4 + distance) > most)
             {
                 (best, most) = (tile, amount / (4 + distance));
             }
@@ -350,11 +391,11 @@ public sealed partial class Strategist
         // The main effort of this stack: the first aim it can march to.
         var main = _aims.FirstOrDefault(aim => _cities.Values.Any(city => city.Owner == aim && Beside(Tile(city)) < Geography.Far)
             && (Hostile(aim) || aim == _aims[0]));
-        foreach (var town in _cities.Values)
+        void Consider(CityFact town, Func<string, double> weigh)
         {
             if (town.Owner == Me || !_nations.ContainsKey(town.Owner))
             {
-                continue;
+                return;
             }
 
             var tile = Tile(town);
@@ -362,26 +403,26 @@ public sealed partial class Strategist
             var wall = town.Id == _gather;
             if (!wall && Worn(town) * (mark ? 1.04 : settings.SiegeMargin) >= (mark ? army.Rested : army.Siege))
             {
-                continue;
+                return;
             }
 
             var distance = Beside(tile);
             if (distance >= Geography.Far)
             {
-                continue;
+                return;
             }
 
             var turns = Turns(distance);
             if (wall)
             {
                 found.Add(new Target(200 / turns, town.Id, turns));
-                continue;
+                return;
             }
 
-            var weight = mark ? 100 : Weight(town.Owner) * (train ? (turns <= 1 ? 1 : 0.01) : 1);
+            var weight = mark ? 100 : weigh(town.Owner) * (train ? (turns <= 1 ? 1 : 0.01) : 1);
             if (weight <= 0)
             {
-                continue;
+                return;
             }
 
             if (ward is not null)
@@ -401,6 +442,23 @@ public sealed partial class Strategist
             }
 
             found.Add(new Target(weight * Value(town, army.Siege) / turns, town.Id, turns));
+        }
+
+        foreach (var town in _cities.Values)
+        {
+            Consider(town, Weight);
+        }
+
+        if (!train && army.Siege >= 30_000 && MayOpenWar(homes.Count) && !found.Any(target => target.Turns <= 7))
+        {
+            // Our enemies are far away. The next war is with whoever is near, and all stacks that are free join in the same one.
+            _opening ??= _cities.Values.Where(town => town.Owner != Me && _nations.ContainsKey(town.Owner) && !Hostile(town.Owner) && town.Defence * settings.SiegeMargin < army.Siege)
+                .Select(town => (town.Owner, Cost: Beside(Tile(town)))).Where(entry => entry.Cost < 60)
+                .OrderBy(entry => entry.Cost + (_aims.IndexOf(entry.Owner) * 4)).ThenBy(entry => entry.Owner, StringComparer.Ordinal).Select(entry => entry.Owner).FirstOrDefault();
+            foreach (var town in _cities.Values.Where(town => town.Owner == _opening))
+            {
+                Consider(town, _ => 1);
+            }
         }
 
         if (Unity < settings.HoldUnity)

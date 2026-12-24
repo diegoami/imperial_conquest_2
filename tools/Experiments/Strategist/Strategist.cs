@@ -44,6 +44,12 @@ public sealed record StrategistSettings
 
     public int AvoidTiles { get; init; } = 11;
 
+    /// <summary>Enemies near a stack, all together, that it still stands up to.</summary>
+    public double CrowdRatio { get; init; } = 1.3;
+
+    /// <summary>Share of the spare credit that recruits leave for hiring mercenaries.</summary>
+    public double HireShare { get; init; } = 0.15;
+
     /// <summary>Units at which a stack leaves its recruiting town.</summary>
     public int MarchUnits { get; init; } = 16;
 
@@ -53,6 +59,34 @@ public sealed record StrategistSettings
 
     /// <summary>Share of the debt limit that is borrowed.</summary>
     public double Credit { get; init; } = 0.8;
+
+    /// <summary>Weak stacks wait at home while enemies are about.</summary>
+    public bool WeakWait { get; init; } = true;
+
+    /// <summary>Stacks with nothing better to do go far for mercenaries.</summary>
+    public bool FarShop { get; init; } = true;
+
+    /// <summary>A stack without a near enemy may open the next war.</summary>
+    public bool OpenWars { get; init; } = true;
+
+    /// <summary>Heavy units first when recruiting and hiring; light infantry fills no large stack.</summary>
+    public bool Heavy { get; init; } = true;
+
+    /// <summary>A capital is assaulted by turns only when it should fall within this many; 0: whenever the stacks together are strong.</summary>
+    public int WallTurns { get; init; } = 3;
+
+    /// <summary>The settings with some of them changed: "Name=value,Name=value".</summary>
+    public StrategistSettings With(string changes)
+    {
+        var json = System.Text.Json.JsonSerializer.SerializeToNode(this)!.AsObject();
+        foreach (var change in changes.Split(',', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var (name, value) = (change.Split('=')[0], change.Split('=')[1]);
+            json[name] = json.ContainsKey(name) ? JsonNode.Parse(value) : throw new ArgumentException($"There is no setting '{name}'.");
+        }
+
+        return System.Text.Json.JsonSerializer.Deserialize<StrategistSettings>(json)!;
+    }
 
     /// <summary>Rival towns left on a landmass at which stacks leave it.</summary>
     public int Leftover { get; init; } = 8;
@@ -303,7 +337,7 @@ public sealed partial class Strategist(StrategistSettings settings) : IPlayer
                 && group.Count(city => city.Loyalty < 42) > 6 && group.Any(city => city.Loyalty < 37));
         var fragile = homes.Count(city => city.Loyalty < 33 && !city.Capital) > Math.Max(1, homes.Count / 40);
         var pressed = _money + (2 * Math.Min(0, Net)) < -0.8 * _debtLimit;
-        var high = pressed ? Unity >= 600 && !rebirth : Unity >= 720 && !rebirth && !fragile && _money < 25_000;
+        var high = pressed ? Unity >= 520 && !rebirth : Unity >= 720 && !rebirth && !fragile && _money < 25_000;
         var rate = high ? 40 : 10;
         if (_own.TaxRatePercent != rate)
         {
@@ -324,21 +358,19 @@ public sealed partial class Strategist(StrategistSettings settings) : IPlayer
         }
 
         var dismissed = 0;
-        foreach (var army in Mine.OrderBy(army => army.Siege + army.Field).ThenBy(army => army.Id, StringComparer.Ordinal).ToList())
+        foreach (var dear in new[] { true, false })
         {
-            var units = _seat.Reads.Force(_seat.Token, army.Id)!.Units.Select((unit, index) => (Unit: unit, Index: index, Cost: unit.Troops / 200 * Kinds[unit.UnitTypeId].Pay
-                * (unit.Mercenary ? unit.Quality / 5.0 : 1))).OrderByDescending(entry => entry.Index).ToList();
-            foreach (var entry in units.Take(units.Count - 1))
+            foreach (var army in Mine.OrderBy(army => army.Siege + army.Field).ThenBy(army => army.Id, StringComparer.Ordinal).ToList())
             {
-                if (short_ <= 0)
+                var units = _seat.Reads.Force(_seat.Token, army.Id)?.Units.Select((unit, index) => (Unit: unit, Index: index, Cost: unit.Troops / 200 * Kinds[unit.UnitTypeId].Pay
+                    * (unit.Mercenary ? unit.Quality / 5.0 : 1))).OrderByDescending(entry => entry.Index).ToList() ?? [];
+                foreach (var entry in units.Take(units.Count - 1).Where(entry => Kinds[entry.Unit.UnitTypeId].Pay > 1 == dear))
                 {
-                    break;
-                }
-
-                if (Kinds[entry.Unit.UnitTypeId].Pay > 1 && Order("disband-unit", ("army_id", army.Id), ("unit_index", entry.Index)))
-                {
-                    short_ -= (int)entry.Cost;
-                    dismissed++;
+                    if (short_ > 0 && Order("disband-unit", ("army_id", army.Id), ("unit_index", entry.Index)))
+                    {
+                        short_ -= (int)entry.Cost;
+                        dismissed++;
+                    }
                 }
             }
         }
@@ -411,7 +443,9 @@ public sealed partial class Strategist(StrategistSettings settings) : IPlayer
             number -= count;
         }
 
-        return number % 4 == 3 || (_money > 1000 && number % 2 == 1) ? "heavy_infantry" : "archers";
+        // From here on mobilization is the limit, and in a large nation every order takes the same share of it.
+        return settings.Heavy ? number % 3 < 2 ? "heavy_infantry" : "archers"
+            : number % 2 == 0 ? "heavy_infantry" : _money > 0 ? "light_infantry" : "archers";
     }
 
     private void Recruit()
@@ -422,23 +456,29 @@ public sealed partial class Strategist(StrategistSettings settings) : IPlayer
             return;
         }
 
+        var reserve = (int)(settings.HireShare * _debtLimit * settings.Credit);
+        // A small nation cannot outgrow its bills in time, so what a recruit will cost each quarter counts from the start.
+        var ahead = _debtLimit < 2_500 ? 3 : _debtLimit < 6_000 ? 1 : 0;
+        var bills = 0;
+        int Left() => _money - _floor - reserve + (ahead == 0 ? 2 * Math.Min(0, Net) : Math.Min(2, ahead) * Math.Min(0, Net - bills)) - (ahead == 3 ? bills : 0);
         var free = 40 - _seat.Reads.Nation(_seat.Token, Me)!.Training.Count;
         for (var i = 0; i < free; i++)
         {
             var kind = NextKind();
             var cost = Kinds[kind].Size / 200 * Kinds[kind].Price;
-            if (kind == "heavy_infantry" && Spare < cost * 2)
+            if (kind == "heavy_infantry" && Left() < cost * 2)
             {
                 kind = "light_infantry";
                 cost = Kinds[kind].Size / 200 * Kinds[kind].Price;
             }
 
-            if (Spare < cost || !Order("recruit-standing", ("city_id", towns[_recruited / 20 % towns.Count].Id), ("unit_type_id", kind), ("troops", Kinds[kind].Size)))
+            if (Left() < cost + (ahead * Kinds[kind].Size / 200 * Kinds[kind].Pay) || !Order("recruit-standing", ("city_id", towns[_recruited / 20 % towns.Count].Id), ("unit_type_id", kind), ("troops", Kinds[kind].Size)))
             {
                 break;
             }
 
             _money -= cost;
+            bills += Kinds[kind].Size / 200 * Kinds[kind].Pay;
             _recruited++;
         }
     }
@@ -523,7 +563,7 @@ public sealed partial class Strategist(StrategistSettings settings) : IPlayer
     /// <summary>Money that nothing else can use goes into walls, first where an enemy is near. A walled town also trains recruits.</summary>
     private void Fortify()
     {
-        var budget = _money - 6_000;
+        var budget = _money - 15_000;
         foreach (var town in Homes.Where(town => town.Walls < 90).Select(town => (Town: town, Danger: _armies.Values.Where(army => Hostile(army.Nation))
                          .Select(army => _map.Distance(army.Tile, Tile(town))).DefaultIfEmpty(99).Min()))
                      .Where(entry => entry.Danger is > 1 and <= 14).OrderBy(entry => entry.Danger).ThenBy(entry => entry.Town.Id, StringComparer.Ordinal).ToList())
@@ -542,12 +582,27 @@ public sealed partial class Strategist(StrategistSettings settings) : IPlayer
         }
     }
 
+    /// <summary>What a man of this kind is worth to a stack: most stacks are lost in the field, and a stack holds 20 units and 100,000 men.</summary>
+    private double Worth(string kind) => !settings.Heavy ? Kinds[kind].Worth : kind switch
+    {
+        "heavy_infantry" => 4,
+        "heavy_cavalry" => 4,
+        "archers" => 2.5,
+        "light_cavalry" => 2,
+        _ => 0.7,
+    };
+
     /// <summary>Mercenaries beside the stack. They do not count toward mobilization; their pay comes from the army's purse.</summary>
     private void Hire(Stack army)
     {
         foreach (var offer in _offers.Where(offer => offer.Troops >= 1500 && Geography.Distance(offer.X, offer.Y, army.Tile % _map.Width, army.Tile / _map.Width) == 1)
-                     .OrderByDescending(offer => offer.Troops * Kinds[offer.UnitTypeId].Worth).ToList())
+                     .OrderByDescending(offer => offer.Troops * Worth(offer.UnitTypeId)).ToList())
         {
+            if (settings.Heavy && offer.UnitTypeId == "light_infantry" && army.Troops + offer.Troops > 50_000)
+            {
+                continue;
+            }
+
             var town = _townAt.GetValueOrDefault(_map.At(offer.X, offer.Y));
             var cost = offer.Troops * Kinds[offer.UnitTypeId].Pay / 1000 * offer.Quality;
             if (town is null || Hostile(town.Owner) || army.Supply * 10_000L / Math.Max(1, army.Troops) < 15 || army.Units >= 20 || army.Troops + offer.Troops > StackMen || cost + 100 > Math.Min(Spare, 1000))

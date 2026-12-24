@@ -8,6 +8,10 @@ public sealed partial class Strategist
     private string? _gather;
     private bool _busy;
     private string? _next;
+    private string? _opening;
+
+    private bool MayOpenWar(int homes) => settings.OpenWars && homes >= 40 && Unity >= settings.HoldUnity
+        && _nations.Values.Count(nation => Hostile(nation.Id) && !nation.Eliminated && nation.Cities > 6) < (Restless ? 4 : 3);
     private readonly HashSet<string> _lazy = new(StringComparer.Ordinal);
     private int _idleTurns;
 
@@ -50,6 +54,7 @@ public sealed partial class Strategist
         }
 
         CountIdle();
+        _opening = null;
         _next = _aims.FirstOrDefault(aim => !Hostile(aim) && _cities.Values.Any(city => city.Owner == aim && _map.Shores(Tile(city)).Any(shores.Contains)));
         _busy = !Restless && _aims.Take(3).Any(aim => Hostile(aim) && _cities.Values.Count(city => city.Owner == aim && _map.Shores(Tile(city)).Any(shores.Contains)) > 2);
         _gather = LastWall();
@@ -111,13 +116,41 @@ public sealed partial class Strategist
 
             var march = _map.MarchTo(Tile(capital));
             var near = Mine.Where(army => march[army.Tile] <= 90 && army.Siege >= 15_000).ToList();
-            if (near.Count >= 2 && near.Sum(army => army.Siege) >= 1.6 * capital.Defence)
+            if (settings.WallTurns == 0 ? near.Count >= 2 && near.Sum(army => army.Siege) >= 1.6 * capital.Defence : Breaks(capital, near))
             {
                 return capital.Id;
             }
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Plays the siege ahead: every assault takes a twentieth off the town and about three points of loyalty, and costs the stack 6 percent
+    /// of its men times defence over attack. True when one of the stacks gets in within the turns allowed.
+    /// </summary>
+    private bool Breaks(CityFact capital, List<Stack> stacks)
+    {
+        var strength = stacks.Select(army => (double)army.Siege).Order().ToArray();
+        var bonus = capital.Loyalty >= 60 ? 5.0 / 3 : 1;
+        var (bare, loyalty) = (capital.Defence / bonus, (double)capital.Loyalty);
+        for (var turn = 0; turn < settings.WallTurns; turn++)
+        {
+            for (var i = 0; i < strength.Length; i++)
+            {
+                var defence = bare * (loyalty >= 60 ? 5.0 / 3 : 1);
+                if (strength[i] > defence * 1.03)
+                {
+                    return true;
+                }
+
+                strength[i] *= 1 - Math.Min(0.15, 0.06 * defence / Math.Max(1, strength[i]));
+                bare *= 0.955;
+                loyalty -= 2.7;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>Each siege train gets one capital: the first of the aims it can march to and, once rested, take.</summary>
