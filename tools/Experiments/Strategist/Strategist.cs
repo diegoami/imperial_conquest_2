@@ -1,0 +1,474 @@
+using System.Globalization;
+using System.Text.Json.Nodes;
+using IC2.Host.Observation;
+
+namespace IC2.Experiments;
+
+/// <summary>An army as the player tracks it during its turn.</summary>
+internal sealed class Stack(ArmyRow row, int tile)
+{
+    public string Id { get; } = row.Id;
+
+    public string Nation { get; } = row.Nation;
+
+    public int Tile { get; set; } = tile;
+
+    public int Moves { get; } = row.Moves;
+
+    public int Morale { get; } = row.Morale;
+
+    public int Troops { get; set; } = row.Troops;
+
+    public int Units { get; set; } = row.Units;
+
+    public int Supply { get; } = row.SupplyTons;
+
+    public int Money { get; set; } = row.Money;
+
+    public int Field { get; } = row.FieldStrength;
+
+    public int Siege { get; } = row.SiegeStrength ?? 0;
+
+    /// <summary>Its strength against a town once it is supplied and rested: morale rises by one a turn up to 70.</summary>
+    public int Rested => Siege * 70 / Math.Max(1, Morale);
+}
+
+/// <summary>What was tuned. A run records these, so a result belongs to one set of numbers.</summary>
+public sealed record StrategistSettings
+{
+    public double SiegeMargin { get; init; } = 1.1;
+
+    public double AttackRatio { get; init; } = 1.25;
+
+    public double AvoidRatio { get; init; } = 0.85;
+
+    public int AvoidTiles { get; init; } = 11;
+
+    /// <summary>Units at which a stack leaves its recruiting town.</summary>
+    public int MarchUnits { get; init; } = 16;
+
+    public int HoldUnity { get; init; } = 740;
+
+    public int WallUnity { get; init; } = 520;
+
+    /// <summary>Share of the debt limit that is borrowed.</summary>
+    public double Credit { get; init; } = 0.8;
+
+    /// <summary>Rival towns left on a landmass at which stacks leave it.</summary>
+    public int Leftover { get; init; } = 8;
+}
+
+/// <summary>
+/// An autonomous player for any nation (#2188). It carries what docs/strategy/classical-seleucid.md found, and works out from the map
+/// and the seat's reads what that plan had written down by hand: whom to break next, where to cross the sea, what it can afford.
+/// The parts: this file has the turn and the economy, Aims.cs the choice of enemies, March.cs what a stack does, Ferries.cs the sea.
+/// </summary>
+public sealed partial class Strategist(StrategistSettings settings) : IPlayer
+{
+    private const int StackMen = 100_000;
+    private static readonly Dictionary<string, UnitFacts> Kinds = new(StringComparer.Ordinal)
+    {
+        ["light_infantry"] = new(15_000, 2, 1, 1),
+        ["archers"] = new(3_500, 4, 1, 3),
+        ["heavy_infantry"] = new(6_000, 20, 2, 1.5),
+        ["light_cavalry"] = new(7_000, 15, 3, 1),
+        ["heavy_cavalry"] = new(2_500, 30, 4, 1),
+    };
+
+    private readonly Dictionary<string, CityFact> _cities = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> _goals = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _refusedOnce = new(StringComparer.Ordinal);
+    private Seat _seat = null!;
+    private Geography _map = null!;
+    private Dictionary<int, CityFact> _townAt = [];
+    private Dictionary<string, Stack> _armies = [];
+    private Dictionary<string, NationRow> _nations = [];
+    private NationView _own = null!;
+    private List<MercenaryView> _offers = [];
+    private Dictionary<string, int> _claimed = [];
+    private HashSet<string> _reserved = [];
+    private int? _citiesSeq;
+    private int _named;
+    private int _recruited;
+    private int _turn;
+    private int _money;
+    private int _debtLimit;
+    private int _floor;
+
+    private sealed record UnitFacts(int Size, int Price, int Pay, double Worth);
+
+    public PlayerInfo Info { get; } = new("strategist", "1", settings.ToString());
+
+    /// <summary>Where the reasons go, if anywhere: one line a decision.</summary>
+    public TextWriter? Trace { get; set; }
+
+    private string Me => _seat.NationId;
+
+    private IEnumerable<Stack> Mine => _armies.Values.Where(army => army.Nation == Me);
+
+    private IEnumerable<CityFact> Homes => _cities.Values.Where(city => city.Owner == Me);
+
+    private int Unity => _own.Nation.Unity;
+
+    public void Turn(Seat seat)
+    {
+        _seat = seat;
+        Open();
+        Diplomacy();
+        Tax();
+        Mobilize();
+        Merge();
+        ChooseAims();
+        Recruit();
+        Ferry();
+        Pay();
+        _money = Status().You.Treasury;
+        Solvency();
+        foreach (var id in MarchingOrder())
+        {
+            if (_armies.TryGetValue(id, out var army) && !_reserved.Contains(id))
+            {
+                March(army);
+            }
+        }
+
+        var you = Status().You;
+        Say($"turn {_turn}: {you.Cities} towns, treasury {you.Treasury} (limit -{_debtLimit}, {Net} a quarter), tax {_own.TaxRatePercent}, unity {you.Unity}, {Mine.Count()} stacks with "
+            + $"{Mine.Sum(army => army.Troops) / 1000}k men; aims {string.Join(' ', _aims.Take(4))}; war with "
+            + string.Join(' ', _nations.Values.Where(nation => Hostile(nation.Id) && !nation.Eliminated).Select(nation => $"{nation.Id} {nation.Cities}/{nation.Unity}")));
+    }
+
+    // ---- reading ---------------------------------------------------------------------------------------------------------------
+
+    private void Open()
+    {
+        _turn = Status().Calendar.TurnIndex;
+        _own = _seat.Reads.Nation(_seat.Token, Me)!;
+        _offers = [.. _own.Mercenaries];
+        ReadCities();
+        _map ??= new Geography(_seat.Reads, _seat.Token, _cities.Values);
+        _townAt = _cities.Values.ToDictionary(city => _map.At(city.X, city.Y));
+        ReadNations();
+        ReadArmies();
+        _money = _own.Nation.Treasury;
+        _debtLimit = _own.DebtLimit;
+        _floor = -(int)(_debtLimit * settings.Credit);
+        _claimed = [];
+        _reserved = [];
+    }
+
+    private CampaignStatusView Status() => _seat.Reads.Status(_seat.Token);
+
+    private void ReadCities()
+    {
+        var table = _seat.Reads.CityTable(_seat.Token, new CityQuery(Compact: true, ChangedSinceSeq: _citiesSeq));
+        foreach (var row in table.Rows!)
+        {
+            var city = CityFact.Parse(row);
+            _cities[city.Id] = city;
+            if (_map is not null)
+            {
+                _townAt[_map.At(city.X, city.Y)] = city;
+            }
+        }
+
+        _citiesSeq = table.Seq;
+    }
+
+    private void ReadNations() => _nations = _seat.Reads.Nations(_seat.Token).ToDictionary(nation => nation.Id, StringComparer.Ordinal);
+
+    private void ReadArmies() => _armies = _seat.Reads.Armies(_seat.Token, null).Where(army => !army.Aboard)
+        .ToDictionary(army => army.Id, army => new Stack(army, _map.At(army.X, army.Y)), StringComparer.Ordinal);
+
+    private int Tile(CityFact city) => _map.At(city.X, city.Y);
+
+    private bool Hostile(string nation) => _nations.TryGetValue(nation, out var row) && row.RelationToYou == "war";
+
+    private CityFact? CapitalOf(string nation) => _cities.Values.FirstOrDefault(city => city.Capital && city.Owner == nation);
+
+    // ---- orders ----------------------------------------------------------------------------------------------------------------
+
+    private bool Order(string verb, params (string Name, JsonNode? Value)[] arguments)
+    {
+        var json = new JsonObject();
+        foreach (var (name, value) in arguments)
+        {
+            json[name] = value;
+        }
+
+        var outcome = _seat.Order(verb, json);
+        if (!outcome.Accepted && _refusedOnce.Add($"{verb} {outcome.Code}"))
+        {
+            Say($"  first refusal of {verb}: {outcome.Code} {outcome.Message}");
+        }
+
+        return outcome.Accepted;
+    }
+
+    private void Say(string line) => Trace?.WriteLine(line);
+
+    private string NewName() => "s" + (++_named).ToString(CultureInfo.InvariantCulture);
+
+    // ---- the state -------------------------------------------------------------------------------------------------------------
+
+    /// <summary>What a quarter brings, all bills paid.</summary>
+    private int Net => _own.TaxIncome + _own.TaxBaseQuarterShare + _own.TradeIncome - _own.CityAndWealthUpkeep - _own.RecruitmentSlotUpkeep
+        - _own.RegularsUpkeep - _own.MercenariesPay - _own.ShipUpkeep;
+
+    /// <summary>Talents that can be spent now without the next two quarters leading below the credit line.</summary>
+    private int Spare => _money - _floor + (2 * Math.Min(0, Net));
+
+    private void Diplomacy()
+    {
+        foreach (var decision in Status().Decisions)
+        {
+            var refused = _aims.Take(1).Any(aim => decision.Id.Split(':').Contains(aim)) && Unity >= settings.HoldUnity;
+            if (decision.Kind == "peace_treaty")
+            {
+                Order(refused ? "peace-no" : "peace-yes");
+            }
+            else
+            {
+                var good = decision.Text.Contains("trade", StringComparison.Ordinal) || decision.Text.Contains("peace", StringComparison.Ordinal);
+                Order(good && !refused ? "accept-offer" : "decline-offer");
+            }
+        }
+
+        if (_turn % 6 != 0)
+        {
+            return;
+        }
+
+        var partners = _nations.Values.Count(nation => nation.RelationToYou is "trade" or "alliance");
+        foreach (var nation in _nations.Values.Where(nation => nation.RelationToYou == "peace" && !nation.Eliminated && !_aims.Take(3).Contains(nation.Id))
+                     .OrderByDescending(nation => nation.Cities).ThenBy(nation => nation.Id, StringComparer.Ordinal))
+        {
+            if (partners >= 3)
+            {
+                break;
+            }
+
+            if (Order("propose-trade", ("nation_id", nation.Id)))
+            {
+                partners++;
+            }
+        }
+    }
+
+    /// <summary>Money while the realm is firm; below 11 percent loyalty only rises.</summary>
+    private void Tax()
+    {
+        var weak = Homes.Count(city => city.Loyalty < 38);
+        var firm = (Unity >= 760 && weak <= Math.Max(3, _cities.Values.Count(city => city.Owner == Me) / (Spare < 1_500 ? 5 : 12))) || (_money < -0.6 * _debtLimit && Net < 0 && Unity >= 700);
+        var rate = firm ? 40 : 10;
+        if (_own.TaxRatePercent != rate)
+        {
+            Order("set-tax", ("rate", rate));
+        }
+    }
+
+    /// <summary>A seat below its debt limit falls. When the next quarters lead there, the least useful stack goes home.</summary>
+    private void Solvency()
+    {
+        if (_money + (2 * Net) > -0.9 * _debtLimit || _money > -0.5 * _debtLimit)
+        {
+            return;
+        }
+
+        var idle = Mine.Where(army => !IsTrain(army) && army.Troops >= 3000).ToList();
+        if (idle.Count <= 2)
+        {
+            return;
+        }
+
+        var army = idle.OrderBy(army => (double)army.Field / army.Troops).ThenBy(army => army.Id, StringComparer.Ordinal).First();
+        if (Order("disband-army", ("army_id", army.Id)))
+        {
+            Say($"  {army.Id} ({army.Troops} men) goes home: treasury {_money}, {Net} a quarter");
+            ReadArmies();
+        }
+    }
+
+    /// <summary>Every ready slot becomes a unit, last slot first so that the numbers of the others stay.</summary>
+    private void Mobilize()
+    {
+        foreach (var slot in _own.Training.Where(slot => slot.Ready).OrderByDescending(slot => slot.SlotIndex))
+        {
+            Order("mobilize", ("slot", slot.SlotIndex), ("new_army_id", NewName()));
+        }
+
+        ReadArmies();
+    }
+
+    private List<CityFact> RecruitingTowns()
+    {
+        var fit = Homes.Where(city => city.Walls >= 75 || city.Id == _own.CapitalCityId).ToList();
+        var capital = fit.Where(city => city.Id == _own.CapitalCityId).ToList();
+        return capital.Count > 0 ? capital : fit;
+    }
+
+    /// <summary>
+    /// The next unit. Heavy infantry wins the field and archers take the towns; they come in batches, because units that are ready
+    /// together become one stack. A poor nation gets smaller batches, and light infantry where heavy is out of reach.
+    /// </summary>
+    private string NextKind()
+    {
+        var rich = _debtLimit >= 15_000;
+        (string Kind, int Count)[] batches = rich
+            ? [("heavy_infantry", 10), ("archers", 22), ("heavy_infantry", 10), ("archers", 20), ("heavy_infantry", 8), ("archers", 20)]
+            : [("heavy_infantry", 3), ("archers", 10), ("heavy_infantry", 3), ("archers", 10)];
+        var number = _recruited;
+        foreach (var (kind, count) in batches)
+        {
+            if (number < count)
+            {
+                return kind;
+            }
+
+            number -= count;
+        }
+
+        return number % 4 == 3 || (_money > 1000 && number % 2 == 1) ? "heavy_infantry" : "archers";
+    }
+
+    private void Recruit()
+    {
+        var towns = RecruitingTowns();
+        if (towns.Count == 0)
+        {
+            return;
+        }
+
+        var free = 40 - _seat.Reads.Nation(_seat.Token, Me)!.Training.Count;
+        for (var i = 0; i < free; i++)
+        {
+            var kind = NextKind();
+            var cost = Kinds[kind].Size / 200 * Kinds[kind].Price;
+            if (kind == "heavy_infantry" && Spare < cost * 2)
+            {
+                kind = "light_infantry";
+                cost = Kinds[kind].Size / 200 * Kinds[kind].Price;
+            }
+
+            if (Spare < cost || !Order("recruit-standing", ("city_id", towns[_recruited / 20 % towns.Count].Id), ("unit_type_id", kind), ("troops", Kinds[kind].Size)))
+            {
+                break;
+            }
+
+            _money -= cost;
+            _recruited++;
+        }
+    }
+
+    /// <summary>Joins neighbours into one stack while the limits allow.</summary>
+    private void Merge()
+    {
+        for (var again = true; again;)
+        {
+            again = false;
+            var mine = Mine.OrderByDescending(army => army.Units).ThenBy(army => army.Id, StringComparer.Ordinal).ToList();
+            foreach (var a in mine)
+            {
+                var b = mine.FirstOrDefault(b => b != a && _map.Distance(a.Tile, b.Tile) == 1 && a.Units + b.Units <= 20 && a.Troops + b.Troops <= StackMen
+                    && a.Units < settings.MarchUnits && b.Units < settings.MarchUnits);
+                if (b is not null && Order("join-armies", ("army_id", a.Id), ("absorbed_army_id", b.Id)))
+                {
+                    ReadArmies();
+                    again = true;
+                    break;
+                }
+            }
+        }
+    }
+
+    /// <summary>Two worn units of one kind become one, which frees a place in the stack.</summary>
+    private void Consolidate(Stack army)
+    {
+        for (var tries = 0; tries < 12 && army.Units >= 8; tries++)
+        {
+            var units = _seat.Reads.Force(_seat.Token, army.Id)!.Units;
+            var regular = units.Select((unit, index) => (Unit: unit, Index: index)).Where(entry => !entry.Unit.Mercenary)
+                .OrderBy(entry => entry.Unit.Troops).ThenBy(entry => entry.Index).ToList();
+            var pair = regular.SelectMany((a, i) => regular.Skip(i + 1).Select(b => (A: a, B: b)))
+                .FirstOrDefault(p => p.A.Unit.UnitTypeId == p.B.Unit.UnitTypeId && p.A.Unit.Troops + p.B.Unit.Troops <= Kinds[p.A.Unit.UnitTypeId].Size);
+            if (pair.A.Unit is null || !Order("join-units", ("army_id", army.Id),
+                    ("unit_indexes", new JsonArray(Math.Min(pair.A.Index, pair.B.Index), Math.Max(pair.A.Index, pair.B.Index)))))
+            {
+                return;
+            }
+
+            army.Units--;
+        }
+    }
+
+    private void Supply(Stack army)
+    {
+        var room = (army.Troops / 100) - army.Supply;
+        foreach (var town in _map.Near(army.Tile).Select(tile => _townAt.GetValueOrDefault(tile)).Where(town => town?.Owner == Me))
+        {
+            if (room <= 20)
+            {
+                return;
+            }
+
+            if (Order("buy", ("army_id", army.Id), ("city_id", town!.Id), ("tons", room)))
+            {
+                room = _seat.Reads.City(_seat.Token, town.Id)!.City.SupplyTons > 0 ? 0 : room / 2;
+            }
+        }
+    }
+
+    /// <summary>Mercenaries beside the stack. They do not count toward mobilization; their pay comes from the army's purse.</summary>
+    private void Hire(Stack army)
+    {
+        foreach (var offer in _offers.Where(offer => offer.Troops >= 1500 && Geography.Distance(offer.X, offer.Y, army.Tile % _map.Width, army.Tile / _map.Width) == 1)
+                     .OrderByDescending(offer => offer.Troops * Kinds[offer.UnitTypeId].Worth).ToList())
+        {
+            var town = _townAt.GetValueOrDefault(_map.At(offer.X, offer.Y));
+            var cost = offer.Troops * Kinds[offer.UnitTypeId].Pay / 1000 * offer.Quality;
+            if (town is null || Hostile(town.Owner) || army.Units >= 20 || army.Troops + offer.Troops > StackMen || cost + 100 > Math.Min(Spare, 1000))
+            {
+                continue;
+            }
+
+            if (army.Money < cost + 50)
+            {
+                var amount = Math.Min(1000, cost + 150 - army.Money);
+                if (!Order("transfer-money", ("unit_id", army.Id), ("amount", amount)))
+                {
+                    return;
+                }
+
+                army.Money += amount;
+                _money -= amount;
+            }
+
+            if (Order("hire-mercenary", ("army_id", army.Id), ("pool_slot", offer.SlotIndex)))
+            {
+                army.Units++;
+                army.Troops += offer.Troops;
+                army.Money -= cost;
+                _offers.Remove(offer);
+            }
+        }
+    }
+
+    /// <summary>Before the quarter ends every purse holds the mercenaries' pay; an empty one loses them.</summary>
+    private void Pay()
+    {
+        if (_turn % 6 != 5)
+        {
+            return;
+        }
+
+        foreach (var army in Mine)
+        {
+            var due = _seat.Reads.Force(_seat.Token, army.Id)!.Units.Where(unit => unit.Mercenary)
+                .Sum(unit => unit.Troops / 200 * Kinds[unit.UnitTypeId].Pay * unit.Quality / 5);
+            if (due > 0 && army.Money < due + 20)
+            {
+                Order("transfer-money", ("unit_id", army.Id), ("amount", Math.Min(1000, due + 20 - army.Money)));
+            }
+        }
+    }
+}
