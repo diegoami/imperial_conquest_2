@@ -48,7 +48,25 @@ Cities at the end (highest in brackets), for every nation:
 
 Four seeds are enough for a baseline, not for a ranking of nations.
 
-## Verified
+## The session's scored attempts (#2187)
+
+Played by a session through the seat's MCP interface, with `tools/McpPlay/commander.py` carrying out its directives. The strategy, the lessons and the reasons for each
+result are in [`docs/strategy/classical-seleucid.md`](../../docs/strategy/classical-seleucid.md). `directives.json` in each `a` run lists the directives and the round each change took effect; the `b` runs
+use `docs/strategy/classical-seleucid.json` unchanged.
+
+| Run | Seed | Outcome | Cities start/peak/end | Gained | Lost | Opponents left | Refused orders |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| seat-270-a1 | 270 | seat-lost, round 119 | 61/138/114 | 104 | 51 | 8 | 110 of 1666 |
+| seat-270-a2 | 270 | seat-lost, round 42 | 61/77/65 | 26 | 22 | 13 | 4 of 347 |
+| seat-270-a3 | 270 | seat-lost, round 63 | 61/95/68 | 54 | 47 | 13 | 9 of 789 |
+| seat-270-a4 | 270 | **won, round 419** | 61/334/334 | 312 | 39 | 0 | 576 of 7668 |
+| seat-271-b1 | 271 | **won, round 385** | 62/334/334 | 344 | 72 | 0 | 434 of 6077 |
+| seat-272-b1 | 272 | expired | 61/325/325 | 304 | 40 | 1 | 630 of 8820 |
+| seat-273-b1 | 273 | seat-lost, round 432 | 62/291/270 | 285 | 77 | 2 | 1009 of 8492 |
+
+All seven were replayed from the opening in a fresh clone and are equal. A4 is the only one with orders given by hand (request ids `hand-...`). Seed 270 was also used for practice games; 271 to 273 were not.
+
+## Verified (#2186)
 
 A clean copy of the sources in another directory, built fresh and without any credential, replayed all six records: every round equal, and
 every order of the pilot and of `pass-270`. The pilot with one order altered (`--alter 86`) diverged at seq 86. Repeat it with:

@@ -55,6 +55,11 @@ makes one up.
 - `mcp.py`: `call`, `run` (JSON lines on stdin), `resume`, `read`, `list`; `--fmt` prints compact lists.
 - `brief.py`: the start-of-turn reads. It keeps the city table and asks only for what changed.
 - `goto.py <unit> <x> <y> <request_id>`: one `move_unit` along a shortest path. **It ignores enemies**; in #2184 that cost an army.
+- `commander.py <directives.json> [--turns <n>]`: plays turns by the directives a session wrote: which nations to break, what to recruit, when to
+  cross the sea, and phases that change them. It uses the seat's own reads and orders only, prints one line a turn, and keeps each change of directives
+  with its turn in the play directory. The strategy is the player's, not the tool's: the one that won is
+  [`docs/strategy/classical-seleucid.json`](../../docs/strategy/classical-seleucid.json), explained in
+  [`classical-seleucid.md`](../../docs/strategy/classical-seleucid.md). Orders by hand between two runs are fine.
 - `replay.py <run dir> [--alter <seq>] [--stats <file>]`: replay and verify a recorded run from the opening. It needs the
   `commands.jsonl` and `turns.jsonl` of #2184, which `save` does not write. For a saved record use [tools/Experiments](../Experiments/README.md): `adopt`, then `verify`.
 - `bench.py <run dir> --reads recorded|compact [--server <dll>]`: calls, bytes and time of a run's decisions with the old and the new reads.
