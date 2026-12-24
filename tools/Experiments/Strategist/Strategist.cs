@@ -85,7 +85,7 @@ public sealed record StrategistSettings
     public bool PrizeArchers { get; init; }
 
     /// <summary>With money at hand, recruits are heavy infantry two times in three.</summary>
-    public bool RichHeavy { get; init; }
+    public bool RichHeavy { get; init; } = true;
 
     /// <summary>How many tiles of detour a crossing without a voyage is worth.</summary>
     public int Voyage { get; init; } = 40;
@@ -98,6 +98,9 @@ public sealed record StrategistSettings
 
     /// <summary>Men in a stack above which no light infantry is hired: it fills the stack and eats its supplies, and any field army beats it.</summary>
     public int LightLimit { get; init; } = 100_000;
+
+    /// <summary>From how many turns away a stack comes back for an army that is taking our towns.</summary>
+    public int RaidTurns { get; init; } = 14;
 
     /// <summary>The settings with some of them changed: "Name=value,Name=value".</summary>
     public StrategistSettings With(string changes)
@@ -147,6 +150,8 @@ public sealed partial class Strategist(StrategistSettings settings) : IPlayer
     private HashSet<string> _reserved = [];
     private Dictionary<string, Stack> _before = [];
     private readonly SortedDictionary<string, int> _acts = new(StringComparer.Ordinal);
+    private List<string> _held = [];
+    private readonly List<(int Turn, int Tile)> _raids = []; // towns lost in the last turns
     private int _hired;
     private Dictionary<string, string> _founders = []; // who held each town at the opening
     private int? _citiesSeq;
@@ -196,6 +201,7 @@ public sealed partial class Strategist(StrategistSettings settings) : IPlayer
         }
 
         ReadArmies();
+        _held = [.. Homes.Select(home => home.Id)];
         _before = Mine.ToDictionary(army => army.Id, StringComparer.Ordinal);
         var you = Status().You;
         if (_turn % 30 == 29)
@@ -239,6 +245,13 @@ public sealed partial class Strategist(StrategistSettings settings) : IPlayer
         _claimed = [];
         _reserved = [];
         _hired = 0;
+        _raids.RemoveAll(raid => raid.Turn < _turn - 5);
+        foreach (var gone in _held.Where(id => _cities[id].Owner != Me).GroupBy(id => _cities[id].Owner, StringComparer.Ordinal).OrderBy(group => group.Key, StringComparer.Ordinal))
+        {
+            Say($"  towns lost to {gone.Key}: {string.Join(' ', gone)}");
+            _raids.AddRange(gone.Select(id => (_turn, Tile(_cities[id]))));
+        }
+
         CountLosses();
     }
 

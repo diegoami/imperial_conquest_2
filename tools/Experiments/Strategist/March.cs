@@ -285,8 +285,8 @@ public sealed partial class Strategist
     /// <summary>Destroys a hostile army that this one outmatches and can reach now.</summary>
     private bool Strike(Stack army, Dictionary<int, int> reach)
     {
-        foreach (var other in _armies.Values.Where(other => Hostile(other.Nation) && army.Field >= other.Field * settings.AttackRatio
-                     && _map.Distance(army.Tile, other.Tile) <= 12).OrderByDescending(other => other.Field).ThenBy(other => other.Id, StringComparer.Ordinal).ToList())
+        foreach (var other in _armies.Values.Where(other => Hostile(other.Nation) && _map.Distance(army.Tile, other.Tile) <= 12
+                     && army.Field >= other.Field * (settings.RaidTurns > 6 && _raids.Any(raid => _map.Distance(raid.Tile, other.Tile) <= 9) ? Math.Min(1.1, settings.AttackRatio) : settings.AttackRatio)).OrderByDescending(other => other.Field).ThenBy(other => other.Id, StringComparer.Ordinal).ToList())
         {
             var steps = reach.Where(step => _map.Distance(step.Key, other.Tile) == 1 && step.Value < army.Moves).OrderBy(step => step.Value).ThenBy(step => step.Key).ToList();
             if (steps.Count == 0)
@@ -488,8 +488,15 @@ public sealed partial class Strategist
                 ? target with { Score = target.Score * 0.1 } : target).ToList();
         }
 
-        foreach (var other in _armies.Values.Where(other => Hostile(other.Nation) && army.Field >= other.Field * settings.AttackRatio))
+        foreach (var other in _armies.Values.Where(other => Hostile(other.Nation)))
         {
+            // It took a town near here in the last turns, and will take the next: each costs 15 unity, where a conquest brings 9.
+            var raider = settings.RaidTurns > 6 && _raids.Any(raid => _map.Distance(raid.Tile, other.Tile) <= 9);
+            if (army.Field < other.Field * (raider ? Math.Min(1.1, settings.AttackRatio) : settings.AttackRatio))
+            {
+                continue;
+            }
+
             // An enemy army loose among our towns costs one or two of them a turn.
             var near = homes.Count(home => _map.Distance(Tile(home), other.Tile) <= 8);
             var wards = ward is not null && FromWard(other.Tile) <= 12;
@@ -501,7 +508,11 @@ public sealed partial class Strategist
 
             var distance = Beside(other.Tile);
             var turns = distance >= Geography.Far ? 99 : Turns(distance);
-            if (turns <= 6)
+            if (raider && near > 0 && turns <= settings.RaidTurns)
+            {
+                found.Add(new Target(40 / turns, "army:" + other.Id, turns));
+            }
+            else if (turns <= 6)
             {
                 found.Add(new Target(5 * Math.Max(wards ? 12 : Math.Min(near, 4), hunted ? 2.5 : 0) / turns, "army:" + other.Id, turns));
             }
