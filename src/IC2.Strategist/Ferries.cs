@@ -181,9 +181,10 @@ public sealed partial class Strategist
             return;
         }
 
+        var minimumShips = Reinforcements && route.Target is not null ? 100 : 20;
         var taken = _routes.Concat(_missions.Select(mission => mission.Route).OfType<Route>()).Select(other => other.Fleet).ToHashSet();
         var lane = _map.LaneTo(route.Board);
-        var idle = _fleets.Values.Where(fleet => !taken.Contains(fleet.Id) && fleet.Ships >= 20 && (fleet.UnderConstruction || !_map.IsSea(_map.At(fleet.X, fleet.Y)) || lane[_map.At(fleet.X, fleet.Y)] < Geography.Far))
+        var idle = _fleets.Values.Where(fleet => !taken.Contains(fleet.Id) && fleet.Ships >= minimumShips && (fleet.UnderConstruction || !_map.IsSea(_map.At(fleet.X, fleet.Y)) || lane[_map.At(fleet.X, fleet.Y)] < Geography.Far))
             .OrderBy(fleet => fleet.UnderConstruction).ThenByDescending(fleet => fleet.Ships).FirstOrDefault();
         if (idle is not null)
         {
@@ -194,7 +195,7 @@ public sealed partial class Strategist
         var ships = Math.Min(100, Spare / 12);
         var port = Homes.Select(home => (Home: home, Cost: _map.Near(Tile(home)).Where(_map.IsSea).Select(tile => lane[tile]).DefaultIfEmpty(Geography.Far).Min()))
             .Where(option => option.Cost < Geography.Far).OrderBy(option => option.Cost).ThenBy(option => option.Home.Id, StringComparer.Ordinal).Take(4).ToList();
-        if (ships < 20)
+        if (ships < minimumShips)
         {
             return;
         }
@@ -302,8 +303,11 @@ public sealed partial class Strategist
     /// <summary>What this stack could bring against a town in one ship load of 50,000 men: archers count three times, and go first.</summary>
     private int LoadSiege(Stack army)
     {
+        var units = _seat.Reads.Force(_seat.Token, army.Id)!.Units;
+        if (Reinforcements) return LandingStrength(units, army.Morale);
+        // Keep the historical estimate for the v3 control.
         var (men, load) = (0, 0);
-        foreach (var unit in _seat.Reads.Force(_seat.Token, army.Id)!.Units.OrderBy(unit => unit.UnitTypeId != "archers").ThenByDescending(unit => unit.Troops))
+        foreach (var unit in units.OrderBy(unit => unit.UnitTypeId != "archers").ThenByDescending(unit => unit.Troops))
         {
             if (men + unit.Troops <= 50_000)
             {
@@ -313,6 +317,22 @@ public sealed partial class Strategist
         }
 
         return (int)((long)load * army.Morale / 8_000);
+    }
+
+    // Same whole units and order as a strike's split below. Classical siege
+    // strength divides the weighted troop count by 80 before applying morale.
+    public static int LandingStrength(IReadOnlyList<UnitView> units, int morale)
+    {
+        var remaining = 50_000;
+        var strength = 0;
+        foreach (var unit in units.OrderBy(u => u.UnitTypeId, StringComparer.Ordinal).ThenByDescending(u => u.Troops))
+        {
+            if (unit.Troops > remaining) continue;
+            remaining -= unit.Troops;
+            strength += unit.Troops * (unit.UnitTypeId == "archers" ? 3 : 1);
+        }
+
+        return strength / 80 * morale;
     }
 
     private bool Embark(Stack army, FleetRow fleet, Route route, int at)

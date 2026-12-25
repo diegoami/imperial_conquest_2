@@ -473,7 +473,7 @@ public sealed partial class Strategist(StrategistSettings settings, bool tactica
             var tile = Tile(_cities[group.Key]);
             // A ready recruit gets permanent quality 4 at week eight and 6 at week twelve.
             // Train the reserve fully unless the town needs immediate relief.
-            if (Reinforcements && _turn < 468 && Mine.Any(a => a.Siege >= 12_000)
+            if (Reinforcements && _turn is >= 20 and < 468 && Mine.Any(a => a.Siege >= 12_000)
                 && !_armies.Values.Any(a => Hostile(a.Nation) && _map.Distance(a.Tile, tile) <= 8))
             {
                 ready.RemoveAll(slot => slot.StateCode < 24);
