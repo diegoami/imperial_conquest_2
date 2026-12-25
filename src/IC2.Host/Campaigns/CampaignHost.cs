@@ -26,6 +26,12 @@ public sealed partial class CampaignHost
     private readonly List<(int Seq, IReadOnlyList<DomainEvent> Events, IReadOnlyDictionary<string, IReadOnlySet<string>> Watched, IReadOnlyList<string> News)>
         _eventLog = new();
     private readonly GameSession _session;
+
+    internal Func<string, int, bool>? BattlePeaceDecision
+    {
+        set => _session.BattlePeaceDecision = value;
+    }
+
     private readonly CampaignStore? _store;
     private CampaignRecord _record;
     private IReadOnlyList<DomainEvent> _lastEvents = Array.Empty<DomainEvent>();

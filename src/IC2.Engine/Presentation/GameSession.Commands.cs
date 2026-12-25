@@ -626,7 +626,7 @@ public sealed partial class GameSession
         _battle = null;
 
         if (prepared is null) lines.AddRange(TacticalBattleSession.ReportLines(conclusion.Report, State));
-        CapturePeaceTreatyOfferIfAny(lines, conclusion.Events);
+        ResolveBattlePeace(lines, conclusion);
         AppendFallMessagesForNewlyLostHumanSeats(lines, nationsBefore);
         AnnounceGameOverIfNoHumanSeatRemains(lines);
     }
@@ -658,7 +658,7 @@ public sealed partial class GameSession
             _battle = null;
             _lap = null;
             if (prepared is null) lines.AddRange(TacticalBattleSession.ReportLines(conclusion.Report, State));
-            CapturePeaceTreatyOfferIfAny(lines, conclusion.Events);
+            ResolveBattlePeace(lines, conclusion);
             AppendFallMessagesForNewlyLostHumanSeats(lines, nationsBefore);
             if (!AnnounceAndAdoptWatchModeIfSeatIsLost(lines) && !AnnounceGameOverIfNoHumanSeatRemains(lines))
                 ResumeAiLap(lines, lap);
@@ -673,6 +673,30 @@ public sealed partial class GameSession
 
         if (prepared is null) lines.AddRange(TacticalBattleSession.ReportLines(conclusion.Report, conclusion.State));
         ResumeAiLap(lines, lap);
+    }
+
+    /// <summary>An optional human-seat policy for modal battle offers, called before the interrupted turn resumes.</summary>
+    public Func<string, int, bool>? BattlePeaceDecision { get; set; }
+
+    private void ResolveBattlePeace(List<string> lines, TacticalBattleConclusion conclusion)
+    {
+        if (BattlePeaceDecision is null || !conclusion.PeaceOffered)
+        {
+            CapturePeaceTreatyOfferIfAny(lines, conclusion.Events);
+            return;
+        }
+
+        var report = conclusion.Report!;
+        var winner = State.NationById(report.WinnerNationId)!;
+        var loser = State.NationById(report.LoserNationId)!;
+        var (human, opponent) = winner.Control == SeatControl.Human ? (winner, loser) : (loser, winner);
+        var accept = BattlePeaceDecision(opponent.Id, human.Unity);
+        if (accept)
+        {
+            State = Diplomacy.PeaceTreatySystem.ApplyHumanConsentedPeace(State, Ruleset, World, winner.Id, loser.Id);
+        }
+
+        lines.Add($"Battle peace {opponent.Id} {(accept ? "yes" : "no")}");
     }
 
     private IReadOnlyList<string> HandleBesiegeCity(string[] tokens)

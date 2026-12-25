@@ -16,6 +16,24 @@ public sealed class ExperimentTests : IDisposable
     public void Dispose() => Directory.Delete(_root, recursive: true);
 
     [Fact]
+    public void Human_seat_delegates_both_attack_and_defence_and_replays_the_orders()
+    {
+        var run = Path.Combine(_root, "human-seat");
+        Assert.Equal(0, Cli.Main(["run", "--out", run, "--player", "strategist", "--seat", "greece",
+            "--seed", "277", "--rounds", "24", "--battles", Runner.HumanSeatGeneral]));
+        var manifest = Json.Read<Manifest>(File.ReadAllText(Path.Combine(run, "manifest.json")));
+        Assert.Equal("2", manifest.Player.Version);
+        Assert.Equal(Runner.HumanSeatGeneral, manifest.Setup.Battles);
+        var orders = File.ReadLines(Path.Combine(run, "journal.jsonl"))
+            .Select(line => Json.Read<IC2.Host.Persistence.JournalEntry>(line))
+            .Where(entry => entry.Line == "battle general on").ToArray();
+        Assert.Contains(orders, order => order.Lines!.Contains("Computer general is on for the defender."));
+        Assert.Contains(orders, order => order.Lines!.Contains("Computer general is on for the attacker."));
+        Assert.All(orders, order => Assert.True(order.Accepted));
+        Assert.Equal(0, Cli.Main(["verify", run]));
+    }
+
+    [Fact]
     public void A_production_run_is_the_engines_own_game_and_a_changed_record_is_found()
     {
         var run = Path.Combine(_root, "production");

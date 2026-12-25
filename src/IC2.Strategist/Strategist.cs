@@ -349,11 +349,18 @@ public sealed partial class Strategist(StrategistSettings settings, bool tactica
     /// <summary>Talents that can be spent now without the next two quarters leading below the credit line.</summary>
     private int Spare => _money - _floor + (2 * Math.Min(0, Net));
 
+    // Use the current campaign aim even when the offer interrupts another nation's turn.
+    public bool AcceptBattlePeace(string opponent, int unity) =>
+        !RefuseOffer(opponent, unity);
+
+    private bool RefuseOffer(string parties, int unity) =>
+        _aims.Take(1).Any(aim => parties.Split(':').Contains(aim)) && unity >= settings.HoldUnity;
+
     private void Diplomacy()
     {
         foreach (var decision in Status().Decisions)
         {
-            var refused = _aims.Take(1).Any(aim => decision.Id.Split(':').Contains(aim)) && Unity >= settings.HoldUnity;
+            var refused = RefuseOffer(decision.Id, Unity);
             if (decision.Kind == "peace_treaty")
             {
                 Order(refused ? "peace-no" : "peace-yes");
