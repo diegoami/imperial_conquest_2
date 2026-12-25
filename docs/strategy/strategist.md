@@ -3,6 +3,20 @@
 `tools/Experiments/Strategist` ([#2188](https://github.com/diegoami/imperial_conquest_2/issues/2188)). It plays a Classical campaign alone, for whichever nation it is given, through
 the same reads and orders as the MCP seat. Nothing in it names a nation, a town or a coast. The production AI is unchanged and plays every other nation.
 
+## Frozen version 2: prediction before the evaluation
+
+[#2206](https://github.com/diegoami/imperial_conquest_2/issues/2206). Tuned on development seeds 281 to 286. Seeds 2001 to 2010 were reserved there and had not been played by anything when this was committed.
+
+| Nation (towns at start) | On development seeds, full games | Predicted wins of 10 |
+| --- | --- | --- |
+| Ptolemaic (46) | 3 of 3 won | 7 to 10 |
+| Seleucid (62) | 3 of 3 won | 6 to 9 |
+| Carthage (34) | 5 of 6 won | 5 to 9 |
+| Macedonia (16) | 1 of 6 won, the others 263 to 324 towns | 1 to 3 |
+| Rome (25) | 0 of 6 won, 247 to 322 towns | 0 to 2 |
+| Greece (21) | 0 of 6 won, two seats lost, best 306 towns | 0 to 1 |
+| The other ten | not tried in full, except that Gaul and Celtiberia lost every short game | 0 to 1 each |
+
 ## Frozen version 1: prediction before the evaluation
 
 Tuned on development seeds 270 to 276. Seeds 1001 to 1010 were reserved in #2187 and had not been played by anything when this was committed.

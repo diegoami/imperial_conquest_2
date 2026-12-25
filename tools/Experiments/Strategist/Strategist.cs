@@ -162,7 +162,7 @@ public sealed partial class Strategist(StrategistSettings settings) : IPlayer
 
     private sealed record UnitFacts(int Size, int Price, int Pay, double Worth, int Weight);
 
-    public PlayerInfo Info { get; } = new("strategist", "1", settings.ToString());
+    public PlayerInfo Info { get; } = new("strategist", "2", settings.ToString());
 
     /// <summary>Where the reasons go, if anywhere: one line a decision.</summary>
     public TextWriter? Trace { get; set; }
