@@ -16,6 +16,24 @@ public sealed class ExperimentTests : IDisposable
     public void Dispose() => Directory.Delete(_root, recursive: true);
 
     [Fact]
+    public void Human_seat_delegates_both_attack_and_defence_and_replays_the_orders()
+    {
+        var run = Path.Combine(_root, "human-seat");
+        Assert.Equal(0, Cli.Main(["run", "--out", run, "--player", "strategist", "--seat", "greece",
+            "--seed", "277", "--rounds", "24", "--battles", Runner.HumanSeatGeneral]));
+        var manifest = Json.Read<Manifest>(File.ReadAllText(Path.Combine(run, "manifest.json")));
+        Assert.Equal("2", manifest.Player.Version);
+        Assert.Equal(Runner.HumanSeatGeneral, manifest.Setup.Battles);
+        var orders = File.ReadLines(Path.Combine(run, "journal.jsonl"))
+            .Select(line => Json.Read<IC2.Host.Persistence.JournalEntry>(line))
+            .Where(entry => entry.Line == "battle general on").ToArray();
+        Assert.Contains(orders, order => order.Lines!.Contains("Computer general is on for the defender."));
+        Assert.Contains(orders, order => order.Lines!.Contains("Computer general is on for the attacker."));
+        Assert.All(orders, order => Assert.True(order.Accepted));
+        Assert.Equal(0, Cli.Main(["verify", run]));
+    }
+
+    [Fact]
     public void A_production_run_is_the_engines_own_game_and_a_changed_record_is_found()
     {
         var run = Path.Combine(_root, "production");
@@ -40,6 +58,21 @@ public sealed class ExperimentTests : IDisposable
         manifest.Files!["rounds.jsonl"] = Identity.Sha(rows);
         File.WriteAllText(Path.Combine(run, "manifest.json"), Json.Indented(manifest));
         Assert.Contains("DIVERGED at round 3:", Output(["verify", run], 1), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Verification_reports_the_calendar_round_when_the_seat_falls_mid_lap()
+    {
+        var run = Path.Combine(_root, "partial-lap");
+        Assert.Equal(0, Cli.Main(["run", "--out", run, "--player", "pass", "--seat", "galatia",
+            "--seed", "2004", "--rounds", "20"]));
+        var result = Json.Read<Manifest>(File.ReadAllText(Path.Combine(run, "manifest.json"))).Result!;
+        Assert.Equal("seat-lost", result.Outcome);
+        var last = File.ReadLines(Path.Combine(run, "rounds.jsonl")).TakeLast(2)
+            .Select(line => Json.Read<RoundRow>(line)).ToArray();
+        Assert.Equal(last[0].Round, last[1].Round);
+        Assert.True(last[1].NationTurns > last[0].NationTurns);
+        Assert.Contains($"{last[1].Round} rounds, {last[1].NationTurns} nation turns", Output(["verify", run], 0), StringComparison.Ordinal);
     }
 
     [Fact]

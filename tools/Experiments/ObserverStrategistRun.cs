@@ -1,3 +1,4 @@
+using IC2.Engine.Battle.Tactical.General;
 using IC2.Engine.Core;
 using IC2.Engine.Model;
 using IC2.Engine.Presentation;
@@ -12,9 +13,9 @@ internal static class ObserverStrategistRun
     {
         var nation = options.Need("seat");
         var seed = ulong.Parse(options.Need("seed"), System.Globalization.CultureInfo.InvariantCulture);
-        var battles = options.Get("battles") ?? "instant";
-        if (battles is not ("instant" or Runner.ComputerGenerals))
-            throw new ArgumentException("--battles requires instant or computer-generals.");
+        var battles = options.Get("battles") ?? "focus-v2";
+        if (battles is not ("instant" or Runner.ComputerGenerals or "focus-v2" or "focus-v3"))
+            throw new ArgumentException("--battles requires instant, computer-generals, focus-v2 or focus-v3.");
         var resolved = Runner.Resolve(options.Get("scenario") ?? "classical-mediterranean");
         var scenario = resolved.Scenario with
         {
@@ -22,7 +23,9 @@ internal static class ObserverStrategistRun
         };
         var session = new GameSession(resolved.World, resolved.Ruleset, scenario, seedOverride: seed)
         {
-            ObserverTacticalBattles = battles == Runner.ComputerGenerals,
+            ObserverTacticalBattles = battles != "instant",
+            StrategistImprovedGeneral = battles is "focus-v2" or "focus-v3",
+            StrategistTacticalPolicy = battles == "focus-v3" ? new FocusV3() : null,
         };
         ObserverStrategist.Attach(session, nation);
         var path = options.Need("out");

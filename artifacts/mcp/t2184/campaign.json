@@ -5,7 +5,7 @@
  "resolvedScenarioId": "classical-mediterranean",
  "seed": 270,
  "battles": "instant",
- "engineHash": "de1e3b2ca8be8eaf22a117b9a46bd295677f72929b51c95fd90f0d369678929c",
+ "engineHash": "55cd984db05c41f6f213b804acb5be240920f75d160c488cfd1fc3d6823772ab",
  "llmTurnTimeoutSeconds": null,
  "humanTurnTimeoutSeconds": null,
  "seats": {
@@ -14,6 +14,6 @@
  "expected": {
   "commands": 173,
   "endTurns": 20,
-  "finalStateHash": "831ecd0696673529d3b92bdad2e4c49ce55de46591feb25b9a008deedff5b24f"
+  "finalStateHash": "f2721aeb3046b46fc883ca1f0a54526f77bf5822492d184da37e54556b7749f7"
  }
 }

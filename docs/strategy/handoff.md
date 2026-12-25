@@ -11,7 +11,7 @@ For the next agent or session, whatever its tool. Written 2026-12-25. Read `AGEN
 | #2206 | Version 2: smaller nations | Done with this handoff |
 | #2189 | [All sixteen nations and the verified Macedonia replay](../../artifacts/experiments/strategist-v2/classical-evaluation.md) | Evaluation and replay complete |
 | #2175 | [Live Strategist in observer mode](live-observer.md) | v0.15 |
-| #2207 | Tactical arena and Focus | [Focus v2](../../artifacts/experiments/focus-v2/README.md), [Focus results](../../artifacts/experiments/focus/README.md), [Measured baseline](../../artifacts/experiments/tactical-arena-baseline/README.md), v0.16 |
+| #2207 | Tactical arena and Focus | [Focus v3](../../artifacts/experiments/focus-v3/README.md), [Focus v2](../../artifacts/experiments/focus-v2/README.md), [Focus results](../../artifacts/experiments/focus/README.md), [Measured baseline](../../artifacts/experiments/tactical-arena-baseline/README.md), v0.16 |
 
 Version 2 on ten seeds it had never seen: Ptolemaic 9 wins of 10, Seleucid 5, Carthage 3, Macedonia 3, Rome 2, Greece 0. The production AI won none of its measured games.
 
@@ -19,7 +19,7 @@ Version 2 on ten seeds it had never seen: Ptolemaic 9 wins of 10, Seleucid 5, Ca
 
 1. **Review the completed #2189 evaluation and replay.** Strategist v2 won 24 of 160 instant-battle attempts on seeds 2001–2010. The last ten nations added two Media wins. The replay viewer plays the recorded Macedonia seed 2002 orders. The commands to reproduce both are in the evaluation report.
 2. **Version 3**, if the owner wants more wins. In `strategist.md`, "Weak points of version 2": strikes by sea first. Reserve new evaluation seeds in the issue before tuning (3001 to 3010 are free); develop on 270 to 299.
-3. **Tactics**, #2207: keep Focus opt-in. Reserve new evaluation seeds before any further tuning.
+3. **Tactics**, #2207: [Focus v2](live-observer.md) defaults on for the live Strategist. Human players can opt in when delegating. Focus v3 is experimental in field-study, arena and observe-strategist. Reserve new evaluation seeds before any further tuning.
 
 ## How to work on the player
 

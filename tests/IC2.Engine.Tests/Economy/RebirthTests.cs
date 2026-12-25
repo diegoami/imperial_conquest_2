@@ -279,6 +279,31 @@ public sealed class RebirthTests
     // ---------------------------------------------------------------------------------------------
 
     /// <summary>
+    /// Issue #2222 / OpenIC2 audit D3: the original scans every city the reborn nation owns for its new
+    /// capital, including a city it already held before this quarter's defections, not only the
+    /// qualifying cities.
+    /// </summary>
+    [Fact]
+    public void A_preexisting_owned_city_can_be_chosen_as_the_reborn_capital()
+    {
+        // Reachable dead-by-unity state (#2221): Unity 0 but still owning a city, so not Eliminated.
+        var dead = CaptureTestbed.Nation("dead", unity: 0, eliminated: false);
+        var owner = CaptureTestbed.Nation("owner", unity: 600);
+        var cities = Enumerable.Range(0, 8).Select(i => QualifyingCity($"q{i}", "owner", "dead")).ToList();
+        cities.Add(CaptureTestbed.City(
+            "held", "Held", x: 0, y: 1, "dead", "dead", loyalty: 90, fortificationCode: 100,
+            populationThousands: 400, maxPopulationThousands: 500, tribute: 5));
+        var state = EliminationForcesTestbed.StateWith(new[] { dead, owner }, cities);
+
+        var result = Rebirth.Run(state, Ruleset, dead, NullEventSink.Instance, new ScriptedRng(nextIntDraws: new[] { 0 }));
+
+        Assert.Equal("held", result.NationById("dead")!.CapitalCityId);
+        // Chosen semantics for the original's stored City-count quirk (#2214): the remake derives the
+        // count from live ownership (9 here), not the original's stored 8 (defectors only).
+        Assert.Equal(9, result.Cities.Count(city => string.Equals(city.Owner, "dead", StringComparison.Ordinal)));
+    }
+
+    /// <summary>
     /// "dead-a" has eight qualifying cities (rebirths); "dead-b" has only three (does not). Run through
     /// <see cref="Rebellion.Run"/> itself, not <see cref="Rebirth.Run"/> directly, so this also proves
     /// <see cref="Rebellion.cs"/>'s own branch (a) reaches the right nation for the right city.

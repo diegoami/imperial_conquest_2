@@ -364,10 +364,11 @@ public sealed partial class GameSession
     /// <returns>What <see cref="Submit"/> returns for the line.</returns>
     public SessionOutput BattleEnd() => Submit("battle end");
 
-    /// <summary><c>battle general on|off</c> as a method for the UI.</summary>
+    /// <summary><c>battle general on|focus-v2|off</c> as a method for the UI.</summary>
     /// <param name="on">Whether <em>Computer general</em> is turned on.</param>
     /// <returns>What <see cref="Submit"/> returns for the line.</returns>
-    public SessionOutput BattleGeneral(bool on) => Submit(on ? "battle general on" : "battle general off");
+    public SessionOutput BattleGeneral(bool on, bool improved = false) =>
+        Submit(!on ? "battle general off" : improved ? "battle general focus-v2" : "battle general on");
 
     /// <summary><c>battle surrender</c> as a method for the UI; <paramref name="confirmed"/> is the confirmation.</summary>
     /// <param name="confirmed">Whether the player confirmed.</param>
@@ -396,7 +397,7 @@ public sealed partial class GameSession
         new[]
         {
             $"A battle is open: '{verb}' is refused until it ends. Use the battle verbs "
-            + "(battle show | place | move | attack | shoot | clear | end | general on|off | surrender), help, save or quit.",
+            + "(battle show | place | move | attack | shoot | clear | end | general on|focus-v2|off | surrender), help, save or quit.",
         };
 
     private IReadOnlyList<string> RenderBattleHelpRows() =>
@@ -412,7 +413,7 @@ public sealed partial class GameSession
                 "  battle shoot <unit> <enemy> - shoot an enemy within range",
                 "  battle clear <unit> - clear the unit's melee target",
                 "  battle end - end your half-round",
-                "  battle general on|off - let the computer general play your side, or take it back",
+                "  battle general on|focus-v2|off - let the computer general play your side, or take it back",
                 "  battle surrender - surrender (asks to confirm with 'battle surrender yes')",
             };
 
@@ -496,7 +497,7 @@ public sealed partial class GameSession
     /// are <strong>[designed]</strong>). Searched and found empty: <c>2026-10-04-decompiled-tactical-battle-rules.md</c> (the toolbar table and the
     /// Surrender, End turn and Computer general paragraphs) names the original's GUI controls (clicks on
     /// the grid, the eight toolbar buttons, the surrender confirmation "Are you sure you want to surrender ?") and no text command exists in any
-    /// report or decompile, since the original has no command line. The words <c>show place move attack shoot clear end general on|off surrender [yes]</c>
+    /// report or decompile, since the original has no command line. The words <c>show place move attack shoot clear end general on|focus-v2|off surrender [yes]</c>
     /// are therefore this CLI's default: one word per confirmed action of the report (placement, move, melee, shot, End turn, Computer general,
     /// Surrender), with <c>yes</c> standing in for the confirmation dialog. A unit is named by its slot number, which <c>battle show</c> prints.
     /// </summary>
@@ -509,7 +510,7 @@ public sealed partial class GameSession
 
         const string usage =
             "Usage: battle show | place <unit> <x> <y> | move <unit> <x> <y> | attack <unit> <enemy> | shoot <unit> <enemy> "
-            + "| clear <unit> | end | general on|off | surrender [yes]";
+            + "| clear <unit> | end | general on|focus-v2|off | surrender [yes]";
 
         if (tokens.Length < 2)
         {
@@ -543,6 +544,9 @@ public sealed partial class GameSession
                 break;
             case "end" when tokens.Length == 2:
                 result = _battle.EndHalfRound();
+                break;
+            case "general" when tokens.Length == 3 && tokens[2].Equals("focus-v2", StringComparison.OrdinalIgnoreCase):
+                result = _battle.GeneralOn(improved: true);
                 break;
             case "general" when tokens.Length == 3 && tokens[2].Equals("on", StringComparison.OrdinalIgnoreCase):
                 result = _battle.GeneralOn();
@@ -626,7 +630,7 @@ public sealed partial class GameSession
         _battle = null;
 
         if (prepared is null) lines.AddRange(TacticalBattleSession.ReportLines(conclusion.Report, State));
-        CapturePeaceTreatyOfferIfAny(lines, conclusion.Events);
+        ResolveBattlePeace(lines, conclusion);
         AppendFallMessagesForNewlyLostHumanSeats(lines, nationsBefore);
         AnnounceGameOverIfNoHumanSeatRemains(lines);
     }
@@ -658,7 +662,7 @@ public sealed partial class GameSession
             _battle = null;
             _lap = null;
             if (prepared is null) lines.AddRange(TacticalBattleSession.ReportLines(conclusion.Report, State));
-            CapturePeaceTreatyOfferIfAny(lines, conclusion.Events);
+            ResolveBattlePeace(lines, conclusion);
             AppendFallMessagesForNewlyLostHumanSeats(lines, nationsBefore);
             if (!AnnounceAndAdoptWatchModeIfSeatIsLost(lines) && !AnnounceGameOverIfNoHumanSeatRemains(lines))
                 ResumeAiLap(lines, lap);
@@ -673,6 +677,30 @@ public sealed partial class GameSession
 
         if (prepared is null) lines.AddRange(TacticalBattleSession.ReportLines(conclusion.Report, conclusion.State));
         ResumeAiLap(lines, lap);
+    }
+
+    /// <summary>An optional human-seat policy for modal battle offers, called before the interrupted turn resumes.</summary>
+    public Func<string, int, bool>? BattlePeaceDecision { get; set; }
+
+    private void ResolveBattlePeace(List<string> lines, TacticalBattleConclusion conclusion)
+    {
+        if (BattlePeaceDecision is null || !conclusion.PeaceOffered)
+        {
+            CapturePeaceTreatyOfferIfAny(lines, conclusion.Events);
+            return;
+        }
+
+        var report = conclusion.Report!;
+        var winner = State.NationById(report.WinnerNationId)!;
+        var loser = State.NationById(report.LoserNationId)!;
+        var (human, opponent) = winner.Control == SeatControl.Human ? (winner, loser) : (loser, winner);
+        var accept = BattlePeaceDecision(opponent.Id, human.Unity);
+        if (accept)
+        {
+            State = Diplomacy.PeaceTreatySystem.ApplyHumanConsentedPeace(State, Ruleset, World, winner.Id, loser.Id);
+        }
+
+        lines.Add($"Battle peace {opponent.Id} {(accept ? "yes" : "no")}");
     }
 
     private IReadOnlyList<string> HandleBesiegeCity(string[] tokens)

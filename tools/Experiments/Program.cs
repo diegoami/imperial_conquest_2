@@ -11,14 +11,14 @@ namespace IC2.Experiments
     public static class Cli
     {
         private const string Usage = """
-            run     --out <dir> [--player production|pass|strategist|strategist-v3] [--battles instant|computer-generals|tactical|focus-v2] [--scenario classical-mediterranean] [--seat seleucid] [--seed 270] [--rounds 480] [--trace <file>] [--tune Name=value,...]
+            run     --out <dir> [--player production|pass|strategist|strategist-v3] [--battles instant|computer-generals|tactical|focus-v2|human-seat-general] [--scenario classical-mediterranean] [--seat seleucid] [--seed 270] [--rounds 480] [--trace <file>] [--tune Name=value,...]
             adopt   <dir with campaign.json and journal.jsonl> --out <dir> --player <name> --version <v> [--settings <text>]
             verify  <run dir> [--alter <seq> | --visual-out <new HTML file>]
             compare <run dir>... [--json <file>]
             focus-training --out <new JSONL file> --split development|evaluation
-            field-study --out <new JSONL file> --general focus|focus-v2 --split development|evaluation
-            arena   --out <dir> [--split all|development|evaluation] [--attacker computer|focus|focus-v2|pass] [--defender computer|focus|focus-v2|pass] [--limit 400]
-            observe-strategist --seat <nation> --seed <seed> --out <new JSONL file> [--scenario classical-mediterranean] [--battles instant|computer-generals]
+            field-study --out <new JSONL file> --general computer|focus|focus-v2|focus-v3 --split development|evaluation|evaluation-v3
+            arena   --out <dir> [--split all|development|evaluation] [--attacker computer|focus|focus-v2|focus-v3|pass] [--defender computer|focus|focus-v2|focus-v3|pass] [--limit 400]
+            observe-strategist --seat <nation> --seed <seed> --out <new JSONL file> [--scenario classical-mediterranean] [--battles instant|computer-generals|focus-v2|focus-v3]
 
             run plays and records one campaign. adopt makes the same record from a campaign that was played through the host (tools/McpPlay).
             verify plays a record again from the opening and compares every round, and every order of an external seat. compare prints runs
@@ -71,8 +71,8 @@ namespace IC2.Experiments
             var v3 = name == "strategist-v3";
             if (v3 && battles != "focus-v2")
                 throw new ArgumentException("Strategist v3 requires --battles focus-v2.");
-            if ((battles is "tactical" or "focus-v2") && name != "strategist" && !v3)
-                throw new ArgumentException("Only strategist supports Focus battles.");
+            if ((battles is "tactical" or "focus-v2" or Runner.HumanSeatGeneral) && name != "strategist" && !v3)
+                throw new ArgumentException($"Only strategist supports --battles {battles}.");
             var settings = new StrategistSettings();
             if (options.Get("tune") is { } tune)
                 settings = settings.With(tune);
@@ -300,7 +300,7 @@ namespace IC2.Experiments
 
             if (boardings.Count > 0)
                 Console.WriteLine($"Zero-move embarkation sequences: {Json.Compact(boardings)}");
-            Console.WriteLine($"verified {manifest.RunId}: {recorded.Length - 1} rounds, {result.NationTurns} nation turns, outcome {result.Outcome}, "
+            Console.WriteLine($"verified {manifest.RunId}: {result.Rounds} rounds, {result.NationTurns} nation turns, outcome {result.Outcome}, "
                 + $"final {result.FinalStateHash} ({clock.Elapsed.TotalSeconds:F0} s)");
             return 0;
         }
@@ -365,8 +365,8 @@ namespace IC2.Experiments
                 throw new ArgumentException("--rounds must be at least 1.");
             }
 
-            if (setup.Battles is not ("instant" or Runner.ComputerGenerals or "tactical" or "focus-v2"))
-                throw new ArgumentException("--battles requires instant, computer-generals, tactical or focus-v2.");
+            if (setup.Battles is not ("instant" or Runner.ComputerGenerals or "tactical" or "focus-v2" or Runner.HumanSeatGeneral))
+                throw new ArgumentException("--battles requires instant, computer-generals, tactical, focus-v2, or human-seat-general.");
             if (setup.Controller == Runner.AiController && setup.Battles != "instant")
                 throw new ArgumentException("Tactical experiments require a programmed strategic seat.");
         }

@@ -117,7 +117,7 @@ public static partial class AiTurn
         if (nation is null || nation.Eliminated || nation.Control != SeatControl.Ai)
         {
             // Not this system's seat. Recorded rather than silently skipped so a log with no decisions
-            // in it says which of the three reasons applied.
+            // in it says which reason applied.
             log.Add(Inv(
                 "skipped: seat '{0}' is {1}", nationId,
                 nation is null ? "not a known nation" : nation.Eliminated ? "eliminated" : "not AI-controlled"));
@@ -126,6 +126,16 @@ public static partial class AiTurn
 
         if (nation.IsBarbarian)
             return RunBarbarian(state, ruleset, world, commands, rng, events, nation);
+
+        if (nation.Unity <= 0)
+        {
+            // The original's PlayComputerTurn wraps the whole computer turn in Unity > 0 (issue #2221).
+            // The barbarian branch above is a modern addition driven by BarbarianArrivalSystem and is
+            // kept independent of Unity; ordinary AI seats at or below zero unity issue no orders, while
+            // the seat still rotates outside this system.
+            log.Add(Inv("skipped: seat '{0}' is at zero unity", nationId));
+            return new AiTurnOutcome(state, nationId, log, 0, 0, 0, HitActionCap: false);
+        }
 
         var personality = AiPersonalityProfile.For(nation, ruleset);
         log.Add(Inv(

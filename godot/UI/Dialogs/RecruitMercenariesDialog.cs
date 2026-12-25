@@ -131,12 +131,12 @@ public partial class RecruitMercenariesDialog : Control
     {
         if (_model.Offers.Count == 0)
         {
-            _summaryLabel.Text = $"No mercenary offers are in reach of army {_model.ArmyId} (no city at distance exactly 1).";
+            _summaryLabel.Text = $"No mercenary offers are in reach of {UnitLabels.Army(Session.State, _model.ArmyId!)} (no city at distance exactly 1).";
         }
         else
         {
             _summaryLabel.Text =
-                $"Mercenary offers at {_model.CityName ?? "the chosen city"} for army {_model.ArmyId}";
+                $"Mercenary offers at {_model.CityName ?? "the chosen city"} for {UnitLabels.Army(Session.State, _model.ArmyId!)}";
         }
     }
 

@@ -517,14 +517,14 @@ public sealed record SupplyConsumptionRules(
 /// </param>
 /// <param name="DecayAmount">Morale lost per turn while starving, floored at <see cref="MoraleFloor"/>.</param>
 /// <param name="MoraleFloor">
-/// The hard floor, <c>51</c> — also the base of the army panel's five 4-wide morale tiers
+/// The floor applied by the decay branch, <c>51</c> — also the base of the army panel's five 4-wide morale tiers
 /// (<c>moraleNames[(v − 51) &gt;&gt; 2]</c>).
 /// </param>
 /// <param name="RegenAmount">
-/// Morale gained per turn while well supplied, capped at <see cref="MoraleCeiling"/>. Half
+/// Morale gained per turn while well supplied and below <see cref="MoraleCeiling"/>; no clamp is applied. Half
 /// <see cref="DecayAmount"/> — the confirmed 2:1 decay/regen asymmetry.
 /// </param>
-/// <param name="MoraleCeiling">The hard ceiling, <c>70</c>.</param>
+/// <param name="MoraleCeiling">The ceiling below which regen applies, <c>70</c>; values at or above it are left untouched.</param>
 /// <param name="MovesPenaltyOnDecay">Moves lost, on top of <see cref="BaseMovesMax"/>, the turn morale decays.</param>
 /// <param name="BaseMovesMax">
 /// The <c>10</c> of <c>10 − min(<see cref="MovesReductionCap"/>, troops / <see cref="MovesTroopDivisor"/>)</c>,

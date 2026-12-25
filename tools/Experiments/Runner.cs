@@ -23,6 +23,7 @@ public static class Runner
 {
     public const string AiController = "ai";
     public const string SeatController = "external";
+    public const string HumanSeatGeneral = "human-seat-general";
     public const string ComputerGenerals = "computer-generals";
 
     private static readonly Lazy<GameDataRepository> LazyData = new(() => GameDataRepository.Load(Path.Combine(Identity.Root, "data")));
@@ -84,7 +85,13 @@ public static class Runner
         };
         var seat = new Seat(campaign.Host, Campaign.Token, setup.Seat, (verb, arguments) =>
             verb == "end" ? throw new InvalidOperationException("The runner ends the turn.") : campaign.Order(verb, arguments));
-        if (setup.Battles is "tactical" or "focus-v2")
+        if (setup.Battles == HumanSeatGeneral)
+        {
+            if (player is not Strategist strategist)
+                throw new ArgumentException("The human-seat general experiment requires Strategist.");
+            campaign.SetPeacePolicy(strategist.AcceptBattlePeace);
+        }
+        if (setup.Battles is "tactical" or "focus-v2" or HumanSeatGeneral)
             campaign.FightOpenBoards();
         while (campaign.Goes(setup.RoundCap))
         {
@@ -132,7 +139,20 @@ public static class Runner
             var line = entry.Seq == alter
                 ? Regex.Replace(entry.Line!, @"\d+$", number => (int.Parse(number.Value) + 1).ToString())
                 : entry.Line!;
+            // The answer belongs to this battle, before the next computer pass.
+            var answer = setup.Battles == HumanSeatGeneral && line == "battle general on"
+                ? entry.Lines?.SingleOrDefault(text => text.StartsWith("Battle peace ", StringComparison.Ordinal))
+                : null;
+            if (setup.Battles == HumanSeatGeneral && line == "battle general on")
+                campaign.SetPeacePolicy((opponent, _) => answer switch
+                {
+                    var yes when yes == $"Battle peace {opponent} yes" => true,
+                    var no when no == $"Battle peace {opponent} no" => false,
+                    _ => throw new DivergedException($"seq {entry.Seq}: missing battle peace decision for {opponent}"),
+                });
             var outcome = campaign.Line(line);
+            if (answer != null && !outcome.Lines.Contains(answer))
+                throw new DivergedException($"seq {entry.Seq}: expected {answer}");
             var where = $"seq {entry.Seq} (round {campaign.Ledger.Round}, {entry.Verb})";
             campaign.Expect(where, (entry.Seq, entry.Accepted, entry.Code, entry.StateHash), (outcome.Seq, outcome.Accepted, outcome.Code, outcome.StateHash!));
             onFrame?.Invoke(campaign.State, campaign.Ledger.Round, entry);
@@ -162,8 +182,8 @@ public static class Runner
             {
                 "instant" => HumanBattleMode.Instant,
                 ComputerGenerals => HumanBattleMode.ComputerGenerals,
-                "tactical" or "focus-v2" => HumanBattleMode.Tactical,
-                _ => throw new ArgumentException("Experiments require instant, computer-generals, tactical or focus-v2 battles."),
+                "tactical" or "focus-v2" or HumanSeatGeneral => HumanBattleMode.Tactical,
+                _ => throw new ArgumentException("Experiments require instant, computer-generals, tactical, focus-v2, or human-seat-general battles."),
             };
 
             (_setup, _onRound) = (setup, onRound);
@@ -192,10 +212,12 @@ public static class Runner
 
         public bool Goes(int cap) => !_campaign.Snapshot.IsGameOver && !Ledger.SeatLost && Ledger.Round < cap;
 
+        public void SetPeacePolicy(Func<string, int, bool> decide) => _campaign.BattlePeaceDecision = decide;
+
         public OrderOutcome Order(string verb, JsonObject? arguments)
         {
             var outcome = Take(() => _campaign.SubmitOrderAsync(_setup.Seat, verb, arguments, null).GetAwaiter().GetResult());
-            if (_setup.Battles is "tactical" or "focus-v2")
+            if (_setup.Battles is "tactical" or "focus-v2" or HumanSeatGeneral)
             {
                 FightOpenBoards();
             }
@@ -207,6 +229,13 @@ public static class Runner
             BattleView Read() => Host.Battle(Token);
             while (Read() is { Open: true } board)
             {
+                if (_setup.Battles == HumanSeatGeneral)
+                {
+                    if (Battle("general_on", null) is { Accepted: false } rejected)
+                        throw new InvalidOperationException($"Computer general: {rejected.Message}");
+                    continue;
+                }
+
                 if (board.HalfRound > 400)
                     throw new TacticalAutomationLimitException(400);
                 bool SameBoard(BattleView next) => next.Open && next.AttackerArmyId == board.AttackerArmyId
@@ -243,6 +272,7 @@ public static class Runner
             var words = line.Split(' ');
             return words[1] switch
             {
+                "general" when line == "battle general on" && _setup.Battles == HumanSeatGeneral => Battle("general_on", null),
                 "end" => Battle("end", null),
                 "place" or "move" or "shoot" or "attack" => Battle(words[1],
                     new FocusGeneral.Order(words[1], int.Parse(words[2]), int.Parse(words[3]),

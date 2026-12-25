@@ -1027,8 +1027,8 @@ public partial class MainGameScreen : Control
             Name = "SaveAsDialog",
             Access = FileDialog.AccessEnum.Filesystem,
             FileMode = FileDialog.FileModeEnum.SaveFile,
-            Title = "Save the game as",
-            Filters = new[] { "*.json ; Native saved game", "*.sav ; Original-compatible SAV" },
+            Title = "Save game",
+            Filters = new[] { "*.json ; Native save (this game only)", "*.sav ; Original-compatible SAV (Classical Faithful only; needs an original .sav template)" },
             Size = new Vector2I(760, 520),
         };
         dialog.FileSelected += SaveToChosenPath;
@@ -1047,9 +1047,43 @@ public partial class MainGameScreen : Control
             : SavesDirectory;
         // #2180: the dialog opens all the same, so the player can choose a folder that works.
         if (!TryCreateSavesFolder(folder)) folder = OS.GetUserDataDir();
+        var canExportSav = CanExportOriginalSav();
+        dialog.Title = canExportSav
+            ? "Save game — .sav opens in the original game"
+            : "Save game — native .json (this campaign cannot export .sav)";
+        dialog.Filters = canExportSav
+            ? new[]
+            {
+                "*.sav ; Original-compatible SAV (opens in the original game; needs an original .sav template)",
+                "*.json ; Native save (this game only)",
+            }
+            : new[]
+            {
+                "*.json ; Native save (this game only)",
+                "*.sav ; Original-compatible SAV (Classical Faithful only; needs an original .sav template)",
+            };
         dialog.CurrentDir = folder;
-        dialog.CurrentFile = SuggestedSaveFileName(folder);
+        dialog.CurrentFile = SuggestedSaveFileName(folder, canExportSav ? ".sav" : ".json");
         dialog.PopupCentered();
+    }
+
+    /// <summary>
+    /// Whether the live session can be exported as an original-compatible SAV: the one supported
+    /// world/scenario and ruleset, strategic state with no open battle or pending peace offer, and no
+    /// barbarian roles the SAV cannot represent. A campaign that cannot export defaults to native JSON
+    /// instead of leading the player into a guaranteed refusal.
+    /// </summary>
+    private bool CanExportOriginalSav()
+    {
+        var state = Session.State;
+        return Session.OpenTacticalBattle is null
+            && !Session.HasPendingPeaceOffers
+            && !state.Nations.Any(n => n.IsBarbarian || n.LastBarbarianArrivalTurn is not null)
+            && string.Equals(Session.World.Id, OriginalSaveImporter.RequiredWorldId, StringComparison.Ordinal)
+            && string.Equals(state.WorldId, OriginalSaveImporter.RequiredWorldId, StringComparison.Ordinal)
+            && string.Equals(Session.Ruleset.Id, OriginalSaveImporter.RequiredRulesetId, StringComparison.Ordinal)
+            && string.Equals(state.RulesetId, OriginalSaveImporter.RequiredRulesetId, StringComparison.Ordinal)
+            && string.Equals(state.ScenarioId, OriginalSaveExporter.RequiredScenarioId, StringComparison.Ordinal);
     }
 
     /// <summary>Creates the folder Save and Save As start in, or says why it cannot be used (#2180).</summary>
@@ -1195,7 +1229,9 @@ public partial class MainGameScreen : Control
         catch (OriginalSaveExportException ex)
         {
             var details = string.Join("\n", ex.Refusals.Select(r => $"{r.Code} {r.Field}: {r.Detail}"));
-            ShowSaveAsMessage($"Not exported: {ex.Refusals[0].Code} {ex.Refusals[0].Field}: {ex.Refusals[0].Detail}", details);
+            ShowSaveAsMessage(
+                $"Not exported: {ex.Refusals[0].Code} {ex.Refusals[0].Field}: {ex.Refusals[0].Detail}. "
+                + "Save a native .json instead (File > Save As, choose *.json).", details);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException
             or ArgumentException or NotSupportedException)
@@ -1452,7 +1488,7 @@ public partial class MainGameScreen : Control
         }
 
         var prompt = new ConfirmPrompt { Question = army.IsEmbarked
-            ? $"Disband carried army {army.Id}?" : "Are you sure you want to disband this army ?" };
+            ? $"Disband carried army {UnitLabels.Army(Session.State, army.Id)}?" : "Are you sure you want to disband this army ?" };
         prompt.Confirmed += () =>
         {
             CloseOverlay(prompt);
@@ -1658,6 +1694,7 @@ public partial class MainGameScreen : Control
     private void OpenSplitFleetDialog()
         => OpenSplitFleetDialog(suggestBalanced: false);
 
+
     private void OpenSplitFleetDialog(bool suggestBalanced)
     {
         var fleet = OwnSelectedFleet();
@@ -1671,7 +1708,7 @@ public partial class MainGameScreen : Control
         {
             Session = Session,
             FleetId = fleet.Id,
-            NewFleetId = NextSplitFleetId(fleet.Id),
+            NewFleetId = UnitLabels.NextFleetId(Session.State),
             SuggestBalanced = suggestBalanced,
             CommitEdits = CommitFromDialog,
         };
@@ -1743,19 +1780,6 @@ public partial class MainGameScreen : Control
         };
         dialog.Closed += () => CloseOverlay(dialog);
         ShowOverlay(dialog);
-    }
-
-    /// <summary>A new fleet id that does not collide with an existing one, for the split dialog.</summary>
-    private string NextSplitFleetId(string fleetId)
-    {
-        var candidate = $"{fleetId}-split";
-        var suffix = 2;
-        while (Session.State.FleetById(candidate) is not null)
-        {
-            candidate = $"{fleetId}-split-{suffix++}";
-        }
-
-        return candidate;
     }
 
     /// <summary>The selected fleet when it is the active seat's own, or <see langword="null"/>.</summary>
@@ -1832,7 +1856,7 @@ public partial class MainGameScreen : Control
         _travelTargetStatus = _mapView.TravelTargetPickArmed
             ? "Travel target: click an open land cell or city; right-click or Esc to cancel."
             : target is null ? string.Empty
-            : $"Travel target for {target.ArmyId}: {(target.CityId is null ? $"cell ({target.X}, {target.Y})" : $"city {target.CityId}")} · {remaining} cells away. Click the selected army again to cancel.";
+            : $"Travel target for {UnitLabels.Army(Session.State, target.ArmyId)}: {(target.CityId is null ? $"cell ({target.X}, {target.Y})" : $"city {target.CityId}")} · {remaining} cells away. Click the selected army again to cancel.";
 
         var selectedArmy = OwnSelectedArmy();
         var selectedFleet = selectedArmy is null || selectedArmy.IsEmbarked ? OwnSelectedFleet() : null;
@@ -1842,7 +1866,7 @@ public partial class MainGameScreen : Control
         _retreatSupplyRow.Visible = selectedUnit is not null;
         _retreatSupplyButton.SetPressedNoSignal(recovery is not null);
         _retreatSupplyLabel.Text = recovery is null ? string.Empty
-            : $"Recovering {selectedUnit}" + (recovery.DestinationCityId is null
+            : $"Recovering {UnitLabels.Readable(Session.State, selectedUnit!)}" + (recovery.DestinationCityId is null
                 ? ": choosing an owned town." : $": heading to {recovery.DestinationCityId}.");
         UiKit.SetHint(_retreatSupplyButton, recovery is null ? "Retreat and supply" : "Cancel recovery\n" + _retreatSupplyLabel.Text, _hintsEnabled);
         UiKit.SetHint(_retreatSplitButton, "Suggest a balanced split for supply", _hintsEnabled);
@@ -1963,7 +1987,7 @@ public partial class MainGameScreen : Control
         if (Session.ClearRetreatSupplyPlan(unitId, isFleet))
         {
             UpdateCommandStrip();
-            ShowScreenMessage($"Retreat and supply cancelled for {unitId}.");
+            ShowScreenMessage($"Retreat and supply cancelled for {UnitLabels.Readable(Session.State, unitId)}.");
             return;
         }
 
@@ -1973,14 +1997,14 @@ public partial class MainGameScreen : Control
             if (isFleet) Session.ClearFleetRallyOrder(unitId);
             Session.SetRetreatSupplyPlan(new RetreatSupplyPlan(unitId, Session.State.ActiveNationId, isFleet));
             UpdateCommandStrip();
-            ShowScreenMessage($"Retreat and supply enabled for {unitId}; it will act before End turn.");
+            ShowScreenMessage($"Retreat and supply enabled for {UnitLabels.Readable(Session.State, unitId)}; it will act before End turn.");
         }
 
         if (!isFleet && Session.TravelTargetFor(unitId) is not null)
         {
             var prompt = new ConfirmPrompt
             {
-                Question = $"Replace {unitId}'s fixed travel target with Retreat and supply?",
+                Question = $"Replace {UnitLabels.Readable(Session.State, unitId)}'s fixed travel target with Retreat and supply?",
             };
             prompt.Confirmed += () =>
             {
@@ -2001,8 +2025,9 @@ public partial class MainGameScreen : Control
         _mapView.CancelTravelTargetPick();
         var army = OwnSelectedArmy();
         if (army is null) { ShowScreenMessage(SelectArmyMessage); return; }
+        var armyLabel = UnitLabels.Army(Session.State, army.Id);
         ShowScreenMessage(Session.ClearArmyTravelTarget(army.Id)
-            ? $"Travel target cancelled for {army.Id}." : $"{army.Id} has no travel target.");
+            ? $"Travel target cancelled for {armyLabel}." : $"{armyLabel} has no travel target.");
         UpdateCommandStrip();
     }
 
@@ -2636,7 +2661,7 @@ public partial class MainGameScreen : Control
     private void OnSavePressed() => OnSavePressed(checkUniqueSuffix: null);
 
     /// <summary>A short player-nation/campaign-turn suggestion; existing writeback paths are unchanged.</summary>
-    private string SuggestedSaveFileName(string directory)
+    private string SuggestedSaveFileName(string directory, string extension)
     {
         var humans = Session.State.Nations.Where(n => n.Control == SeatControl.Human).ToList();
         var nation = humans.Count == 1 ? humans[0]
@@ -2647,9 +2672,9 @@ public partial class MainGameScreen : Control
         if (stem.Length > 24) stem = stem[..24].TrimEnd('_');
         if (stem.Length == 0) stem = "campaign";
         var basis = stem + "_" + Session.State.Calendar.TurnIndex.ToString(System.Globalization.CultureInfo.InvariantCulture);
-        var file = basis + ".json";
+        var file = basis + extension;
         for (var suffix = 2; (File.Exists(Path.Combine(directory, file)) || Directory.Exists(Path.Combine(directory, file))); suffix++)
-            file = basis + "_" + suffix.ToString(System.Globalization.CultureInfo.InvariantCulture) + ".json";
+            file = basis + "_" + suffix.ToString(System.Globalization.CultureInfo.InvariantCulture) + extension;
         return file;
     }
 
@@ -2670,12 +2695,18 @@ public partial class MainGameScreen : Control
             return;
         }
 
+        // A first Save opens Save As, whose default format is the original-compatible .sav; native JSON
+        // remains one filter away. Checks pass a unique suffix and still write a native JSON file.
+        if (suffix is null)
+        {
+            ShowSaveAsPrompt();
+            return;
+        }
+
         var directory = SavesDirectory;
         if (!TryCreateSavesFolder(directory)) return;
 
-        var fileName = suffix is null
-            ? SuggestedSaveFileName(directory)
-            : $"{Session.Scenario.Id}-turn-{Session.State.Calendar.TurnIndex}-{suffix}.json";
+        var fileName = $"{Session.Scenario.Id}-turn-{Session.State.Calendar.TurnIndex}-{suffix}.json";
         SaveToFile(Path.Combine(directory, fileName));
     }
 

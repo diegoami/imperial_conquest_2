@@ -105,6 +105,12 @@ public partial class DialogFitCheck : Control
             _cases.Enqueue(() => MakeDialog(captured,session,false));
         }
         _cases.Enqueue(() => MakeDialog("SupplyDialog",session,true));
+        _cases.Enqueue(() =>
+        {
+            var dialog = (FleetTransferDialog)MakeDialog("FleetTransferDialog", session, false);
+            dialog.Ready += () => dialog.AdjustShipsForCheck(30);
+            return dialog;
+        });
         var toy = GameDataContext.Repository.Resolve("toy-3city");
         _cases.Enqueue(() => new BattleResultScreen { Session=new GameSession(toy.World,toy.Ruleset,toy.Scenario), Result=BattleResultViewModel.FromResult(MakeBattleResult(LoserFate.Destroyed)) });
         _cases.Enqueue(() => new DiplomacyScreen { Session=BuildSession() });
@@ -205,7 +211,7 @@ public partial class DialogFitCheck : Control
         armies.Add(Roman("tour-a", 100, 100, ("heavy_infantry", 5_000, 6), ("archers", 3_000, 8), ("light_cavalry", 2_000, 7)));
         armies.Add(Roman("tour-b", 100, 99, ("light_cavalry", 4_000, 7), ("light_infantry", 1_000, 5)));
         var fleets = resolved.World.StartingFleets.ToList();
-        fleets.Add(new StartingFleet("tour-fleet", "rome", 100, 120, Ships: 10, ConditionPercent: 80, Money: 0, SupplyTons: 300, Moves: 8));
+        fleets.Add(new StartingFleet("tour-fleet", "rome", 100, 120, Ships: 30, ConditionPercent: 80, Money: 0, SupplyTons: 300, Moves: 8));
         fleets.Add(new StartingFleet("tour-fleet-b", "rome", 100, 121, Ships: 6, ConditionPercent: 100, Money: 50, SupplyTons: 150, Moves: 8));
         var world = resolved.World with
         {

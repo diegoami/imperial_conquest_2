@@ -31,6 +31,28 @@ public sealed class ObserverTacticalTests
     }
 
     [Theory]
+    [InlineData("north")]
+    [InlineData("south")]
+    public void Strategist_uses_focus_by_default_on_either_side(string nation)
+    {
+        ObserverBattleReplay Fight(bool? improved)
+        {
+            var session = Build();
+            session.SetObserverStrategist(nation, submit =>
+            {
+                if (nation == "north") submit("attack-army north-army-1 south-army-1");
+            });
+            if (improved.HasValue) session.StrategistImprovedGeneral = improved.Value;
+            return Assert.Single(session.Submit("observer-step").ObserverBattles);
+        }
+
+        var replay = Fight(null);
+        Assert.All(replay.Frames, f => Assert.All(f.After.View.ComputerControlled, Assert.True));
+        Assert.Equal(Fight(true).Frames, replay.Frames);
+        Assert.NotEqual(Fight(false).Frames, replay.Frames);
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void Full_tactical_observation_uses_both_generals_and_continues_one_AI_pass(bool faithful)

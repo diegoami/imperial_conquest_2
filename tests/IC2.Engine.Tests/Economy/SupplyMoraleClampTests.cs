@@ -4,9 +4,9 @@ using Xunit;
 namespace IC2.Engine.Tests.Economy;
 
 /// <summary>
-/// <c>docs/task-catalogue.md</c> "T08 Economy, supply, and purses", Done-when 12: "Morale is
-/// hard-clamped to 51…70 on every path that writes it, asserted by a property-style test over the rule
-/// (a <c>+1</c> at 70 stays 70; a <c>−2</c> at 51 stays 51; a <c>−2</c> at 52 gives 51, not 50)."
+/// Issue #2220 / OpenIC2 matched <c>SupplyArmy</c>: morale is written only on the original's two active
+/// branches - decay <c>max(floor, m - 2)</c> and regen <c>+1</c> while <c>m &lt; ceiling</c> - and the dead
+/// band (10..15) or an already-at-ceiling regen leaves the stored value untouched, even outside 51..70.
 /// </summary>
 public sealed class SupplyMoraleClampTests
 {
@@ -84,54 +84,28 @@ public sealed class SupplyMoraleClampTests
     }
 
     /// <summary>
-    /// Review round 1, B1: the clamp must apply on <em>every</em> branch, not only the one whose own
-    /// arithmetic happens to overshoot — including the dead band, which previously passed an out-of-range
-    /// <c>currentMorale</c> straight through, and the regen branch, which previously clamped only the
-    /// ceiling and not the floor. <c>currentMorale</c> is not validated by the caller (a save, a scenario,
-    /// or a future battle-entry write could hand this an out-of-range value), so every starting value must
-    /// come back inside 51…70 regardless of which band fires.
+    /// Issue #2220: out-of-range values from imported saves or tactical battles are not silently
+    /// normalised on branches the original does not write.
     /// </summary>
     [Theory]
-    [InlineData(0)]
-    [InlineData(50)]
-    [InlineData(71)]
-    [InlineData(100)]
-    public void PropertyStyle_EveryStartingMoraleOutOfRange_IsClampedIntoRangeOnEveryBand(int startingMorale)
+    [InlineData(0, 0, 51)]
+    [InlineData(50, 0, 51)]
+    [InlineData(50, 100, 51)]
+    [InlineData(71, 100, 71)]
+    [InlineData(75, 12, 75)]
+    [InlineData(40, 16, 41)]
+    [InlineData(72, 16, 72)]
+    [InlineData(72, 0, 70)]
+    public void OutOfRangeMorale_FollowsTheOriginalsBranchLocalWrites(int startingMorale, int pct, int expected)
     {
-        var ruleset = EconomyTestbed.Ruleset;
-
-        var (afterDecay, _) = SupplyMoraleRule.ApplyToMorale(startingMorale, supplyPercent: 0, ruleset);
-        var (afterRegen, _) = SupplyMoraleRule.ApplyToMorale(startingMorale, supplyPercent: 100, ruleset);
-        var (afterDeadBand, _) = SupplyMoraleRule.ApplyToMorale(startingMorale, supplyPercent: 12, ruleset);
-
-        Assert.InRange(afterDecay, 51, 70);
-        Assert.InRange(afterRegen, 51, 70);
-        Assert.InRange(afterDeadBand, 51, 70);
-    }
-
-    /// <summary>Review round 1, B1's own reproduction cases, pinned exactly.</summary>
-    [Fact]
-    public void DeadBand_AboveCeiling_ClampsDownRatherThanPassingThrough()
-    {
-        var (morale, penalty) = SupplyMoraleRule.ApplyToMorale(currentMorale: 75, supplyPercent: 12, EconomyTestbed.Ruleset);
-        Assert.Equal(70, morale);
-        Assert.Equal(0, penalty);
+        var (morale, _) = SupplyMoraleRule.ApplyToMorale(startingMorale, pct, EconomyTestbed.Ruleset);
+        Assert.Equal(expected, morale);
     }
 
     [Fact]
-    public void Regen_FromBelowFloor_ClampsToFloorRatherThanStayingBelowIt()
+    public void DeadBand_BelowOrAboveRange_IsLeftAlone()
     {
-        // 40 + 1 = 41 unclamped; the confirmed floor forces 51, not 41.
-        var (morale, penalty) = SupplyMoraleRule.ApplyToMorale(currentMorale: 40, supplyPercent: 50, EconomyTestbed.Ruleset);
-        Assert.Equal(51, morale);
-        Assert.Equal(0, penalty);
-    }
-
-    [Fact]
-    public void DeadBand_BelowFloor_ClampsUpRatherThanPassingThrough()
-    {
-        var (morale, penalty) = SupplyMoraleRule.ApplyToMorale(currentMorale: 40, supplyPercent: 12, EconomyTestbed.Ruleset);
-        Assert.Equal(51, morale);
-        Assert.Equal(0, penalty);
+        Assert.Equal(40, SupplyMoraleRule.ApplyToMorale(40, 12, EconomyTestbed.Ruleset).Morale);
+        Assert.Equal(75, SupplyMoraleRule.ApplyToMorale(75, 12, EconomyTestbed.Ruleset).Morale);
     }
 }

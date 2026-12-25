@@ -1,3 +1,4 @@
+using IC2.Engine.Battle.Tactical.General;
 using System.Text.Json.Nodes;
 using IC2.Engine.Battle.Tactical;
 using IC2.Engine.Model;
@@ -6,7 +7,7 @@ using IC2.Host.Observation;
 namespace IC2.Experiments;
 
 /// <summary>One half-round, using only live pieces and the public dimensions and clock.</summary>
-public sealed partial class FocusGeneral(bool versionTwo = false) : ITacticalGeneral
+public sealed class FocusGeneral(bool versionTwo = false) : ITacticalGeneral
 {
     internal sealed record Order(string Action, int Unit, int X, int Y = 0)
     {
@@ -19,7 +20,10 @@ public sealed partial class FocusGeneral(bool versionTwo = false) : ITacticalGen
         Func<IReadOnlyList<BattleUnitView>> read, Action<Order> send)
     {
         if (versionTwo)
-            PlayV2(placing, attacking, clock, width, height, home, read, send);
+            ImprovedComputerGeneral.Play(placing, attacking, clock, width, height, home,
+                () => read().Select(u => new ImprovedComputerGeneral.Piece(u.Slot, u.Side, u.UnitTypeId, u.X, u.Y,
+                    u.Troops, u.Quality, u.Morale, u.Moves, u.Shots)).ToArray(),
+                o => send(new Order(o.Action, o.Unit, o.X, o.Y)));
         else
             PlayV1(placing, attacking, clock, width, height, home, read, send);
     }
@@ -95,6 +99,9 @@ public sealed partial class FocusGeneral(bool versionTwo = false) : ITacticalGen
 
     public TacticalBattleState Move(TacticalBattleState state, TacticalContext context, IBattleDraws draws)
     {
+        if (versionTwo)
+            return new ImprovedComputerGeneral().Move(state, context, draws);
+
         // Preserve the frozen AI copy-in. Hand only the current half-round to human order validation.
         var current = state with
         {
