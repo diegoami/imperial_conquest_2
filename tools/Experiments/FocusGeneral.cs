@@ -20,7 +20,7 @@ public sealed class FocusGeneral : ITacticalGeneral
     {
         var side = attacking ? "attacker" : "defender";
         var focus = new Dictionary<int, int>();
-        var units = read().Where(u => u.Side == side).OrderBy(u => u.Moves).ThenByDescending(u => u.Troops).ToList();
+        var units = read().Where(u => u.Side == side).OrderByDescending(u => u.Shots > 0).ThenBy(u => u.Moves).ThenByDescending(u => u.Troops).ToList();
         int Distance(int x, int y, BattleUnitView v) => Math.Max(Math.Abs(x - v.X), Math.Abs(y - v.Y));
         IEnumerable<(int X, int Y)> Cells() =>
             from x in Enumerable.Range(0, width) from y in Enumerable.Range(0, height) select (x, y);
@@ -32,7 +32,7 @@ public sealed class FocusGeneral : ITacticalGeneral
                 var occupied = read();
                 int Depth(int y) => attacking ? y : height - 1 - y;
                 var cell = Cells().Where(c => Depth(c.Y) < home && !occupied.Any(v => v.Slot != piece.Slot && Distance(c.X, c.Y, v) == 0))
-                    .MinBy(c => c.X + 2 * Depth(c.Y));
+                    .MinBy(c => width - c.X + Depth(c.Y));
                 if (cell != (piece.X, piece.Y))
                     send(new("place", piece.Slot, cell.X, cell.Y));
                 continue;
@@ -49,7 +49,7 @@ public sealed class FocusGeneral : ITacticalGeneral
                 int Range(BattleUnitView v) => v.UnitTypeId == "archers" ? 2 : 1;
                 int Gap(BattleUnitView v) => Distance(u.X, u.Y, v);
                 var shot = enemies.Where(v => u.Shots > 0 && Gap(v) <= Range(u))
-                    .OrderBy(Gap).ThenBy(v => v.Morale).ThenBy(v => v.Troops).FirstOrDefault();
+                    .OrderBy(Gap).ThenBy(v => v.Troops).FirstOrDefault();
                 if (shot != null && (u.Moves > 1 || Gap(shot) > 1))
                 {
                     send(new("shoot", u.Slot, shot.Slot));
@@ -68,7 +68,7 @@ public sealed class FocusGeneral : ITacticalGeneral
                 }
 
                 // Wait for contact, then close. After the opening, pursue even a passive opponent.
-                if (clock < 22 && (Gap(target) > u.Moves || Gap(target) > 3))
+                if (clock < 22 && (Gap(target) > u.Moves || Gap(target) > 4))
                     break;
                 var steps = Cells().Where(c => Distance(c.X, c.Y, u) == 1 && !board.Any(v => Distance(c.X, c.Y, v) == 0))
                     .Where(c => Distance(c.X, c.Y, target) < Gap(target))
