@@ -61,6 +61,22 @@ public sealed class HostileArmyAdjacentTests
     }
 
     [Fact]
+    public void An_asymmetric_war_row_reads_from_the_armys_owner_to_the_citys_owner()
+    {
+        var war = EconomyTestbed.Ruleset.Diplomacy.StateCodes.War;
+        var (state, city) = WithCityAt(x: 5, y: 5, owner: "north");
+        state = WithArmyAt(state, "south-army-1", x: 5, y: 6, nation: "south");
+
+        // City owner's row says war, army owner's row says peace: the original IsBesieged reads the
+        // army owner's row, so this is not a threat.
+        var cityRowOnly = state with { Relations = state.Relations.WithDirectedRelation("north", "south", war) };
+        Assert.False(HostileArmyAdjacent.IsThreatened(city, cityRowOnly, EconomyTestbed.Ruleset));
+
+        var armyRow = state with { Relations = state.Relations.WithDirectedRelation("south", "north", war) };
+        Assert.True(HostileArmyAdjacent.IsThreatened(city, armyRow, EconomyTestbed.Ruleset));
+    }
+
+    [Fact]
     public void An_army_embarked_on_a_fleet_covers_no_cell_and_cannot_threaten_a_city()
     {
         var (state, city) = WithCityAt(x: 5, y: 5, owner: "north");
