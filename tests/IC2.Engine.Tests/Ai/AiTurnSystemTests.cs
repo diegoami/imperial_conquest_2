@@ -86,6 +86,32 @@ public sealed class AiTurnSystemTests
     }
 
     /// <summary>
+    /// Issue #2221 / OpenIC2 audit D2: the original wraps the whole computer turn in Unity > 0; a seat at
+    /// or below zero unity issues no orders (its seat still rotates outside this system).
+    /// </summary>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-25)]
+    public void An_ai_seat_at_or_below_zero_unity_does_nothing(int unity)
+    {
+        var toy = AiTestbed.Toy;
+        var state = GameStateFactory.CreateInitial(toy.World, toy.Ruleset, AiTestbed.AllAiScenario());
+        var nationId = state.ActiveNationId;
+        var nations = state.Nations.Select(n => n.Id == nationId ? n with { Unity = unity } : n);
+        state = state with { Nations = ValueList.From(nations) };
+        var sink = new RecordingEventSink();
+
+        var outcome = AiTurn.Run(
+            state, toy.Ruleset, toy.World, UnavailableCommandDispatch.Instance,
+            SplitMix64Rng.ForStream(1, "ai.turn"), sink);
+
+        Assert.Same(state, outcome.State);
+        Assert.Equal(0, outcome.CommandsIssued);
+        Assert.Equal(0, outcome.CommandsRejected);
+        Assert.Contains(outcome.Log, line => line.Contains("zero unity", StringComparison.Ordinal));
+    }
+
+    /// <summary>
     /// The AI never writes to the state behind the command seam. Driven with a dispatcher that refuses
     /// everything (<see cref="UnavailableCommandDispatch"/>, the coordinator's own no-dispatcher
     /// fallback), the only thing that may change is the resupply pass — which is a pure T38 function with
