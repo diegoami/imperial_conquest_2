@@ -18,8 +18,10 @@ dotnet run --project tools/Experiments -c Release --no-build -- verify artifacts
 dotnet run --project tools/Experiments -c Release --no-build -- compare artifacts/experiments/production-270 artifacts/experiments/pass-270
 ```
 
-- `run`: `--player production|pass`, `--scenario`, `--seat`, `--seed`, `--rounds` (default: Classical Faithful, Seleucid, seed 270, 480
+- `run`: `--player production|pass|strategist`, `--scenario`, `--seat`, `--seed`, `--rounds` (default: Classical Faithful, Seleucid, seed 270, 480
   rounds, which is 270 to 250 BC). `production` lets the engine's AI play the seat too; `pass` ends every turn at once.
+  `strategist` is the programmed player for any nation ([how it works and how well](../../docs/strategy/strategist.md)); `--trace <file>` writes its reasons, `--tune Name=value,...` changes its settings,
+  which the record keeps.
 - `adopt <dir> --out <dir> --player <name> --version <v>`: the same record from a campaign played through the MCP host, which is what
   `tools/McpPlay/play.py save` writes, or the pilot in `artifacts/mcp/t2184`.
 - `verify`: checks the files and the input data, then plays the campaign again from the opening. Every round's row must be equal, and for

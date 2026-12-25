@@ -66,6 +66,14 @@ use `docs/strategy/classical-seleucid.json` unchanged.
 
 All seven were replayed from the opening in a fresh clone and are equal. A4 is the only one with orders given by hand (request ids `hand-...`). Seed 270 was also used for practice games; 271 to 273 were not.
 
+## The strategist, version 1 (#2188)
+
+A programmed player for any nation, frozen and then scored on ten seeds nobody had played: [results and explanation](../../docs/strategy/strategist.md).
+
+- `strategist-v1/evaluation.jsonl`: all forty games on seeds 1001 to 1010, one line each with outcome, towns over time and final state hash. `control.jsonl`: the production AI on the same seeds. `survey-271.jsonl`: the other
+  twelve nations once. `development.jsonl`: the last development games. The journals of all games would be 200 MB; the player is deterministic, so `run` with the seat and seed of a line makes its record again.
+- `strategist-ptolemaic-1007` and `strategist-seleucid-1002`: two whole wins, each with its `trace.log`. Both were played a second time from a fresh clone, with equal rounds and final state. All eleven wins were verified by replay.
+
 ## Verified (#2186)
 
 A clean copy of the sources in another directory, built fresh and without any credential, replayed all six records: every round equal, and
