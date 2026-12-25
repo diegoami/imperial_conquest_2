@@ -7,9 +7,13 @@ namespace IC2.Web;
 public partial class App
 {
     private const string DemoScenario = "classical-mediterranean";
-    // These live games either won or held more than three quarters of the map at the deadline.
+    // Exclude the four nations that lost their seat on every benchmark seed and never passed 35 cities.
     private static readonly (string Nation, ulong Seed)[] DemoOpenings =
-        [("ptolemaic", 2004), ("rome", 2006), ("macedonia", 2002), ("seleucid", 2002)];
+    [
+        ("armenia", 2008), ("bithynia", 2008), ("carthage", 2001), ("celtiberia", 2005),
+        ("greece", 2004), ("macedonia", 2002), ("media", 2004), ("numidia", 2006),
+        ("ptolemaic", 2004), ("rome", 2006), ("seleucid", 2002), ("thracia", 2007),
+    ];
     private CancellationTokenSource? _demoPlayback;
     private bool _startDemoOnDraw;
     private bool DemoActive => _session?.ObserverStrategistNationId is not null;
@@ -29,7 +33,8 @@ public partial class App
             {
                 Seats = ValueList.From(opening.Scenario.Seats.Select(seat => seat with { Control = SeatControl.Ai })),
             };
-            var session = new GameSession(opening.World, opening.Ruleset, scenario, seedOverride: seed);
+            var session = new GameSession(opening.World, opening.Ruleset, scenario,
+                seedOverride: seed, humanBattles: HumanBattleMode.Instant);
             ObserverStrategist.Attach(session, nation);
             HumanNation = nation;
             AttachSession(session);

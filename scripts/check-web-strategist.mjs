@@ -8,6 +8,9 @@ if (!url || !modulesRoot)
 
 const require = createRequire(resolve(modulesRoot, "package.json"));
 const { chromium } = require("playwright");
+const excludedFromDemo = ["dacia", "galatia", "gaul", "illyria"];
+const demoNations = ["armenia", "bithynia", "carthage", "celtiberia", "greece", "macedonia", "media",
+    "numidia", "ptolemaic", "rome", "seleucid", "thracia"];
 const browser = await chromium.launch({
     channel: process.env.IC2_BROWSER_CHANNEL,
     executablePath: process.env.IC2_BROWSER_EXECUTABLE
@@ -26,8 +29,8 @@ try {
 
     await page.goto(url);
     await button("Pause").waitFor({ timeout: 60000 });
-    assert.match(await progress.locator("[data-nation-mark]").getAttribute("data-nation-mark"),
-        /^(ptolemaic|rome|macedonia|seleucid)$/);
+    const nation = await progress.locator("[data-nation-mark]").getAttribute("data-nation-mark");
+    assert.ok(demoNations.includes(nation), `Unexpected Strategist demo nation: ${nation}`);
     assert.match(await progress.locator(".demo-cities").textContent(), /\d+\s*\/\s*334 cities/);
     assert.equal(await button("Save").count(), 0, "the demo is read-only");
     await waitForLaterTurn(await turn());
@@ -44,6 +47,9 @@ try {
     await button("Begin").waitFor();
     assert.equal(await autosave(), null, "leaving the demo does not autosave it");
     assert.equal(await page.locator("#seat").inputValue(), "rome");
+    const playable = await page.locator("#seat option").evaluateAll(options => options.map(option => option.value));
+    assert.deepEqual(playable.sort(), [...demoNations, ...excludedFromDemo].sort(),
+        "all sixteen Classical nations remain playable from the campaign chooser");
 
     await button("Begin").click();
     await page.getByRole("button", { name: /End turn/ }).waitFor({ timeout: 60000 });
