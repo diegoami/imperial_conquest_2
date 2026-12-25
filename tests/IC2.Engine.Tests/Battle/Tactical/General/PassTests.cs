@@ -253,6 +253,27 @@ public class PassTests
 
     // ---- Pass 3: the flank ----
 
+    [Fact]
+    public void Flank_direction_uses_enemy_extremes_before_idle_units_fire()
+    {
+        // The screens block both threat moves. The archer can still shoot over its screen.
+        var state = General(
+            (0, Unit(AR, 1, 1, 3000, moves: 1)),
+            (1, Unit(HI, 6, 9, 3000)),
+            (2, Unit(HI, 0, 2, 3000, moves: 0)), (3, Unit(HI, 1, 2, 3000, moves: 0)),
+            (4, Unit(HI, 2, 2, 3000, moves: 0)), (5, Unit(HI, 2, 1, 3000, moves: 0)),
+            (6, Unit(HI, 5, 8, 3000, moves: 0)), (7, Unit(HI, 6, 8, 3000, moves: 0)),
+            (8, Unit(HI, 7, 8, 3000, moves: 0)),
+            (9, Unit(HI, 0, 1, 3000, moves: 0)),
+            (D0, Unit(LI, 1, 3, 100)), (D0 + 1, Unit(LI, 10, 3, 3000)));
+
+        var after = GeneralPassThree.Run(state, Context, new ScriptedDraws(0, 0, 1));
+
+        Assert.Equal(0, after.Slots[D0].Troops);
+        // Initial margins 1 and 3 send the infantry left. Recomputing would send it right.
+        Assert.Equal((4, 9), (after.Slots[1].X, after.Slots[1].Y));
+    }
+
     private static (TacticalBattleState State, List<GeneralDecision> Journal, ScriptedDraws Draws) Flank(
         TacticalBattleState state, params int[] draws)
     {

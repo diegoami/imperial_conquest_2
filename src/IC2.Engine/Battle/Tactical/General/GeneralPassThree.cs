@@ -21,6 +21,7 @@ namespace IC2.Engine.Battle.Tactical.General;
 /// <item><description>
 /// <strong>The flank.</strong> For each unit with no target whose moves are untouched (its type's full
 /// moves) or are the slow advance's 1 with the counter below 10 and a type other than heavy infantry:
+/// Using enemy positions at entry to pass 3,
 /// <c>h = −1</c> if the enemies' <c>minX ≤ 13 − maxX</c>, else <c>+1</c>; <c>Random(3) = 0</c> flips
 /// <c>h</c>; <c>v</c> is the sign of (enemies below − enemies above or on the same row), 0 counting as −1. It tries
 /// <c>(x + moves × h, y + moves × v)</c>, then <c>(x + moves × h, y)</c>, each clamped to the board and
@@ -52,9 +53,10 @@ public static class GeneralPassThree
         TacticalBattleState state, TacticalContext context, IBattleDraws draws, IList<GeneralDecision>? journal = null)
     {
         var board = TacticalBoard.Thaw(state, context, draws);
+        var direction = FlankDirection(board);
         foreach (var slot in GeneralOrders.InSlotOrder(board))
         {
-            FlankUnit(board, slot, journal);
+            FlankUnit(board, slot, direction, journal);
         }
 
         return board.Freeze();
@@ -89,6 +91,8 @@ public static class GeneralPassThree
 
     internal static void Apply(TacticalBoard board, IList<GeneralDecision>? journal)
     {
+        // FUN_0043ABB4 measures the margins before any idle unit moves or shoots.
+        var direction = FlankDirection(board);
         foreach (var slot in GeneralOrders.InSlotOrder(board))
         {
             ThreatMoveUnit(board, slot, journal);
@@ -98,7 +102,7 @@ public static class GeneralPassThree
 
         foreach (var slot in GeneralOrders.InSlotOrder(board))
         {
-            FlankUnit(board, slot, journal);
+            FlankUnit(board, slot, direction, journal);
         }
 
         GeneralPassTwo.Apply(board, journal);
@@ -183,7 +187,25 @@ public static class GeneralPassThree
         }
     }
 
-    private static void FlankUnit(TacticalBoard board, int slot, IList<GeneralDecision>? journal)
+    private static int FlankDirection(TacticalBoard board)
+    {
+        var lastColumn = board.Rules.BoardWidth - 1;
+        var left = lastColumn;
+        var right = 0;
+        var first = board.FirstSlotOf(TacticalBoard.Other(board.SideToMove));
+        for (var e = first; e < first + board.SlotsPerSide; e++)
+        {
+            if (board.IsLive(e))
+            {
+                left = Math.Min(left, board.Slots[e].X);
+                right = Math.Max(right, board.Slots[e].X);
+            }
+        }
+
+        return left <= lastColumn - right ? -1 : 1;
+    }
+
+    private static void FlankUnit(TacticalBoard board, int slot, int direction, IList<GeneralDecision>? journal)
     {
         var rules = board.Rules;
         var context = board.Context;
@@ -204,8 +226,6 @@ public static class GeneralPassThree
         }
 
         var enemyFirst = board.FirstSlotOf(TacticalBoard.Other(board.SideOf(slot)));
-        var minX = int.MaxValue;
-        var maxX = int.MinValue;
         var below = 0;
         var above = 0;
         for (var e = enemyFirst; e < enemyFirst + board.SlotsPerSide; e++)
@@ -216,8 +236,6 @@ public static class GeneralPassThree
             }
 
             var enemy = board.Slots[e];
-            minX = Math.Min(minX, enemy.X);
-            maxX = Math.Max(maxX, enemy.X);
             if (enemy.Y > unit.Y)
             {
                 below++;
@@ -228,7 +246,7 @@ public static class GeneralPassThree
             }
         }
 
-        var h = minX <= rules.BoardWidth - 1 - maxX ? -1 : 1;
+        var h = direction;
         if (board.Draw(rules.FlankFlipChanceDenominator) == 0)
         {
             h = -h;
