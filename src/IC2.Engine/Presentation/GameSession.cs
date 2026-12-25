@@ -1454,12 +1454,14 @@ public sealed partial class GameSession
     }
 
     /// <summary>
-    /// T125: how a field battle with a human side is fought. <see cref="HumanBattleMode.Instant"/> (the default)
+    /// T125: how the session fights field battles. <see cref="HumanBattleMode.Instant"/> (the default)
     /// resolves the human's <c>attack-army</c> at once through the instant resolver, exactly as before;
     /// <see cref="HumanBattleMode.Tactical"/> opens the battle on the board (<c>battle show</c>, <c>battle place</c>,
     /// <c>battle move</c>, <c>battle attack</c>, <c>battle shoot</c>, <c>battle clear</c>, <c>battle end</c>,
     /// <c>battle general on|off</c>, <c>battle surrender</c>) and writes its result back when it ends. A battle with no
-    /// human seat, every siege and every naval battle are resolved at once under both. <strong>A session switch, never
+    /// human seat is resolved at once under both modes. <see cref="HumanBattleMode.ComputerGenerals"/> lets two
+    /// computer generals play eligible field battles even when a strategic seat is external. Every siege and naval
+    /// battle uses the campaign resolver. <strong>A session switch, never
     /// a rule:</strong> it is not saved and no ruleset names it, so a reloaded game takes the switch of the session that
     /// loads it; a save that holds an open battle reopens it whatever the switch is. The CLI defaults to
     /// <see cref="HumanBattleMode.Instant"/> (<c>--human-battles</c>); the Godot UI sets <see cref="HumanBattleMode.Tactical"/>
@@ -2277,7 +2279,8 @@ public sealed partial class GameSession
                 return LapStep.Suspended;
             }
         }
-        else if (IsObserverMode && ObserverTacticalBattles && ObserverStrategistNationId is null)
+        else if (HumanBattles == HumanBattleMode.ComputerGenerals
+            || IsObserverMode && ObserverTacticalBattles && ObserverStrategistNationId is null)
         {
             var automatic = new TurnCoordinator(_registry, Ruleset, World, NullEventSink.Instance,
                 new ObserverBattleDispatch(this, _dispatcher), Scenario) { StrategicObserver = _strategicTimeline };

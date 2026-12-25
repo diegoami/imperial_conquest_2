@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using IC2.Engine.Ai;
 using IC2.Engine.Battle;
+using IC2.Engine.Battle.Tactical;
 using IC2.Engine.Model;
 using IC2.Engine.Presentation;
 using IC2.Engine.Serialization;
@@ -22,6 +23,7 @@ public static class Runner
 {
     public const string AiController = "ai";
     public const string SeatController = "external";
+    public const string ComputerGenerals = "computer-generals";
 
     private static readonly Lazy<GameDataRepository> LazyData = new(() => GameDataRepository.Load(Path.Combine(Identity.Root, "data")));
 
@@ -119,7 +121,7 @@ public static class Runner
 
             if (entry.Actor != setup.Seat || entry.Verb == "battle")
             {
-                throw new ArgumentException("Only a record of one external seat with instant battles can be verified.");
+                throw new ArgumentException("Only a record of one external seat with automatically resolved battles can be verified.");
             }
 
             var line = entry.Seq == alter
@@ -151,17 +153,19 @@ public static class Runner
 
         public Campaign(Setup setup, string? dataDirectory, Action<RoundRow> onRound)
         {
-            if (setup.Battles != "instant")
+            var mode = setup.Battles switch
             {
-                throw new ArgumentException("Experiments use instant battles.");
-            }
+                "instant" => HumanBattleMode.Instant,
+                ComputerGenerals => HumanBattleMode.ComputerGenerals,
+                _ => throw new ArgumentException("Experiments require instant or computer-generals battles."),
+            };
 
             (_setup, _onRound) = (setup, onRound);
             var game = Resolve(setup.ScenarioId);
             Host = new GameHost(LazyData.Value, dataDirectory);
             var info = Host.CreateCampaignAsync(
                 new CampaignOptions(
-                    setup.ScenarioId, setup.Seed, new Dictionary<string, SeatKind> { [setup.Seat] = SeatKind.Llm }, HumanBattleMode.Instant,
+                    setup.ScenarioId, setup.Seed, new Dictionary<string, SeatKind> { [setup.Seat] = SeatKind.Llm }, mode,
                     LlmTurnTimeoutSeconds: null),
                 new Dictionary<string, string> { [setup.Seat] = Token }, CancellationToken.None).GetAwaiter().GetResult();
             _campaign = Host.Campaign(info.CampaignId);
@@ -215,7 +219,7 @@ public static class Runner
                 ? 1 + _campaign.Journal.Last(entry => entry.Seq == after.Seq && entry.HasLine).ComputerSeatsPlayed!
                     .Count(nation => before.State.NationById(nation) is { Eliminated: false })
                 : 0;
-            Ledger.Step(after.State, Fights(outcome.Seq, before.State), turns);
+            Ledger.Step(after.State, Fights(outcome.Seq, before.State, outcome.Accepted), turns);
             if (ended)
             {
                 _onRound(Ledger.EndRound());
@@ -224,9 +228,16 @@ public static class Runner
             return outcome;
         }
 
-        private IEnumerable<Fight> Fights(int seq, GameState before) => _campaign.Events(_setup.Seat, seq - 1, includeNews: false).Events
+        private IEnumerable<Fight> Fights(int seq, GameState before, bool dispatched) => _campaign.Events(_setup.Seat, seq - 1, includeNews: false).Events
             .Where(e => e.Kind == "battle.resolved" && before.FleetById(e.Properties["attackerId"]) is null)
             .Select(e => new Fight(
-                e.Properties["attackerNationId"], e.Properties["defenderNationId"], e.Properties["winnerNationId"], _cities.Contains(e.Properties["defenderId"])));
+                e.Properties["attackerNationId"], e.Properties["defenderNationId"], e.Properties["winnerNationId"], _cities.Contains(e.Properties["defenderId"])))
+            .Concat((dispatched ? _campaign.LastAutomaticFieldBattles : []).Select(battle =>
+            {
+                var report = battle.Report;
+                var attackerWon = report.WinnerSide == TacticalBattleState.AttackerSide;
+                return new Fight(attackerWon ? report.WinnerNationId : report.LoserNationId,
+                    attackerWon ? report.LoserNationId : report.WinnerNationId, report.WinnerNationId, false);
+            }));
     }
 }

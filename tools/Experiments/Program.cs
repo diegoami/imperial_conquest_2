@@ -11,7 +11,7 @@ namespace IC2.Experiments
     public static class Cli
     {
         private const string Usage = """
-            run     --out <dir> [--player production|pass|strategist] [--scenario classical-mediterranean] [--seat seleucid] [--seed 270] [--rounds 480] [--trace <file>] [--tune Name=value,...]
+            run     --out <dir> [--player production|pass|strategist] [--scenario classical-mediterranean] [--seat seleucid] [--seed 270] [--rounds 480] [--battles instant|computer-generals] [--trace <file>] [--tune Name=value,...]
             adopt   <dir with campaign.json and journal.jsonl> --out <dir> --player <name> --version <v> [--settings <text>]
             verify  <run dir> [--alter <seq> | --visual-out <new HTML file>]
             compare <run dir>... [--json <file>]
@@ -38,7 +38,7 @@ namespace IC2.Experiments
             {
                 return args.FirstOrDefault() switch
                 {
-                    "run" => Run(new Options(args[1..], "out", "player", "scenario", "seat", "seed", "rounds", "trace", "tune")),
+                    "run" => Run(new Options(args[1..], "out", "player", "scenario", "seat", "seed", "rounds", "battles", "trace", "tune")),
                     "adopt" => Adopt(new Options(args[1..], "out", "player", "version", "settings")),
                     "verify" => Verify(new Options(args[1..], "alter", "visual-out")),
                     "compare" => Compare(new Options(args[1..], "json")),
@@ -66,7 +66,7 @@ namespace IC2.Experiments
                 : Players.All.TryGetValue(name, out var make) ? make() : throw new ArgumentException($"There is no player '{name}'.");
             var setup = new Setup(
                 options.Get("scenario") ?? "classical-mediterranean", options.Get("seat") ?? "seleucid", ulong.Parse(options.Get("seed") ?? "270"),
-                "instant", player is null ? Runner.AiController : Runner.SeatController, int.Parse(options.Get("rounds") ?? "480"));
+                options.Get("battles") ?? "instant", player is null ? Runner.AiController : Runner.SeatController, int.Parse(options.Get("rounds") ?? "480"));
             Check(setup);
             var engine = Identity.Engine();
             var info = player?.Info ?? new PlayerInfo(Players.Production, engine.SourceHash[..12], "the engine's AI, as for every other seat");
@@ -103,8 +103,10 @@ namespace IC2.Experiments
             }
 
             var journal = Journal(Path.Combine(source, "journal.jsonl"));
+            var battles = campaign["battles"]!.GetValue<string>();
             var setup = new Setup(
-                campaign["resolvedScenarioId"]!.GetValue<string>(), seats[0], campaign["seed"]!.GetValue<ulong>(), campaign["battles"]!.GetValue<string>(),
+                campaign["resolvedScenarioId"]!.GetValue<string>(), seats[0], campaign["seed"]!.GetValue<ulong>(),
+                battles == "computerGenerals" ? Runner.ComputerGenerals : battles,
                 Runner.SeatController, 480);
             Check(setup);
             return Record(
@@ -326,6 +328,11 @@ namespace IC2.Experiments
             {
                 throw new ArgumentException("--rounds must be at least 1.");
             }
+
+            if (setup.Battles is not ("instant" or Runner.ComputerGenerals))
+                throw new ArgumentException("--battles requires instant or computer-generals.");
+            if (setup.Controller == Runner.AiController && setup.Battles != "instant")
+                throw new ArgumentException("Computer-generals experiments require a programmed strategic seat.");
         }
 
         private static Manifest Load(string folder)

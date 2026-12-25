@@ -77,7 +77,9 @@ public sealed partial class GameSession
         }
 
         var nationsBeforeDispatch = State.Nations;
-        var result = _dispatcher.Dispatch(State, command);
+        var result = HumanBattles == HumanBattleMode.ComputerGenerals && command is AttackArmyCommand
+            ? new ObserverBattleDispatch(this, _dispatcher).Dispatch(State, command)
+            : _dispatcher.Dispatch(State, command);
         LastDialogCommandResult = result;
         LastOrderResult = result;
         if (result.IsRejected)

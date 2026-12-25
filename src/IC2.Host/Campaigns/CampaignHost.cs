@@ -69,6 +69,8 @@ public sealed partial class CampaignHost
 
     public CampaignSnapshot Snapshot => _snapshot;
 
+    internal IReadOnlyList<ObserverBattleReplay> LastAutomaticFieldBattles => _session.LastObserverBattles;
+
     public string StateHash => _stateHash;
 
     public string? BrokenReason => Volatile.Read(ref _broken);
