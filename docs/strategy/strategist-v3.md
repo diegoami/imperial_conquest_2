@@ -81,3 +81,11 @@ through round 356. These changes were tested together.
 seat survival and mean cities. Predict higher troop retention and fewer
 seat losses. One development conquest gives little evidence about win
 rates. Test the prediction on the reserved 160 pairs once, without tuning.
+
+## Embarkation check after integration
+
+After the holdout, sync with main at `157e0291` and check remaining moves
+before v3 splits or boards a passenger. Reserve seeds 57201–57204 for a
+separate compatibility check on Ptolemaic and Seleucid, the two nations
+that won with v3. Verify all eight runs and audit boardings. This selected
+sample has no v2 control and cannot estimate a general win rate.

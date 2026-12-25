@@ -329,6 +329,11 @@ public sealed partial class Strategist
             return false;
         }
 
+        // Approach can spend the final move. Read the actual remaining allowance
+        // before splitting a passenger or trying to embark (#2251).
+        if (focusPlanning && _seat.Reads.Force(_seat.Token, army.Id) is not { Moves: > 0 })
+            return false;
+
         var limit = fleet.Ships * 500;
         if (army.Troops > limit)
         {
@@ -355,6 +360,8 @@ public sealed partial class Strategist
             _following.Add(name);
             _reserved.Add(name);
             ReadArmies();
+            if (focusPlanning && _armies[army.Id].Moves <= 0)
+                return false;
         }
 
         if (route.Board == route.Land && Landing(route) < 0)
