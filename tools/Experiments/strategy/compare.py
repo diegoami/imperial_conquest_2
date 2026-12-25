@@ -58,7 +58,9 @@ def campaign(root, version, seat, seed, signature):
                                  roundCap=480, battles='focus-v2', controller='external')
           and (m['engine']['sourceHash'], m['inputs'], m['player']['settings']) == signature, folder)
     rounds = read(folder / 'rounds.jsonl')
-    check(len(rounds) == r['rounds'] + 1 and rounds[-1]['stateHash'] == r['finalStateHash'], folder)
+    # A seat can fall partway through a lap, repeating the last calendar round.
+    check(rounds[-1]['round'] == r['rounds'] and rounds[-1]['stateHash'] == r['finalStateHash']
+          and rounds[-1]['cities'] == r['citiesAtEnd'], folder)
     fields = battles(folder)
     check(len(fields) == r['battles']['fieldWon'] + r['battles']['fieldLost']
           and sum(f['won'] for f in fields) == r['battles']['fieldWon'], folder)
