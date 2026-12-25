@@ -498,6 +498,25 @@ public sealed partial class Strategist
         return ward;
     }
 
+    /// <summary>
+    /// No tile in reach is out of danger. The stronger army simply wins, so what counts is distance: as far as the turn allows from those that
+    /// are stronger, and there beside a town that feeds.
+    /// </summary>
+    private void Flee(Stack army, Dictionary<int, int> reach)
+    {
+        var stronger = _armies.Values.Where(other => Hostile(other.Nation) && other.Field > army.Field * settings.AvoidRatio && _map.Distance(other.Tile, army.Tile) <= 24)
+            .Select(other => other.Tile).ToList();
+        if (stronger.Count == 0)
+        {
+            return;
+        }
+
+        var best = reach.OrderByDescending(step => (stronger.Min(tile => _map.Distance(tile, step.Key)) * 10) + stronger.Average(tile => _map.Distance(tile, step.Key)) + (Pantry(step.Key) > 0 ? 3 : 0))
+            .ThenBy(step => step.Value).ThenBy(step => step.Key).First();
+        Go(army, best.Key);
+        Supply(army);
+    }
+
     /// <summary>Nothing to take: stay clear of danger, leave a landing free, or join the nearest stack.</summary>
     private void Idle(Stack army, Dictionary<int, int> reach)
     {
@@ -507,6 +526,12 @@ public sealed partial class Strategist
             if (safe.Count > 0)
             {
                 Go(army, safe[0].Key);
+                return;
+            }
+
+            if (settings.Flee)
+            {
+                Flee(army, reach);
                 return;
             }
         }

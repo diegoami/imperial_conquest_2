@@ -295,7 +295,7 @@ public sealed partial class Strategist
         }
 
         var march = _map.MarchTo(route.Board);
-        var stacks = Mine.Where(army => Landmass(army) == route.From && !_reserved.Contains(army.Id) && march[army.Tile] < Geography.Far
+        var stacks = Mine.Where(army => Landmass(army) == route.From && !_reserved.Contains(army.Id) && !_recruiters.Contains(army.Id) && march[army.Tile] < Geography.Far
             && (army.Siege >= 12_000 || _following.Contains(army.Id)) && !Staging(army)).ToList();
         if (!Done(shores, route.From) && !(PrizeShore(out var prize) && prize == route.To))
         {

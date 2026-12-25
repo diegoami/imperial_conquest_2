@@ -72,6 +72,21 @@ public sealed record StrategistSettings
     /// <summary>From how many turns away a stack comes back for an army that is taking our towns.</summary>
     public int RaidTurns { get; init; } = 14;
 
+    /// <summary>Battalions that go round for mercenaries at the same time.</summary>
+    public int Recruiters { get; init; } = 2;
+
+    /// <summary>Men at which a recruiter comes back as a stack.</summary>
+    public int RecruiterMen { get; init; } = 45_000;
+
+    /// <summary>How far, in march cost, it goes for the next offer.</summary>
+    public int RecruiterReach { get; init; } = 120;
+
+    /// <summary>For how many quarters the money at hand must carry a stack that the income does not.</summary>
+    public int PayQuarters { get; init; } = 8;
+
+    /// <summary>A stack that no tile in reach makes safe runs as far as it can.</summary>
+    public bool Flee { get; init; } = true;
+
     /// <summary>The settings with some of them changed: "Name=value,Name=value".</summary>
     public StrategistSettings With(string changes)
     {
@@ -122,6 +137,8 @@ public sealed partial class Strategist(StrategistSettings settings) : IPlayer
     private readonly SortedDictionary<string, int> _acts = new(StringComparer.Ordinal);
     private List<string> _held = [];
     private readonly List<(int Turn, int Tile)> _raids = []; // towns lost in the last turns
+    private Dictionary<string, string> _dangers = [];
+    private readonly Dictionary<string, string> _did = new(StringComparer.Ordinal);
     private int _hired;
     private Dictionary<string, string> _founders = []; // who held each town at the opening
     private int? _citiesSeq;
@@ -157,6 +174,7 @@ public sealed partial class Strategist(StrategistSettings settings) : IPlayer
         Merge();
         ChooseAims();
         Recruit();
+        Recruiters();
         Ferry();
         Pay();
         _money = Status().You.Treasury;
@@ -173,6 +191,10 @@ public sealed partial class Strategist(StrategistSettings settings) : IPlayer
         ReadArmies();
         _held = [.. Homes.Select(home => home.Id)];
         _before = Mine.ToDictionary(army => army.Id, StringComparer.Ordinal);
+        _dangers = Mine.ToDictionary(army => army.Id, army => $"{_did.GetValueOrDefault(army.Id, "-")}; enemies in 11: " + string.Join(' ', _armies.Values
+            .Where(other => Hostile(other.Nation) && _map.Distance(other.Tile, army.Tile) <= 11).OrderByDescending(other => other.Field).Take(4)
+            .Select(other => $"{other.Field}@{_map.Distance(other.Tile, army.Tile)}")), StringComparer.Ordinal);
+        _did.Clear();
         var you = Status().You;
         if (_turn % 30 == 29)
         {
@@ -235,7 +257,7 @@ public sealed partial class Strategist(StrategistSettings settings) : IPlayer
             {
                 var foe = _armies.Values.Where(other => Hostile(other.Nation)).OrderBy(other => _map.Distance(other.Tile, was.Tile)).ThenBy(other => other.Id, StringComparer.Ordinal).FirstOrDefault();
                 Say($"  lost: {id} {was.Troops} to {now} men (field {was.Field}, siege {was.Siege}) at {_map.Spot(was.Tile)}"
-                    + (foe is null ? "" : $"; nearest enemy {foe.Nation} {foe.Field} at {_map.Distance(foe.Tile, was.Tile)}"));
+                    + (foe is null ? "" : $"; nearest enemy {foe.Nation} {foe.Field} at {_map.Distance(foe.Tile, was.Tile)}") + $" | it did: {_dangers.GetValueOrDefault(id)}");
             }
         }
     }
@@ -295,6 +317,7 @@ public sealed partial class Strategist(StrategistSettings settings) : IPlayer
     /// <summary>Counts what the strong stacks do with their turns, for the trace.</summary>
     private void Tally(Stack army, string act)
     {
+        _did[army.Id] = act;
         if (army.Siege >= 20_000)
         {
             _acts[act] = _acts.GetValueOrDefault(act) + 1;
@@ -519,7 +542,7 @@ public sealed partial class Strategist(StrategistSettings settings) : IPlayer
             var mine = Mine.OrderByDescending(army => army.Units).ThenBy(army => army.Id, StringComparer.Ordinal).ToList();
             foreach (var a in mine)
             {
-                var b = mine.FirstOrDefault(b => b != a && _map.Distance(a.Tile, b.Tile) == 1 && a.Units + b.Units <= 20 && a.Troops + b.Troops <= StackMen
+                var b = _recruiters.Contains(a.Id) ? null : mine.FirstOrDefault(b => b != a && !_recruiters.Contains(b.Id) && _map.Distance(a.Tile, b.Tile) == 1 && a.Units + b.Units <= 20 && a.Troops + b.Troops <= StackMen
                     && a.Units < settings.MarchUnits && b.Units < settings.MarchUnits);
                 if (b is not null && Order("join-armies", ("army_id", a.Id), ("absorbed_army_id", b.Id)))
                 {
@@ -558,7 +581,7 @@ public sealed partial class Strategist(StrategistSettings settings) : IPlayer
         foreach (var town in _map.Near(army.Tile).Select(tile => _townAt.GetValueOrDefault(tile)).Where(town => town is not null && town.Supply > 0 && !Hostile(town.Owner))
                      .OrderBy(town => town!.Owner != Me).ThenByDescending(town => town!.Supply).ToList())
         {
-            if (room <= 20)
+            if (room <= Math.Min(20, army.Troops / 400))
             {
                 return;
             }
