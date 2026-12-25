@@ -12,7 +12,14 @@ public sealed class ImprovedComputerGeneral : ITacticalGeneral
     public TacticalBattleState Place(TacticalBattleState state, TacticalContext context, IBattleDraws draws) =>
         Move(state, context, draws);
 
-    public TacticalBattleState Move(TacticalBattleState state, TacticalContext context, IBattleDraws draws)
+    public TacticalBattleState Move(TacticalBattleState state, TacticalContext context, IBattleDraws draws) =>
+        Execute(state, context, draws, null);
+
+    // Null leaves the original Focus v2 decisions intact.
+    internal enum Manoeuvre { Concentrate, Hold, Screen, Assault }
+    internal sealed record Plan(Manoeuvre Mode, int? Target = null);
+
+    internal static TacticalBattleState Execute(TacticalBattleState state, TacticalContext context, IBattleDraws draws, Plan? plan)
     {
         // Use the ordinary order validators and human movement for this half-round.
         // Keep the real controller flags on the timeline and at the driver's handoff.
@@ -48,7 +55,7 @@ public sealed class ImprovedComputerGeneral : ITacticalGeneral
         }
 
         var rules = context.Rules;
-        Play(!state.Placed, side == 0, state.Counter, rules.BoardWidth, rules.BoardHeight, rules.HomeRows, Read, Send);
+        PlayPlan(plan, !state.Placed, side == 0, state.Counter, rules.BoardWidth, rules.BoardHeight, rules.HomeRows, Read, Send);
         return Restore(current);
     }
 
@@ -75,6 +82,10 @@ public sealed class ImprovedComputerGeneral : ITacticalGeneral
     }
 
     public static void Play(bool placing, bool attacking, int clock, int width, int height, int home,
+        Func<IReadOnlyList<Piece>> read, Action<Order> send) =>
+        PlayPlan(null, placing, attacking, clock, width, height, home, read, send);
+
+    private static void PlayPlan(Plan? plan, bool placing, bool attacking, int clock, int width, int height, int home,
         Func<IReadOnlyList<Piece>> read, Action<Order> send)
     {
         var side = attacking ? "attacker" : "defender";
@@ -105,7 +116,11 @@ public sealed class ImprovedComputerGeneral : ITacticalGeneral
         var superior = own.Sum(a => a.Troops) > opposition.Sum(v => v.Troops);
         var press = superior && own.Length >= opposition.Length;
         var hold = !press && !attacking;
-        foreach (var unit in own.OrderByDescending(Bow).ThenBy(u => u.Moves).ThenByDescending(Strength))
+        // An assault opens lanes with the strongest front units before committing the reserves.
+        var assault = plan?.Mode == Manoeuvre.Assault;
+        var order = assault ? own.OrderByDescending(Strength)
+            : own.OrderByDescending(Bow).ThenBy(u => u.Moves).ThenByDescending(Strength);
+        foreach (var unit in order)
         {
             while (true)
             {
@@ -121,6 +136,21 @@ public sealed class ImprovedComputerGeneral : ITacticalGeneral
                 int Allies(Piece v) => reserved.GetValueOrDefault(v.Slot);
                 int Exposure(int x, int y) => foes.Count(v => Gap(x, y, v) == 1);
                 var adjacent = Exposure(u.X, u.Y);
+                // Pull exposed units behind stronger neighbours. Require a strict
+                // reduction in contact so a formation cannot oscillate in place.
+                if (plan?.Mode == Manoeuvre.Screen && adjacent > 0 && (!Armoured(u) || adjacent > 1 || u.Morale < 45))
+                {
+                    var cover = Steps(u, width, height, board)
+                        .Where(c => Exposure(c.X, c.Y) < adjacent)
+                        .OrderBy(c => Exposure(c.X, c.Y))
+                        .ThenByDescending(c => board.Count(a => a.Side == side && Armoured(a) && Gap(c.X, c.Y, a) == 1))
+                        .ToArray();
+                    if (cover.Length > 0)
+                    {
+                        send(new("move", u.Slot, cover[0].X, cover[0].Y));
+                        continue;
+                    }
+                }
                 // Escape contact when a screened firing cell is available.
                 if (archer && adjacent > 0 && u.Moves > 1 && (press || u.Morale <= 45))
                 {
@@ -135,17 +165,20 @@ public sealed class ImprovedComputerGeneral : ITacticalGeneral
                 }
 
                 var shot = foes.Where(v => u.Shots > 0 && Distance(u, v) <= range)
-                    .MaxBy(v => Vulnerability(v) * Fragility(v) * (Distance(u, v) < range ? 2 : 1));
-                if (shot != null && (archer || u.Moves > 1 || Armoured(shot)))
+                    .MaxBy(v => Vulnerability(v) * Fragility(v) * (v.Slot == plan?.Target ? 3 : 1)
+                        * (Distance(u, v) < range ? 2 : 1));
+                if (shot != null && (archer || u.Moves > 1 || Armoured(shot))
+                    && !(assault && !archer && u.Moves == 1 && Support(shot) >= 2))
                 {
                     send(new("shoot", u.Slot, shot.Slot));
                     continue;
                 }
 
                 // On defence let the enemy enter the screen before committing reserves.
-                if (hold && clock < 14 && foes.Min(v => Distance(u, v)) > 3)
+                if (!assault && plan?.Target is null && hold && clock < 14 && foes.Min(v => Distance(u, v)) > 3)
                     break;
                 var target = foes.OrderByDescending(v => Distance(u, v) < u.Moves + range)
+                    .ThenByDescending(v => v.Slot == plan?.Target && Allies(v) < 4)
                     .ThenByDescending(v => Allies(v) is > 0 and < 4)
                     .ThenByDescending(v => Mounted(u) && !Armoured(v) && (press || Support(v) >= 2))
                     .ThenByDescending(v => Math.Min(4, Support(v)))
@@ -158,9 +191,10 @@ public sealed class ImprovedComputerGeneral : ITacticalGeneral
                 }
 
                 // Close together. Stop short of spending the final action on an exposed step.
-                if (clock < 20 && gap >= u.Moves + range && (!press || gap <= 3))
+                if (plan?.Mode is Manoeuvre.Hold or Manoeuvre.Screen) break;
+                if (!assault && target.Slot != plan?.Target && clock < 20 && gap >= u.Moves + range && (!press || gap <= 3))
                     break;
-                if (Mounted(u) && gap > 3 && Support(target) < 2 && clock < 20 && !superior)
+                if (!assault && Mounted(u) && gap > 3 && Support(target) < 2 && clock < 20 && !superior)
                     break;
                 var cells = Steps(u, width, height, board).Where(c => Gap(c.X, c.Y, target) < gap)
                     .OrderBy(c => Exposure(c.X, c.Y))
@@ -176,7 +210,7 @@ public sealed class ImprovedComputerGeneral : ITacticalGeneral
         var enemies = final.Where(u => u.Side != side).ToArray();
         // Allocate groups together. A fourth attacker still improves every exchange. A fifth does not.
         foreach (var enemy in enemies.OrderByDescending(v => Math.Min(4, free.Count(a => Distance(a, v) == 1)))
-                     .ThenByDescending(Fragility))
+                     .ThenByDescending(v => v.Slot == plan?.Target).ThenByDescending(Fragility))
         {
             var group = free.Where(a => Distance(a, enemy) == 1).OrderByDescending(Strength).Take(4).ToList();
             foreach (var u in group)

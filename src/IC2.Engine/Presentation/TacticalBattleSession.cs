@@ -115,10 +115,10 @@ public sealed class TacticalBattleSession
     private TacticalBattleTimeline _timeline;
     private int _focusV2Sides;
 
-    private sealed class SideGenerals(int improvedSides) : ITacticalGeneral
+    private sealed class SideGenerals(int improvedSides, ITacticalGeneral? policy = null) : ITacticalGeneral
     {
         private readonly ComputerGeneral _original = new();
-        private readonly ImprovedComputerGeneral _improved = new();
+        private readonly ITacticalGeneral _improved = policy ?? new ImprovedComputerGeneral();
 
         private ITacticalGeneral For(TacticalBattleState state) =>
             (improvedSides & (1 << state.SideToMove)) != 0 ? _improved : _original;
@@ -130,7 +130,8 @@ public sealed class TacticalBattleSession
             For(state).Move(state, context, draws);
     }
 
-    private static ITacticalGeneral Generals(int mask) => mask == 0 ? new ComputerGeneral() : new SideGenerals(mask);
+    private static ITacticalGeneral Generals(int mask, ITacticalGeneral? policy = null) =>
+        mask == 0 ? new ComputerGeneral() : new SideGenerals(mask, policy);
     private readonly SplitMix64Rng _rng;
     private readonly string _attackerNationId;
     private readonly string _defenderNationId;
@@ -286,7 +287,7 @@ public sealed class TacticalBattleSession
     public static TacticalBattleSession Open(
         GameState game, string attackerArmyId, string defenderArmyId, Ruleset ruleset, out GameState opened, string? battleId = null,
         bool captureTimeline = true, int? automaticHalfRoundLimit = null, bool bothComputerControlled = false,
-        string? improvedObserverNation = null)
+        string? improvedObserverNation = null, ITacticalGeneral? observerPolicy = null)
     {
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(ruleset);
@@ -314,7 +315,8 @@ public sealed class TacticalBattleSession
         // Observer copy-in, morale and movement budgets stay identical under either policy.
         var mask = !bothComputerControlled ? 0 : improvedObserverNation == attacker.Nation ? 1
             : improvedObserverNation == defender.Nation ? 2 : 0;
-        var battle = TacticalDriver.Run(start.Battle, context, draws, Generals(mask), automaticHalfRoundLimit);
+        var generals = Generals(mask, observerPolicy);
+        var battle = TacticalDriver.Run(start.Battle, context, draws, generals, automaticHalfRoundLimit);
 
         if (captureTimeline) timeline.Observe(battle, null, new TacticalCaptureBoundary(TacticalFrameKind.Reconciliation));
         opened = start.Game;
