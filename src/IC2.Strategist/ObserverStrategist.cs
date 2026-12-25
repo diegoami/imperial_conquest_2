@@ -16,10 +16,15 @@ public sealed class ObserverStrategist(GameSession session, string nationId, boo
     private int _seq;
     private CampaignSnapshot? _snapshot;
 
-    public static void Attach(GameSession session, string nationId, bool reinforcements = false)
+    public static void Attach(GameSession session, string nationId, bool reinforcements = false,
+        Action<string>? recordOrder = null)
     {
         var driver = new ObserverStrategist(session, nationId, reinforcements);
-        session.SetObserverStrategist(nationId, driver.Turn);
+        session.SetObserverStrategist(nationId, submit => driver.Turn(line =>
+        {
+            recordOrder?.Invoke(line);
+            return submit(line);
+        }));
     }
 
     public static bool UsesV3(GameSession session) =>

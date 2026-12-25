@@ -18,7 +18,7 @@ namespace IC2.Experiments
             focus-training --out <new JSONL file> --split development|evaluation
             field-study --out <new JSONL file> --general computer|focus|focus-v2|focus-v3 --split development|evaluation|evaluation-v3
             arena   --out <dir> [--split all|development|evaluation] [--attacker computer|focus|focus-v2|focus-v3|pass] [--defender computer|focus|focus-v2|focus-v3|pass] [--limit 400]
-            observe-strategist [--player strategist|strategist-v4] --seat <nation> --seed <seed> --out <new JSONL file> [--scenario classical-mediterranean] [--battles instant|computer-generals|focus-v2|focus-v3]
+            observe-strategist [--verify-orders <file>] [--player strategist|strategist-v4] --seat <nation> --seed <seed> --out <new JSONL file> [--scenario classical-mediterranean] [--battles instant|computer-generals|focus-v2|focus-v3]
 
             run plays and records one campaign. adopt makes the same record from a campaign that was played through the host (tools/McpPlay).
             verify plays a record again from the opening and compares every round, and every order of an external seat. compare prints runs
@@ -48,7 +48,7 @@ namespace IC2.Experiments
                     "focus-training" => TacticalArena.FocusTraining(new Options(args[1..], "out", "split")),
                     "field-study" => TacticalArena.FieldStudy(new Options(args[1..], "out", "general", "split")),
                     "arena" => TacticalArena.Run(new Options(args[1..], "out", "split", "attacker", "defender", "limit")),
-                    "observe-strategist" => ObserverStrategistRun.Run(new Options(args[1..], "seat", "seed", "out", "scenario", "battles", "player")),
+                    "observe-strategist" => ObserverStrategistRun.Run(new Options(args[1..], "seat", "seed", "out", "scenario", "battles", "player", "verify-orders")),
                     _ => throw new ArgumentException("Name a command."),
                 };
             }
