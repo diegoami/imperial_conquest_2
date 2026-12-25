@@ -12,7 +12,7 @@ namespace IC2.Engine.Economy;
 /// <strong>[confirmed]</strong>, <c>FUN_004514ec</c>: supply percentage is computed <em>after</em> that
 /// turn's consumption; <c>pct &lt; 10</c> → morale <c>−2</c>, floored at 51, and one fewer move;
 /// <c>10 ≤ pct ≤ 15</c> → no change (a deliberate dead band); <c>pct &gt; 15</c> → morale <c>+1</c>,
-/// capped at 70. Base moves are <c>10 − min(5, troops / 20000)</c>, recomputed fresh every turn — not
+/// only while morale is below 70 (at or above 70 it is left untouched). Base moves are <c>10 − min(5, troops / 20000)</c>, recomputed fresh every turn — not
 /// decremented from the previous turn's stored value — before the decay penalty is applied.
 /// </para>
 /// <para>
@@ -47,7 +47,7 @@ public static class SupplyMoraleRule
     /// <summary>The outcome of applying one turn's supply→morale rule to one army.</summary>
     /// <param name="SupplyTonsAfterConsumption">The army's supply stock after this turn's consumption.</param>
     /// <param name="SupplyPercent">The supply percentage the rule below was decided from.</param>
-    /// <param name="Morale">The army's strategic morale after this turn, clamped to 51…70.</param>
+    /// <param name="Morale">The army's strategic morale after this turn, written only by the decay/regain branches; unchanged in the dead band or at/above the ceiling.</param>
     /// <param name="Moves">The army's recomputed moves for this turn.</param>
     public sealed record Outcome(int SupplyTonsAfterConsumption, int SupplyPercent, int Morale, int Moves);
 

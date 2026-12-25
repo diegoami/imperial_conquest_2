@@ -7,6 +7,13 @@ the strategic decisions itself. The strategic diary is [diary.md](diary.md).
 **This is a partial result against #2184:** sieges did not go through MCP (below). The report was reviewed after
 the run and corrected on 2026-12-24; engine formulas cited here were read from the source then, not known in play.
 
+**Rebased 2026-12-25 for #2219:** after the quarterly thaw order was corrected to match the original, the recorded
+state hashes were re-simulated from the same journal on `main` at `f59ccbd5` — same 173 orders, 20 end turns,
+149 accepted / 24 refused, 21 turn rows and every figure; 19 `commands.jsonl`, 22 `journal.jsonl` and 3
+`turns.jsonl` state hashes changed (plus 19 `result.stateHash` values in `calls.jsonl`, the final hash and the
+engine hash). The pre-rebase record remains in git history. Future engine corrections should write a new sibling
+artifact directory rather than overwriting this one.
+
 ## Result
 
 20 accepted Seleucid `end_turn` calls (turns 0 to 19), no terminal state, seat alive. Cities 61 → **71**
@@ -22,7 +29,7 @@ the run and corrected on 2026-12-24; engine formulas cited here were read from t
 
 | | |
 | --- | --- |
-| Build | `main` at `016de3e`, `IC2.Server` unmodified, engine hash `de1e3b2c…9289c` ([campaign.json](campaign.json)) |
+| Build | originally `main` at `016de3e`, engine hash `de1e3b2c…9289c`; rebased 2026-12-25 on `main` at `f59ccbd5`, engine hash `55cd984d…772ab` ([campaign.json](campaign.json)) |
 | Campaign | `classical-mediterranean` (classical-faithful), seed 270, battles instant, `{"seleucid":"llm"}`, 15 computer seats, no turn timeout |
 | Host | loopback, fresh data directory, `--no-clock` |
 | Client | [`tools/McpPlay`](../../../tools/McpPlay/): a thin Streamable HTTP client to `/mcp`, with a terrain-aware move helper and a start-of-turn briefing built only from seat reads |
@@ -62,7 +69,8 @@ python3 tools/McpPlay/replay.py artifacts/mcp/t2184
 
 `--stats <file>` regenerates [turns.jsonl](turns.jsonl). The state hashes also reproduce on builds whose engine
 fingerprint differs from the recorded one (the script says so); reopening the original campaign folder in a host
-needs the same fingerprint.
+needs the same fingerprint. The current hashes are those of the 2026-12-25 rebase (`f59ccbd5`), not the original
+2026-12-23 recording (`016de3e`).
 
 ## Files
 

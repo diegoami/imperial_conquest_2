@@ -174,6 +174,20 @@ public sealed class InformationPanelModelTests
     }
 
     [Fact]
+    public void A_foreign_city_above_10000_raw_tribute_with_zero_max_population_does_not_divide_by_zero()
+    {
+        var session = RomeSession();
+        var state = session.State;
+        var carthago = City(state, CarthagoCityId) with { Tribute = 10_001, MaxPopulationThousands = 0 };
+
+        var lines = InformationPanelModel.City(
+            state, session.World, session.Ruleset, carthago, viewerNationId: RomeId);
+        var byKey = ByKey(lines);
+
+        Assert.Equal($"Tribute: {carthago.Tribute}", byKey[InformationPanelModel.CityTributeKey]);
+    }
+
+    [Fact]
     public void The_active_seat_picks_the_viewer_so_a_Roman_view_of_Carthago_sees_the_tribute_word()
     {
         var session = RomeSession();

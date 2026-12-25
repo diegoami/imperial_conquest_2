@@ -23,18 +23,34 @@ public sealed class UnitLabelsTests
         };
 
     [Fact]
-    public void Armies_and_fleets_are_numbered_per_nation_in_table_order()
+    public void Duplicate_army_and_fleet_numbers_across_nations_are_qualified_by_nation_name()
     {
         var state = State(
-            new[] { Army("rome-army-1", "rome"), Army("carthage-army-1", "carthage"), Army("rome-army-2", "rome") },
-            new[] { Fleet("rome-fleet-1", "rome"), Fleet("carthage-fleet-1", "carthage"), Fleet("rome-fleet-2", "rome") });
+            new[] { Army("north-army-1", "north"), Army("south-army-1", "south"), Army("north-army-2", "north") },
+            new[] { Fleet("north-fleet-1", "north"), Fleet("south-fleet-1", "south"), Fleet("north-fleet-2", "north") });
+        var north = state.NationById("north")!.Name;
+        var south = state.NationById("south")!.Name;
 
-        Assert.Equal("Army-1", UnitLabels.Army(state, "rome-army-1"));
-        Assert.Equal("Army-2", UnitLabels.Army(state, "rome-army-2"));
-        Assert.Equal("Army-1", UnitLabels.Army(state, "carthage-army-1"));
-        Assert.Equal("Fleet-1", UnitLabels.Fleet(state, "rome-fleet-1"));
-        Assert.Equal("Fleet-2", UnitLabels.Fleet(state, "rome-fleet-2"));
-        Assert.Equal("Fleet-1", UnitLabels.Fleet(state, "carthage-fleet-1"));
+        Assert.Equal($"{north} Army-1", UnitLabels.Army(state, "north-army-1"));
+        Assert.Equal("Army-2", UnitLabels.Army(state, "north-army-2"));
+        Assert.Equal($"{south} Army-1", UnitLabels.Army(state, "south-army-1"));
+        Assert.Equal($"{north} Fleet-1", UnitLabels.Fleet(state, "north-fleet-1"));
+        Assert.Equal("Fleet-2", UnitLabels.Fleet(state, "north-fleet-2"));
+        Assert.Equal($"{south} Fleet-1", UnitLabels.Fleet(state, "south-fleet-1"));
+    }
+
+    [Fact]
+    public void Non_numbered_ids_use_the_nation_name_or_the_stripped_prefix()
+    {
+        var state = State(
+            new[] { Army("army-north", "north") },
+            new[] { Fleet("fleet-south", "south"), Fleet("fleet-etruria", "south") });
+        var north = state.NationById("north")!.Name;
+        var south = state.NationById("south")!.Name;
+
+        Assert.Equal($"Army of {north}", UnitLabels.Army(state, "army-north"));
+        Assert.Equal($"Fleet of {south}", UnitLabels.Fleet(state, "fleet-south"));
+        Assert.Equal("Fleet etruria", UnitLabels.Fleet(state, "fleet-etruria"));
     }
 
     [Fact]

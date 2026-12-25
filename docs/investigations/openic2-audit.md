@@ -70,7 +70,9 @@ library helpers (`Random`, `StrCopy`, `StrComp`). State on 2026-12-24/25:
 These are places where `classical-faithful` does not do what OpenIC2's matched code does. Ordered by
 likely impact. Line references are to both repositories.
 
-### D1. Quarterly relation thaw runs before the economy and AI deposition, not last
+### D1. Quarterly relation thaw runs before the economy and AI deposition, not last — fixed in #2219
+
+**Status:** fixed and merged in #2219. `QuarterlyThawSystem` now registers at order 350, after the city tick (100), nation tick (200) and AI deposition (300) and before mercenary restock (400); applies to all rulesets on the shared quarter pipeline. The pre-fix references below are kept for history.
 
 - **Original / OpenIC2:** `Game.EndSeason` runs fleet/army/recruit upkeep, the city loop, the nation
   loop (which includes the 1-in-9 AI debt deposition and its relation reset in
@@ -92,7 +94,9 @@ likely impact. Line references are to both repositories.
   the original `RefreshMercenaries` runs after `EndSeason`, so thaw is before restock). Add a test with
   a deposed nation at relation `-6`.
 
-### D2. AI seat still acts in the remake when its Unity is <= 0
+### D2. AI seat still acts in the remake when its Unity is <= 0 — fixed in #2221
+
+**Status:** fixed and merged in #2221. `AiTurn.Run` skips ordinary AI seats at Unity <= 0 after the modern barbarian branch (barbarian arrivals keep their own system). Pre-fix references below.
 
 - **Original / OpenIC2:** `PlayComputerTurn` wraps the whole turn (diplomacy, economy, armies, fleets) in
   `if (Nation.Unity > 0)`, then always advances the seat
@@ -106,7 +110,9 @@ likely impact. Line references are to both repositories.
   nation with Unity 0.
 
 ### D3. Rebirth picks its capital only from the qualifying cities, not all cities it owns; derived city
-count differs in a dead-but-not-eliminated state
+count differs in a dead-but-not-eliminated state — capital fixed in #2222; live count chosen
+
+**Status:** capital scan fixed and merged in #2222 (scans every owned city). The remake has no stored city-count field; its live derived count is authoritative (in the pre-existing-city case the original stored count would say 8 defectors while the remake derives 9 owned cities). This is recorded as the chosen faithful representation on #2214; pre-fix references below.
 
 - **Original / OpenIC2:** `ReviveNation` sets `Cities = 0`, transfers every city with matching allegiance
   and loyalty `< 40`, then scans **all 334 cities** for those now owned by the nation and picks the
@@ -120,7 +126,9 @@ count differs in a dead-but-not-eliminated state
 - **Follow-up:** iterate all owned cities for the capital choice; decide explicitly how `classical-faithful`
   represents the original's stored-city-count inconsistency in this state.
 
-### D4. Weekly supply/morale rule clamps morale on every branch, not only when decaying/regenerating
+### D4. Weekly supply/morale rule clamps morale on every branch, not only when decaying/regenerating — fixed in #2220
+
+**Status:** fixed and merged in #2220. `SupplyMoraleRule.ApplyToMorale` now writes only on the original decay/regain branches and leaves dead-band and at/above-ceiling values untouched. Pre-fix references below.
 
 - **Original / OpenIC2:** `Game.SupplyArmy` (`OpenIC2/src/OpenIC2.Engine/Game.Week.cs:68-83`):
   - `fed < 10`: `morale = max(51, morale - 2)` and moves `-1`;
@@ -233,7 +241,9 @@ Two different original rules are both collapsed into `ArmyNaming`'s one-past-hig
   resolve around the target as the original does; add live-map occupancy to the passability check used
   by landing.
 
-### D9. "Besieged / hostile army adjacent" reads the relation matrix in the opposite direction
+### D9. "Besieged / hostile army adjacent" reads the relation matrix in the opposite direction — fixed in #2227
+
+**Status:** fixed and merged in #2227. `HostileArmyAdjacent.IsThreatened` now reads `Relations.Get(army.Nation, city.Owner)` as original `IsBesieged` does; Rebel keeps the opposite direction. Pre-fix references below.
 
 - **Original / OpenIC2:** `IsBesieged` (`OpenIC2/src/OpenIC2.Engine/Game.Cities.cs:6-21`) tests
   `Relations[armyOwner][cityOwner] == War`. (`Rebel` at line 80 tests the opposite direction:
@@ -282,7 +292,9 @@ Two different original rules are both collapsed into `ArmyNaming`'s one-past-hig
   reverted; this audit confirms the discrepancy against OpenIC2's matched code and keeps it open as a
   known divergence.
 
-### D12. Foreign-city tribute above 10,000 prints the raw tribute instead of the computed talent tribute
+### D12. Foreign-city tribute above 10,000 prints the raw tribute instead of the computed talent tribute — fixed in #2228
+
+**Status:** fixed and merged in #2228; a zero `MaxPopulationThousands` falls back to the raw tribute rather than dividing by zero. Pre-fix references below.
 
 - **Original / OpenIC2:** `ShowCity` computes `number = Number((short)CityTribute(c))` (i.e.
   `tribute * population / maxPopulation`) and, for a foreign city whose **raw** tribute is `>= 10001`,
@@ -409,26 +421,21 @@ OpenIC2's matched `ShowNation`/`ShowCity`/`ShowArmy`/`ShowFleet`/`ShowMercenarie
 
 ## 5. Prioritized follow-up list
 
-1. **D1** ([#2219](https://github.com/diegoami/imperial_conquest_2/issues/2219)) — quarter-boundary handler order: move `diplomacy.quarterly-thaw` after
-   `economy.ai-deposition`; add a deposition + `-6` relation test. Small, state-visible.
-2. **D4** ([#2220](https://github.com/diegoami/imperial_conquest_2/issues/2220)) — fix `SupplyMoraleRule` clamping to branch-local behaviour (or record the guard's deliberate difference); add morale >70/<51 tests. Small,
-   state-visible in tactical-battle aftermath and imported saves.
-3. **D2** ([#2221](https://github.com/diegoami/imperial_conquest_2/issues/2221)) / **D3** ([#2222](https://github.com/diegoami/imperial_conquest_2/issues/2222)) — skip AI turn for `Unity <= 0` nations; make rebirth capital choice scan all owned cities
-   and settle faithful city-count semantics. Small-to-medium, rare-state.
-4. **D5** ([#2223](https://github.com/diegoami/imperial_conquest_2/issues/2223)) — unify faithful shipyard selection (launched-condition collision fault, closed-sea on the
+1. **D1** ([#2219](https://github.com/diegoami/imperial_conquest_2/issues/2219)) — **fixed and merged** (order 350; deposition and same-quarter rebirth-thaw tests).
+2. **D4** ([#2220](https://github.com/diegoami/imperial_conquest_2/issues/2220)) — **fixed and merged** (branch-local writes; out-of-range tests).
+3. **D2** ([#2221](https://github.com/diegoami/imperial_conquest_2/issues/2221)) / **D3** ([#2222](https://github.com/diegoami/imperial_conquest_2/issues/2222)) — **fixed and merged** (Unity gate after barbarian branch; capital scans all owned cities, live derived count chosen).
+4. **D5** ([#2223](https://github.com/diegoami/imperial_conquest_2/issues/2223)) — open: unify faithful shipyard selection (launched-condition collision fault, closed-sea on the
    sea cell), enforce the 99-fleet cap at command layer. Medium.
-5. **D6** ([#2224](https://github.com/diegoami/imperial_conquest_2/issues/2224)) — split mobilization vs split-unit naming into two original-faithful functions; reconcile the
+5. **D6** ([#2224](https://github.com/diegoami/imperial_conquest_2/issues/2224)) — open: split mobilization vs split-unit naming into two original-faithful functions; reconcile the
    conflicting save-pair evidence for "2nd Lancers → 3rd Lancers" against OpenIC2 `0x44A218`
    (smallest-unused). Small, visible names.
-6. **D7** ([#2225](https://github.com/diegoami/imperial_conquest_2/issues/2225)) / **D8** ([#2226](https://github.com/diegoami/imperial_conquest_2/issues/2226)) / **D9** ([#2227](https://github.com/diegoami/imperial_conquest_2/issues/2227)) — map-marker faithfulness (captured capital stale marker and its consumers, export
-   marker), disembark AI scan/occupancy, besieged relation direction (asymmetric matrix). Medium/rare.
-7. **D12** ([#2228](https://github.com/diegoami/imperial_conquest_2/issues/2228)) / **D13** — foreign tribute >10000 value; decide whether faithful includes the original
-   information-window literals/padding/dash format, and if so align the text layer. Small.
-   D13 remains a design question under #2214 rather than a filed bug.
-8. **D10/D11/D14** — document or reproduce treaty reseed/unconditional draw and AI deposition draw
+6. **D7** ([#2225](https://github.com/diegoami/imperial_conquest_2/issues/2225)) / **D8** ([#2226](https://github.com/diegoami/imperial_conquest_2/issues/2226)) — open; **D9** ([#2227](https://github.com/diegoami/imperial_conquest_2/issues/2227)) — **fixed and merged**. Map-marker faithfulness (captured capital stale marker and its consumers, export
+   marker) and disembark AI scan/occupancy remain open. Medium/rare.
+7. **D12** ([#2228](https://github.com/diegoami/imperial_conquest_2/issues/2228)) — **fixed and merged** (computed value, zero-denominator guard); **D13** remains a design question under #2214 (should faithful include the original
+   information-window literals/padding/dash format?).
+8. **D10/D11/D14** — open tracking notes under [#2214](https://github.com/diegoami/imperial_conquest_2/issues/2214): document or reproduce treaty reseed/unconditional draw and AI deposition draw
    discipline; keep the quarterly rebuild divergence documented (`#448`-class) unless a per-city fix is
    designed; pause-copy side effect, 0-troop slot removal, year `< 250`, unsorted join selection.
-   These remain tracked under [#2214](https://github.com/diegoami/imperial_conquest_2/issues/2214) pending owner triage.
 9. **Next audit passes** (new, focused): (a) full tactical half-round diff against OpenIC2 `Battle.cs`
    using M4-style recorded draws; (b) full AI army tree/order of `AiMilitaryPhase` vs OpenIC2
    `Computer/*`; (c) transfer/supply dialog edge cases vs OpenIC2 `Dialogs/Transfers.cs` and

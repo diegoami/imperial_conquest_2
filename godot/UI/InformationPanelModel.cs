@@ -165,9 +165,12 @@ public static class InformationPanelModel
         else
         {
             var word = InformationWords.Tribute(city.Tribute);
+            var numericTribute = city.MaxPopulationThousands == 0
+                ? city.Tribute
+                : CityTaxContribution.Compute(city);
             lines.Add(new InformationPanelLine(
                 CityTributeKey,
-                word.Length == 0 ? $"Tribute: {CityTaxContribution.Compute(city)}" : $"Tribute: {word}"));
+                word.Length == 0 ? $"Tribute: {numericTribute}" : $"Tribute: {word}"));
         }
 
         // C10: Supply — own city shows tons, foreign city shows the line blank (C10: "at any other
