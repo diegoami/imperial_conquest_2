@@ -230,10 +230,11 @@ public static class Rebirth
 
         CityState? bestCity = null;
         var bestStrength = 0;
-        foreach (var cityId in qualifyingIds)
+        foreach (var city in state.Cities)
         {
-            var city = state.CityById(cityId);
-            if (city is null || !string.Equals(city.Owner, reborn.Id, StringComparison.Ordinal))
+            // Issue #2222: the original scans every city the reborn nation now owns, including any it
+            // already held before this quarter's defections, not only the qualifying cities.
+            if (!string.Equals(city.Owner, reborn.Id, StringComparison.Ordinal))
             {
                 continue;
             }
