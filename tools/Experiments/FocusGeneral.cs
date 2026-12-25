@@ -32,7 +32,7 @@ public sealed class FocusGeneral : ITacticalGeneral
                 var occupied = read();
                 int Depth(int y) => attacking ? y : height - 1 - y;
                 var cell = Cells().Where(c => Depth(c.Y) < home && !occupied.Any(v => v.Slot != piece.Slot && Distance(c.X, c.Y, v) == 0))
-                    .MinBy(c => c.X + 2 * (home - 1 - Depth(c.Y)));
+                    .MinBy(c => c.X + 2 * Depth(c.Y));
                 if (cell != (piece.X, piece.Y))
                     send(new("place", piece.Slot, cell.X, cell.Y));
                 continue;
@@ -50,7 +50,7 @@ public sealed class FocusGeneral : ITacticalGeneral
                 int Gap(BattleUnitView v) => Distance(u.X, u.Y, v);
                 var shot = enemies.Where(v => u.Shots > 0 && Gap(v) <= Range(u))
                     .OrderBy(Gap).ThenBy(v => v.Morale).ThenBy(v => v.Troops).FirstOrDefault();
-                if (shot != null)
+                if (shot != null && (u.Moves > 1 || Gap(shot) > 1))
                 {
                     send(new("shoot", u.Slot, shot.Slot));
                     continue;
@@ -68,7 +68,7 @@ public sealed class FocusGeneral : ITacticalGeneral
                 }
 
                 // Wait for contact, then close. After the opening, pursue even a passive opponent.
-                if (clock < 16 && enemies.Min(Gap) > u.Moves && enemies.Max(Support) == 0)
+                if (clock < 22 && (Gap(target) > u.Moves || Gap(target) > 3))
                     break;
                 var steps = Cells().Where(c => Distance(c.X, c.Y, u) == 1 && !board.Any(v => Distance(c.X, c.Y, v) == 0))
                     .Where(c => Distance(c.X, c.Y, target) < Gap(target))
