@@ -29,7 +29,9 @@ namespace IC2.Engine.Diplomacy;
 /// lets the cooldown converge to exactly <c>0</c> and stop (DoD 6).
 /// </para>
 /// </remarks>
-[QuarterBoundaryHandler("diplomacy.quarterly-thaw")]
+// Issue #2219: the original thaws after the nation loop's AI deposition reset (order 300) and
+// before the mercenary restock (order 400), so older cooldowns survive in [-5..-1].
+[QuarterBoundaryHandler("diplomacy.quarterly-thaw", Order = 350)]
 public sealed class QuarterlyThawSystem : IQuarterBoundaryHandler
 {
     /// <inheritdoc/>
