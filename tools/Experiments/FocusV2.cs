@@ -43,7 +43,7 @@ public sealed partial class FocusGeneral
                 var cell = (from x in Enumerable.Range(0, width)
                             from y in Enumerable.Range(0, height)
                             where Depth(y) < home && !occupied.Any(a => a.Slot != u.Slot && Gap(x, y, a) == 0)
-                            orderby 3 * Math.Abs(row - Depth(y)) + Math.Abs(x - 3)
+                            orderby 3 * Math.Abs(row - Depth(y)) + Math.Abs(x - (own.Length < 9 ? 1 : 3))
                             select (x, y)).First();
                 if (cell != (u.X, u.Y))
                     send(new("place", u.Slot, cell.x, cell.y));
@@ -53,7 +53,9 @@ public sealed partial class FocusGeneral
 
         // Shoot and manoeuvre first. Assign melee after the last shot so routs cannot waste targets.
         var reserved = new Dictionary<int, int>();
-        var superior = own.Sum(a => a.Troops) > start.Where(v => v.Side != side).Sum(v => v.Troops);
+        var opposition = start.Where(v => v.Side != side).ToArray();
+        var superior = own.Sum(a => a.Troops) > opposition.Sum(v => v.Troops);
+        var press = superior && own.Length >= opposition.Length;
         foreach (var unit in own.OrderByDescending(Bow).ThenBy(u => u.Moves).ThenByDescending(Strength))
         {
             while (true)
@@ -71,7 +73,7 @@ public sealed partial class FocusGeneral
                 int Exposure(int x, int y) => foes.Count(v => Gap(x, y, v) == 1);
                 var adjacent = Exposure(u.X, u.Y);
                 // Escape contact when a screened firing cell is available.
-                if (archer && adjacent > 0 && u.Moves > 1)
+                if (archer && adjacent > 0 && u.Moves > 1 && (press || u.Morale <= 45))
                 {
                     var escape = Steps(u, width, height, board)
                         .Where(c => Exposure(c.X, c.Y) == 0 && foes.Any(v => Gap(c.X, c.Y, v) == 2))
@@ -93,7 +95,7 @@ public sealed partial class FocusGeneral
 
                 var target = foes.OrderByDescending(v => Distance(u, v) < u.Moves + range)
                     .ThenByDescending(v => Allies(v) is > 0 and < 4)
-                    .ThenByDescending(v => Mounted(u) && !Armoured(v))
+                    .ThenByDescending(v => Mounted(u) && (press ? !Armoured(v) : Bow(v) && Support(v) >= 2))
                     .ThenByDescending(v => Math.Min(4, Support(v)))
                     .ThenBy(v => Distance(u, v)).ThenByDescending(Fragility).First();
                 var gap = Distance(u, target);
@@ -104,9 +106,9 @@ public sealed partial class FocusGeneral
                 }
 
                 // Close together. Stop short of spending the final action on an exposed step.
-                if (clock < 16 && gap >= u.Moves + range && (!superior || gap <= 3))
+                if (clock < 20 && gap >= u.Moves + range && (!press || gap <= 3))
                     break;
-                if (Mounted(u) && gap > 3 && Support(target) < 2 && clock < 16)
+                if (Mounted(u) && gap > 3 && Support(target) < 2 && clock < 20 && !superior)
                     break;
                 var cells = Steps(u, width, height, board).Where(c => Gap(c.X, c.Y, target) < gap)
                     .OrderBy(c => Exposure(c.X, c.Y))
