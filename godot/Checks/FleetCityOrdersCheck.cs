@@ -32,7 +32,6 @@ public partial class FleetCityOrdersCheck : Control
     private const string SupplyFleetId = "t112-supply";
     private const string PartnerFleetId = "t112-partner";
     private const string SplitFleetId = "t112-split";
-    private const string SplitChildId = "t112-split-split";
     private const string JoinAId = "t112-join-a";
     private const string JoinBId = "t112-join-b";
     private const string CarryingFleetId = "t112-carrying";
@@ -296,6 +295,7 @@ public partial class FleetCityOrdersCheck : Control
         Check(expectedCell is not null, "the split fleet has a free water cell for the new fleet");
 
         var stateBefore = _session.State;
+        var expectedChildId = UnitLabels.NextFleetId(stateBefore);
         Check(_mainGame.CommandStrip.ButtonFor("unit_map.fleet_split_two")?.Icon is not null,
             "fleet Split in Two has a compact toolbar icon");
         Check(_mainGame.CommandStrip.PressForCheck("unit_map.fleet_split_two"), "fleet Split in Two opens from its toolbar action");
@@ -305,7 +305,10 @@ public partial class FleetCityOrdersCheck : Control
             && quickModel.Supply == (long)parentBefore.SupplyTons * quickModel.Ships / parentBefore.Ships
             && quickModel.Money == (long)parentBefore.Money * quickModel.Ships / parentBefore.Ships,
             "quick split stages balanced ships, supply and money");
-        Check(quick.FiguresForCheck.Contains(SplitChildId, StringComparison.Ordinal)
+        Check(quick.FiguresForCheck.Contains("New fleet", StringComparison.Ordinal)
+            && quick.FiguresForCheck.Contains("Selected fleet", StringComparison.Ordinal)
+            && quick.FiguresForCheck.Contains($"Ships: {parentBefore.Ships} → {parentBefore.Ships - quickModel.Ships}", StringComparison.Ordinal)
+            && quick.FiguresForCheck.Contains($"Ships: 0 → {quickModel.Ships}", StringComparison.Ordinal)
             && !quick.FiguresForCheck.Contains("No valid split", StringComparison.Ordinal),
             "both working fleet balances are visible before confirming");
         quick.CancelForCheck();
@@ -327,7 +330,7 @@ public partial class FleetCityOrdersCheck : Control
         var proposedSupply = proposed.ModelForCheck.Supply;
         var proposedMoney = proposed.ModelForCheck.Money;
         proposed.OkForCheck();
-        var quickChild = confirmed.State.FleetById(SplitChildId);
+        var quickChild = confirmed.State.FleetById(expectedChildId);
         var quickParent = confirmed.State.FleetById(SplitFleetId)!;
         Check(quickChild is not null && quickChild.Ships == proposedShips
             && quickChild.SupplyTons == proposedSupply && quickChild.Money == proposedMoney
@@ -341,7 +344,9 @@ public partial class FleetCityOrdersCheck : Control
         Check(_mainGame.MenuBar.PressItemForCheck("unit_map.fleet_split"), "Split fleet is wired from the menu");
         Check(_mainGame.ActiveOverlay is SplitFleetDialog, "Split fleet opens its dialog");
         var dialog = (SplitFleetDialog)_mainGame.ActiveOverlay!;
-        Check(dialog.ModelForCheck.NewFleetId == SplitChildId, "the dialog names the screen's new fleet id");
+        Check(dialog.ModelForCheck.NewFleetId == UnitLabels.NextFleetId(stateBefore),
+            "the dialog uses the next simple numbered fleet id, not a '-split' id");
+        var childId = dialog.ModelForCheck.NewFleetId;
         dialog.AdjustShipsForCheck(10);
         dialog.AdjustSupplyForCheck(40);
         dialog.AdjustMoneyForCheck(30);
@@ -349,7 +354,7 @@ public partial class FleetCityOrdersCheck : Control
 
         Check(_commandsSeen == before + 1, $"Split fleet submits one command ({_commandsSeen - before})");
         var parentAfter = _session.State.FleetById(SplitFleetId)!;
-        var child = _session.State.FleetById(SplitChildId);
+        var child = _session.State.FleetById(childId);
         Check(child is not null, "Split fleet adds a fleet");
         if (child is null)
         {

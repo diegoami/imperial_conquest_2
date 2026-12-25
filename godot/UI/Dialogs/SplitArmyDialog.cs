@@ -118,8 +118,8 @@ public partial class SplitArmyDialog : Control
         var lists = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         lists.AddThemeConstantOverride("separation", AppTheme.DialogGap);
         column.AddChild(lists);
-        _armyList = BuildSide(lists, $"Army {ArmyId}", stagedSide: false);
-        _newArmyList = BuildSide(lists, $"New army {NewArmyId}", stagedSide: true);
+        _armyList = BuildSide(lists, "Selected army", stagedSide: false);
+        _newArmyList = BuildSide(lists, "New army", stagedSide: true);
 
         _strengthLabel = UiKit.MakeLabel(string.Empty, AppTheme.Body, UiKit.TextColor);
         column.AddChild(_strengthLabel);
@@ -358,10 +358,12 @@ public partial class SplitArmyDialog : Control
         {
             var preview = _model.PreviewBalances(_draft.WorkingState, Session.World);
             var childTroops = _model.StagedUnits.Sum(i => army.Units[i].Troops);
-            _armyTitle.Text = $"{ArmyId} · {army.TotalTroops - childTroops:N0} troops\n"
+            var armyName = UnitLabels.Army(_draft.WorkingState, ArmyId);
+            var newArmyName = UnitLabels.Army(_draft.WorkingState, NewArmyId, army.Nation);
+            _armyTitle.Text = $"{armyName} · {army.TotalTroops - childTroops:N0} troops\n"
                 + $"Supply {army.SupplyTons:N0} → {preview.ParentSupply:N0} t\n"
                 + $"Money {army.Money:N0} → {preview.ParentMoney:N0}";
-            _newArmyTitle.Text = $"{NewArmyId} · {childTroops:N0} troops\n"
+            _newArmyTitle.Text = $"New army · {newArmyName} · {childTroops:N0} troops\n"
                 + $"Supply 0 → {preview.NewSupply:N0} t\n"
                 + $"Money 0 → {preview.NewMoney:N0}";
         }
