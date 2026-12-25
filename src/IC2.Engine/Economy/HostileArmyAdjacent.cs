@@ -42,7 +42,8 @@ public static class HostileArmyAdjacent
             // No same-nation special case: the relation matrix decides this uniformly, exactly as the
             // original reads it, and a nation's relation to itself is Peace by construction (never War)
             // for every state this engine produces.
-            if (state.Relations.Get(city.Owner, army.Nation) == warCode)
+            // Issue #2227: the original reads Relations[armyOwner][cityOwner] (Game.Cities.cs IsBesieged).
+            if (state.Relations.Get(army.Nation, city.Owner) == warCode)
             {
                 return true;
             }
