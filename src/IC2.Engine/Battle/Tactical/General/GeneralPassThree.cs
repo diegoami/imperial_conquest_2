@@ -94,9 +94,16 @@ public static class GeneralPassThree
             ThreatMoveUnit(board, slot, journal);
         }
 
+        // FUN_0043ABB4 checks for battle end here. If the following volley
+        // routs the last enemy, the flankers still draw and finish their moves.
+        if (board.IsOver)
+        {
+            return;
+        }
+
         GeneralPassTwo.Apply(board, journal);
 
-        foreach (var slot in GeneralOrders.InSlotOrder(board))
+        foreach (var slot in GeneralOrders.LiveSlots(board, stopWhenOver: false))
         {
             FlankUnit(board, slot, journal);
         }

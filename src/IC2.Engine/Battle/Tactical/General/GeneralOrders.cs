@@ -38,12 +38,15 @@ internal static class GeneralOrders
     }
 
     /// <summary>The later passes visit live units in ascending slot order (FUN_0043A544/FUN_0043ABB4).</summary>
-    internal static IEnumerable<int> InSlotOrder(TacticalBoard board)
+    internal static IEnumerable<int> InSlotOrder(TacticalBoard board) =>
+        LiveSlots(board, stopWhenOver: true);
+
+    internal static IEnumerable<int> LiveSlots(TacticalBoard board, bool stopWhenOver)
     {
         var first = board.FirstSlotOf(board.SideToMove);
         for (var slot = first; slot < first + board.SlotsPerSide; slot++)
         {
-            if (board.IsOver)
+            if (stopWhenOver && board.IsOver)
             {
                 yield break;
             }

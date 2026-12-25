@@ -188,6 +188,28 @@ public class PassTests
     // ---- Pass 3: the threat move ----
 
     [Fact]
+    public void A_final_neighbour_volley_still_allows_the_flanker_to_draw_and_move()
+    {
+        // The screens keep both units idle until the archer routs the last enemy.
+        var state = General(
+            (0, Unit(AR, 1, 1, 3000, moves: 1)),
+            (1, Unit(HI, 6, 9, 3000)),
+            (2, Unit(HI, 0, 2, 3000, moves: 0)), (3, Unit(HI, 1, 2, 3000, moves: 0)),
+            (4, Unit(HI, 2, 2, 3000, moves: 0)),
+            (5, Unit(HI, 5, 8, 3000, moves: 0)), (6, Unit(HI, 6, 8, 3000, moves: 0)),
+            (7, Unit(HI, 0, 1, 3000, moves: 0)), (8, Unit(HI, 2, 1, 3000, moves: 0)),
+            (D0, Unit(LI, 1, 3, 100)));
+        var draws = new ScriptedDraws(0, 0, 1);
+
+        var after = GeneralPassThree.Run(state, Context, draws);
+
+        Assert.True(after.IsOver);
+        Assert.Equal(0, draws.Remaining);
+        Assert.Equal((3, 1), draws.Calls[^1]);
+        Assert.Equal(2, Math.Abs(after.Slots[1].X - 6));
+    }
+
+    [Fact]
     public void Pass_3s_ordinary_actor_uses_weighted_enemy_strength_even_for_enemy_archers_with_shots()
     {
         // Against HI: Ar1500 × 350 × 3 / 10000 = 157, Ar1000 = 105,
