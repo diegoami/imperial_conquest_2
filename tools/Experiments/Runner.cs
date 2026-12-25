@@ -209,9 +209,15 @@ public static class Runner
                         throw new InvalidOperationException($"Focus {action}: {refusal.Message}");
                 }
 
+                IReadOnlyList<BattleUnitView> ReadUnits()
+                {
+                    var next = Read();
+                    return SameBoard(next) ? next.Units : [];
+                }
+
                 FocusGeneral.Play(board.Placement != null, board.AttackerNationId == _setup.Seat,
                     board.HalfRound, board.Width, board.Height, board.HomeRows,
-                    () => Read() is var next && SameBoard(next) ? next.Units : [],
+                    ReadUnits,
                     order => Give(order.Action, order.Arguments));
                 if (SameBoard(Read()))
                     Give("end", null);
@@ -264,7 +270,15 @@ public static class Runner
             if (outcome is { Accepted: true, Verb: "end" })
                 _ending = before.State;
             var ended = _ending != null && after.OpenBattle == null;
-            var turns = ended ? TurnsPlayed(_ending!, after.State.ActiveNationId) : 0;
+            var turns = 0;
+            if (ended)
+            {
+                // A normal end has a complete seat list. A suspended end recorded only the prefix.
+                turns = outcome.Verb == "end"
+                    ? 1 + _campaign.Journal.Last(entry => entry.Seq == after.Seq && entry.HasLine).ComputerSeatsPlayed!
+                        .Count(nation => before.State.NationById(nation) is { Eliminated: false })
+                    : TurnsPlayed(_ending!, after.State.ActiveNationId);
+            }
             var fights = Fights(outcome.Seq, before.State).ToList();
             // The tactical write-back supplies a report, without the instant battle.resolved event.
             if (before.OpenBattle is { } board && outcome.Lines.Contains("Battle ended."))

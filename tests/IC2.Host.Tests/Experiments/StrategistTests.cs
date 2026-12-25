@@ -42,4 +42,23 @@ public sealed class StrategistTests : IDisposable
         Assert.Contains("HoldUnity = 700", new Strategist(settings).Info.Settings, StringComparison.Ordinal);
         Assert.Throws<ArgumentException>(() => settings.With("Nothing=1"));
     }
+
+    [Fact]
+    public void Tactical_attacks_and_interrupted_defences_replay_as_complete_rounds()
+    {
+        var folder = Path.Combine(_root, "focus");
+        Assert.Equal(0, Cli.Main(["run", "--out", folder, "--player", "strategist", "--seat", "rome",
+            "--seed", "270", "--rounds", "18", "--battles", "tactical"]));
+        var run = Json.Read<Manifest>(File.ReadAllText(Path.Combine(folder, "manifest.json")));
+        Assert.Equal("tactical", run.Setup.Battles);
+        var journal = File.ReadLines(Path.Combine(folder, "journal.jsonl"))
+            .Select(Json.Read<IC2.Host.Persistence.JournalEntry>).ToArray();
+        Assert.Contains(journal, e => e.Verb == "attack-army" && e.BattleOpen == true);
+        Assert.Contains(journal, e => e.Verb == "end" && e.BattleOpen == true);
+        Assert.DoesNotContain(journal, e => e.Verb == "battle" && e.Accepted == false);
+        var battles = run.Result!.Battles;
+        Assert.Equal(journal.Count(e => e.BattleReport != null), battles.FieldWon + battles.FieldLost);
+        Assert.Equal(19, File.ReadLines(Path.Combine(folder, "rounds.jsonl")).Count());
+        Assert.Equal(0, Cli.Main(["verify", folder]));
+    }
 }

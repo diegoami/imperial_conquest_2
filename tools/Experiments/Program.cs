@@ -285,10 +285,14 @@ namespace IC2.Experiments
                 throw new ArgumentException("Name the runs to compare.");
             }
 
-            Console.WriteLine(Table(runs));
+            foreach (var group in runs.GroupBy(r => r.Setup.Battles))
+            {
+                Console.WriteLine($"## {group.Key}\n");
+                Console.WriteLine(Table(group.ToArray()));
+            }
             var differences = new (string Name, Func<Manifest, string> Of)[]
             {
-                ("scenario", run => run.Setup.ScenarioId), ("seat", run => run.Setup.Seat), ("input data", run => string.Join(",", run.Inputs.Values)),
+                ("battles", run => run.Setup.Battles), ("scenario", run => run.Setup.ScenarioId), ("seat", run => run.Setup.Seat), ("input data", run => string.Join(",", run.Inputs.Values)),
                 ("engine and opponents", run => run.Engine.SourceHash), ("round cap", run => run.Setup.RoundCap.ToString()),
                 ("controller of the seat (other rules: see controllerNote)", run => run.Setup.Controller), ("seeds", run => run.Setup.Seed.ToString()),
             }.Where(difference => runs.Select(difference.Of).Distinct().Count() > 1).Select(difference => difference.Name).ToArray();
