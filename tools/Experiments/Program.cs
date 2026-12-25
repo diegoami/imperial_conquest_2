@@ -265,6 +265,19 @@ namespace IC2.Experiments
 
             var capture = visualOut is null ? null : new ReplayCapture();
             Action<GameState, int, JournalEntry>? onFrame = capture is null ? null : capture.Frame;
+            // A successful historical replay can still contain zero-move embarkations (#2251).
+            GameState? previous = null;
+            var boardings = new List<int>();
+            onFrame += (state, _, entry) =>
+            {
+                if (entry.Accepted == true && entry.Verb == "embark-army")
+                {
+                    var id = entry.Line!.Split(' ', StringSplitOptions.RemoveEmptyEntries)[1];
+                    var army = previous?.ArmyById(id) ?? throw new DivergedException($"Missing boarding army {id} at {entry.Seq}.");
+                    if (army.Moves <= 0) boardings.Add(entry.Seq);
+                }
+                previous = state;
+            };
             var clock = Stopwatch.StartNew();
             var again = manifest.Setup.Controller == Runner.AiController
                 ? Runner.Production(manifest.Setup, Round)
@@ -285,6 +298,8 @@ namespace IC2.Experiments
                 capture!.Write(visualOut, manifest, game.World, result);
             }
 
+            if (boardings.Count > 0)
+                Console.WriteLine($"Zero-move embarkation sequences: {Json.Compact(boardings)}");
             Console.WriteLine($"verified {manifest.RunId}: {recorded.Length - 1} rounds, {result.NationTurns} nation turns, outcome {result.Outcome}, "
                 + $"final {result.FinalStateHash} ({clock.Elapsed.TotalSeconds:F0} s)");
             return 0;

@@ -108,3 +108,10 @@ use the same strategic attack odds. Either side in `arena` can select
 `field-study --general focus-v2 --split development --out rendered/field-v2.jsonl`
 with a new file in an existing directory. The other selector is `focus`.
 See [study results and reproduction](../../artifacts/experiments/focus-v2/README.md).
+
+## Strategist v3
+
+Use `run --player strategist-v3 --battles focus-v2` or the same flags in
+`batch.py` to change the campaign decisions with the same human-seat general.
+Other battle modes reject this player. The [v3 comparison](../../docs/strategy/strategist-v3.md)
+explains training, the development trials, the paired runs and replay checks.

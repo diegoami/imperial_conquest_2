@@ -62,18 +62,27 @@ def campaign(root, version, seat, seed, signature):
     check(rounds[-1]['round'] == r['rounds'] and rounds[-1]['stateHash'] == r['finalStateHash']
           and rounds[-1]['cities'] == r['citiesAtEnd'], folder)
     fields = battles(folder)
-    check(len(fields) == r['battles']['fieldWon'] + r['battles']['fieldLost']
-          and sum(f['won'] for f in fields) == r['battles']['fieldWon'], folder)
+    # A zero-power army can fall without ever opening a tactical board.
+    # Retain those ledger entries separately from Focus decisions.
+    other_wins = r['battles']['fieldWon'] - sum(f['won'] for f in fields)
+    other_losses = r['battles']['fieldLost'] - sum(not f['won'] for f in fields)
+    check(other_wins >= 0 and other_losses >= 0, folder)
     won = r['outcome'] == 'won'
+    boardings = None
     if won:
         check(r['citiesAtEnd'] == 334, folder)
-        subprocess.run(['dotnet', HERE / 'bin/Release/net10.0/IC2.Experiments.dll', 'verify', folder], check=True)
+        verified = subprocess.check_output(['dotnet', HERE / 'bin/Release/net10.0/IC2.Experiments.dll',
+                                           'verify', folder], text=True)
+        print(verified.strip())
+        boardings = next((json.loads(line.split(': ', 1)[1]) for line in verified.splitlines()
+                          if line.startswith('Zero-move embarkation sequences: ')), [])
     stats = dict(outcome=r['outcome'], rounds=r['rounds'], peak=r['peak']['cities'], end=r['citiesAtEnd'],
-                 hash=r['finalStateHash'], verified=True if won else None,
+                 hash=r['finalStateHash'], verified=True if won else None, zeroMoveSeq=boardings,
                  lost=sum(f['lost'] for f in fields), enemyLost=sum(f['enemyLost'] for f in fields))
     for role, flag in [('attack', True), ('defence', False)]:
         group = [f for f in fields if f['attack'] == flag]
         stats[role] = [sum(f['won'] for f in group), len(group)]
+    stats['nonBoard'] = [other_wins, other_losses]
     stats['destroyed'] = sum(not f['won'] for f in fields)
     stats['retained'] = round(mean(targets(f)[1] for f in fields), 5) if fields else None
     return stats, rounds[0], fields

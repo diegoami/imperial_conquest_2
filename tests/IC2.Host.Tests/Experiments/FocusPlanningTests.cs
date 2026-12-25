@@ -37,6 +37,15 @@ public sealed class FocusPlanningTests
         Assert.False(new FocusForecast(0.95, 0.1, 0.02).CanAttack(false, false));
     }
 
+    [Fact]
+    public void Counterattack_uses_survivors_conditional_on_the_first_win()
+    {
+        var defence = new FocusForecast(0.9, 0.6, 0.05);
+        Assert.Equal(defence.Win, defence.DefenceAfterWin(new FocusForecast(0.7, 0.7, 0.1)), 8);
+        Assert.InRange(defence.DefenceAfterWin(new FocusForecast(0.7, 0.35, 0.1)), 0.1, 0.2);
+        Assert.Equal(0, defence.DefenceAfterWin(new FocusForecast(0, 0, 1)));
+    }
+
     [Theory]
     [InlineData("instant")]
     [InlineData("computer-generals")]
