@@ -9,6 +9,16 @@ public readonly record struct FocusForecast(double Win, double OwnRetained, doub
 
     public double ExpectedStrength(double startingStrength) => startingStrength * OwnRetained;
 
+    /// <summary>Scale the defender's headcount while keeping the observed mix and quality.
+    /// The first relative feature is log headcount, so the odds scale by a power.</summary>
+    public double DefenceAfterWin(FocusForecast firstFight)
+    {
+        if (firstFight.Win <= 0) return 0;
+        var fraction = Math.Clamp(firstFight.OwnRetained / firstFight.Win, 0, 1);
+        var adjusted = Win * Math.Pow(fraction, Victory[2]);
+        return adjusted == 0 ? 0 : adjusted / (adjusted + DestructionRisk);
+    }
+
     public bool CanAttack(bool urgent, bool precious)
     {
         if (urgent) return Win >= 0.53 && OwnRetained >= 0.14;

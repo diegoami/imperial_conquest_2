@@ -40,7 +40,7 @@ public sealed partial class Strategist
     {
         if (!focusPlanning) return other.Field > army.Field * settings.AvoidRatio;
         var defence = Forecast(army, other, false);
-        return defence.DestructionRisk > 0.32 || defence.OwnRetained < 0.36;
+        return defence.DestructionRisk > 0.45 || defence.OwnRetained < 0.25;
     }
 
     private double StrikeValue(Stack army, Stack other)
