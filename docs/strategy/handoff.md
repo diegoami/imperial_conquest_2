@@ -19,7 +19,7 @@ Version 2 on ten seeds it had never seen: Ptolemaic 9 wins of 10, Seleucid 5, Ca
 
 1. **Review the completed #2189 evaluation and replay.** Strategist v2 won 24 of 160 instant-battle attempts on seeds 2001–2010. The last ten nations added two Media wins. The replay viewer plays the recorded Macedonia seed 2002 orders. The commands to reproduce both are in the evaluation report.
 2. **Version 3**, if the owner wants more wins. In `strategist.md`, "Weak points of version 2": strikes by sea first. Reserve new evaluation seeds in the issue before tuning (3001 to 3010 are free); develop on 270 to 299.
-3. **Tactics**, #2207: keep Focus opt-in. Reserve new evaluation seeds before any further tuning.
+3. **Tactics**, #2207: [Focus v2](live-observer.md) defaults on for the live Strategist. Human players can opt in when delegating. Reserve new evaluation seeds before any further tuning.
 
 ## How to work on the player
 

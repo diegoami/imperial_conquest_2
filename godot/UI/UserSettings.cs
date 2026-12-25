@@ -18,6 +18,8 @@ public sealed record UserSettings
 {
     public int ObserverSpeedPercent { get; init; } = 50;
     public bool ObserverFollowMoves { get; init; } = true;
+    public bool StrategistImprovedGeneral { get; init; } = true;
+    public bool ImprovedDelegatedGeneral { get; init; }
     public bool ObserverTacticalBattles { get; init; } = true;
     public ValueList<ObserverWatchPreference> ObserverWatchPreferences { get; init; } = ValueList<ObserverWatchPreference>.Empty;
 

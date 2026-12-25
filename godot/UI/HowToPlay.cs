@@ -52,7 +52,7 @@ public static class HowToPlay
         {
             "When your army fights an army, the battle board opens. The defender places units first, then the attacker, each in its own three rows.",
             "In your half-round, click a unit and then a cell to move, click an enemy to fight it in melee, or right-click an enemy in range to shoot (archers reach two cells; heavy units cannot shoot). Press the hourglass to end the half-round.",
-            "A unit flees when too few troops or too little morale are left. The battle ends when one side has fled or surrendered. The Computer general button lets the computer fight for you; Settings → Battle speed sets how fast it plays.",
+            "A unit flees when too few troops or too little morale are left. The battle ends when one side has fled or surrendered. Choose Original or Improved in Settings → Computer general, then press Computer general to delegate. Click the side panel to take back control. Settings → Battle speed sets how fast it plays.",
         }),
         new HowToPlaySection("Supply and money", new[]
         {
