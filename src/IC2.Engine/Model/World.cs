@@ -363,23 +363,28 @@ public sealed record TerrainGrid(
     /// that a truncated or over-long encoding is a load error rather than a silently short map.
     /// </summary>
     /// <exception cref="InvalidOperationException">The encoding is inconsistent or the wrong length.</exception>
-    public int[] Decode(int width, int height)
+    public int[] Decode(int width, int height) => View(width, height).ToArray();
+
+    /// <summary>
+    /// The same cells to read only. Every command and every AI probe asks for them, and copying a whole map each time was most of the
+    /// time they took. The grid is immutable, so it is decoded once and shared.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The encoding is inconsistent or the wrong length.</exception>
+    public System.Collections.Immutable.ImmutableArray<int> View(int width, int height)
     {
-        // Every command and every AI probe asks for the same grid, and decoding it was most of their time. The grid is immutable, so
-        // it is decoded once; the caller gets its own copy, as it always did.
         if (DecodedGrids.TryGetValue(this, out var decoded) && decoded.Width == width && decoded.Height == height)
         {
-            return (int[])decoded.Cells.Clone();
+            return decoded.Cells;
         }
 
-        var cells = DecodeCells(width, height);
-        DecodedGrids.AddOrUpdate(this, new DecodedGrid(width, height, (int[])cells.Clone()));
+        var cells = System.Runtime.InteropServices.ImmutableCollectionsMarshal.AsImmutableArray(DecodeCells(width, height));
+        DecodedGrids.AddOrUpdate(this, new DecodedGrid(width, height, cells));
         return cells;
     }
 
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<TerrainGrid, DecodedGrid> DecodedGrids = new();
 
-    private sealed record DecodedGrid(int Width, int Height, int[] Cells);
+    private sealed record DecodedGrid(int Width, int Height, System.Collections.Immutable.ImmutableArray<int> Cells);
 
     private int[] DecodeCells(int width, int height)
     {

@@ -82,7 +82,7 @@ public sealed class DisembarkArmyCommandHandler : ICommandHandler<DisembarkArmyC
             target = autoPicked.Value;
         }
 
-        var terrainCells = world.Terrain.Decode(world.Width, world.Height);
+        var terrainCells = world.Terrain.View(world.Width, world.Height);
         var landedTileCode = terrainCells[(target.Y * world.Width) + target.X];
 
         var updatedArmy = army with

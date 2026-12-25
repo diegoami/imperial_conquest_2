@@ -129,7 +129,7 @@ public static class ReadViews
 
     private static (string[] Rows, string[] Legend) TerrainRows(World world, int x, int y, int width, int height)
     {
-        var cells = world.Terrain.Decode(world.Width, world.Height);
+        var cells = world.Terrain.View(world.Width, world.Height);
         var glyphByCode = GlyphMap(world);
         var idsByGlyph = new Dictionary<char, string>();
         var rows = new List<string>(height);

@@ -30,6 +30,10 @@ public static class PlanViews
                 return Refuse<MovesView>(OrderCodes.NotYourUnit, $"'{unitId}' is not an army of '{nationId}'.");
             }
 
+            // The order refuses water, and no army ever ends on a town, so those tiles are not tried.
+            var cells = world.Terrain.View(world.Width, world.Height);
+            var towns = state.Cities.Where(city => Math.Max(Math.Abs(city.X - army.X), Math.Abs(city.Y - army.Y)) <= army.Moves)
+                .Select(city => (city.X, city.Y)).ToHashSet();
             return new PlanResult<MovesView>(
                 new MovesView(
                     army.Id,
@@ -37,6 +41,7 @@ public static class PlanViews
                     army.Moves,
                     Reach(
                         army.X, army.Y, army.Moves, world,
+                        (x, y) => world.TileTypeByCode(cells[(y * world.Width) + x])?.PassableByArmies == true && !towns.Contains((x, y)),
                         (x, y) => dispatcher.Dispatch(state, new MoveArmyCommand(nationId, army.Id, x, y, MoveWalkPolicy.HumanSecondWalk)),
                         result => result.Events.OfType<ArmyMoved>().FirstOrDefault()?.MovesSpent,
                         result => result.State.ArmyById(army.Id) is { } moved ? (moved.X, moved.Y) : null)),
@@ -57,6 +62,7 @@ public static class PlanViews
                     fleet.Moves,
                     Reach(
                         fleet.X, fleet.Y, fleet.Moves, world,
+                        (_, _) => true,
                         (x, y) => dispatcher.Dispatch(state, new MoveFleetCommand(nationId, fleet.Id, x, y, MoveWalkPolicy.HumanSecondWalk)),
                         result => result.State.FleetById(fleet.Id) is { } moved ? fleet.Moves - moved.Moves : null,
                         result => result.State.FleetById(fleet.Id) is { } moved ? (moved.X, moved.Y) : null)),
@@ -202,6 +208,7 @@ public static class PlanViews
 
 private static IReadOnlyList<MoveOption> Reach(
         int originX, int originY, int moves, World world,
+        Func<int, int, bool> possible,
         Func<int, int, CommandResult> dispatch,
         Func<CommandResult, int?> cost,
         Func<CommandResult, (int X, int Y)?> arrived)
@@ -213,7 +220,7 @@ private static IReadOnlyList<MoveOption> Reach(
             {
                 var x = originX + dx;
                 var y = originY + dy;
-                if ((dx == 0 && dy == 0) || x < 0 || y < 0 || x >= world.Width || y >= world.Height)
+                if ((dx == 0 && dy == 0) || x < 0 || y < 0 || x >= world.Width || y >= world.Height || !possible(x, y))
                 {
                     continue;
                 }

@@ -43,7 +43,7 @@ public static class CoastalCity
         ArgumentNullException.ThrowIfNull(city);
         ArgumentNullException.ThrowIfNull(world);
 
-        var terrainCells = world.Terrain.Decode(world.Width, world.Height);
+        var terrainCells = world.Terrain.View(world.Width, world.Height);
 
         for (var dy = -1; dy <= 1; dy++)
         {

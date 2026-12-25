@@ -60,7 +60,7 @@ public sealed class MergedInstantCandidate : IAutoResolveCandidate
             Cities = ValueList<CityState>.Empty,
         };
 
-        var terrain = world.Terrain.Decode(world.Width, world.Height);
+        var terrain = world.Terrain.View(world.Width, world.Height);
         _attackerAt = (attackerX, attackerY, LandTile(world, terrain, attackerX, attackerY));
         _defenderAt = (defenderX, defenderY, LandTile(world, terrain, defenderX, defenderY));
     }
@@ -129,7 +129,7 @@ public sealed class MergedInstantCandidate : IAutoResolveCandidate
             Array.Empty<CandidateEvent>());
     }
 
-    private static int LandTile(World world, int[] terrain, int x, int y)
+    private static int LandTile(World world, System.Collections.Immutable.ImmutableArray<int> terrain, int x, int y)
     {
         if ((uint)x >= (uint)world.Width || (uint)y >= (uint)world.Height)
         {

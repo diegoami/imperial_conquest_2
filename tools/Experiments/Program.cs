@@ -10,7 +10,7 @@ namespace IC2.Experiments
     public static class Cli
     {
         private const string Usage = """
-            run     --out <dir> [--player production|pass] [--scenario classical-mediterranean] [--seat seleucid] [--seed 270] [--rounds 480]
+            run     --out <dir> [--player production|pass|strategist] [--scenario classical-mediterranean] [--seat seleucid] [--seed 270] [--rounds 480] [--trace <file>] [--tune Name=value,...]
             adopt   <dir with campaign.json and journal.jsonl> --out <dir> --player <name> --version <v> [--settings <text>]
             verify  <run dir> [--alter <seq>]
             compare <run dir>... [--json <file>]
@@ -36,7 +36,7 @@ namespace IC2.Experiments
             {
                 return args.FirstOrDefault() switch
                 {
-                    "run" => Run(new Options(args[1..], "out", "player", "scenario", "seat", "seed", "rounds")),
+                    "run" => Run(new Options(args[1..], "out", "player", "scenario", "seat", "seed", "rounds", "trace", "tune")),
                     "adopt" => Adopt(new Options(args[1..], "out", "player", "version", "settings")),
                     "verify" => Verify(new Options(args[1..], "alter")),
                     "compare" => Compare(new Options(args[1..], "json")),
@@ -59,6 +59,7 @@ namespace IC2.Experiments
         {
             var name = options.Get("player") ?? Players.Production;
             var player = name == Players.Production ? null
+                : name == "strategist" && options.Get("tune") is { } tune ? new Strategist(new StrategistSettings().With(tune))
                 : Players.All.TryGetValue(name, out var make) ? make() : throw new ArgumentException($"There is no player '{name}'.");
             var setup = new Setup(
                 options.Get("scenario") ?? "classical-mediterranean", options.Get("seat") ?? "seleucid", ulong.Parse(options.Get("seed") ?? "270"),
@@ -66,6 +67,12 @@ namespace IC2.Experiments
             Check(setup);
             var engine = Identity.Engine();
             var info = player?.Info ?? new PlayerInfo(Players.Production, engine.SourceHash[..12], "the engine's AI, as for every other seat");
+            using var trace = options.Get("trace") is { } path ? new StreamWriter(path) { AutoFlush = true, NewLine = "\n" } : null;
+            if (player is Strategist strategist)
+            {
+                strategist.Trace = trace;
+            }
+
             var data = player is null ? null : Directory.CreateTempSubdirectory("ic2-experiment-").FullName;
             try
             {

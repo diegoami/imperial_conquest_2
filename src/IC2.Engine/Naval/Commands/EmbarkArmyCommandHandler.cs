@@ -131,7 +131,7 @@ public sealed class EmbarkArmyCommandHandler : ICommandHandler<EmbarkArmyCommand
             var receiverId = $"{army.Id}-overflow";
             for (var suffix = 2; state.ArmyById(receiverId) is not null; suffix++)
                 receiverId = $"{army.Id}-overflow-{suffix}";
-            var terrain = context.World.Terrain.Decode(context.World.Width, context.World.Height);
+            var terrain = context.World.Terrain.View(context.World.Width, context.World.Height);
             var receiver = new ArmyState(receiverId, army.Nation, land.X, land.Y,
                 0, 59,
                 landMoney, landSupply, terrain[land.Y * context.World.Width + land.X], null,

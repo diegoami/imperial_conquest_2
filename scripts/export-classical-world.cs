@@ -11,9 +11,11 @@
 // writes, never the original DAT again.
 //
 // Usage:
-//   dotnet run scripts/export-classical-world.cs [path-to-assets.local.ini]
+//   dotnet run scripts/export-classical-world.cs [path-to-assets.local.ini [output-root]]
 // With no argument, it looks for assets.local.ini at the repository root (this file's parent
-// directory). The DAT itself is never committed; only the JSON this script writes is.
+// directory). The four files go to <output-root>/data, by default the repository itself; the tests name
+// a scratch folder, so that nothing that reads the live data meanwhile finds a file missing or half
+// written. The DAT itself is never committed; only the JSON this script writes is.
 //
 // Re-running this script against the same DAT must produce byte-identical output
 // (docs/task-catalogue.md T29 DoD 5, the same pattern as T11's asset generator). Every value
@@ -63,6 +65,7 @@ var scriptDir = AppContext.BaseDirectory; // not reliable for file-based apps; u
 var repoRoot = Path.GetFullPath(Path.Combine(FindThisFileDirectory(), ".."));
 
 var iniPath = args.Length > 0 ? args[0] : Path.Combine(repoRoot, "assets.local.ini");
+var outputRoot = args.Length > 1 ? Path.GetFullPath(args[1]) : repoRoot;
 Console.WriteLine($"Repository root: {repoRoot}");
 Console.WriteLine($"assets.local.ini: {iniPath}");
 
@@ -1023,10 +1026,10 @@ var terrainBase64 = world.Terrain.Data
                      ?? throw new InvalidOperationException("world.Terrain.Data was unexpectedly null before the T62 sidecar split.");
 var worldForExport = world with { Terrain = world.Terrain with { Data = null, DataFile = terrainSidecarFileName } };
 
-WriteCanonical(Path.Combine(repoRoot, "data", "worlds", "classical-mediterranean.json"), GameJson.Serialize(worldForExport));
-WriteCanonical(Path.Combine(repoRoot, "data", "worlds", terrainSidecarFileName), terrainBase64);
-WriteCanonical(Path.Combine(repoRoot, "data", "rulesets", "classical-faithful.json"), GameJson.Serialize(ruleset));
-WriteCanonical(Path.Combine(repoRoot, "data", "scenarios", "classical-mediterranean.json"), GameJson.Serialize(scenario));
+WriteCanonical(Path.Combine(outputRoot, "data", "worlds", "classical-mediterranean.json"), GameJson.Serialize(worldForExport));
+WriteCanonical(Path.Combine(outputRoot, "data", "worlds", terrainSidecarFileName), terrainBase64);
+WriteCanonical(Path.Combine(outputRoot, "data", "rulesets", "classical-faithful.json"), GameJson.Serialize(ruleset));
+WriteCanonical(Path.Combine(outputRoot, "data", "scenarios", "classical-mediterranean.json"), GameJson.Serialize(scenario));
 
 Console.WriteLine();
 Console.WriteLine($"Wrote data/worlds/classical-mediterranean.json, data/worlds/{terrainSidecarFileName}, data/rulesets/classical-faithful.json, data/scenarios/classical-mediterranean.json.");

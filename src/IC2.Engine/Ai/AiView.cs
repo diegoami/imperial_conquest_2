@@ -28,10 +28,10 @@ namespace IC2.Engine.Ai;
 /// </remarks>
 public sealed class AiView
 {
-    private readonly int[] _terrainCells;
+    private readonly System.Collections.Immutable.ImmutableArray<int> _terrainCells;
 
     /// <summary>The world's decoded terrain codes, row by row, decoded once per view (#1012's walker checks).</summary>
-    internal int[] TerrainCells => _terrainCells;
+    internal System.Collections.Immutable.ImmutableArray<int> TerrainCells => _terrainCells;
 
     /// <summary>Builds a view over one state.</summary>
     /// <param name="state">The state being decided against.</param>
@@ -53,7 +53,7 @@ public sealed class AiView
         NationId = nationId;
         Nation = state.NationById(nationId)
                  ?? throw new ArgumentException($"'{nationId}' is not a nation in this game.", nameof(nationId));
-        _terrainCells = world.Terrain.Decode(world.Width, world.Height);
+        _terrainCells = world.Terrain.View(world.Width, world.Height);
     }
 
     /// <summary>The state being decided against.</summary>

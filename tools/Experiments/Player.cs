@@ -43,5 +43,8 @@ public static class Players
     public const string Production = "production";
 
     public static Dictionary<string, Func<IPlayer>> All { get; } =
-        new(StringComparer.Ordinal) { ["pass"] = () => new PassPlayer() };
+        new(StringComparer.Ordinal) {
+            ["pass"] = () => new PassPlayer(),
+            ["strategist"] = () => new Strategist(new StrategistSettings()),
+        };
 }

@@ -68,7 +68,7 @@ public sealed class MoveArmyCommandHandler : ICommandHandler<MoveArmyCommand>
                 $"({command.X}, {command.Y}) is outside the {world.Width}x{world.Height} map.");
         }
 
-        var terrainCells = world.Terrain.Decode(world.Width, world.Height);
+        var terrainCells = world.Terrain.View(world.Width, world.Height);
 
         TileType? TileTypeAt(GridPoint point) =>
             InBounds(point, world) ? world.TileTypeByCode(terrainCells[(point.Y * world.Width) + point.X]) : null;

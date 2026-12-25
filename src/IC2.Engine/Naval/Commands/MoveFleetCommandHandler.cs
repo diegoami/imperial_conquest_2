@@ -74,7 +74,7 @@ public sealed class MoveFleetCommandHandler : ICommandHandler<MoveFleetCommand>
 
         if (originalFleetMove) return OriginalFleetMove.Handle(command, context, fleet);
 
-        var terrainCells = world.Terrain.Decode(world.Width, world.Height);
+        var terrainCells = world.Terrain.View(world.Width, world.Height);
 
         TileType? TileTypeAt(GridPoint point) =>
             InBounds(point, world) ? world.TileTypeByCode(terrainCells[(point.Y * world.Width) + point.X]) : null;

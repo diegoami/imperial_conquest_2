@@ -22,7 +22,7 @@ public static class LandingTile
             return false;
         }
 
-        var terrainCells = world.Terrain.Decode(world.Width, world.Height);
+        var terrainCells = world.Terrain.View(world.Width, world.Height);
         var code = terrainCells[(point.Y * world.Width) + point.X];
         return world.TileTypeByCode(code)?.PassableByArmies == true;
     }

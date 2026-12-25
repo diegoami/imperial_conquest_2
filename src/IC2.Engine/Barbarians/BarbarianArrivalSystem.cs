@@ -54,7 +54,7 @@ public sealed class BarbarianArrivalSystem : IQuarterBoundaryHandler
 
         var sea = proposal.Kind == BarbarianArrivalKind.Sea;
         var point = proposal.Entry;
-        var covered = world.Terrain.Decode(world.Width, world.Height)[point.Y * world.Width + point.X];
+        var covered = world.Terrain.View(world.Width, world.Height)[point.Y * world.Width + point.X];
         var troops = checked((int)config.ArrivalUnits.Sum(u => (long)u.Troops));
         var army = new ArmyState(armyId, nation.Id, point.X, point.Y, Moves: 0,
             config.ArmyMorale, Money: 0, SupplyCapacity.ArmyCapacityTons(troops, ruleset),

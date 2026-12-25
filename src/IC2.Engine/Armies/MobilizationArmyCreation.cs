@@ -193,7 +193,7 @@ public static class MobilizationArmyCreation
 
     private static int TerrainCodeAt(World world, GridPoint point)
     {
-        var cells = world.Terrain.Decode(world.Width, world.Height);
+        var cells = world.Terrain.View(world.Width, world.Height);
         return cells[(point.Y * world.Width) + point.X];
     }
 }

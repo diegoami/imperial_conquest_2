@@ -1,0 +1,942 @@
+  aim: bithynia, then galatia ptolemaic armenia
+  prize: ancyra (72716) would end galatia, unity 728, 9 towns
+  army-4 (field 16448) struck army-6 of ptolemaic (8184): destroyed
+  offers near: 14 with 51k men, sizes 6934 6000 5572 4300 4276 3715 3500 3200 2689 2677 2500 2460
+turn 0: 62 towns, treasury -6596 (limit -20000, 1183 a quarter), tax 18, unity 693, 3 stacks with 90k men, hired 0k of 162k; aims bithynia galatia ptolemaic armenia; war with bithynia 13/654 galatia 9/728 ptolemaic 46/666
+  first refusal of besiege-city: battle.siege-no-moves-left Army 'army-4' has no moves left this turn.
+turn 1: 62 towns, treasury -7196 (limit -20000, -374 a quarter), tax 10, unity 693, 3 stacks with 100k men, hired 6k of 154k; aims bithynia galatia ptolemaic armenia; war with bithynia 13/654 galatia 9/728 ptolemaic 46/666
+  army-5 (field 14824) struck army-12 of galatia (7169): destroyed
+turn 2: 62 towns, treasury -7196 (limit -20000, -530 a quarter), tax 10, unity 718, 3 stacks with 93k men, hired 0k of 148k; aims bithynia galatia ptolemaic armenia; war with bithynia 13/654 galatia 9/703 ptolemaic 46/666
+turn 3: 62 towns, treasury -8396 (limit -20000, -448 a quarter), tax 10, unity 718, 3 stacks with 96k men, hired 0k of 148k; aims bithynia galatia ptolemaic armenia; war with bithynia 13/654 galatia 9/703 ptolemaic 46/666
+  first refusal of accept-offer: diplomacy.trade-cap-reached You can only trade with 3 nations.
+  s1 (23310) took sidon (19908) from ptolemaic
+turn 4: 63 towns, treasury -8360 (limit -20000, -569 a quarter), tax 10, unity 727, 3 stacks with 95k men, hired 0k of 147k; aims bithynia galatia ptolemaic armenia; war with bithynia 13/654 galatia 9/703 ptolemaic 45/651
+turn 5: 63 towns, treasury -9626 (limit -20000, -559 a quarter), tax 10, unity 727, 4 stacks with 112k men, hired 5k of 146k; aims bithynia galatia ptolemaic armenia; war with bithynia 13/654 galatia 9/703 ptolemaic 45/651
+  offers near: 15 with 66k men, sizes 11886 6934 6538 6195 5572 4300 4276 3715 3200 2689 2677 2624
+turn 6: 63 towns, treasury -8339 (limit -20000, 1028 a quarter), tax 40, unity 721, 4 stacks with 112k men, hired 0k of 241k; aims bithynia galatia ptolemaic armenia; war with bithynia 13/650 galatia 9/698 ptolemaic 45/665
+  army-5 (33320) took acroinon (20750) from galatia
+turn 7: 64 towns, treasury -8335 (limit -20000, 1028 a quarter), tax 40, unity 730, 4 stacks with 112k men, hired 0k of 234k; aims bithynia galatia ptolemaic armenia; war with bithynia 13/650 galatia 8/683 ptolemaic 45/665
+turn 8: 64 towns, treasury -15790 (limit -20000, 1025 a quarter), tax 40, unity 730, 5 stacks with 278k men, hired 11k of 227k; aims bithynia galatia ptolemaic armenia; war with bithynia 13/650 galatia 8/683 ptolemaic 45/665
+turn 9: 64 towns, treasury -15790 (limit -20000, -131 a quarter), tax 40, unity 730, 5 stacks with 284k men, hired 0k of 205k; aims bithynia galatia ptolemaic armenia; war with bithynia 13/650 galatia 8/683 ptolemaic 45/665
+  army-5 (32410) assaulted ancyra: 105366 to 102616
+turn 10: 64 towns, treasury -15790 (limit -20000, -131 a quarter), tax 40, unity 730, 5 stacks with 280k men, hired 0k of 205k; aims bithynia galatia ptolemaic armenia; war with bithynia 13/650 galatia 8/683 ptolemaic 45/665
+  army-5 (27650) assaulted ancyra: 102616 to 100200
+  s27 (field 55873) struck army-7 of ptolemaic (23310): destroyed
+turn 11: 64 towns, treasury -15930 (limit -20000, -95 a quarter), tax 40, unity 755, 5 stacks with 263k men, hired 0k of 205k; aims bithynia galatia ptolemaic armenia; war with bithynia 13/650 galatia 8/683 ptolemaic 45/640
+  army-5 (24080) assaulted ancyra: 99950 to 97783
+  s7 (field 34122) struck army-11 of bithynia (12508): destroyed
+  offers near: 19 with 80k men, sizes 11540 6934 6538 6195 5572 4463 4300 4276 4066 3860 3715 3200
+turn 12: 64 towns, treasury -15714 (limit -20000, 60 a quarter), tax 40, unity 768, 6 stacks with 262k men, hired 0k of 215k; aims bithynia galatia ptolemaic armenia; war with bithynia 13/616 galatia 8/673 ptolemaic 45/646
+turn 13: 64 towns, treasury -15850 (limit -20000, 94 a quarter), tax 40, unity 768, 6 stacks with 274k men, hired 0k of 215k; aims bithynia galatia ptolemaic armenia; war with bithynia 13/616 galatia 8/673 ptolemaic 45/646
+  lost: army-5 19870 to 9500 men (field 7980, siege 20860) at (191, 39); nearest enemy galatia 11773 at 1
+turn 14: 64 towns, treasury -15850 (limit -20000, 196 a quarter), tax 40, unity 743, 5 stacks with 254k men, hired 0k of 215k; aims bithynia galatia ptolemaic armenia; war with bithynia 13/616 galatia 8/698 ptolemaic 45/646
+turn 15: 64 towns, treasury -15850 (limit -20000, 196 a quarter), tax 40, unity 743, 5 stacks with 254k men, hired 0k of 215k; aims bithynia ptolemaic galatia armenia; war with bithynia 13/616 ptolemaic 45/646
+  train s62 (183750 rested) goes for sinope (79150)
+  s45 (field 59850) struck army-0 of ptolemaic (26013): destroyed
+turn 16: 64 towns, treasury -15986 (limit -20000, 196 a quarter), tax 40, unity 768, 6 stacks with 396k men, hired 0k of 215k; aims bithynia ptolemaic galatia armenia; war with bithynia 13/616 ptolemaic 45/621
+  lost: s7 72178 to 53270 men (field 31710, siege 143570) at (209, 36); nearest enemy ptolemaic 4992 at 77
+turn 17: 64 towns, treasury -16311 (limit -20000, 599 a quarter), tax 40, unity 793, 6 stacks with 377k men, hired 0k of 215k; aims bithynia ptolemaic galatia armenia; war with bithynia 13/591 ptolemaic 45/621
+  army-4 (89810) took zela (14688) from bithynia
+  offers near: 18 with 68k men, sizes 6934 6538 6195 5572 4856 4463 4300 4066 3860 3715 3200 2689
+turn 18: 65 towns, treasury -15968 (limit -20000, 600 a quarter), tax 40, unity 789, 6 stacks with 376k men, hired 0k of 209k; aims bithynia ptolemaic galatia armenia; war with bithynia 12/566 ptolemaic 45/625
+  s7 (field 23380) struck army-0 of bithynia (5510): destroyed
+turn 19: 65 towns, treasury -15968 (limit -20000, 448 a quarter), tax 40, unity 814, 6 stacks with 372k men, hired 0k of 202k; aims bithynia ptolemaic galatia armenia; war with bithynia 12/541 ptolemaic 45/625
+  s27 (101592) took amisus (28850) from bithynia
+  s7 (97860) took cytorus (33150) from bithynia
+turn 20: 67 towns, treasury -15908 (limit -20000, 476 a quarter), tax 40, unity 832, 6 stacks with 381k men, hired 0k of 202k; aims bithynia ptolemaic galatia armenia; war with bithynia 10/511 ptolemaic 45/625
+  s7 (96180) took sinope (68450) from bithynia
+  s27 (102120) took cotyora (23350) from bithynia
+turn 21: 69 towns, treasury -15840 (limit -20000, 500 a quarter), tax 40, unity 850, 6 stacks with 386k men, hired 0k of 202k; aims bithynia ptolemaic galatia armenia; war with bithynia 8/431 ptolemaic 45/625
+turn 22: 69 towns, treasury -15908 (limit -20000, 567 a quarter), tax 40, unity 850, 6 stacks with 386k men, hired 0k of 202k; aims bithynia ptolemaic galatia armenia; war with bithynia 8/431 ptolemaic 45/625
+  s7 (92890) took sesamus (48500) from bithynia
+turn 23: 70 towns, treasury -16168 (limit -20000, 550 a quarter), tax 40, unity 859, 6 stacks with 385k men, hired 0k of 202k; aims bithynia ptolemaic galatia armenia; war with bithynia 7/366 ptolemaic 45/625
+  first refusal of recruit-standing: recruitment.mobilization-at-cap Your mobilisation rate is already 100%.
+  offers near: 16 with 65k men, sizes 8492 6934 5572 4856 4463 4300 4066 4042 3860 3715 3200 2689
+turn 24: 70 towns, treasury -15733 (limit -20000, 612 a quarter), tax 40, unity 845, 6 stacks with 392k men, hired 0k of 203k; aims bithynia ptolemaic galatia armenia; war with bithynia 7/354 ptolemaic 45/621
+  s7 (90440) took pontica (43903) from bithynia
+  s45 (89523) took halys (28050) from galatia
+turn 25: 78 towns, treasury -15279 (limit -20000, 445 a quarter), tax 40, unity 919, 6 stacks with 390k men, hired 0k of 203k; aims bithynia ptolemaic galatia armenia; war with galatia 7/656 ptolemaic 45/621
+  towns lost to ptolemaic: aradus
+  lost: s7 44489 to 0 men (field 19530, siege 88900) at (183, 32); nearest enemy galatia 13020 at 1
+  aim: galatia, then ptolemaic armenia media
+  train s62 (183750 rested) goes for ancyra (68200)
+  s82 (field 23751) struck army-9 of ptolemaic (15120): destroyed
+turn 26: 77 towns, treasury -15279 (limit -20000, 828 a quarter), tax 40, unity 904, 5 stacks with 354k men, hired 0k of 203k; aims galatia ptolemaic armenia media; war with galatia 7/681 ptolemaic 46/605
+  army-4 (field 26244) struck army-6 of galatia (13020): destroyed
+  s82 (field 18752) struck army-11 of ptolemaic (4234): destroyed
+turn 27: 77 towns, treasury -15279 (limit -20000, 908 a quarter), tax 40, unity 954, 5 stacks with 337k men, hired 0k of 199k; aims galatia ptolemaic armenia media; war with galatia 7/656 ptolemaic 46/580
+  lost: s82 41215 to 0 men (field 17216, siege 85248) at (225, 70); nearest enemy ptolemaic 19665 at 1
+  army-4 (58190) assaulted ancyra: 68200 to 66033
+  s45 (80313) took gangra (22800) from galatia
+  s62 (133875) took ancyra (66033) from galatia
+turn 28: 84 towns, treasury -15097 (limit -20000, 1193 a quarter), tax 40, unity 990, 4 stacks with 290k men, hired 0k of 199k; aims galatia ptolemaic armenia media; war with ptolemaic 46/605
+  towns lost to ptolemaic: sidon
+  aim: ptolemaic, then armenia media greece
+  train s62 (180460 rested) goes for alexandria (173950)
+  acts: approach 73 army 15 batter 8 blocked 1 forage 1 shop 10 siege 9 spent 3 staging 4 strike 9
+turn 29: 83 towns, treasury -15263 (limit -20000, 1230 a quarter), tax 40, unity 975, 5 stacks with 293k men, hired 0k of 199k; aims ptolemaic armenia media greece; war with ptolemaic 47/614
+  offers near: 19 with 76k men, sizes 8492 8357 6934 5572 4856 4463 4300 4066 4042 3715 3200 3025
+turn 30: 83 towns, treasury -14541 (limit -20000, 1277 a quarter), tax 40, unity 961, 5 stacks with 293k men, hired 0k of 199k; aims ptolemaic armenia media greece; war with ptolemaic 47/608
+turn 31: 83 towns, treasury -14541 (limit -20000, 1153 a quarter), tax 40, unity 961, 5 stacks with 293k men, hired 0k of 199k; aims ptolemaic armenia media greece; war with ptolemaic 47/608
+turn 32: 83 towns, treasury -14541 (limit -20000, 1153 a quarter), tax 40, unity 961, 5 stacks with 293k men, hired 0k of 199k; aims ptolemaic armenia media greece; war with ptolemaic 47/608
+turn 33: 83 towns, treasury -14541 (limit -20000, 1153 a quarter), tax 40, unity 961, 5 stacks with 293k men, hired 0k of 199k; aims ptolemaic armenia media greece; war with ptolemaic 47/608
+  s27 (field 40596) struck army-10 of ptolemaic (19250): destroyed
+turn 34: 83 towns, treasury -14541 (limit -20000, 1153 a quarter), tax 40, unity 986, 5 stacks with 281k men, hired 0k of 199k; aims ptolemaic armenia media greece; war with ptolemaic 47/583
+  s27 (field 34840) struck army-0 of ptolemaic (21210): destroyed
+turn 35: 83 towns, treasury -14822 (limit -20000, 1253 a quarter), tax 40, unity 990, 5 stacks with 268k men, hired 0k of 199k; aims ptolemaic armenia media greece; war with ptolemaic 47/558
+  offers near: 18 with 76k men, sizes 8492 8357 6934 5572 4856 4645 4463 4300 4066 3715 3410 3025
+turn 36: 83 towns, treasury -14476 (limit -20000, 1405 a quarter), tax 40, unity 976, 5 stacks with 268k men, hired 0k of 205k; aims ptolemaic armenia media greece; war with ptolemaic 47/550
+turn 37: 83 towns, treasury -14476 (limit -20000, 1268 a quarter), tax 40, unity 976, 5 stacks with 268k men, hired 0k of 205k; aims ptolemaic armenia media greece; war with ptolemaic 47/550
+  s45 (field 42822) struck army-5 of ptolemaic (29960): destroyed
+  s27 (field 29095) struck army-11 of ptolemaic (13585): destroyed
+turn 38: 83 towns, treasury -14476 (limit -20000, 1268 a quarter), tax 40, unity 990, 5 stacks with 240k men, hired 0k of 205k; aims ptolemaic armenia media greece; war with ptolemaic 47/500
+turn 39: 83 towns, treasury -14476 (limit -20000, 1486 a quarter), tax 40, unity 990, 5 stacks with 240k men, hired 0k of 195k; aims ptolemaic armenia media greece; war with ptolemaic 47/500
+  s45 (59472) took aradus (18432) from ptolemaic
+turn 40: 86 towns, treasury -14170 (limit -20000, 1485 a quarter), tax 40, unity 990, 5 stacks with 289k men, hired 0k of 190k; aims ptolemaic armenia media greece; war with ptolemaic 44/445
+turn 41: 86 towns, treasury -14451 (limit -20000, 1578 a quarter), tax 40, unity 990, 5 stacks with 289k men, hired 0k of 190k; aims ptolemaic armenia media greece; war with ptolemaic 44/445
+  offers near: 18 with 78k men, sizes 8492 8357 6934 6685 5572 4645 4463 4300 4066 3715 3410 3380
+turn 42: 86 towns, treasury -13379 (limit -20000, 1599 a quarter), tax 40, unity 976, 5 stacks with 289k men, hired 0k of 212k; aims ptolemaic armenia media greece; war with ptolemaic 44/436
+turn 43: 86 towns, treasury -13379 (limit -20000, 1505 a quarter), tax 40, unity 976, 5 stacks with 289k men, hired 0k of 212k; aims ptolemaic armenia media greece; war with ptolemaic 44/436
+  s62 (152102) took tyre (39250) from ptolemaic
+  s27 (109800) took samaria (32250) from ptolemaic
+  s45 (63180) took gaza (28700) from ptolemaic
+turn 44: 91 towns, treasury -13063 (limit -20000, 1505 a quarter), tax 40, unity 990, 5 stacks with 287k men, hired 0k of 212k; aims ptolemaic armenia media greece; war with ptolemaic 39/351
+turn 45: 91 towns, treasury -13063 (limit -20000, 1620 a quarter), tax 40, unity 990, 5 stacks with 287k men, hired 0k of 212k; aims ptolemaic armenia media greece; war with ptolemaic 39/351
+turn 46: 91 towns, treasury -13063 (limit -20000, 1620 a quarter), tax 40, unity 990, 6 stacks with 302k men, hired 0k of 212k; aims ptolemaic armenia media greece; war with ptolemaic 39/351
+turn 47: 91 towns, treasury -13344 (limit -20000, 1620 a quarter), tax 40, unity 990, 6 stacks with 302k men, hired 0k of 212k; aims ptolemaic armenia media greece; war with ptolemaic 39/351
+  s62 (153360) took petra (41050) from ptolemaic
+  s27 (99904) took casium (32800) from ptolemaic
+  s45 (59972) took clysma (43450) from ptolemaic
+  offers near: 13 with 66k men, sizes 10866 8357 6934 6685 5572 4645 4300 4066 3715 3380 3025 2460
+turn 48: 94 towns, treasury -12975 (limit -20000, 1650 a quarter), tax 40, unity 990, 6 stacks with 320k men, hired 20k of 215k; aims ptolemaic armenia media greece; war with ptolemaic 36/445
+turn 49: 94 towns, treasury -12975 (limit -20000, 1433 a quarter), tax 40, unity 990, 6 stacks with 329k men, hired 9k of 194k; aims ptolemaic armenia media greece; war with ptolemaic 36/445
+  towns lost to ptolemaic: petra
+  army-4 (55608) took arsinoe (35250) from ptolemaic
+turn 50: 94 towns, treasury -12875 (limit -20000, 1309 a quarter), tax 40, unity 984, 6 stacks with 328k men, hired 0k of 185k; aims ptolemaic armenia media greece; war with ptolemaic 36/439
+  towns lost to ptolemaic: masada
+  army-4 (55119) took caranis (43000) from ptolemaic
+  s45 (57884) took heliopolis (46100) from ptolemaic
+turn 51: 95 towns, treasury -12579 (limit -20000, 1382 a quarter), tax 40, unity 987, 6 stacks with 323k men, hired 0k of 185k; aims ptolemaic armenia media greece; war with ptolemaic 35/418
+  towns lost to ptolemaic: gaza
+  army-4 (54172) took taposiris (30850) from ptolemaic
+  s45 (56817) took memphis (44200) from ptolemaic
+turn 52: 96 towns, treasury -12339 (limit -20000, 1528 a quarter), tax 40, unity 990, 7 stacks with 330k men, hired 0k of 185k; aims ptolemaic armenia media greece; war with ptolemaic 34/397
+  towns lost to ptolemaic: clysma samaria
+  army-4 (51448) assaulted alexandria: 155300 to 150050
+  s45 (55740) took busiris (40850) from ptolemaic
+turn 53: 95 towns, treasury -12430 (limit -20000, 1616 a quarter), tax 40, unity 969, 7 stacks with 321k men, hired 0k of 185k; aims ptolemaic armenia media greece; war with ptolemaic 35/400
+  army-4 (45360) assaulted alexandria: 149550 to 144300
+  s27 (90219) assaulted alexandria: 144300 to 139633
+  offers near: 14 with 67k men, sizes 10866 10259 9470 6934 6685 4300 3715 3380 3025 2460 2210 1889
+turn 54: 95 towns, treasury -11397 (limit -20000, 1752 a quarter), tax 40, unity 955, 7 stacks with 307k men, hired 0k of 229k; aims ptolemaic armenia media greece; war with ptolemaic 35/388
+  towns lost to ptolemaic: tyre
+  lost: s27 83621 to 77741 men (field 30651, siege 82824) at (191, 95); nearest enemy ptolemaic 30498 at 23
+  s45 (55552) assaulted alexandria: 127533 to 122866
+  s27 (77010) assaulted alexandria: 122866 to 118200
+  s62 (134249) took alexandria (118200) from ptolemaic
+turn 55: 130 towns, treasury -4924 (limit -20000, -598 a quarter), tax 10, unity 990, 6 stacks with 286k men, hired 0k of 229k; aims ptolemaic armenia media greece; war with 
+  aim: armenia, then greece media carthage
+  train s62 (169540 rested) goes for erivan (73333)
+turn 56: 130 towns, treasury -5039 (limit -20000, 410 a quarter), tax 10, unity 990, 6 stacks with 302k men, hired 16k of 228k; aims armenia greece media carthage; war with 
+turn 57: 130 towns, treasury -5243 (limit -20000, 251 a quarter), tax 10, unity 990, 6 stacks with 312k men, hired 9k of 212k; aims armenia greece media carthage; war with 
+turn 58: 130 towns, treasury -5243 (limit -20000, 191 a quarter), tax 10, unity 990, 7 stacks with 331k men, hired 3k of 202k; aims armenia greece media carthage; war with 
+  acts: approach 81 army 13 batter 6 blocked 5 forage 6 shop 14 siege 13 spent 1 strike 4
+turn 59: 130 towns, treasury -5522 (limit -20000, 147 a quarter), tax 10, unity 990, 7 stacks with 342k men, hired 10k of 199k; aims armenia greece media carthage; war with 
+  offers near: 21 with 80k men, sizes 9876 9257 6934 6685 5098 4339 4300 4118 3715 3491 3380 3025
+turn 60: 130 towns, treasury -5829 (limit -20000, 186 a quarter), tax 10, unity 990, 7 stacks with 344k men, hired 1k of 213k; aims armenia greece media carthage; war with 
+turn 61: 130 towns, treasury -5829 (limit -20000, 3645 a quarter), tax 40, unity 990, 7 stacks with 344k men, hired 0k of 212k; aims armenia greece media carthage; war with 
+  s97 (45968) took mtskheta (28650) from armenia
+turn 62: 131 towns, treasury -6175 (limit -20000, 3645 a quarter), tax 40, unity 990, 6 stacks with 350k men, hired 8k of 212k; aims armenia greece media carthage; war with armenia 9/873 media 14/888
+turn 63: 131 towns, treasury -6175 (limit -20000, 3341 a quarter), tax 40, unity 990, 6 stacks with 350k men, hired 0k of 204k; aims armenia media greece carthage; war with armenia 9/873 media 14/888
+  s97 (51310) assaulted erivan: 115783 to 112950
+turn 64: 131 towns, treasury -6175 (limit -20000, 3341 a quarter), tax 40, unity 990, 7 stacks with 360k men, hired 0k of 204k; aims armenia media greece carthage; war with armenia 9/873 media 14/888
+  s97 (45360) assaulted erivan: 120300 to 117466
+  s108 (51590) assaulted erivan: 117466 to 114966
+turn 65: 131 towns, treasury -6605 (limit -20000, 3449 a quarter), tax 40, unity 990, 7 stacks with 349k men, hired 0k of 194k; aims armenia media greece carthage; war with armenia 9/873 media 14/888
+  offers near: 24 with 100k men, sizes 9876 9257 6685 6594 6000 5271 5098 5053 4798 4339 4118 3715
+turn 66: 131 towns, treasury -3355 (limit -20000, 3687 a quarter), tax 40, unity 976, 6 stacks with 349k men, hired 0k of 213k; aims armenia media greece carthage; war with armenia 9/872 media 14/887
+  s97 (84840) assaulted erivan: 117516 to 115016
+turn 67: 131 towns, treasury -3355 (limit -20000, 3721 a quarter), tax 40, unity 976, 6 stacks with 341k men, hired 0k of 213k; aims armenia media greece carthage; war with armenia 9/872 media 14/887
+  s97 (76300) assaulted erivan: 115016 to 112766
+turn 68: 131 towns, treasury -3355 (limit -20000, 3686 a quarter), tax 40, unity 976, 6 stacks with 336k men, hired 0k of 206k; aims armenia media greece carthage; war with armenia 9/872 media 14/887
+  s97 (68204) assaulted erivan: 112766 to 110516
+turn 69: 131 towns, treasury -3355 (limit -20000, 3727 a quarter), tax 40, unity 976, 6 stacks with 331k men, hired 0k of 206k; aims armenia media greece carthage; war with armenia 9/872 media 14/887
+  s97 (60984) assaulted erivan: 110516 to 108266
+  s27 (85086) assaulted erivan: 108266 to 106433
+turn 70: 131 towns, treasury -3355 (limit -20000, 3736 a quarter), tax 40, unity 976, 7 stacks with 337k men, hired 0k of 206k; aims armenia media greece carthage; war with armenia 9/872 media 14/887
+  s27 (field 31024) struck army-13 of media (19536): destroyed
+turn 71: 131 towns, treasury -3793 (limit -20000, 3813 a quarter), tax 40, unity 990, 7 stacks with 321k men, hired 0k of 206k; aims armenia media greece carthage; war with armenia 9/872 media 14/862
+  s97 (52204) assaulted erivan: 106433 to 104600
+  s45 (55556) assaulted erivan: 104600 to 102766
+  s27 (58050) assaulted erivan: 102766 to 84050
+  s62 (147742) took erivan (84050) from armenia
+  offers near: 24 with 116k men, sizes 12222 9876 9257 7700 6685 6594 6000 5271 5098 5053 4798 4339
+turn 72: 132 towns, treasury -390 (limit -20000, 4095 a quarter), tax 40, unity 985, 7 stacks with 301k men, hired 0k of 229k; aims armenia media greece carthage; war with armenia 8/802 media 14/857
+turn 73: 132 towns, treasury -390 (limit -20000, 412 a quarter), tax 10, unity 985, 7 stacks with 301k men, hired 0k of 227k; aims armenia media greece carthage; war with armenia 8/802 media 14/857
+turn 74: 132 towns, treasury -390 (limit -20000, 412 a quarter), tax 10, unity 985, 7 stacks with 301k men, hired 0k of 227k; aims armenia media greece carthage; war with armenia 8/802 media 14/857
+  s114 (14612) assaulted phasis: 65116 to 62200
+  s117 (17141) assaulted phasis: 62200 to 59700
+  s97 (39480) assaulted phasis: 59700 to 57450
+  s45 (45880) assaulted phasis: 57450 to 55533
+turn 75: 132 towns, treasury -390 (limit -20000, 412 a quarter), tax 10, unity 985, 7 stacks with 291k men, hired 0k of 227k; aims armenia media greece carthage; war with armenia 8/802 media 14/857
+  s97 (35100) assaulted phasis: 55533 to 53616
+  s62 (131992) took phasis (53616) from armenia
+turn 76: 133 towns, treasury -310 (limit -20000, 508 a quarter), tax 10, unity 990, 6 stacks with 301k men, hired 0k of 227k; aims armenia media greece carthage; war with armenia 7/737 media 14/857
+  army-4 (71193) took carona (63166) from armenia
+turn 77: 140 towns, treasury -353 (limit -20000, 523 a quarter), tax 10, unity 990, 6 stacks with 298k men, hired 0k of 227k; aims armenia media greece rome; war with media 14/857
+  aim: media, then greece rome carthage
+  train s62 (162190 rested) goes for ecbatana (104633)
+  offers near: 25 with 126k men, sizes 12222 9876 9108 8729 7700 6685 6594 6560 6000 5098 5053 4798
+turn 78: 140 towns, treasury -545 (limit -20000, 609 a quarter), tax 10, unity 990, 6 stacks with 298k men, hired 0k of 234k; aims media greece rome carthage; war with media 14/847
+turn 79: 140 towns, treasury -545 (limit -20000, 428 a quarter), tax 10, unity 990, 6 stacks with 298k men, hired 0k of 234k; aims media greece rome carthage; war with media 14/847
+turn 80: 140 towns, treasury -545 (limit -20000, 428 a quarter), tax 10, unity 990, 6 stacks with 298k men, hired 0k of 234k; aims media greece rome carthage; war with media 14/847
+turn 81: 140 towns, treasury -723 (limit -20000, 428 a quarter), tax 10, unity 990, 6 stacks with 314k men, hired 15k of 233k; aims media greece rome carthage; war with media 14/847
+  towns lost to media: mtskheta
+  army-4 (field 28024) struck army-9 of media (16065): destroyed
+turn 82: 139 towns, treasury -723 (limit -20000, 337 a quarter), tax 10, unity 990, 7 stacks with 311k men, hired 0k of 218k; aims media greece rome carthage; war with media 15/831
+turn 83: 139 towns, treasury -968 (limit -20000, 477 a quarter), tax 10, unity 990, 7 stacks with 311k men, hired 0k of 218k; aims media greece rome carthage; war with media 15/831
+  s62 (field 16016) struck army-10 of media (7040): destroyed
+  army-4 (57024) took mtskheta (15600) from media
+  s45 (field 27591) struck army-0 of media (7245): destroyed
+  offers near: 24 with 122k men, sizes 12222 10945 9876 8729 7700 6685 6594 6000 5531 5098 5053 4339
+turn 84: 140 towns, treasury -1511 (limit -20000, 549 a quarter), tax 10, unity 990, 7 stacks with 307k men, hired 10k of 238k; aims media greece rome carthage; war with media 14/752
+turn 85: 140 towns, treasury -1721 (limit -20000, 130 a quarter), tax 10, unity 990, 7 stacks with 318k men, hired 10k of 227k; aims media greece rome carthage; war with media 14/752
+  s62 (106326) took ani (27050) from media
+turn 86: 141 towns, treasury -1705 (limit -20000, 66 a quarter), tax 10, unity 990, 7 stacks with 317k men, hired 0k of 217k; aims media greece rome carthage; war with media 13/737
+turn 87: 141 towns, treasury -1705 (limit -20000, 71 a quarter), tax 10, unity 990, 6 stacks with 317k men, hired 0k of 217k; aims media greece rome carthage; war with media 13/737
+  s62 (109256) took artaxata (41850) from media
+  army-4 (69224) took kars (34200) from media
+turn 88: 143 towns, treasury -1633 (limit -20000, 208 a quarter), tax 10, unity 990, 7 stacks with 331k men, hired 0k of 217k; aims media greece rome carthage; war with media 11/707
+  acts: approach 99 army 10 batter 17 blocked 1 forage 4 shop 15 siege 5 spent 5 strike 4
+turn 89: 143 towns, treasury -2005 (limit -20000, 228 a quarter), tax 10, unity 990, 7 stacks with 331k men, hired 0k of 217k; aims media greece rome carthage; war with media 11/707
+  offers near: 25 with 117k men, sizes 12222 9876 8729 7700 6685 6594 6000 5531 5303 5098 5053 4339
+turn 90: 143 towns, treasury -2248 (limit -20000, 314 a quarter), tax 10, unity 990, 7 stacks with 331k men, hired 0k of 230k; aims media greece rome carthage; war with media 11/693
+  army-4 (70000) took tiflis (43550) from media
+  s45 (46224) took adhur (28700) from media
+turn 91: 145 towns, treasury -2362 (limit -20000, 4136 a quarter), tax 40, unity 990, 7 stacks with 336k men, hired 7k of 230k; aims media greece rome carthage; war with media 9/663
+turn 92: 145 towns, treasury -2362 (limit -20000, 4044 a quarter), tax 40, unity 990, 7 stacks with 344k men, hired 8k of 222k; aims media greece rome carthage; war with media 9/663
+  s45 (44202) assaulted ecbatana: 99883 to 96550
+  s62 (111244) took phraata (27450) from media
+turn 93: 146 towns, treasury -2338 (limit -20000, 3989 a quarter), tax 40, unity 990, 7 stacks with 337k men, hired 0k of 214k; aims media greece rome carthage; war with media 8/648
+  s45 (36924) assaulted ecbatana: 96550 to 93216
+turn 94: 146 towns, treasury -2338 (limit -20000, 4079 a quarter), tax 40, unity 990, 8 stacks with 347k men, hired 0k of 214k; aims media greece rome carthage; war with media 8/648
+  s45 (32079) assaulted ecbatana: 93216 to 89883
+turn 95: 146 towns, treasury -2916 (limit -20000, 4124 a quarter), tax 40, unity 990, 8 stacks with 342k men, hired 0k of 214k; aims media greece rome carthage; war with media 8/648
+  s45 (27846) assaulted ecbatana: 89633 to 86716
+  s97 (53144) assaulted ecbatana: 86716 to 84133
+  s27 (68289) assaulted ecbatana: 84133 to 81550
+  s62 (98852) took ecbatana (81550) from media
+  offers near: 23 with 90k men, sizes 9876 7700 6594 6000 5784 5303 5098 4339 4249 4118 3715 3380
+turn 96: 147 towns, treasury 644 (limit -20000, 4264 a quarter), tax 40, unity 985, 8 stacks with 352k men, hired 27k of 226k; aims media greece rome carthage; war with media 7/569
+turn 97: 147 towns, treasury 644 (limit -20000, -46 a quarter), tax 10, unity 985, 8 stacks with 352k men, hired 0k of 199k; aims media greece rome carthage; war with media 7/569
+  s45 (24276) assaulted rhagae: 75833 to 73000
+  s97 (43732) assaulted rhagae: 73000 to 70500
+  s62 (99036) took rhagae (70500) from media
+turn 98: 154 towns, treasury 1296 (limit -20000, -46 a quarter), tax 10, unity 990, 8 stacks with 352k men, hired 9k of 199k; aims media greece rome carthage; war with 
+  aim: greece, then rome carthage macedonia
+  crossing: board at (159, 47), land at (159, 47), for 137 rival towns
+  crossing: board at (161, 45), land at (161, 45), for 137 rival towns
+  crossing: board at (160, 46), land at (160, 46), for 137 rival towns
+  100 ships at assos
+  100 ships at lampsacus
+  first refusal of order-fleet: naval.city-not-free City 'lampsacus' is already building a fleet.
+  100 ships at cyzicus
+turn 99: 154 towns, treasury -1950 (limit -20000, 29 a quarter), tax 10, unity 990, 8 stacks with 361k men, hired 8k of 189k; aims greece rome carthage macedonia; war with 
+turn 100: 154 towns, treasury -1950 (limit -20000, -1042 a quarter), tax 10, unity 990, 9 stacks with 376k men, hired 0k of 181k; aims greece rome carthage macedonia; war with 
+turn 101: 154 towns, treasury -3001 (limit -20000, -1042 a quarter), tax 10, unity 990, 9 stacks with 383k men, hired 6k of 181k; aims greece rome carthage macedonia; war with 
+  first refusal of buy: supply.city-not-within-range City 'ecbatana' is not within one tile of army 's27'.
+  offers near: 25 with 130k men, sizes 14107 12682 11427 9876 8465 7347 7000 6594 6000 6000 5303 5098
+turn 102: 154 towns, treasury -3073 (limit -20000, -1174 a quarter), tax 10, unity 990, 9 stacks with 385k men, hired 2k of 238k; aims greece rome carthage macedonia; war with 
+turn 103: 154 towns, treasury -3073 (limit -20000, 2821 a quarter), tax 40, unity 990, 9 stacks with 385k men, hired 0k of 236k; aims greece rome carthage macedonia; war with 
+turn 104: 154 towns, treasury -3280 (limit -20000, 2821 a quarter), tax 40, unity 990, 9 stacks with 397k men, hired 11k of 235k; aims greece rome carthage macedonia; war with 
+turn 105: 154 towns, treasury -3667 (limit -20000, 2728 a quarter), tax 40, unity 990, 9 stacks with 412k men, hired 15k of 224k; aims greece rome carthage macedonia; war with 
+turn 106: 154 towns, treasury -3667 (limit -20000, 2472 a quarter), tax 40, unity 990, 10 stacks with 428k men, hired 0k of 204k; aims greece rome carthage macedonia; war with 
+turn 107: 154 towns, treasury -4609 (limit -20000, 2471 a quarter), tax 40, unity 990, 10 stacks with 428k men, hired 0k of 204k; aims greece rome carthage macedonia; war with 
+  offers near: 27 with 116k men, sizes 12682 9876 7347 6829 6594 6000 6000 5726 5524 5303 5098 4118
+turn 108: 154 towns, treasury -557 (limit -20000, 2583 a quarter), tax 40, unity 976, 10 stacks with 442k men, hired 14k of 235k; aims greece rome carthage macedonia; war with 
+turn 109: 154 towns, treasury -557 (limit -20000, -1879 a quarter), tax 10, unity 976, 9 stacks with 442k men, hired 0k of 221k; aims greece rome carthage macedonia; war with 
+turn 110: 154 towns, treasury -747 (limit -20000, -1879 a quarter), tax 10, unity 976, 9 stacks with 454k men, hired 12k of 221k; aims greece rome carthage macedonia; war with 
+turn 111: 154 towns, treasury -939 (limit -20000, -1956 a quarter), tax 10, unity 976, 10 stacks with 476k men, hired 6k of 208k; aims greece rome carthage macedonia; war with 
+turn 112: 154 towns, treasury -1104 (limit -20000, -2039 a quarter), tax 10, unity 976, 10 stacks with 488k men, hired 11k of 202k; aims greece rome carthage macedonia; war with 
+turn 113: 154 towns, treasury -2772 (limit -20000, -2244 a quarter), tax 10, unity 976, 10 stacks with 488k men, hired 0k of 191k; aims greece rome carthage macedonia; war with 
+  offers near: 25 with 101k men, sizes 9876 8626 7347 7000 6829 6594 6000 5726 5303 5098 4118 3955
+turn 114: 154 towns, treasury -3987 (limit -20000, -2219 a quarter), tax 10, unity 977, 9 stacks with 492k men, hired 3k of 223k; aims greece rome carthage macedonia; war with 
+turn 115: 154 towns, treasury -3987 (limit -20000, 1942 a quarter), tax 40, unity 977, 9 stacks with 492k men, hired 0k of 220k; aims greece rome carthage macedonia; war with 
+turn 116: 154 towns, treasury -4186 (limit -20000, 1942 a quarter), tax 40, unity 977, 9 stacks with 494k men, hired 2k of 220k; aims greece rome carthage macedonia; war with 
+turn 117: 154 towns, treasury -4324 (limit -20000, 1896 a quarter), tax 40, unity 977, 9 stacks with 496k men, hired 1k of 217k; aims greece rome carthage macedonia; war with 
+turn 118: 154 towns, treasury -4324 (limit -20000, 1871 a quarter), tax 40, unity 977, 10 stacks with 511k men, hired 0k of 216k; aims greece rome carthage macedonia; war with 
+  acts: approach 152 batter 10 forage 8 idle 2 join 1 shop 42 siege 3 spent 2
+turn 119: 154 towns, treasury -6294 (limit -20000, 1871 a quarter), tax 40, unity 977, 10 stacks with 511k men, hired 0k of 216k; aims greece rome carthage macedonia; war with 
+  offers near: 27 with 122k men, sizes 9876 8626 7812 7728 7347 7000 6829 6594 6007 6000 5726 5303
+turn 120: 154 towns, treasury -3552 (limit -20000, 1913 a quarter), tax 40, unity 963, 10 stacks with 519k men, hired 7k of 241k; aims greece rome carthage macedonia; war with 
+  s62 (123830) took pergamum (40700) from greece
+turn 121: 155 towns, treasury -3416 (limit -20000, 1732 a quarter), tax 40, unity 972, 10 stacks with 518k men, hired 0k of 234k; aims greece rome carthage macedonia; war with greece 20/970
+turn 122: 155 towns, treasury -3416 (limit -20000, 1608 a quarter), tax 40, unity 972, 10 stacks with 518k men, hired 0k of 234k; aims greece rome carthage celtiberia; war with greece 20/970
+turn 123: 155 towns, treasury -3416 (limit -20000, 1608 a quarter), tax 40, unity 972, 10 stacks with 526k men, hired 7k of 233k; aims greece rome carthage celtiberia; war with greece 20/970
+turn 124: 155 towns, treasury -3416 (limit -20000, 1555 a quarter), tax 40, unity 972, 11 stacks with 541k men, hired 0k of 226k; aims greece rome carthage celtiberia; war with greece 20/970
+  s45 (28497) took ghirza (21500) from numidia
+turn 125: 156 towns, treasury -5997 (limit -20000, 1555 a quarter), tax 40, unity 981, 11 stacks with 572k men, hired 31k of 226k; aims greece rome carthage celtiberia; war with carthage 31/975 greece 20/970 numidia 7/975
+  first refusal of propose-trade: diplomacy.target-trade-cap-reached You cannot trade with Macedonia.
+  offers near: 20 with 73k men, sizes 10191 7812 7000 6007 6000 5726 4118 3955 3460 2650 2471 1982
+turn 126: 156 towns, treasury -4146 (limit -20000, 636 a quarter), tax 40, unity 967, 11 stacks with 579k men, hired 6k of 232k; aims greece carthage numidia rome; war with carthage 31/990 greece 20/975 numidia 7/980
+turn 127: 156 towns, treasury -4146 (limit -20000, -3805 a quarter), tax 10, unity 967, 11 stacks with 579k men, hired 0k of 226k; aims greece carthage numidia rome; war with carthage 31/990 greece 20/975 numidia 7/980
+turn 128: 156 towns, treasury -4146 (limit -20000, -3805 a quarter), tax 10, unity 967, 11 stacks with 579k men, hired 0k of 222k; aims greece carthage numidia rome; war with carthage 32/990 greece 20/975 numidia 7/980
+  s45 (field 17290) struck army-11 of carthage (1830): destroyed
+turn 129: 156 towns, treasury -4146 (limit -20000, -3805 a quarter), tax 10, unity 990, 11 stacks with 578k men, hired 0k of 222k; aims greece carthage numidia rome; war with carthage 32/940 greece 20/975 numidia 7/980
+  lost: s45 36425 to 0 men (field 16640, siege 36530) at (88, 85); nearest enemy carthage 27650 at 1
+  train s62 (122710 rested) goes for gemellae (89166)
+turn 130: 156 towns, treasury -4356 (limit -20000, -3507 a quarter), tax 10, unity 965, 11 stacks with 567k men, hired 10k of 222k; aims greece carthage numidia rome; war with carthage 31/950 greece 20/975 numidia 7/980
+  army-4 (75530) took sabratha (30650) from carthage
+turn 131: 157 towns, treasury -6639 (limit -20000, -3707 a quarter), tax 10, unity 974, 11 stacks with 566k men, hired 0k of 212k; aims greece carthage rome celtiberia; war with carthage 30/935 greece 20/975
+  aim: carthage, then greece rome celtiberia
+  offers near: 21 with 78k men, sizes 12885 7812 7000 6000 5726 4603 4535 4118 3955 3460 2471 1982
+turn 132: 157 towns, treasury -7954 (limit -20000, -3615 a quarter), tax 10, unity 975, 11 stacks with 566k men, hired 0k of 223k; aims carthage greece rome celtiberia; war with carthage 30/943 greece 20/979
+  crossing: board at (159, 47), land at (159, 47), for 137 rival towns
+  crossing: board at (161, 45), land at (161, 45), for 137 rival towns
+  crossing: board at (160, 46), land at (160, 46), for 137 rival towns
+turn 133: 157 towns, treasury -7954 (limit -20000, 602 a quarter), tax 40, unity 975, 10 stacks with 566k men, hired 0k of 223k; aims carthage greece rome celtiberia; war with carthage 30/943 greece 20/979
+  lost: army-4 63455 to 41004 men (field 33390, siege 74200) at (91, 88); nearest enemy greece 12744 at 62
+turn 134: 157 towns, treasury -7954 (limit -20000, 899 a quarter), tax 40, unity 990, 10 stacks with 543k men, hired 0k of 223k; aims carthage greece rome celtiberia; war with carthage 29/903 greece 20/979
+  army-4 (48090) took clupea (35000) from carthage
+turn 135: 158 towns, treasury -7850 (limit -20000, 899 a quarter), tax 40, unity 990, 10 stacks with 542k men, hired 0k of 223k; aims carthage greece rome celtiberia; war with carthage 28/888 greece 20/979
+turn 136: 158 towns, treasury -7981 (limit -20000, 974 a quarter), tax 40, unity 990, 11 stacks with 562k men, hired 4k of 223k; aims carthage greece rome celtiberia; war with carthage 27/873 greece 20/979
+  army-4 (46410) took hippo-dirhytu (37550) from carthage
+turn 137: 159 towns, treasury -9996 (limit -20000, 944 a quarter), tax 40, unity 990, 11 stacks with 558k men, hired 0k of 219k; aims carthage greece rome celtiberia; war with carthage 26/858 greece 20/979
+  army-4 (field 20090) struck army-11 of carthage (2891): destroyed
+  offers near: 23 with 97k men, sizes 13385 12885 7812 7491 7000 6000 5726 4603 4535 3955 3460 2471
+turn 138: 159 towns, treasury -7772 (limit -20000, 1053 a quarter), tax 40, unity 990, 11 stacks with 556k men, hired 0k of 233k; aims carthage greece rome numidia; war with carthage 25/827 greece 20/983
+  army-4 (field 19180) struck army-11 of carthage (12213): destroyed
+turn 139: 159 towns, treasury -7772 (limit -20000, 966 a quarter), tax 40, unity 990, 10 stacks with 547k men, hired 0k of 227k; aims carthage greece rome numidia; war with carthage 25/796 greece 20/983
+  army-4 (field 13720) struck army-11 of carthage (2714): destroyed
+turn 140: 159 towns, treasury -7772 (limit -20000, 1088 a quarter), tax 40, unity 990, 9 stacks with 545k men, hired 0k of 219k; aims carthage greece rome numidia; war with carthage 25/771 greece 20/983
+  s126 (field 29274) struck army-11 of carthage (826): destroyed
+  army-4 (27020) took leptis-minor (21750) from carthage
+turn 141: 160 towns, treasury -7760 (limit -20000, 1229 a quarter), tax 40, unity 990, 9 stacks with 544k men, hired 0k of 217k; aims carthage greece rome numidia; war with carthage 24/731 greece 20/983
+  s126 (field 29019) struck army-13 of carthage (5192): destroyed
+turn 142: 160 towns, treasury -7760 (limit -20000, 1124 a quarter), tax 40, unity 990, 10 stacks with 574k men, hired 0k of 217k; aims carthage greece rome numidia; war with carthage 24/735 greece 20/983
+  s123 (79236) took leptis-magna (51100) from carthage
+  s126 (field 27716) struck army-15 of carthage (3481): destroyed
+turn 143: 161 towns, treasury -8780 (limit -20000, 1153 a quarter), tax 40, unity 990, 10 stacks with 582k men, hired 12k of 204k; aims carthage greece rome numidia; war with carthage 23/720 greece 20/983
+  s126 (field 26468) struck army-16 of carthage (1475): destroyed
+  offers near: 27 with 93k men, sizes 13385 7491 7000 6000 6000 5726 5339 4603 3955 3460 2871 2750
+turn 144: 161 towns, treasury -5806 (limit -20000, 1890 a quarter), tax 40, unity 990, 10 stacks with 586k men, hired 4k of 215k; aims carthage greece rome numidia; war with carthage 23/699 greece 20/987
+turn 145: 161 towns, treasury -5806 (limit -20000, 1680 a quarter), tax 40, unity 990, 10 stacks with 586k men, hired 0k of 211k; aims carthage greece rome numidia; war with carthage 23/718 greece 20/987
+turn 146: 161 towns, treasury -5968 (limit -20000, 1680 a quarter), tax 40, unity 990, 10 stacks with 588k men, hired 2k of 211k; aims carthage greece rome numidia; war with carthage 23/718 greece 20/987
+turn 147: 161 towns, treasury -5968 (limit -20000, 1668 a quarter), tax 40, unity 990, 10 stacks with 588k men, hired 0k of 191k; aims carthage greece rome numidia; war with carthage 23/718 greece 20/987
+  s123 (68420) took thenae (47950) from carthage
+turn 148: 162 towns, treasury -5936 (limit -20000, 1657 a quarter), tax 40, unity 990, 11 stacks with 609k men, hired 8k of 190k; aims carthage greece rome numidia; war with carthage 24/740 greece 20/987
+  s62 (98168) took charax (31700) from carthage
+  acts: approach 199 army 4 forage 13 idle 8 join 8 shop 42 siege 10 spent 4 strike 8
+turn 149: 163 towns, treasury -7765 (limit -20000, 1649 a quarter), tax 40, unity 990, 11 stacks with 609k men, hired 0k of 182k; aims carthage greece rome numidia; war with carthage 23/725 greece 20/987
+  s123 (field 21224) struck army-6 of carthage (354): destroyed
+  offers near: 25 with 88k men, sizes 13385 7491 6914 6458 6000 6000 6000 4603 3955 2871 2750 2141
+turn 150: 163 towns, treasury -4772 (limit -20000, 1725 a quarter), tax 40, unity 990, 10 stacks with 609k men, hired 0k of 209k; aims carthage greece rome numidia; war with carthage 23/704 greece 20/990
+  train s62 (121660 rested) goes for carthago (117633)
+  s123 (field 21224) struck army-10 of carthage (7080): destroyed
+turn 151: 163 towns, treasury -4772 (limit -20000, 1576 a quarter), tax 40, unity 990, 10 stacks with 596k men, hired 0k of 208k; aims carthage greece rome numidia; war with carthage 23/679 greece 20/990
+  s62 (102542) took misurata (36500) from carthage
+  s123 (field 18696) struck army-10 of carthage (1003): destroyed
+turn 152: 164 towns, treasury -4716 (limit -20000, 1666 a quarter), tax 40, unity 990, 10 stacks with 594k men, hired 0k of 208k; aims carthage greece rome numidia; war with carthage 22/639 greece 20/990
+  s123 (field 18676) struck army-6 of carthage (2242): destroyed
+turn 153: 164 towns, treasury -4937 (limit -20000, 1688 a quarter), tax 40, unity 990, 10 stacks with 605k men, hired 13k of 207k; aims carthage greece rome numidia; war with carthage 22/614 greece 20/990
+turn 154: 164 towns, treasury -4937 (limit -20000, 1601 a quarter), tax 40, unity 990, 11 stacks with 620k men, hired 0k of 194k; aims carthage greece rome numidia; war with carthage 23/623 greece 20/990
+  s97 (field 24304) struck army-6 of carthage (4425): destroyed
+  s123 (58260) took utica (46500) from carthage
+turn 155: 165 towns, treasury -6240 (limit -20000, 1601 a quarter), tax 40, unity 990, 11 stacks with 612k men, hired 0k of 194k; aims carthage greece rome numidia; war with carthage 22/583 greece 20/990
+  offers near: 22 with 62k men, sizes 7491 6914 6000 6000 4603 3500 2871 2825 2750 2033 1982 1837
+turn 156: 165 towns, treasury -3375 (limit -20000, 1772 a quarter), tax 40, unity 976, 11 stacks with 616k men, hired 3k of 192k; aims carthage greece rome numidia; war with carthage 22/587 greece 20/990
+turn 157: 165 towns, treasury -3375 (limit -20000, -3436 a quarter), tax 10, unity 976, 11 stacks with 616k men, hired 0k of 170k; aims carthage greece rome numidia; war with carthage 22/587 greece 20/990
+  s62 (111020) took thugga (41950) from carthage
+  s97 (73986) took hippo-regius (43400) from carthage
+turn 158: 167 towns, treasury -3618 (limit -20000, -3436 a quarter), tax 10, unity 990, 11 stacks with 635k men, hired 22k of 170k; aims carthage greece rome numidia; war with carthage 20/557 greece 20/990
+  s62 (110748) took theveste (44550) from carthage
+turn 159: 168 towns, treasury -3438 (limit -20000, -3606 a quarter), tax 10, unity 990, 11 stacks with 643k men, hired 9k of 148k; aims carthage greece numidia rome; war with carthage 19/517 greece 20/990
+  s158 (field 24150) struck army-2 of greece (10560): destroyed
+turn 160: 168 towns, treasury -3438 (limit -20000, -3647 a quarter), tax 10, unity 990, 12 stacks with 653k men, hired 2k of 138k; aims carthage greece numidia rome; war with carthage 18/502 greece 20/965
+turn 161: 168 towns, treasury -4513 (limit -20000, -3653 a quarter), tax 10, unity 990, 12 stacks with 653k men, hired 0k of 136k; aims carthage greece numidia rome; war with carthage 18/527 greece 20/965
+  offers near: 21 with 60k men, sizes 7630 7278 6914 6000 4603 2871 2750 2500 2157 2033 1982 1837
+turn 162: 168 towns, treasury -5825 (limit -20000, -3610 a quarter), tax 10, unity 990, 12 stacks with 653k men, hired 0k of 177k; aims carthage greece numidia rome; war with carthage 17/516 greece 20/969
+  crossing: board at (159, 47), land at (159, 47), for 137 rival towns
+  crossing: board at (161, 45), land at (161, 45), for 137 rival towns
+  crossing: board at (160, 46), land at (160, 46), for 137 rival towns
+turn 163: 168 towns, treasury -5825 (limit -20000, 1417 a quarter), tax 40, unity 990, 12 stacks with 653k men, hired 0k of 172k; aims carthage greece numidia rome; war with carthage 18/550 greece 20/969
+  s129 (58293) took ghadames (16500) from numidia
+turn 164: 169 towns, treasury -5817 (limit -20000, 1417 a quarter), tax 40, unity 990, 12 stacks with 653k men, hired 0k of 172k; aims carthage greece numidia rome; war with carthage 18/550 greece 20/969 numidia 6/975
+  s97 (field 26586) struck army-9 of numidia (17220): destroyed
+turn 165: 169 towns, treasury -5817 (limit -20000, 1429 a quarter), tax 40, unity 990, 11 stacks with 624k men, hired 0k of 172k; aims carthage greece numidia rome; war with carthage 18/575 greece 20/969 numidia 6/950
+  s62 (112132) took gemellae (71366) from numidia
+turn 166: 175 towns, treasury 14199 (limit -20000, 1787 a quarter), tax 40, unity 990, 12 stacks with 638k men, hired 0k of 172k; aims carthage greece numidia rome; war with carthage 18/575 greece 20/969
+turn 167: 175 towns, treasury 12753 (limit -20000, 1989 a quarter), tax 40, unity 990, 12 stacks with 638k men, hired 0k of 172k; aims carthage greece rome celtiberia; war with carthage 18/575 greece 20/969
+  offers near: 28 with 120k men, sizes 11885 11313 9445 8841 7630 7507 7278 6914 6275 6000 4603 3983
+turn 168: 175 towns, treasury 16261 (limit -20000, 2059 a quarter), tax 40, unity 976, 12 stacks with 638k men, hired 0k of 227k; aims carthage greece rome celtiberia; war with carthage 18/579 greece 20/968
+turn 169: 175 towns, treasury 16261 (limit -20000, -3359 a quarter), tax 10, unity 976, 12 stacks with 638k men, hired 0k of 227k; aims carthage greece rome celtiberia; war with carthage 18/579 greece 20/968
+  100 ships at assos
+turn 170: 175 towns, treasury 15261 (limit -20000, -3059 a quarter), tax 10, unity 976, 12 stacks with 651k men, hired 0k of 213k; aims carthage greece rome celtiberia; war with carthage 18/579 greece 20/968
+turn 171: 175 towns, treasury 15261 (limit -20000, -3342 a quarter), tax 10, unity 976, 12 stacks with 651k men, hired 0k of 202k; aims carthage greece rome celtiberia; war with carthage 18/579 greece 20/968
+turn 172: 175 towns, treasury 15261 (limit -20000, -3342 a quarter), tax 10, unity 976, 12 stacks with 651k men, hired 0k of 202k; aims carthage greece rome celtiberia; war with carthage 18/579 greece 20/968
+turn 173: 175 towns, treasury 13732 (limit -20000, -3342 a quarter), tax 10, unity 976, 12 stacks with 651k men, hired 0k of 202k; aims carthage greece rome celtiberia; war with carthage 18/579 greece 20/968
+  offers near: 30 with 136k men, sizes 11885 11313 9445 8841 7630 7507 7278 7000 6914 6275 6000 4603
+turn 174: 175 towns, treasury 12145 (limit -20000, -3267 a quarter), tax 10, unity 977, 12 stacks with 651k men, hired 0k of 226k; aims carthage greece rome celtiberia; war with carthage 18/583 greece 20/963
+turn 175: 175 towns, treasury 12145 (limit -20000, 1899 a quarter), tax 40, unity 977, 12 stacks with 651k men, hired 0k of 218k; aims carthage greece rome macedonia; war with carthage 18/583 greece 20/963
+  100 ships at lampsacus
+turn 176: 175 towns, treasury 11145 (limit -20000, 2199 a quarter), tax 40, unity 977, 12 stacks with 651k men, hired 0k of 218k; aims carthage greece rome macedonia; war with carthage 18/583 greece 20/963
+  100 ships at cyzicus
+turn 177: 175 towns, treasury 9973 (limit -20000, 2199 a quarter), tax 40, unity 977, 12 stacks with 654k men, hired 3k of 214k; aims carthage greece rome macedonia; war with carthage 18/583 greece 20/963
+turn 178: 175 towns, treasury 9815 (limit -20000, 1857 a quarter), tax 40, unity 977, 13 stacks with 675k men, hired 4k of 210k; aims carthage greece rome macedonia; war with carthage 18/583 greece 20/963
+  acts: approach 133 army 7 batter 1 boar 107 forage 10 idle 3 join 3 shop 36 siege 16 spent 2 strike 7
+turn 179: 175 towns, treasury 7899 (limit -20000, 1817 a quarter), tax 40, unity 977, 13 stacks with 680k men, hired 5k of 206k; aims carthage greece rome macedonia; war with carthage 18/558 greece 20/963
+  offers near: 26 with 135k men, sizes 12322 11885 11313 9445 9438 7278 7000 7000 6914 6275 6000 6000
+turn 180: 175 towns, treasury 11767 (limit -20000, 1795 a quarter), tax 40, unity 963, 13 stacks with 708k men, hired 28k of 236k; aims carthage greece rome macedonia; war with carthage 18/562 greece 20/953
+turn 181: 175 towns, treasury 11767 (limit -20000, -3827 a quarter), tax 10, unity 988, 13 stacks with 709k men, hired 2k of 205k; aims carthage greece rome macedonia; war with carthage 18/562 greece 20/953
+turn 182: 175 towns, treasury 11767 (limit -20000, -3871 a quarter), tax 10, unity 988, 13 stacks with 709k men, hired 0k of 203k; aims carthage greece rome macedonia; war with carthage 18/562 greece 20/953
+turn 183: 175 towns, treasury 11767 (limit -20000, -3871 a quarter), tax 10, unity 988, 13 stacks with 709k men, hired 0k of 203k; aims carthage greece rome macedonia; war with carthage 18/562 greece 20/953
+  s27 (79255) took saldae (33250) from carthage
+turn 184: 176 towns, treasury 11827 (limit -20000, -3871 a quarter), tax 10, unity 990, 12 stacks with 726k men, hired 2k of 202k; aims carthage greece rome macedonia; war with carthage 17/572 greece 20/953
+turn 185: 176 towns, treasury 9641 (limit -20000, -3882 a quarter), tax 10, unity 990, 12 stacks with 726k men, hired 0k of 200k; aims carthage greece rome macedonia; war with carthage 17/572 greece 20/953
+  offers near: 29 with 157k men, sizes 12322 11885 11313 11123 9445 9438 8387 7278 7000 7000 6914 6275
+turn 186: 176 towns, treasury 8151 (limit -20000, -3599 a quarter), tax 10, unity 990, 12 stacks with 726k men, hired 0k of 235k; aims carthage greece rome macedonia; war with carthage 18/579 greece 20/939
+  s27 (82128) took icosium (31800) from carthage
+turn 187: 177 towns, treasury 8219 (limit -20000, 1682 a quarter), tax 40, unity 990, 12 stacks with 724k men, hired 0k of 235k; aims carthage greece rome macedonia; war with carthage 17/564 greece 20/939
+turn 188: 177 towns, treasury 8219 (limit -20000, 1731 a quarter), tax 40, unity 990, 12 stacks with 724k men, hired 0k of 235k; aims carthage greece rome macedonia; war with carthage 17/564 greece 20/939
+turn 189: 177 towns, treasury 8219 (limit -20000, 1731 a quarter), tax 40, unity 990, 12 stacks with 724k men, hired 0k of 235k; aims carthage greece rome macedonia; war with carthage 17/564 greece 20/939
+turn 190: 177 towns, treasury 8219 (limit -20000, 1731 a quarter), tax 40, unity 990, 13 stacks with 740k men, hired 0k of 235k; aims carthage greece rome macedonia; war with carthage 17/564 greece 20/939
+turn 191: 177 towns, treasury 5204 (limit -20000, 1794 a quarter), tax 40, unity 990, 12 stacks with 740k men, hired 0k of 235k; aims carthage greece rome macedonia; war with carthage 17/564 greece 20/939
+  100 ships at assos
+  offers near: 34 with 177k men, sizes 12322 11885 11313 11123 9445 9438 8387 7553 7278 7000 7000 6914
+turn 192: 177 towns, treasury 7716 (limit -20000, 2127 a quarter), tax 40, unity 976, 11 stacks with 740k men, hired 0k of 251k; aims carthage greece rome celtiberia; war with carthage 17/568 greece 20/925
+turn 193: 177 towns, treasury 7716 (limit -20000, -3707 a quarter), tax 10, unity 976, 11 stacks with 740k men, hired 0k of 251k; aims carthage greece rome celtiberia; war with carthage 17/568 greece 20/925
+  lost: s123 73593 to 65714 men (field 16218, siege 52479) at (82, 80); nearest enemy greece 6160 at 29
+turn 194: 177 towns, treasury 7582 (limit -20000, -3573 a quarter), tax 10, unity 990, 11 stacks with 750k men, hired 2k of 241k; aims carthage greece rome celtiberia; war with carthage 17/543 greece 20/925
+turn 195: 177 towns, treasury 7601 (limit -20000, -3620 a quarter), tax 10, unity 990, 11 stacks with 750k men, hired 0k of 225k; aims carthage greece rome macedonia; war with carthage 17/543 greece 20/925
+turn 196: 177 towns, treasury 7601 (limit -20000, -3620 a quarter), tax 10, unity 990, 11 stacks with 750k men, hired 0k of 225k; aims carthage greece rome macedonia; war with carthage 17/568 greece 20/925
+  100 ships at lampsacus
+turn 197: 177 towns, treasury 3880 (limit -20000, -3464 a quarter), tax 10, unity 990, 11 stacks with 750k men, hired 0k of 225k; aims carthage greece rome macedonia; war with carthage 17/568 greece 20/925
+  offers near: 38 with 194k men, sizes 11885 11313 11123 9445 9438 8387 8104 7732 7553 7278 7000 7000
+turn 198: 177 towns, treasury 2172 (limit -20000, -3690 a quarter), tax 10, unity 990, 11 stacks with 750k men, hired 0k of 240k; aims carthage greece rome macedonia; war with carthage 17/572 greece 20/911
+turn 199: 177 towns, treasury 2172 (limit -20000, 1606 a quarter), tax 40, unity 990, 11 stacks with 750k men, hired 0k of 240k; aims carthage greece rome macedonia; war with carthage 17/572 greece 20/911
+turn 200: 177 towns, treasury 2172 (limit -20000, 1605 a quarter), tax 40, unity 990, 11 stacks with 765k men, hired 0k of 240k; aims carthage greece rome macedonia; war with carthage 17/572 greece 20/911
+turn 201: 177 towns, treasury 2172 (limit -20000, 1742 a quarter), tax 40, unity 990, 11 stacks with 765k men, hired 0k of 240k; aims carthage greece rome macedonia; war with carthage 17/572 greece 20/911
+turn 202: 177 towns, treasury 2008 (limit -20000, 1742 a quarter), tax 40, unity 990, 11 stacks with 773k men, hired 7k of 239k; aims carthage greece rome macedonia; war with carthage 17/572 greece 20/911
+  s126 (field 28896) struck army-12-overflow-overflow of carthage (2772): destroyed
+turn 203: 177 towns, treasury -1260 (limit -20000, 1689 a quarter), tax 40, unity 990, 11 stacks with 771k men, hired 0k of 232k; aims carthage greece rome macedonia; war with carthage 17/547 greece 20/911
+  offers near: 34 with 174k men, sizes 11885 11313 11123 10961 9445 9438 8387 8104 7553 7000 7000 6914
+turn 204: 177 towns, treasury 2049 (limit -20000, 1609 a quarter), tax 40, unity 976, 11 stacks with 771k men, hired 0k of 246k; aims carthage greece rome macedonia; war with carthage 17/551 greece 20/897
+turn 205: 177 towns, treasury 2049 (limit -20000, 1472 a quarter), tax 40, unity 976, 11 stacks with 771k men, hired 0k of 229k; aims carthage greece rome macedonia; war with carthage 17/551 greece 20/897
+turn 206: 177 towns, treasury 2049 (limit -20000, 1470 a quarter), tax 40, unity 976, 12 stacks with 787k men, hired 0k of 229k; aims carthage greece rome macedonia; war with carthage 17/551 greece 20/897
+turn 207: 177 towns, treasury 2049 (limit -20000, 1470 a quarter), tax 40, unity 976, 12 stacks with 787k men, hired 0k of 229k; aims carthage greece rome macedonia; war with carthage 17/542 greece 20/897
+turn 208: 177 towns, treasury 2049 (limit -20000, 1470 a quarter), tax 40, unity 976, 12 stacks with 787k men, hired 0k of 226k; aims carthage greece rome macedonia; war with carthage 17/542 greece 20/897
+  army-4 landed at (159, 46)
+  acts: approach 21 army 3 boar 225 forage 7 shop 25 siege 2 spent 1 staging 4 strike 1
+turn 209: 177 towns, treasury -1066 (limit -20000, 1436 a quarter), tax 40, unity 976, 13 stacks with 787k men, hired 0k of 226k; aims carthage greece rome macedonia; war with carthage 17/542 greece 20/897
+  offers near: 37 with 188k men, sizes 11885 11313 11123 10961 9438 8945 8387 8104 7975 7578 7553 7000
+turn 210: 177 towns, treasury 1774 (limit -20000, 1423 a quarter), tax 40, unity 962, 12 stacks with 787k men, hired 0k of 250k; aims carthage greece rome macedonia; war with carthage 17/546 greece 20/883
+turn 211: 177 towns, treasury 1572 (limit -20000, -4127 a quarter), tax 10, unity 962, 12 stacks with 790k men, hired 2k of 247k; aims carthage greece rome macedonia; war with carthage 17/546 greece 20/883
+  s152 landed at (159, 46)
+turn 212: 177 towns, treasury 1572 (limit -20000, -4279 a quarter), tax 10, unity 962, 14 stacks with 790k men, hired 0k of 245k; aims carthage greece rome macedonia; war with carthage 17/571 greece 20/883
+turn 213: 177 towns, treasury 1604 (limit -20000, -4219 a quarter), tax 10, unity 962, 14 stacks with 790k men, hired 0k of 245k; aims carthage greece rome macedonia; war with carthage 17/571 greece 20/883
+  s158 landed at (159, 46)
+turn 214: 177 towns, treasury 1604 (limit -20000, -4099 a quarter), tax 10, unity 962, 15 stacks with 805k men, hired 0k of 245k; aims carthage greece rome macedonia; war with carthage 17/571 greece 20/883
+turn 215: 177 towns, treasury -1514 (limit -20000, -4135 a quarter), tax 10, unity 962, 14 stacks with 805k men, hired 0k of 245k; aims carthage greece rome macedonia; war with carthage 17/571 greece 20/883
+  offers near: 38 with 187k men, sizes 11885 11123 10961 9438 8945 8387 8104 7975 7578 7553 7203 7000
+turn 216: 177 towns, treasury -4081 (limit -20000, -3969 a quarter), tax 10, unity 963, 13 stacks with 805k men, hired 0k of 243k; aims carthage greece rome macedonia; war with carthage 17/575 greece 20/869
+  100 ships at assos
+turn 217: 177 towns, treasury -5081 (limit -20000, 1654 a quarter), tax 40, unity 963, 13 stacks with 805k men, hired 0k of 243k; aims carthage greece rome macedonia; war with carthage 17/575 greece 20/869
+  first refusal of split-army: armies.no-free-adjacent-tile Army 's208' has no free adjacent tile for the new army.
+turn 218: 177 towns, treasury -5053 (limit -20000, 1354 a quarter), tax 40, unity 963, 13 stacks with 805k men, hired 0k of 243k; aims carthage greece rome macedonia; war with carthage 17/575 greece 20/869
+turn 219: 177 towns, treasury -5190 (limit -20000, 1354 a quarter), tax 40, unity 963, 13 stacks with 816k men, hired 10k of 242k; aims carthage greece rome macedonia; war with carthage 17/575 greece 20/869
+turn 220: 177 towns, treasury -5190 (limit -20000, 1261 a quarter), tax 40, unity 963, 14 stacks with 832k men, hired 0k of 232k; aims carthage greece rome macedonia; war with carthage 17/575 greece 20/869
+  lost: s152 49950 to 31024 men (field 19431, siege 45186) at (146, 21); nearest enemy greece 25584 at 16
+turn 221: 177 towns, treasury -8407 (limit -20000, 1301 a quarter), tax 40, unity 988, 14 stacks with 813k men, hired 0k of 232k; aims carthage greece rome macedonia; war with carthage 17/575 greece 20/844
+  offers near: 36 with 166k men, sizes 11885 10961 9438 8945 8387 7975 7578 7553 7000 6914 6275 6049
+turn 222: 177 towns, treasury -5494 (limit -20000, 1349 a quarter), tax 40, unity 974, 14 stacks with 824k men, hired 11k of 228k; aims carthage greece rome macedonia; war with carthage 19/591 greece 20/830
+  towns lost to carthage: leptis-minor
+  100 ships at lampsacus
+  100 ships at cyzicus
+turn 223: 176 towns, treasury -7501 (limit -20000, 1606 a quarter), tax 40, unity 959, 14 stacks with 824k men, hired 0k of 212k; aims carthage greece rome macedonia; war with carthage 20/600 greece 20/830
+turn 224: 176 towns, treasury -7501 (limit -20000, 1006 a quarter), tax 40, unity 959, 13 stacks with 824k men, hired 0k of 212k; aims carthage greece rome macedonia; war with carthage 20/600 greece 20/830
+turn 225: 176 towns, treasury -7501 (limit -20000, 1018 a quarter), tax 40, unity 959, 14 stacks with 839k men, hired 0k of 212k; aims carthage greece rome macedonia; war with carthage 20/600 greece 20/830
+turn 226: 176 towns, treasury -7739 (limit -20000, 1018 a quarter), tax 40, unity 959, 14 stacks with 852k men, hired 12k of 210k; aims carthage greece rome macedonia; war with carthage 20/600 greece 20/830
+  lost: s152 31024 to 0 men (field 13888, siege 31528) at (143, 19); nearest enemy greece 22680 at 1
+turn 227: 176 towns, treasury -11142 (limit -20000, 1023 a quarter), tax 40, unity 934, 13 stacks with 830k men, hired 8k of 197k; aims carthage greece rome macedonia; war with carthage 20/600 greece 20/855
+  offers near: 35 with 155k men, sizes 11885 10961 9438 8945 8387 7975 7661 7556 7553 6275 6049 6015
+turn 228: 176 towns, treasury -7676 (limit -20000, 869 a quarter), tax 40, unity 920, 13 stacks with 833k men, hired 2k of 206k; aims carthage greece rome macedonia; war with carthage 20/604 greece 20/841
+  towns lost to carthage: ghadames
+turn 229: 175 towns, treasury -7886 (limit -20000, 720 a quarter), tax 40, unity 905, 13 stacks with 844k men, hired 10k of 197k; aims carthage greece rome macedonia; war with carthage 21/613 greece 20/841
+  army-4 (50436) took genua (31300) from greece
+turn 230: 176 towns, treasury -7846 (limit -20000, 656 a quarter), tax 40, unity 914, 13 stacks with 841k men, hired 0k of 182k; aims carthage greece rome macedonia; war with carthage 21/645 greece 19/826
+  lost: s158 49251 to 0 men (field 17442, siege 43911) at (154, 35); nearest enemy greece 30976 at 1
+  army-4 (48565) took nicaea (24050) from greece
+turn 231: 177 towns, treasury -7834 (limit -20000, 1216 a quarter), tax 40, unity 898, 12 stacks with 791k men, hired 0k of 182k; aims carthage greece gaul rome; war with carthage 21/645 greece 18/836
+  towns lost to greece: nicaea
+  army-4 (field 22904) struck army-7 of greece (16640): destroyed
+turn 232: 176 towns, treasury -8020 (limit -20000, 1227 a quarter), tax 40, unity 908, 13 stacks with 817k men, hired 26k of 181k; aims carthage greece gaul rome; war with carthage 21/670 greece 19/820
+  army-4 (35511) took nicaea (20450) from greece
+turn 233: 177 towns, treasury -11016 (limit -20000, 1180 a quarter), tax 40, unity 917, 13 stacks with 816k men, hired 0k of 155k; aims carthage greece gaul rome; war with carthage 21/670 greece 18/805
+  s129 landed at (159, 46)
+  offers near: 37 with 165k men, sizes 13453 11885 8597 7975 7661 7556 7553 7076 7000 6275 6049 6015
+turn 234: 177 towns, treasury -7573 (limit -20000, 1184 a quarter), tax 40, unity 903, 15 stacks with 816k men, hired 0k of 211k; aims carthage greece gaul rome; war with carthage 21/674 greece 18/791
+turn 235: 177 towns, treasury -7573 (limit -20000, -4380 a quarter), tax 10, unity 903, 15 stacks with 816k men, hired 0k of 209k; aims carthage greece gaul rome; war with carthage 21/674 greece 18/791
+  towns lost to carthage: ghirza
+  s97 landed at (159, 46)
+  s126 (field 35092) struck army-8 of carthage (6790): destroyed
+turn 236: 176 towns, treasury -7573 (limit -20000, -4373 a quarter), tax 10, unity 913, 15 stacks with 812k men, hired 0k of 209k; aims carthage greece gaul rome; war with carthage 22/658 greece 18/791
+  s126 (63660) took ghirza (11760) from carthage
+turn 237: 177 towns, treasury -7522 (limit -20000, -4318 a quarter), tax 10, unity 922, 14 stacks with 826k men, hired 0k of 209k; aims carthage greece gaul rome; war with carthage 21/643 greece 18/791
+  s62 landed at (159, 46)
+turn 238: 177 towns, treasury -7492 (limit -20000, -4323 a quarter), tax 10, unity 922, 14 stacks with 826k men, hired 0k of 209k; aims carthage greece gaul rome; war with carthage 21/643 greece 18/791
+  train s62 (112420 rested) goes for athens (86616)
+  s27 landed at (160, 44)
+  acts: approach 68 army 7 blocked 15 boar 130 forage 5 shop 48 siege 4 spent 1 strike 2
+turn 239: 177 towns, treasury -10442 (limit -20000, -4242 a quarter), tax 10, unity 922, 15 stacks with 826k men, hired 0k of 209k; aims carthage greece gaul rome; war with carthage 21/643 greece 18/791
+  s164 landed at (160, 45)
+  offers near: 39 with 182k men, sizes 13453 11885 8597 8487 7975 7661 7556 7553 7076 7017 7000 6275
+turn 240: 177 towns, treasury -11800 (limit -20000, -4317 a quarter), tax 10, unity 923, 16 stacks with 826k men, hired 0k of 227k; aims carthage greece gaul rome; war with carthage 21/647 greece 18/777
+  towns lost to carthage: nicaea
+  s228 landed at (161, 44)
+turn 241: 176 towns, treasury -11800 (limit -20000, -3999 a quarter), tax 10, unity 908, 15 stacks with 826k men, hired 0k of 227k; aims carthage greece gaul rome; war with carthage 22/656 greece 18/777
+  s62 (field 10914) struck army-15 of greece (3692): destroyed
+turn 242: 176 towns, treasury -11800 (limit -20000, -3890 a quarter), tax 10, unity 933, 16 stacks with 822k men, hired 0k of 227k; aims carthage greece gaul rome; war with carthage 22/656 greece 18/752
+  lost: s62 38074 to 0 men (field 9690, siege 72777) at (159, 40); nearest enemy greece 22950 at 1
+turn 243: 176 towns, treasury -11783 (limit -20000, -3750 a quarter), tax 10, unity 908, 15 stacks with 784k men, hired 0k of 227k; aims carthage greece gaul rome; war with carthage 22/656 greece 18/777
+  lost: s164 49012 to 0 men (field 19329, siege 55590) at (160, 45); nearest enemy greece 15392 at 1
+  s236 landed at (160, 45)
+  s27 (field 20996) struck army-2-overflow of greece (15392): destroyed
+turn 244: 176 towns, treasury -11783 (limit -20000, -3449 a quarter), tax 10, unity 908, 15 stacks with 722k men, hired 0k of 227k; aims carthage greece gaul rome; war with carthage 22/656 greece 18/777
+  s239 landed at (160, 45)
+turn 245: 176 towns, treasury -14901 (limit -20000, -3338 a quarter), tax 10, unity 908, 13 stacks with 722k men, hired 0k of 227k; aims carthage greece gaul rome; war with carthage 22/656 greece 18/777
+  lost: s27 37134 to 0 men (field 15176, siege 41048) at (160, 44); nearest enemy greece 15606 at 1
+  s238 landed at (160, 44)
+  s228 (field 44829) struck army-1 of greece (15606): destroyed
+  offers near: 39 with 184k men, sizes 13453 11885 8597 8487 7975 7661 7556 7553 7076 7017 7000 6275
+turn 246: 176 towns, treasury -15503 (limit -20000, -3062 a quarter), tax 10, unity 910, 12 stacks with 674k men, hired 0k of 229k; aims carthage greece gaul rome; war with carthage 22/635 greece 18/763
+  s240 landed at (160, 45)
+turn 247: 176 towns, treasury -15939 (limit -20000, 2412 a quarter), tax 40, unity 910, 13 stacks with 674k men, hired 0k of 229k; aims carthage greece gaul macedonia; war with carthage 21/620 greece 18/763
+  s222 landed at (160, 44)
+turn 248: 176 towns, treasury -15939 (limit -20000, 2168 a quarter), tax 40, unity 910, 11 stacks with 674k men, hired 0k of 229k; aims carthage greece gaul macedonia; war with carthage 21/620 greece 18/763
+  towns lost to carthage: ghirza
+  s247 landed at (160, 45)
+  s212 landed at (161, 44)
+turn 249: 175 towns, treasury -15939 (limit -20000, 2294 a quarter), tax 40, unity 895, 13 stacks with 674k men, hired 0k of 229k; aims carthage greece gaul macedonia; war with carthage 22/629 greece 18/763
+  s126 (field 30039) struck army-11 of carthage (6527): destroyed
+  s97 (field 13821) struck army-8 of greece (2268): destroyed
+turn 250: 175 towns, treasury -15939 (limit -20000, 2127 a quarter), tax 40, unity 945, 10 stacks with 666k men, hired 0k of 212k; aims carthage greece gaul macedonia; war with carthage 22/604 greece 18/738
+  s248 landed at (160, 44)
+turn 251: 175 towns, treasury -18160 (limit -20000, 2214 a quarter), tax 40, unity 945, 11 stacks with 682k men, hired 0k of 212k; aims carthage greece macedonia thracia; war with carthage 22/604 greece 18/738
+  64 ships at assos
+  s126 (57643) took ghirza (9800) from carthage
+  s238 (37418) took phoenice (25300) from greece
+  offers near: 38 with 174k men, sizes 13453 12054 8487 7975 7661 7471 7076 7017 6719 6275 6049 6015
+turn 252: 177 towns, treasury -15850 (limit -20000, 2325 a quarter), tax 40, unity 949, 11 stacks with 680k men, hired 0k of 226k; aims carthage greece macedonia thracia; war with carthage 21/627 greece 17/709
+  s97 (38792) took ambracia (28050) from greece
+turn 253: 178 towns, treasury -15822 (limit -20000, 1937 a quarter), tax 40, unity 958, 11 stacks with 678k men, hired 0k of 212k; aims carthage greece macedonia thracia; war with carthage 21/652 greece 16/694
+turn 254: 178 towns, treasury -15822 (limit -20000, 1962 a quarter), tax 40, unity 958, 11 stacks with 678k men, hired 0k of 212k; aims carthage greece macedonia thracia; war with carthage 21/652 greece 16/694
+  s97 (38880) took naupactus (27350) from greece
+turn 255: 179 towns, treasury -15778 (limit -20000, 2262 a quarter), tax 40, unity 967, 11 stacks with 714k men, hired 0k of 208k; aims carthage greece macedonia thracia; war with carthage 21/652 greece 15/679
+  s238 (38817) took aegium (32350) from greece
+turn 256: 180 towns, treasury -15722 (limit -20000, 2290 a quarter), tax 40, unity 976, 11 stacks with 712k men, hired 0k of 208k; aims carthage greece macedonia thracia; war with carthage 21/652 greece 14/664
+  23 ships at lampsacus
+turn 257: 180 towns, treasury -18806 (limit -20000, 2331 a quarter), tax 40, unity 976, 11 stacks with 712k men, hired 0k of 208k; aims carthage greece macedonia thracia; war with carthage 21/652 greece 14/664
+  lost: army-4 39264 to 0 men (field 14433, siege 30957) at (72, 34); nearest enemy carthage 14484 at 1
+  s97 (39558) took thebes (35700) from greece
+  offers near: 41 with 195k men, sizes 13453 12054 10142 8487 8327 7975 7661 7471 7076 7017 6719 6422
+turn 258: 182 towns, treasury -14310 (limit -20000, 2693 a quarter), tax 40, unity 949, 10 stacks with 670k men, hired 0k of 231k; aims carthage greece macedonia thracia; war with carthage 21/681 greece 12/615
+  s239 (83079) took siscia (15040) from macedonia
+  s238 (39120) took demetrias (30110) from macedonia
+turn 259: 184 towns, treasury -14465 (limit -20000, 2686 a quarter), tax 40, unity 967, 10 stacks with 681k men, hired 13k of 230k; aims carthage greece macedonia thracia; war with carthage 21/681 greece 12/615 macedonia 23/804
+  towns lost to macedonia: siscia
+  s239 (field 42891) struck army-9 of macedonia (19765): destroyed
+  s126 (field 32495) struck army-1 of carthage (3416): destroyed
+  s97 (39117) took pharsalos (21150) from macedonia
+  s248 (24174) took dimale (9360) from macedonia
+turn 260: 185 towns, treasury -14669 (limit -20000, 2579 a quarter), tax 40, unity 990, 11 stacks with 698k men, hired 13k of 217k; aims carthage macedonia greece thracia; war with carthage 21/656 greece 12/615 macedonia 22/758
+  lost: s238 53819 to 45287 men (field 23912, siege 48312) at (143, 48); nearest enemy macedonia 13530 at 16
+  s239 (69360) took siscia (11160) from macedonia
+  s238 (41292) took larissa (30850) from macedonia
+turn 261: 187 towns, treasury -14596 (limit -20000, 2700 a quarter), tax 40, unity 990, 11 stacks with 692k men, hired 4k of 203k; aims carthage macedonia greece thracia; war with carthage 21/656 greece 12/615 macedonia 20/703
+  towns lost to carthage: genua
+  lost: s212 94601 to 73247 men (field 38862, siege 77163) at (124, 30); nearest enemy greece 23391 at 34
+  s97 (37149) took edessa (32000) from macedonia
+turn 262: 188 towns, treasury -14496 (limit -20000, 2844 a quarter), tax 40, unity 987, 11 stacks with 669k men, hired 0k of 199k; aims carthage macedonia greece thracia; war with carthage 22/665 greece 12/615 macedonia 18/618
+  s238 (45056) took thessalonica (35150) from macedonia
+turn 263: 192 towns, treasury -15782 (limit -20000, 2879 a quarter), tax 40, unity 990, 11 stacks with 667k men, hired 0k of 199k; aims carthage macedonia greece thracia; war with carthage 22/665 greece 12/615 macedonia 14/543
+  offers near: 40 with 178k men, sizes 12054 11134 10142 8327 7661 7471 7076 7017 6422 6275 6049 6015
+turn 264: 192 towns, treasury -12036 (limit -20000, 3114 a quarter), tax 40, unity 976, 11 stacks with 667k men, hired 0k of 209k; aims carthage macedonia greece thracia; war with carthage 22/669 greece 12/601 macedonia 14/529
+  s123 landed at (159, 46)
+  s126 (57908) took leptis-minor (20700) from carthage
+  s240 (field 31569) struck army-12-overflow-overflow-overflow-overflow of carthage (15610): destroyed
+turn 265: 193 towns, treasury -12164 (limit -20000, 2934 a quarter), tax 40, unity 990, 12 stacks with 656k men, hired 2k of 208k; aims carthage macedonia greece thracia; war with carthage 21/629 greece 12/601 macedonia 14/529
+turn 266: 193 towns, treasury -12219 (limit -20000, 2949 a quarter), tax 40, unity 990, 12 stacks with 656k men, hired 0k of 206k; aims carthage macedonia greece thracia; war with carthage 21/629 greece 12/601 macedonia 14/529
+  s240 (43605) took felsina (26040) from macedonia
+  s97 (32592) took viminacium (14680) from macedonia
+turn 267: 198 towns, treasury -12046 (limit -20000, 2901 a quarter), tax 40, unity 990, 12 stacks with 654k men, hired 0k of 206k; aims carthage macedonia greece thracia; war with carthage 21/629 greece 12/601 macedonia 9/439
+  towns lost to greece: dimale
+  s264 landed at (159, 46)
+  s239 (field 35751) struck army-7 of greece (1683): destroyed
+turn 268: 197 towns, treasury -12232 (limit -20000, 2977 a quarter), tax 40, unity 990, 14 stacks with 674k men, hired 7k of 206k; aims carthage macedonia greece thracia; war with carthage 21/629 greece 13/585 macedonia 9/439
+  crossing: board at (90, 74), land at (99, 65), for 6 rival towns
+  acts: approach 146 army 25 blocked 28 boar 68 forage 9 shop 7 siege 19 spent 4 strike 9
+turn 269: 197 towns, treasury -13940 (limit -20000, 2856 a quarter), tax 40, unity 990, 14 stacks with 677k men, hired 3k of 198k; aims carthage macedonia greece thracia; war with carthage 21/629 greece 13/585 macedonia 9/439
+  s97 (field 10302) struck army-5 of greece (5890): destroyed
+  s238 (43676) assaulted pella: 83333 to 80333
+  offers near: 42 with 204k men, sizes 13782 12054 11257 11134 10142 8925 8327 7471 7076 7017 6422 6275
+turn 270: 197 towns, treasury -9760 (limit -20000, 2906 a quarter), tax 40, unity 990, 14 stacks with 660k men, hired 0k of 235k; aims carthage macedonia greece thracia; war with carthage 21/633 greece 13/546 macedonia 9/425
+  crossing: board at (159, 47), land at (159, 47), for 116 rival towns
+  s123 (32274) assaulted pella: 80333 to 77333
+turn 271: 197 towns, treasury -9760 (limit -20000, -2820 a quarter), tax 10, unity 990, 13 stacks with 650k men, hired 0k of 235k; aims carthage macedonia greece thracia; war with carthage 21/608 greece 13/546 macedonia 9/425
+  s264 (23544) assaulted pella: 77333 to 74333
+  s248 (23715) assaulted pella: 74333 to 71666
+  s123 (25024) assaulted pella: 71666 to 69000
+  s238 (65268) assaulted pella: 69000 to 44250
+turn 272: 197 towns, treasury -9928 (limit -20000, -2762 a quarter), tax 10, unity 990, 13 stacks with 633k men, hired 3k of 234k; aims carthage macedonia greece thracia; war with carthage 21/643 greece 13/546 macedonia 9/425
+  s248 (20553) assaulted pella: 44250 to 43050
+  s238 (58880) took pella (43050) from macedonia
+turn 273: 206 towns, treasury -9456 (limit -20000, -2643 a quarter), tax 10, unity 990, 12 stacks with 625k men, hired 0k of 231k; aims carthage macedonia greece thracia; war with carthage 21/643 greece 13/546
+turn 274: 206 towns, treasury -9456 (limit -20000, -2576 a quarter), tax 10, unity 990, 13 stacks with 643k men, hired 0k of 231k; aims carthage greece thracia rome; war with carthage 21/643 greece 13/546
+turn 275: 206 towns, treasury -10734 (limit -20000, -2276 a quarter), tax 10, unity 990, 13 stacks with 643k men, hired 0k of 231k; aims carthage greece thracia rome; war with carthage 21/643 greece 13/546
+  s239 (68136) took nicaea (13160) from carthage
+  offers near: 40 with 197k men, sizes 13782 12054 11257 11134 8925 8327 8068 7471 7076 7017 6422 6275
+turn 276: 207 towns, treasury -11199 (limit -20000, -2212 a quarter), tax 10, unity 990, 13 stacks with 647k men, hired 4k of 238k; aims carthage greece thracia rome; war with carthage 20/657 greece 13/532
+  lost: s123 50774 to 41480 men (field 12160, siege 45824) at (148, 53); nearest enemy greece 21357 at 37
+  crossing: board at (161, 45), land at (161, 45), for 107 rival towns
+  s259 landed at (159, 46)
+  100 ships at lampsacus
+turn 277: 207 towns, treasury -12228 (limit -20000, 3405 a quarter), tax 40, unity 990, 13 stacks with 642k men, hired 4k of 234k; aims carthage greece thracia rome; war with carthage 20/657 greece 13/507
+  s123 (38940) assaulted athens: 80816 to 77483
+  s238 (58719) assaulted athens: 77483 to 74566
+turn 278: 207 towns, treasury -12228 (limit -20000, 2997 a quarter), tax 40, unity 990, 13 stacks with 655k men, hired 11k of 230k; aims carthage greece thracia rome; war with carthage 20/657 greece 13/507
+  s248 (20104) assaulted athens: 74566 to 71650
+  s123 (30686) assaulted athens: 71650 to 68733
+  s238 (55930) assaulted athens: 68733 to 65816
+turn 279: 207 towns, treasury -12228 (limit -20000, 3171 a quarter), tax 40, unity 990, 13 stacks with 650k men, hired 5k of 219k; aims carthage greece thracia rome; war with carthage 20/657 greece 13/507
+  s123 (27200) assaulted athens: 65816 to 63233
+turn 280: 207 towns, treasury -12262 (limit -20000, 3214 a quarter), tax 40, unity 990, 12 stacks with 646k men, hired 0k of 214k; aims carthage greece thracia rome; war with carthage 20/657 greece 13/507
+  s123 (24219) assaulted athens: 63233 to 37250
+  s238 (74410) took athens (37250) from greece
+turn 281: 208 towns, treasury -13658 (limit -20000, 3165 a quarter), tax 40, unity 990, 12 stacks with 635k men, hired 0k of 214k; aims carthage greece thracia rome; war with carthage 20/657 greece 12/442
+  towns lost to carthage: utica
+  towns lost to thracia: uruk
+  offers near: 38 with 186k men, sizes 13782 12054 11134 10650 8925 8327 7471 7076 7017 6422 6275 6049
+turn 282: 206 towns, treasury -9123 (limit -20000, 3290 a quarter), tax 40, unity 936, 12 stacks with 640k men, hired 4k of 231k; aims carthage greece thracia rome; war with carthage 21/664 greece 12/428
+  s269 landed at (159, 46)
+  s238 (76020) took argos (41800) from greece
+turn 283: 207 towns, treasury -9486 (limit -20000, 3123 a quarter), tax 40, unity 945, 12 stacks with 645k men, hired 7k of 227k; aims carthage greece thracia rome; war with carthage 21/664 greece 11/413
+  prize: rhodus (83566) would end greece, unity 413, 11 towns
+  crossing: board at (155, 61), land at (164, 66), for 1 rival towns
+  100 ships at chalcis
+  s238 (73990) took corinth (38150) from greece
+  s259 (36260) took dimale (9960) from greece
+turn 284: 209 towns, treasury -10493 (limit -20000, 3079 a quarter), tax 40, unity 963, 12 stacks with 643k men, hired 0k of 220k; aims carthage greece thracia rome; war with carthage 21/664 greece 9/383
+  s238 (72030) took sparta (42500) from greece
+turn 285: 210 towns, treasury -10329 (limit -20000, 2859 a quarter), tax 40, unity 972, 11 stacks with 641k men, hired 0k of 220k; aims carthage greece thracia rome; war with carthage 21/664 greece 8/368
+  s123 (52500) took lissus (19640) from thracia
+  s240 (49674) took massilia (39150) from greece
+  s269 (field 15300) struck army-2 of thracia (9380): destroyed
+turn 286: 212 towns, treasury -10191 (limit -20000, 2930 a quarter), tax 40, unity 990, 12 stacks with 667k men, hired 0k of 220k; aims carthage greece thracia rome; war with carthage 21/664 greece 7/353 thracia 16/950
+turn 287: 212 towns, treasury -12179 (limit -20000, 3055 a quarter), tax 40, unity 990, 12 stacks with 669k men, hired 1k of 219k; aims carthage thracia greece rome; war with carthage 21/664 greece 7/353 thracia 16/950
+  lost: s269 14160 to 0 men (field 12213, siege 12213) at (157, 38); nearest enemy thracia 12180 at 1
+  s228 (75225) took genua (19200) from carthage
+  s250 (field 21459) struck army-1 of carthage (6431): destroyed
+  s212 (59721) took cales (30350) from rome
+  s240 (49011) took emporiae (28700) from greece
+  offers near: 39 with 198k men, sizes 13782 12054 11134 10650 10323 8925 8327 7471 7076 7017 6565 6422
+turn 288: 215 towns, treasury -7124 (limit -20000, 3234 a quarter), tax 40, unity 990, 11 stacks with 641k men, hired 0k of 256k; aims carthage greece thracia rome; war with carthage 20/628 greece 6/344 rome 57/975
+  lost: s212 71297 to 0 men (field 29274, siege 58140) at (107, 45); nearest enemy rome 20300 at 1
+  s250 (68670) took utica (44250) from carthage
+  s123 (50048) took epidamnus (27480) from rome
+turn 289: 217 towns, treasury -7134 (limit -20000, 3839 a quarter), tax 40, unity 983, 10 stacks with 573k men, hired 7k of 255k; aims carthage rome greece thracia; war with carthage 19/638 greece 6/344 rome 56/975
+  s228 (74511) took modena (21080) from rome
+turn 290: 218 towns, treasury -7091 (limit -20000, 3928 a quarter), tax 40, unity 990, 10 stacks with 572k men, hired 0k of 248k; aims carthage rome greece thracia; war with carthage 19/638 greece 6/344 rome 55/960
+  s228 (73899) took brixia (13920) from rome
+  s239 (67575) took nimes (25960) from rome
+  s240 (45798) took lyon (22560) from rome
+  s123 (43264) took narona (19840) from rome
+turn 291: 222 towns, treasury -6911 (limit -20000, 4071 a quarter), tax 40, unity 990, 10 stacks with 568k men, hired 0k of 248k; aims carthage rome greece thracia; war with carthage 19/638 greece 6/344 rome 51/900
+  s228 (73236) took mediolanum (25360) from rome
+turn 292: 223 towns, treasury -6856 (limit -20000, 4187 a quarter), tax 40, unity 990, 11 stacks with 582k men, hired 0k of 248k; aims carthage rome greece thracia; war with carthage 19/638 greece 6/344 rome 50/885
+  s228 (71961) took verona (12720) from rome
+  s238 (field 28608) struck army-1 of rome (14268): destroyed
+  s123 (39840) took vegia (21560) from rome
+turn 293: 225 towns, treasury -8824 (limit -20000, 4220 a quarter), tax 40, unity 990, 11 stacks with 562k men, hired 0k of 248k; aims carthage rome greece thracia; war with carthage 19/638 greece 6/344 rome 48/830
+  s228 (field 37638) struck army-3 of rome (27790): destroyed
+  s240 (44982) took lemovicci (17400) from rome
+  offers near: 40 with 204k men, sizes 13782 12054 11134 10650 9627 9338 8936 8925 8327 7471 7076 7017
+turn 294: 226 towns, treasury -3254 (limit -20000, 4406 a quarter), tax 40, unity 990, 11 stacks with 536k men, hired 0k of 252k; aims carthage rome greece thracia; war with carthage 19/642 greece 6/343 rome 47/794
+  lost: s228 57110 to 48002 men (field 27081, siege 50184) at (95, 28); nearest enemy carthage 11880 at 38
+  s240 (44166) took gergovia (21040) from rome
+turn 295: 227 towns, treasury -3234 (limit -20000, -1673 a quarter), tax 10, unity 990, 11 stacks with 525k men, hired 0k of 252k; aims carthage rome greece thracia; war with carthage 19/642 greece 6/343 rome 46/754
+  s240 (44252) took bibracte (12200) from rome
+  s228 (43831) took ariminum (30100) from rome
+turn 296: 229 towns, treasury -3210 (limit -20000, -1666 a quarter), tax 10, unity 990, 11 stacks with 523k men, hired 0k of 252k; aims carthage rome greece thracia; war with carthage 19/642 greece 6/343 rome 44/724
+  s240 (44679) took avaricum (14840) from rome
+  s228 (43092) took arretium (37050) from rome
+turn 297: 231 towns, treasury -3099 (limit -20000, -1655 a quarter), tax 10, unity 990, 11 stacks with 521k men, hired 0k of 252k; aims carthage rome greece thracia; war with carthage 19/642 greece 6/343 rome 42/694
+  s265 landed at (159, 46)
+  s239 (field 34476) struck army-2 of carthage (12420): destroyed
+  s240 (45144) took alesia (11120) from rome
+  s228 (41965) took caere (31150) from rome
+turn 298: 233 towns, treasury -3043 (limit -20000, -1630 a quarter), tax 10, unity 990, 12 stacks with 534k men, hired 9k of 251k; aims carthage rome greece thracia; war with carthage 19/617 greece 6/343 rome 40/664
+  s265 (49700) took aenus (37800) from thracia
+  s228 (41216) took alba-fucens (31850) from rome
+  acts: approach 94 army 22 batter 16 boar 82 forage 3 shop 30 siege 30 spent 5 strike 5
+turn 299: 235 towns, treasury -4205 (limit -20000, -1658 a quarter), tax 10, unity 990, 12 stacks with 538k men, hired 6k of 242k; aims carthage rome greece thracia; war with carthage 19/617 greece 6/343 rome 39/649 thracia 15/970
+  s239 (59332) took cissa (16760) from carthage
+  s265 (field 16520) struck army-12 of thracia (12180): destroyed
+  s123 (42185) took altinum (13720) from rome
+  s228 (40527) took antium (35850) from rome
+  offers near: 34 with 167k men, sizes 13782 12054 11134 10650 9338 8925 8327 7076 7017 6422 6275 6049
+turn 300: 241 towns, treasury -4857 (limit -20000, -1637 a quarter), tax 10, unity 990, 12 stacks with 523k men, hired 0k of 229k; aims carthage rome thracia greece; war with carthage 18/606 greece 6/341 rome 34/558 thracia 15/944
+  lost: s265 25699 to 0 men (field 12320, siege 35560) at (164, 35); nearest enemy thracia 12810 at 1
+  s277 landed at (159, 46)
+  s228 (37236) took capua (31650) from rome
+turn 301: 242 towns, treasury -4841 (limit -20000, 5138 a quarter), tax 40, unity 974, 11 stacks with 496k men, hired 0k of 229k; aims carthage rome thracia greece; war with carthage 18/606 greece 6/341 rome 33/543 thracia 15/969
+  lost: s123 46433 to 0 men (field 18928, siege 42560) at (109, 26); nearest enemy rome 13725 at 1
+  s277 (39060) took sestos (33400) from thracia
+turn 302: 243 towns, treasury -4785 (limit -20000, 5560 a quarter), tax 40, unity 958, 10 stacks with 448k men, hired 0k of 226k; aims carthage rome thracia greece; war with carthage 17/591 greece 6/341 rome 33/568 thracia 14/954
+  s228 (field 20580) struck army-5 of rome (2700): destroyed
+turn 303: 243 towns, treasury -4785 (limit -20000, 5592 a quarter), tax 40, unity 983, 10 stacks with 449k men, hired 2k of 225k; aims carthage rome thracia greece; war with carthage 17/617 greece 6/341 rome 33/543 thracia 14/954
+  lost: s277 35984 to 0 men (field 6860, siege 37310) at (159, 46); nearest enemy thracia 13184 at 1
+  s280 landed at (159, 46)
+  s228 (field 20008) struck army-5 of rome (2040): destroyed
+turn 304: 243 towns, treasury -4785 (limit -20000, 5731 a quarter), tax 40, unity 983, 10 stacks with 425k men, hired 0k of 223k; aims carthage rome greece thracia; war with carthage 17/617 greece 6/341 rome 33/518
+  towns lost to rome: lissus
+  s239 (64467) took akra-leuke (46100) from carthage
+  s228 (field 19158) struck army-3 of rome (1680): destroyed
+turn 305: 243 towns, treasury -5590 (limit -20000, 5769 a quarter), tax 40, unity 990, 10 stacks with 433k men, hired 11k of 223k; aims carthage rome greece celtiberia; war with carthage 16/602 greece 6/341 rome 34/502
+  towns lost to rome: dimale
+  lost: s240 73156 to 68132 men (field 30012, siege 59536) at (35, 45); nearest enemy rome 17810 at 76
+  s228 (32508) assaulted rome: 124583 to 119333
+  offers near: 39 with 196k men, sizes 13782 12054 11474 11134 10650 9338 8925 8327 7076 7017 6422 6275
+turn 306: 242 towns, treasury 456 (limit -20000, 5866 a quarter), tax 40, unity 961, 10 stacks with 423k men, hired 0k of 235k; aims carthage rome greece celtiberia; war with carthage 16/606 greece 6/337 rome 35/509
+  towns lost to rome: phoenice
+  s228 (27520) assaulted rome: 125233 to 120566
+  s239 (64369) took hemeroscopium (25900) from greece
+turn 307: 247 towns, treasury 1474 (limit -20000, -644 a quarter), tax 10, unity 990, 10 stacks with 419k men, hired 0k of 226k; aims carthage rome greece celtiberia; war with carthage 16/606 rome 36/518
+  towns lost to rome: ambracia
+  s283 landed at (159, 46)
+turn 308: 246 towns, treasury 1474 (limit -20000, -437 a quarter), tax 10, unity 975, 10 stacks with 408k men, hired 0k of 226k; aims carthage rome celtiberia thracia; war with carthage 16/606 rome 37/527
+  towns lost to rome: pharsalos
+  s126 landed at (100, 64)
+  s239 (65392) took carthago-novo (52300) from carthage
+  s280 (field 11690) struck army-7 of rome (7722): destroyed
+turn 309: 246 towns, treasury 3433 (limit -20000, -396 a quarter), tax 10, unity 990, 10 stacks with 413k men, hired 0k of 226k; aims carthage rome celtiberia thracia; war with carthage 15/591 rome 38/511
+  100 ships at hippo-dirhytu
+turn 310: 246 towns, treasury 2433 (limit -20000, 284 a quarter), tax 10, unity 979, 11 stacks with 429k men, hired 0k of 226k; aims carthage rome celtiberia thracia; war with carthage 15/591 rome 38/522
+  s239 (65142) took sexi (24600) from carthage
+  s280 (15050) took dimale (8960) from rome
+turn 311: 250 towns, treasury 1302 (limit -20000, -16 a quarter), tax 10, unity 990, 11 stacks with 427k men, hired 0k of 226k; aims carthage rome celtiberia thracia; war with carthage 14/576 rome 35/467
+  s239 (65024) took malaca (33550) from carthage
+  s240 (47476) took castulo (19850) from celtiberia
+  offers near: 43 with 228k men, sizes 13782 13558 12054 11474 11134 10650 10164 9338 8925 8327 7076 7017
+turn 312: 252 towns, treasury 1941 (limit -20000, 127 a quarter), tax 10, unity 990, 11 stacks with 424k men, hired 0k of 253k; aims carthage rome celtiberia thracia; war with carthage 13/565 celtiberia 20/451 rome 35/463
+  lost: s240 66916 to 56678 men (field 24492, siege 46644) at (37, 60); nearest enemy celtiberia 2160 at 16
+  lost: s289 87610 to 82966 men (field 31620, siege 63240) at (91, 87); nearest enemy rome 17080 at 42
+  s286 landed at (159, 46)
+  s228 (26110) took heraclea (22600) from rome
+  s280 (field 8694) struck army-2 of rome (2220): destroyed
+turn 313: 253 towns, treasury 2008 (limit -20000, -22 a quarter), tax 10, unity 990, 11 stacks with 408k men, hired 0k of 253k; aims carthage rome celtiberia thracia; war with carthage 13/540 celtiberia 20/426 rome 34/423
+  towns lost to rome: cales
+turn 314: 252 towns, treasury 1441 (limit -20000, 2 a quarter), tax 10, unity 975, 11 stacks with 414k men, hired 6k of 253k; aims carthage rome celtiberia thracia; war with carthage 13/540 celtiberia 20/426 rome 35/432
+  lost: s240 56678 to 51844 men (field 20298, siege 38862) at (44, 52); nearest enemy rome 15600 at 66
+  prize: numantia (55916) would end celtiberia, unity 401, 20 towns
+turn 315: 252 towns, treasury 1221 (limit -20000, 1 a quarter), tax 10, unity 990, 11 stacks with 420k men, hired 10k of 247k; aims carthage rome celtiberia thracia; war with carthage 13/540 celtiberia 20/401 rome 35/432
+turn 316: 252 towns, treasury 1251 (limit -20000, -73 a quarter), tax 10, unity 990, 12 stacks with 435k men, hired 0k of 237k; aims carthage rome celtiberia thracia; war with carthage 13/540 celtiberia 20/401 rome 35/432
+  s239 (62307) took helice (16450) from celtiberia
+turn 317: 253 towns, treasury 372 (limit -20000, -73 a quarter), tax 10, unity 990, 12 stacks with 438k men, hired 2k of 236k; aims carthage rome celtiberia thracia; war with carthage 13/540 celtiberia 19/386 rome 35/432
+  crossing: board at (163, 44), land at (163, 44), for 65 rival towns
+  offers near: 45 with 259k men, sizes 13782 13558 12697 12464 12054 11474 11134 10728 10650 9776 9338 8925
+turn 318: 253 towns, treasury 832 (limit -20000, -18 a quarter), tax 10, unity 990, 12 stacks with 446k men, hired 8k of 279k; aims carthage rome celtiberia thracia; war with carthage 13/544 celtiberia 19/542 rome 35/427
+turn 319: 253 towns, treasury 681 (limit -20000, 7161 a quarter), tax 40, unity 990, 12 stacks with 449k men, hired 2k of 270k; aims carthage rome celtiberia thracia; war with carthage 13/544 celtiberia 19/542 rome 35/427
+  s280 (field 10360) struck army-2 of rome (7869): destroyed
+  s239 (61740) took saguntum (50150) from celtiberia
+turn 320: 254 towns, treasury 604 (limit -20000, 7141 a quarter), tax 40, unity 990, 12 stacks with 460k men, hired 17k of 268k; aims carthage rome celtiberia thracia; war with carthage 13/544 celtiberia 18/527 rome 35/402
+  prize: rome (108650) would end rome, unity 402, 35 towns
+  s228 (28420) assaulted rome: 108650 to 103983
+turn 321: 254 towns, treasury 639 (limit -20000, 7145 a quarter), tax 40, unity 990, 12 stacks with 457k men, hired 0k of 251k; aims carthage rome celtiberia thracia; war with carthage 13/544 celtiberia 18/527 rome 35/402
+  lost: s228 20202 to 0 men (field 13230, siege 24710) at (102, 44); nearest enemy rome 12595 at 1
+turn 322: 254 towns, treasury 653 (limit -20000, 7353 a quarter), tax 40, unity 965, 12 stacks with 465k men, hired 12k of 250k; aims carthage rome celtiberia thracia; war with carthage 13/544 celtiberia 18/527 rome 35/427
+turn 323: 254 towns, treasury -581 (limit -20000, 7253 a quarter), tax 40, unity 965, 12 stacks with 465k men, hired 0k of 238k; aims carthage celtiberia rome thracia; war with carthage 13/544 celtiberia 18/527
+  s239 (63382) took osca (20350) from celtiberia
+  offers near: 48 with 252k men, sizes 13782 12464 12054 11474 11134 10728 10650 10633 9776 9338 8925 8327
+turn 324: 255 towns, treasury 7166 (limit -20000, 7354 a quarter), tax 40, unity 960, 11 stacks with 464k men, hired 0k of 258k; aims carthage celtiberia rome thracia; war with carthage 13/548 celtiberia 17/516
+  lost: s289 82966 to 78598 men (field 29937, siege 59925) at (89, 86)
+  s238 (46216) took pharsalos (14640) from rome
+turn 325: 257 towns, treasury 7042 (limit -20000, -267 a quarter), tax 10, unity 990, 11 stacks with 463k men, hired 4k of 258k; aims carthage celtiberia rome thracia; war with carthage 13/492 celtiberia 17/547 rome 33/385
+  prize: rome (106766) would end rome, unity 385, 33 towns
+  s283 (25550) took taurasia (10440) from rome
+turn 326: 259 towns, treasury 6890 (limit -20000, -338 a quarter), tax 10, unity 990, 11 stacks with 467k men, hired 3k of 253k; aims carthage rome celtiberia thracia; war with carthage 13/492 celtiberia 17/547 rome 31/350
+  s290 landed at (162, 43)
+turn 327: 259 towns, treasury 6732 (limit -20000, -464 a quarter), tax 10, unity 990, 11 stacks with 426k men, hired 8k of 250k; aims carthage rome celtiberia thracia; war with carthage 13/492 celtiberia 17/547 rome 31/350
+  s289 landed at (100, 64)
+  s240 (field 30805) struck army-4 of rome (13969): destroyed
+turn 328: 259 towns, treasury 6732 (limit -20000, -469 a quarter), tax 10, unity 990, 13 stacks with 474k men, hired 0k of 242k; aims carthage rome celtiberia thracia; war with carthage 13/492 celtiberia 17/547 rome 31/325
+  s240 (52452) took pisae (34000) from rome
+  s289 (40535) took agrigentum (29760) from carthage
+  acts: approach 102 army 5 batter 2 blocked 2 boar 47 forage 10 shop 22 siege 20 spent 3 strike 6
+turn 329: 261 towns, treasury 6081 (limit -20000, -335 a quarter), tax 10, unity 990, 12 stacks with 470k men, hired 0k of 242k; aims carthage rome celtiberia thracia; war with carthage 12/477 celtiberia 17/547 rome 30/310
+  s286 (25480) assaulted rome: 107766 to 103100
+  offers near: 43 with 252k men, sizes 13782 12464 12054 11474 11277 11134 10728 10650 10633 9776 9338 8371
+turn 330: 261 towns, treasury 6221 (limit -20000, -202 a quarter), tax 10, unity 990, 10 stacks with 438k men, hired 5k of 272k; aims carthage rome celtiberia thracia; war with carthage 12/483 celtiberia 17/551 rome 30/302
+  s300 landed at (100, 64)
+  s286 (19880) assaulted rome: 108150 to 103483
+  s240 (52672) assaulted rome: 103483 to 99150
+  s289 (58368) took mylae (21400) from carthage
+turn 331: 262 towns, treasury 5891 (limit -20000, 7213 a quarter), tax 40, unity 990, 11 stacks with 472k men, hired 13k of 266k; aims carthage rome celtiberia thracia; war with carthage 11/468 celtiberia 17/551 rome 30/302
+  aim: rome, then carthage celtiberia thracia
+  s286 (14700) assaulted rome: 99150 to 95233
+  s240 (48295) assaulted rome: 95233 to 58900
+  s289 (58348) took panormus (20880) from carthage
+turn 332: 263 towns, treasury 5713 (limit -20000, 7246 a quarter), tax 40, unity 990, 11 stacks with 471k men, hired 7k of 253k; aims rome carthage celtiberia thracia; war with carthage 10/453 celtiberia 17/551 rome 30/302
+  s286 (12740) assaulted rome: 58900 to 56900
+  s289 (58292) took lilybaeum (25500) from carthage
+turn 333: 264 towns, treasury 5732 (limit -20000, 7240 a quarter), tax 40, unity 990, 10 stacks with 480k men, hired 11k of 246k; aims rome celtiberia carthage thracia; war with carthage 9/438 celtiberia 17/551 rome 30/302
+  s286 (11060) assaulted rome: 56900 to 54900
+  s240 (73365) took rome (54900) from rome
+turn 334: 294 towns, treasury 9277 (limit -20000, 7197 a quarter), tax 40, unity 990, 11 stacks with 509k men, hired 18k of 234k; aims rome celtiberia carthage thracia; war with carthage 9/438 celtiberia 17/551
+  aim: celtiberia, then carthage thracia
+  crossing: board at (163, 44), land at (163, 44), for 29 rival towns
+  crossing: board at (161, 45), land at (161, 45), for 29 rival towns
+  crossing: board at (114, 63), land at (114, 63), for 29 rival towns
+turn 335: 294 towns, treasury 6818 (limit -20000, 8037 a quarter), tax 40, unity 990, 11 stacks with 509k men, hired 0k of 216k; aims celtiberia carthage thracia; war with carthage 9/438 celtiberia 17/551
+  offers near: 42 with 218k men, sizes 12464 12054 11474 11134 10728 10650 10633 9928 9338 8327 7076 7000
+turn 336: 294 towns, treasury 15523 (limit -20000, 8198 a quarter), tax 40, unity 976, 11 stacks with 514k men, hired 5k of 247k; aims celtiberia carthage thracia; war with carthage 9/444 celtiberia 17/555
+  s289 landed at (115, 62)
+  s300 landed at (115, 64)
+turn 337: 294 towns, treasury 15418 (limit -20000, -232 a quarter), tax 10, unity 976, 12 stacks with 519k men, hired 4k of 241k; aims celtiberia carthage thracia; war with carthage 9/444 celtiberia 17/555
+  crossing: board at (89, 74), land at (87, 62), for 1 rival towns
+  crossing: board at (66, 77), land at (58, 59), for 1 rival towns
+turn 338: 294 towns, treasury 15418 (limit -20000, -365 a quarter), tax 10, unity 976, 12 stacks with 525k men, hired 6k of 237k; aims celtiberia carthage thracia; war with carthage 9/444 celtiberia 17/555
+turn 339: 294 towns, treasury 15418 (limit -20000, -461 a quarter), tax 10, unity 976, 12 stacks with 530k men, hired 5k of 231k; aims celtiberia carthage thracia; war with carthage 9/444 celtiberia 17/555
+turn 340: 294 towns, treasury 15418 (limit -20000, -507 a quarter), tax 10, unity 976, 13 stacks with 546k men, hired 0k of 226k; aims celtiberia carthage thracia; war with carthage 9/444 celtiberia 17/555
+turn 341: 294 towns, treasury 13738 (limit -20000, -507 a quarter), tax 10, unity 976, 12 stacks with 546k men, hired 0k of 226k; aims celtiberia carthage thracia; war with carthage 9/444 celtiberia 17/555
+  offers near: 44 with 220k men, sizes 12464 12054 11474 11134 10728 10633 9928 9338 8327 7464 7076 7000
+turn 342: 294 towns, treasury 14332 (limit -20000, -256 a quarter), tax 10, unity 977, 12 stacks with 546k men, hired 0k of 257k; aims celtiberia carthage thracia; war with carthage 9/450 celtiberia 17/559
+turn 343: 294 towns, treasury 14332 (limit -20000, 7863 a quarter), tax 40, unity 977, 12 stacks with 546k men, hired 0k of 257k; aims celtiberia carthage thracia; war with carthage 9/450 celtiberia 17/559
+  lost: s250 82240 to 73348 men (field 17034, siege 64209) at (83, 80); nearest enemy celtiberia 7564 at 46
+turn 344: 294 towns, treasury 14138 (limit -20000, 7908 a quarter), tax 40, unity 990, 12 stacks with 539k men, hired 2k of 257k; aims celtiberia carthage thracia; war with carthage 9/425 celtiberia 17/559
+turn 345: 294 towns, treasury 14138 (limit -20000, 7844 a quarter), tax 40, unity 990, 11 stacks with 541k men, hired 1k of 254k; aims celtiberia carthage thracia; war with carthage 9/425 celtiberia 17/559
+turn 346: 294 towns, treasury 14138 (limit -20000, 7799 a quarter), tax 40, unity 990, 12 stacks with 562k men, hired 5k of 253k; aims celtiberia carthage thracia; war with carthage 9/458 celtiberia 17/526
+  s239 (field 27272) struck army-3 of celtiberia (11136): destroyed
+  s290 (47771) took maluesa (21960) from thracia
+turn 347: 295 towns, treasury 12477 (limit -20000, 7764 a quarter), tax 40, unity 990, 12 stacks with 553k men, hired 0k of 248k; aims celtiberia carthage thracia; war with carthage 9/458 celtiberia 17/501 thracia 13/892
+  offers near: 41 with 212k men, sizes 12464 12054 11134 10645 10633 9928 9338 8327 7464 7076 7000 6855
+turn 348: 295 towns, treasury 14831 (limit -20000, 7876 a quarter), tax 40, unity 976, 12 stacks with 559k men, hired 6k of 273k; aims celtiberia carthage thracia; war with carthage 9/464 celtiberia 17/505 thracia 13/880
+  crossing: board at (102, 62), land at (91, 45), for 1 rival towns
+  s239 (46864) assaulted numantia: 68866 to 66700
+turn 349: 295 towns, treasury 14831 (limit -20000, 7637 a quarter), tax 40, unity 976, 12 stacks with 513k men, hired 6k of 267k; aims celtiberia carthage thracia; war with carthage 9/464 celtiberia 17/505 thracia 13/880
+  s250 landed at (87, 61)
+  s239 (43306) assaulted numantia: 66700 to 64783
+turn 350: 295 towns, treasury 14611 (limit -20000, 7659 a quarter), tax 40, unity 976, 12 stacks with 545k men, hired 5k of 261k; aims celtiberia carthage thracia; war with carthage 9/464 celtiberia 17/505 thracia 13/880
+  s307 landed at (90, 45)
+  s239 (40560) assaulted numantia: 64783 to 62866
+  s238 (53637) assaulted numantia: 62866 to 60950
+  s289 (56304) assaulted numantia: 60950 to 59033
+  s250 (46748) took corales (27650) from carthage
+turn 351: 296 towns, treasury 14635 (limit -20000, 7630 a quarter), tax 40, unity 985, 13 stacks with 548k men, hired 0k of 256k; aims celtiberia carthage thracia; war with carthage 8/449 celtiberia 17/505 thracia 13/880
+  crossing: board at (90, 74), land at (91, 45), for 1 rival towns
+  s239 (37942) assaulted numantia: 59033 to 57116
+  s238 (47676) assaulted numantia: 57116 to 55200
+  s289 (54096) assaulted numantia: 55200 to 38750
+turn 352: 296 towns, treasury 14635 (limit -20000, 7750 a quarter), tax 40, unity 985, 14 stacks with 546k men, hired 0k of 256k; aims celtiberia carthage thracia; war with carthage 8/449 celtiberia 17/505 thracia 13/880
+  s239 (33356) assaulted numantia: 38750 to 38000
+  s238 (43306) took numantia (38000) from celtiberia
+  s289 (49490) took segontia (31050) from celtiberia
+turn 353: 298 towns, treasury 13109 (limit -20000, 7895 a quarter), tax 40, unity 990, 14 stacks with 538k men, hired 0k of 256k; aims celtiberia carthage thracia; war with carthage 8/449 celtiberia 15/425 thracia 13/880
+  offers near: 41 with 206k men, sizes 12464 12054 11134 10645 10633 9928 9338 8327 7464 7000 6855 6674
+turn 354: 298 towns, treasury 15497 (limit -20000, 8048 a quarter), tax 40, unity 976, 14 stacks with 539k men, hired 1k of 263k; aims celtiberia carthage thracia; war with carthage 8/455 celtiberia 15/431 thracia 13/866
+  s239 (32576) assaulted segovia: 65083 to 62500
+  s289 (48160) assaulted segovia: 62500 to 59916
+turn 355: 298 towns, treasury 15331 (limit -20000, -540 a quarter), tax 10, unity 976, 14 stacks with 537k men, hired 2k of 261k; aims celtiberia carthage thracia; war with carthage 8/455 celtiberia 15/431 thracia 13/866
+  s239 (29900) assaulted segovia: 59916 to 57333
+  s238 (41230) assaulted segovia: 57333 to 55000
+  s289 (45220) assaulted segovia: 55000 to 53083
+turn 356: 298 towns, treasury 15331 (limit -20000, -452 a quarter), tax 10, unity 976, 14 stacks with 523k men, hired 0k of 259k; aims celtiberia carthage thracia; war with carthage 8/455 celtiberia 15/431 thracia 13/866
+  s239 (24948) assaulted segovia: 53083 to 51166
+  s238 (36146) assaulted segovia: 51166 to 49250
+  s289 (41276) assaulted segovia: 49250 to 47333
+turn 357: 298 towns, treasury 15331 (limit -20000, -320 a quarter), tax 10, unity 976, 14 stacks with 510k men, hired 0k of 259k; aims celtiberia carthage thracia; war with carthage 8/455 celtiberia 15/431 thracia 13/866
+  crossing: board at (163, 44), land at (163, 44), for 26 rival towns
+  crossing: board at (83, 56), land at (64, 38), for 26 rival towns
+  100 ships at corales
+  s300 (35904) took bordeaux (22560) from celtiberia
+  s289 (37620) assaulted segovia: 47333 to 28450
+turn 358: 299 towns, treasury 14189 (limit -20000, -107 a quarter), tax 10, unity 985, 14 stacks with 533k men, hired 12k of 258k; aims celtiberia carthage thracia; war with carthage 8/455 celtiberia 14/416 thracia 13/866
+  100 ships at saldae
+  s289 (34240) took segovia (28450) from celtiberia
+  s238 (46806) took salmantica (28500) from celtiberia
+  acts: approach 93 army 5 batter 24 boar 73 forage 16 idle 17 join 4 shop 34 siege 9 spent 6 strike 1
+turn 359: 301 towns, treasury 12079 (limit -20000, -209 a quarter), tax 10, unity 990, 13 stacks with 528k men, hired 0k of 246k; aims celtiberia carthage thracia; war with carthage 8/455 celtiberia 12/336 thracia 13/866
+  prize: gigia (55416) would end celtiberia, unity 342, 12 towns
+  offers near: 43 with 212k men, sizes 12464 12033 11134 10807 10645 9928 9338 8815 8327 7000 6855 6569
+turn 360: 301 towns, treasury 13132 (limit -20000, -396 a quarter), tax 10, unity 990, 13 stacks with 528k men, hired 0k of 260k; aims celtiberia carthage thracia; war with carthage 8/461 celtiberia 12/342 thracia 13/852
+  lost: s308 28490 to 22165 men (field 13134, siege 29238) at (89, 75); nearest enemy thracia 33744 at 74
+turn 361: 301 towns, treasury 13132 (limit -20000, -268 a quarter), tax 10, unity 990, 12 stacks with 503k men, hired 3k of 259k; aims celtiberia carthage thracia; war with carthage 8/436 celtiberia 12/342 thracia 13/852
+  s238 (40820) assaulted gigia: 56516 to 54350
+turn 362: 301 towns, treasury 12966 (limit -20000, -295 a quarter), tax 10, unity 990, 11 stacks with 498k men, hired 2k of 256k; aims celtiberia carthage thracia; war with carthage 8/436 celtiberia 12/342 thracia 13/852
+  s238 (34629) assaulted gigia: 54350 to 52183
+  s300 (54324) took gigia (52183) from celtiberia
+turn 363: 313 towns, treasury 34194 (limit -20000, -161 a quarter), tax 10, unity 990, 11 stacks with 491k men, hired 0k of 254k; aims celtiberia carthage thracia; war with carthage 8/436 thracia 13/852
+  aim: carthage, then thracia
+turn 364: 313 towns, treasury 26784 (limit -20000, 76 a quarter), tax 10, unity 990, 12 stacks with 537k men, hired 30k of 253k; aims carthage thracia; war with carthage 8/436 thracia 13/852
+turn 365: 313 towns, treasury 19397 (limit -20000, -222 a quarter), tax 10, unity 990, 12 stacks with 543k men, hired 5k of 222k; aims carthage thracia; war with carthage 8/436 thracia 13/852
+  offers near: 41 with 181k men, sizes 12464 11134 10645 9928 9683 9338 8815 8327 7000 6855 6422 6049
+turn 366: 313 towns, treasury 16026 (limit -20000, -164 a quarter), tax 10, unity 990, 12 stacks with 569k men, hired 25k of 229k; aims carthage thracia; war with carthage 8/442 thracia 13/838
+turn 367: 313 towns, treasury 15026 (limit -20000, -522 a quarter), tax 10, unity 990, 12 stacks with 581k men, hired 12k of 203k; aims carthage thracia; war with carthage 8/442 thracia 13/838
+turn 368: 313 towns, treasury 15026 (limit -20000, -123 a quarter), tax 10, unity 990, 12 stacks with 581k men, hired 0k of 191k; aims carthage thracia; war with carthage 8/442 thracia 13/838
+turn 369: 313 towns, treasury 15026 (limit -20000, -123 a quarter), tax 10, unity 990, 12 stacks with 581k men, hired 0k of 191k; aims carthage thracia; war with carthage 8/442 thracia 13/838
+turn 370: 313 towns, treasury 14909 (limit -20000, -123 a quarter), tax 10, unity 990, 13 stacks with 604k men, hired 7k of 191k; aims carthage thracia; war with carthage 8/442 thracia 13/838
+turn 371: 313 towns, treasury 12890 (limit -20000, -312 a quarter), tax 10, unity 990, 13 stacks with 604k men, hired 0k of 184k; aims carthage thracia; war with carthage 8/442 thracia 13/838
+  offers near: 43 with 161k men, sizes 11134 10645 9928 8859 8327 7040 6855 6422 6049 6000 6000 6000
+turn 372: 313 towns, treasury 13811 (limit -20000, -287 a quarter), tax 10, unity 990, 13 stacks with 620k men, hired 16k of 197k; aims carthage thracia; war with carthage 8/448 thracia 13/824
+turn 373: 313 towns, treasury 13640 (limit -20000, 8218 a quarter), tax 40, unity 990, 13 stacks with 634k men, hired 14k of 181k; aims carthage thracia; war with carthage 8/448 thracia 13/824
+  lost: s294 64563 to 58183 men (field 21777, siege 54366) at (87, 91); nearest enemy thracia 22631 at 75
+turn 374: 313 towns, treasury 13467 (limit -20000, 8025 a quarter), tax 40, unity 990, 13 stacks with 641k men, hired 13k of 167k; aims carthage thracia; war with carthage 8/423 thracia 13/824
+turn 375: 313 towns, treasury 13267 (limit -20000, 7908 a quarter), tax 40, unity 990, 13 stacks with 653k men, hired 12k of 153k; aims carthage thracia; war with carthage 8/423 thracia 13/824
+turn 376: 313 towns, treasury 13041 (limit -20000, 7820 a quarter), tax 40, unity 990, 14 stacks with 631k men, hired 8k of 140k; aims carthage thracia; war with carthage 8/423 thracia 13/824
+turn 377: 313 towns, treasury 10426 (limit -20000, 7638 a quarter), tax 40, unity 990, 14 stacks with 634k men, hired 2k of 132k; aims carthage thracia; war with carthage 8/423 thracia 13/824
+  offers near: 37 with 157k men, sizes 11626 11134 10239 9928 9363 8401 8327 8318 7969 6855 6000 5638
+turn 378: 313 towns, treasury 17020 (limit -20000, 7606 a quarter), tax 40, unity 976, 14 stacks with 669k men, hired 34k of 216k; aims carthage thracia; war with carthage 8/429 thracia 13/810
+turn 379: 313 towns, treasury 16806 (limit -20000, 6992 a quarter), tax 40, unity 976, 14 stacks with 676k men, hired 6k of 181k; aims carthage thracia; war with carthage 8/429 thracia 13/810
+turn 380: 313 towns, treasury 15958 (limit -20000, 6825 a quarter), tax 40, unity 976, 14 stacks with 687k men, hired 11k of 175k; aims carthage thracia; war with carthage 8/429 thracia 13/810
+turn 381: 313 towns, treasury 15958 (limit -20000, 6737 a quarter), tax 40, unity 976, 14 stacks with 690k men, hired 3k of 163k; aims carthage thracia; war with carthage 8/429 thracia 13/810
+  s297 (65025) took quiza (33350) from carthage
+  s238 (38125) took buridava (27350) from thracia
+  s332 (13950) took ghadames (12320) from carthage
+turn 382: 316 towns, treasury 16006 (limit -20000, 6712 a quarter), tax 40, unity 990, 15 stacks with 703k men, hired 2k of 160k; aims carthage thracia; war with carthage 6/399 thracia 12/795
+  s238 (34751) took naissus (21360) from thracia
+turn 383: 317 towns, treasury 13343 (limit -20000, 6698 a quarter), tax 40, unity 990, 15 stacks with 704k men, hired 3k of 157k; aims carthage thracia; war with carthage 6/399 thracia 11/780
+  offers near: 39 with 180k men, sizes 11626 10239 9506 9416 8872 8428 8327 8318 7969 6855 6491 6000
+turn 384: 317 towns, treasury 21968 (limit -20000, 6820 a quarter), tax 40, unity 976, 15 stacks with 734k men, hired 30k of 239k; aims carthage thracia; war with carthage 6/405 thracia 11/766
+turn 385: 317 towns, treasury 20760 (limit -20000, 6368 a quarter), tax 40, unity 976, 15 stacks with 738k men, hired 3k of 208k; aims carthage thracia; war with carthage 6/405 thracia 11/766
+turn 386: 317 towns, treasury 18580 (limit -20000, 6347 a quarter), tax 40, unity 976, 15 stacks with 749k men, hired 11k of 205k; aims carthage thracia; war with carthage 6/405 thracia 11/766
+  s297 (69666) took rusaddir (26100) from carthage
+turn 387: 323 towns, treasury 54132 (limit -20000, 6638 a quarter), tax 40, unity 990, 14 stacks with 765k men, hired 17k of 193k; aims carthage thracia; war with thracia 11/766
+  aim: thracia, then 
+turn 388: 323 towns, treasury 51221 (limit -20000, 7795 a quarter), tax 40, unity 990, 15 stacks with 792k men, hired 10k of 175k; aims thracia; war with thracia 11/766
+  acts: approach 171 army 7 batter 3 blocked 1 boar 21 forage 18 idle 30 shop 69 siege 5 spent 2
+turn 389: 323 towns, treasury 45663 (limit -20000, -1612 a quarter), tax 10, unity 990, 15 stacks with 792k men, hired 0k of 165k; aims thracia; war with thracia 11/766
+  s240 (field 35807) struck army-2-overflow-overflow of thracia (21828): destroyed
+  s300 (55437) took serdica (18440) from thracia
+  offers near: 41 with 179k men, sizes 15000 11626 10239 8872 8327 8089 7969 6855 6000 6000 5721 5638
+turn 390: 324 towns, treasury 45084 (limit -20000, -1550 a quarter), tax 10, unity 990, 15 stacks with 791k men, hired 24k of 221k; aims thracia; war with thracia 10/687
+  towns lost to thracia: serdica
+  lost: s240 67335 to 37830 men (field 27694, siege 58255) at (156, 35); nearest enemy thracia 18054 at 5
+  s315 (75107) took uruk (21636) from thracia
+  s300 (field 27030) struck army-1-overflow-overflow-overflow-overflow of thracia (18054): destroyed
+  s240 (34410) took serdica (13080) from thracia
+turn 391: 325 towns, treasury 44096 (limit -20000, -1753 a quarter), tax 10, unity 990, 15 stacks with 745k men, hired 4k of 196k; aims thracia; war with thracia 9/616
+turn 392: 325 towns, treasury 43942 (limit -20000, -1581 a quarter), tax 10, unity 990, 15 stacks with 748k men, hired 3k of 192k; aims thracia; war with thracia 9/616
+turn 393: 325 towns, treasury 43942 (limit -20000, -1605 a quarter), tax 10, unity 990, 14 stacks with 748k men, hired 0k of 189k; aims thracia; war with thracia 9/616
+turn 394: 325 towns, treasury 43784 (limit -20000, -1634 a quarter), tax 10, unity 990, 15 stacks with 772k men, hired 8k of 189k; aims thracia; war with thracia 9/616
+  s240 (35970) assaulted byzantium: 78100 to 75433
+  s238 (42151) assaulted byzantium: 75433 to 72766
+  s300 (40290) took poiana (27800) from thracia
+turn 395: 327 towns, treasury 40329 (limit -20000, -1822 a quarter), tax 10, unity 990, 15 stacks with 759k men, hired 0k of 181k; aims thracia; war with thracia 7/581
+  s240 (29815) assaulted byzantium: 72766 to 47100
+  s238 (39122) assaulted byzantium: 47100 to 45650
+  offers near: 44 with 213k men, sizes 15000 11626 11625 10239 9681 8872 8327 8089 7969 6876 6855 6258
+turn 396: 327 towns, treasury 42034 (limit -20000, -1619 a quarter), tax 10, unity 990, 14 stacks with 758k men, hired 10k of 241k; aims thracia; war with thracia 7/567
+  lost: s238 38207 to 33538 men (field 18042, siege 36704) at (169, 38)
+  s290 (74550) took maronea (32900) from thracia
+turn 397: 328 towns, treasury 42078 (limit -20000, -1596 a quarter), tax 10, unity 990, 13 stacks with 752k men, hired 0k of 231k; aims thracia; war with thracia 6/527
+  s300 (44928) took odessus (33200) from thracia
+turn 398: 334 towns, treasury 42562 (limit -20000, -1580 a quarter), tax 10, unity 990, 13 stacks with 747k men, hired 0k of 231k; aims thracia; war with 
