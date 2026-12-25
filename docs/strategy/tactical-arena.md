@@ -70,3 +70,10 @@ or join a charge. Up to four attackers sharing a target reduce their own
 losses and raise the enemy's. Try a compact flank, wait for the first enemies,
 then charge together. Pull exposed shooters back if they cannot shoot or join
 a group. A retreat gives up contact and costs moves, so avoid it during a volley.
+
+Freeze before evaluation. Choose development trial 2 for the most wins at or
+below parity (34 vs 22 and 32). Predict a few wins at 0.75, below half at
+parity and above half at 1.50. Expect no clear campaign advantage at 24 rounds.
+Use pooled attacker win fractions and linear interpolation between tested
+ratios for attacks and pursuit. Require 60% ordinarily or 50% against raiders.
+Leave avoidance alone as this study calibrates attacks only.

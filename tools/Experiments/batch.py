@@ -28,6 +28,7 @@ def main():
     parser.add_argument("--seats", required=True)
     parser.add_argument("--seeds", required=True)
     parser.add_argument("--rounds", default="480")
+    parser.add_argument("--battles", choices=["instant", "tactical"], default="instant")
     parser.add_argument("--tune")
     parser.add_argument("--jobs", type=int, default=4)
     args = parser.parse_args()
@@ -40,10 +41,14 @@ def main():
     def play(game):
         seat, seed = game
         folder = args.out / f"{seat}-{seed}"
+        if (folder / "manifest.json").exists():
+            setup = json.loads((folder / "manifest.json").read_text())["setup"]
+            if setup["battles"] != args.battles:
+                raise ValueError(f"{folder} already uses {setup['battles']} battles")
         if result(folder) is None:
             shutil.rmtree(folder, ignore_errors=True)
             command = ["dotnet", str(program / "IC2.Experiments.dll"), "run", "--out", str(folder), "--player", "strategist", "--seat", seat,
-                       "--seed", str(seed), "--rounds", args.rounds, "--trace", str(folder) + ".log"]
+                       "--battles", args.battles, "--seed", str(seed), "--rounds", args.rounds, "--trace", str(folder) + ".log"]
             done = subprocess.run(command + (["--tune", args.tune] if args.tune else []), capture_output=True, text=True)
             if done.returncode:
                 print(f"{seat}-{seed} FAILED: {done.stderr[-400:]}", flush=True)

@@ -11,11 +11,11 @@ namespace IC2.Experiments
     public static class Cli
     {
         private const string Usage = """
-            run     --out <dir> [--player production|pass|strategist] [--scenario classical-mediterranean] [--seat seleucid] [--seed 270] [--rounds 480] [--trace <file>] [--tune Name=value,...]
+            run     --out <dir> [--player production|pass|strategist] [--battles instant|tactical] [--scenario classical-mediterranean] [--seat seleucid] [--seed 270] [--rounds 480] [--trace <file>] [--tune Name=value,...]
             adopt   <dir with campaign.json and journal.jsonl> --out <dir> --player <name> --version <v> [--settings <text>]
             verify  <run dir> [--alter <seq> | --visual-out <new HTML file>]
             compare <run dir>... [--json <file>]
-            arena   --out <dir> [--split all|development|evaluation] [--attacker computer|pass] [--defender computer|pass] [--limit 400]
+            arena   --out <dir> [--split all|development|evaluation] [--attacker computer|focus|pass] [--defender computer|focus|pass] [--limit 400]
 
             run plays and records one campaign. adopt makes the same record from a campaign that was played through the host (tools/McpPlay).
             verify plays a record again from the opening and compares every round, and every order of an external seat. compare prints runs
@@ -38,7 +38,7 @@ namespace IC2.Experiments
             {
                 return args.FirstOrDefault() switch
                 {
-                    "run" => Run(new Options(args[1..], "out", "player", "scenario", "seat", "seed", "rounds", "trace", "tune")),
+                    "run" => Run(new Options(args[1..], "out", "player", "scenario", "seat", "seed", "rounds", "trace", "tune", "battles")),
                     "adopt" => Adopt(new Options(args[1..], "out", "player", "version", "settings")),
                     "verify" => Verify(new Options(args[1..], "alter", "visual-out")),
                     "compare" => Compare(new Options(args[1..], "json")),
@@ -61,12 +61,18 @@ namespace IC2.Experiments
         private static int Run(Options options)
         {
             var name = options.Get("player") ?? Players.Production;
+            var battles = options.Get("battles") ?? "instant";
+            if (battles != "instant" && (battles != "tactical" || name != "strategist"))
+                throw new ArgumentException("Only strategist supports --battles tactical.");
+            var settings = new StrategistSettings();
+            if (options.Get("tune") is { } tune)
+                settings = settings.With(tune);
             var player = name == Players.Production ? null
-                : name == "strategist" && options.Get("tune") is { } tune ? new Strategist(new StrategistSettings().With(tune))
+                : name == "strategist" ? new Strategist(settings, battles == "tactical")
                 : Players.All.TryGetValue(name, out var make) ? make() : throw new ArgumentException($"There is no player '{name}'.");
             var setup = new Setup(
                 options.Get("scenario") ?? "classical-mediterranean", options.Get("seat") ?? "seleucid", ulong.Parse(options.Get("seed") ?? "270"),
-                "instant", player is null ? Runner.AiController : Runner.SeatController, int.Parse(options.Get("rounds") ?? "480"));
+                battles, player is null ? Runner.AiController : Runner.SeatController, int.Parse(options.Get("rounds") ?? "480"));
             Check(setup);
             var engine = Identity.Engine();
             var info = player?.Info ?? new PlayerInfo(Players.Production, engine.SourceHash[..12], "the engine's AI, as for every other seat");

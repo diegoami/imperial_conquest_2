@@ -121,7 +121,7 @@ public sealed record StrategistSettings
 /// and the seat's reads what that plan had written down by hand: whom to break next, where to cross the sea, what it can afford.
 /// The parts: this file has the turn and the economy, Aims.cs the choice of enemies, March.cs what a stack does, Ferries.cs the sea.
 /// </summary>
-public sealed partial class Strategist(StrategistSettings settings) : IPlayer
+public sealed partial class Strategist(StrategistSettings settings, bool tactical = false) : IPlayer
 {
     private static readonly Dictionary<string, UnitFacts> Kinds = new(StringComparer.Ordinal)
     {
@@ -162,7 +162,7 @@ public sealed partial class Strategist(StrategistSettings settings) : IPlayer
 
     private sealed record UnitFacts(int Size, int Price, int Pay, double Worth, int Weight);
 
-    public PlayerInfo Info { get; } = new("strategist", "2", settings.ToString());
+    public PlayerInfo Info { get; } = new("strategist", tactical ? "2-focus" : "2", settings.ToString());
 
     /// <summary>Where the reasons go, if anywhere: one line a decision.</summary>
     public TextWriter? Trace { get; set; }
