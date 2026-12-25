@@ -1,0 +1,8 @@
+{"seat":"ptolemaic","seed":57201,"outcome":"expired","rounds":480,"cities":318,"verified":true,"boardings":42,"zeroMoveSeq":[],"hash":"6b87d5522e1a9a8e242ba40986a1750dd575df8718f257baaaeb58c2f42b8479"}
+{"seat":"ptolemaic","seed":57202,"outcome":"won","rounds":374,"cities":334,"verified":true,"boardings":34,"zeroMoveSeq":[],"hash":"3c35da1b11c771b3edf5726c1e950ebf5682a4b040737e8646a21d9e254a3fcc"}
+{"seat":"ptolemaic","seed":57203,"outcome":"expired","rounds":480,"cities":321,"verified":true,"boardings":48,"zeroMoveSeq":[],"hash":"41367863259e07108c4f2d4407ff03b002d38c3f94a06cf91b31c0ecd5367d1e"}
+{"seat":"ptolemaic","seed":57204,"outcome":"expired","rounds":480,"cities":312,"verified":true,"boardings":51,"zeroMoveSeq":[],"hash":"c6358b9bf042b16178135b41cbedcdebc38909b98ca1ba416f699e82c3d61730"}
+{"seat":"seleucid","seed":57201,"outcome":"expired","rounds":480,"cities":293,"verified":true,"boardings":26,"zeroMoveSeq":[],"hash":"4e3ee3250f3ebc7e4d4085cad62df2d20024a798f14855a24d94019ed2a6e1d9"}
+{"seat":"seleucid","seed":57202,"outcome":"expired","rounds":480,"cities":303,"verified":true,"boardings":46,"zeroMoveSeq":[],"hash":"15a04bbdb2a5061351f13cc838cf8622e47fbc991475c4019c709c9bc983144a"}
+{"seat":"seleucid","seed":57203,"outcome":"expired","rounds":480,"cities":328,"verified":true,"boardings":32,"zeroMoveSeq":[],"hash":"233624b99a7e693d2812caaeda84a17f83bcece27b7fd62ac4b1a96041b2aed8"}
+{"seat":"seleucid","seed":57204,"outcome":"expired","rounds":480,"cities":323,"verified":true,"boardings":32,"zeroMoveSeq":[],"hash":"520bb4f4e44a2ac74bdabc991bfcc2f3388b40ea08acbe73c402a2ee1b28136e"}
