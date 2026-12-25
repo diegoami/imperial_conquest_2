@@ -81,6 +81,8 @@ public static class Runner
         var campaign = new Campaign(setup, dataDirectory, onRound);
         var seat = new Seat(campaign.Host, Campaign.Token, setup.Seat, (verb, arguments) =>
             verb == "end" ? throw new InvalidOperationException("The runner ends the turn.") : campaign.Order(verb, arguments));
+        if (setup.Battles == "tactical")
+            campaign.FightOpenBoards();
         while (campaign.Goes(setup.RoundCap))
         {
             player.Turn(seat);
@@ -119,9 +121,9 @@ public static class Runner
                 continue;
             }
 
-            if (entry.Actor != setup.Seat || entry.Verb == "battle")
+            if (entry.Actor != setup.Seat)
             {
-                throw new ArgumentException("Only a record of one external seat with automatically resolved battles can be verified.");
+                throw new ArgumentException("Only a record of one external seat can be verified.");
             }
 
             var line = entry.Seq == alter
@@ -157,7 +159,8 @@ public static class Runner
             {
                 "instant" => HumanBattleMode.Instant,
                 ComputerGenerals => HumanBattleMode.ComputerGenerals,
-                _ => throw new ArgumentException("Experiments require instant or computer-generals battles."),
+                "tactical" => HumanBattleMode.Tactical,
+                _ => throw new ArgumentException("Experiments require instant, computer-generals, or tactical battles."),
             };
 
             (_setup, _onRound) = (setup, onRound);
@@ -184,11 +187,64 @@ public static class Runner
 
         public bool Goes(int cap) => !_campaign.Snapshot.IsGameOver && !Ledger.SeatLost && Ledger.Round < cap;
 
-        public OrderOutcome Order(string verb, JsonObject? arguments) =>
-            Take(() => _campaign.SubmitOrderAsync(_setup.Seat, verb, arguments, null).GetAwaiter().GetResult());
+        public OrderOutcome Order(string verb, JsonObject? arguments)
+        {
+            var outcome = Take(() => _campaign.SubmitOrderAsync(_setup.Seat, verb, arguments, null).GetAwaiter().GetResult());
+            if (_setup.Battles == "tactical")
+            {
+                FightOpenBoards();
+            }
+            return outcome;
+        }
 
-        public OrderOutcome Line(string line) =>
-            Take(() => _campaign.SubmitLineAsync(_setup.Seat, line).GetAwaiter().GetResult());
+        public void FightOpenBoards()
+        {
+            BattleView Read() => Host.Battle(Token);
+            while (Read() is { Open: true } board)
+            {
+                if (board.HalfRound > 400)
+                    throw new TacticalAutomationLimitException(400);
+                bool SameBoard(BattleView next) => next.Open && next.AttackerArmyId == board.AttackerArmyId
+                    && next.DefenderArmyId == board.DefenderArmyId && next.HalfRound == board.HalfRound;
+                void Give(string action, JsonObject? arguments)
+                {
+                    if (Battle(action, arguments) is { Accepted: false } refusal)
+                        throw new InvalidOperationException($"Focus {action}: {refusal.Message}");
+                }
+
+                IReadOnlyList<BattleUnitView> ReadUnits()
+                {
+                    var next = Read();
+                    return SameBoard(next) ? next.Units : [];
+                }
+
+                FocusGeneral.Play(board.Placement != null, board.AttackerNationId == _setup.Seat,
+                    board.HalfRound, board.Width, board.Height, board.HomeRows,
+                    ReadUnits,
+                    order => Give(order.Action, order.Arguments));
+                if (SameBoard(Read()))
+                    Give("end", null);
+            }
+        }
+
+        private OrderOutcome Battle(string action, JsonObject? arguments) =>
+            Take(() => Host.SubmitBattleOrderAsync(Token, action, arguments, null, CancellationToken.None).GetAwaiter().GetResult());
+
+        public OrderOutcome Line(string line)
+        {
+            if (!line.StartsWith("battle ", StringComparison.Ordinal))
+                return Take(() => _campaign.SubmitLineAsync(_setup.Seat, line).GetAwaiter().GetResult());
+
+            var words = line.Split(' ');
+            return words[1] switch
+            {
+                "end" => Battle("end", null),
+                "place" or "move" or "shoot" or "attack" => Battle(words[1],
+                    new FocusGeneral.Order(words[1], int.Parse(words[2]), int.Parse(words[3]),
+                        words.Length > 4 ? int.Parse(words[4]) : 0).Arguments),
+                _ => throw new ArgumentException($"Unsupported battle line: {line}"),
+            };
+        }
 
         public void Expect<T>(string where, T recorded, T now)
         {
@@ -213,19 +269,53 @@ public static class Runner
                 return outcome;
             }
 
-            var ended = outcome is { Accepted: true, Verb: "end" };
-            // The journal names every computer seat it passed; a nation already gone when the turn ended did not move.
-            var turns = ended
-                ? 1 + _campaign.Journal.Last(entry => entry.Seq == after.Seq && entry.HasLine).ComputerSeatsPlayed!
-                    .Count(nation => before.State.NationById(nation) is { Eliminated: false })
-                : 0;
-            Ledger.Step(after.State, Fights(outcome.Seq, before.State, outcome.Accepted), turns);
+            // A defender can interrupt the AI lap several times. Close the round only on return.
+            if (outcome is { Accepted: true, Verb: "end" })
+                _ending = before.State;
+            var ended = _ending != null && after.OpenBattle == null;
+            var turns = 0;
             if (ended)
             {
+                // A normal end has a complete seat list. A suspended end recorded only the prefix.
+                turns = outcome.Verb == "end"
+                    ? 1 + _campaign.Journal.Last(entry => entry.Seq == after.Seq && entry.HasLine).ComputerSeatsPlayed!
+                        .Count(nation => before.State.NationById(nation) is { Eliminated: false })
+                    : TurnsPlayed(_ending!, after.State.ActiveNationId);
+            }
+            var fights = Fights(outcome.Seq, before.State, outcome.Accepted).ToList();
+            // The tactical write-back supplies a report, without the instant battle.resolved event.
+            if (before.OpenBattle is { } board && outcome.Lines.Contains("Battle ended."))
+            {
+                var attacker = board.AttackerNationId;
+                var defender = board.DefenderNationId;
+                var report = outcome.Lines.SkipWhile(line => line != "Battle ended.").Skip(1).First();
+                bool Won(string id)
+                {
+                    var name = before.State.NationById(id)?.Name ?? id;
+                    return report.StartsWith($"{name}'s army defeats ", StringComparison.Ordinal)
+                        || report.EndsWith($"; {name}'s army holds.", StringComparison.Ordinal);
+                }
+                var winner = Won(attacker) ? attacker : Won(defender) ? defender : throw new InvalidOperationException(report);
+                fights.Add(new Fight(attacker, defender, winner, false));
+            }
+            Ledger.Step(after.State, fights, turns);
+            if (ended)
+            {
+                _ending = null;
                 _onRound(Ledger.EndRound());
             }
 
             return outcome;
+        }
+
+        private GameState? _ending;
+
+        private int TurnsPlayed(GameState before, string active)
+        {
+            var order = before.TurnOrder;
+            var start = order.ToList().IndexOf(_setup.Seat);
+            return 1 + Enumerable.Range(1, order.Count).Select(i => order[(start + i) % order.Count])
+                .TakeWhile(id => id != active).Count(id => before.NationById(id) is { Eliminated: false });
         }
 
         private IEnumerable<Fight> Fights(int seq, GameState before, bool dispatched) => _campaign.Events(_setup.Seat, seq - 1, includeNews: false).Events

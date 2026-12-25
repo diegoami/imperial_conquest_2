@@ -77,7 +77,7 @@ together. The last frame displays the verified hash. The HTML works offline.
   reference for an external player, not the same task. `compare` says when controllers differ.
 - `engine.sourceHash` is the same in every checkout of the same sources. `fingerprint` is the hash of the built file and is not.
 - Checkpoints: a production run has none, since a whole game takes about two minutes. A run through the host has the host's own.
-- Programmed campaigns use one external seat. Pass `--battles computer-generals` to `run` or `observe-strategist` to play eligible field battles with the original computer generals. The experiment commands default to instant battles. [Campaign comparison](../../docs/strategy/tactical-campaign-comparison.md)
+- Programmed campaigns use one external seat and default to instant battles. Pass `--battles computer-generals` to `run` or `observe-strategist` to play eligible field battles with two original Computer generals. Use `run --player strategist --battles tactical` to give the Strategist's side to Focus on the board. Both campaign modes support `verify`, and `compare` identifies the recorded mode. [Computer general comparison](../../docs/strategy/tactical-campaign-comparison.md) · [Focus evaluation](../../artifacts/experiments/focus/README.md)
 
 ## Adding a player
 
@@ -93,3 +93,8 @@ dotnet run --project tools/Experiments -c Release --no-build -- arena --out rend
 The arena pairs separate generals through the production tactical driver and measures the paired
 instant battle on the same initial armies. It writes one tactical and one instant record per case.
 See the [fixed match-ups and seed sets](../../docs/strategy/tactical-arena.md).
+
+Use `--attacker focus` or `--defender focus` for the experimental general.
+The [Focus study](../../artifacts/experiments/focus/README.md) covers the held-out
+arena and the 24 paired campaign openings. Use distinct batch output folders
+for different battle modes.

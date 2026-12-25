@@ -243,11 +243,36 @@ public sealed partial class Strategist
         Supply(army);
     }
 
-    /// <summary>Destroys a hostile army that this one outmatches and can reach now.</summary>
+    // Empirical attacker wins in 64 development starts per ratio (Focus, second trial).
+    private static readonly (double Ratio, double Wins)[] FocusCurve = [(0.5, 0), (0.75, 6), (1, 28), (1.5, 56), (2, 64)];
+
+    /// <summary>Linear interpolation for planning. Campaign armies vary in size and morale.</summary>
+    public static double FocusOdds(double ratio)
+    {
+        var points = FocusCurve;
+        for (var i = 1; i < points.Length; i++)
+        {
+            var (low, wins) = points[i - 1];
+            var (high, next) = points[i];
+            if (ratio <= high)
+                return (wins + (next - wins) * Math.Max(0, ratio - low) / (high - low)) / 64;
+        }
+        return 1;
+    }
+
+    private bool CanStrike(Stack army, Stack other)
+    {
+        var raider = settings.RaidTurns > 6 && _raids.Any(raid => _map.Distance(raid.Tile, other.Tile) <= 9);
+        if (tactical)
+            return FocusOdds((double)army.Field / Math.Max(1, other.Field)) >= (raider ? 0.5 : 0.6);
+        return army.Field >= other.Field * (raider ? Math.Min(1.1, settings.AttackRatio) : settings.AttackRatio);
+    }
+
+    /// <summary>Attacks a reachable enemy when the selected battle mode favours this stack.</summary>
     private bool Strike(Stack army, Dictionary<int, int> reach)
     {
         foreach (var other in _armies.Values.Where(other => Hostile(other.Nation) && _map.Distance(army.Tile, other.Tile) <= 12
-                     && army.Field >= other.Field * (settings.RaidTurns > 6 && _raids.Any(raid => _map.Distance(raid.Tile, other.Tile) <= 9) ? Math.Min(1.1, settings.AttackRatio) : settings.AttackRatio)).OrderByDescending(other => other.Field).ThenBy(other => other.Id, StringComparer.Ordinal).ToList())
+                     && CanStrike(army, other)).OrderByDescending(other => other.Field).ThenBy(other => other.Id, StringComparer.Ordinal).ToList())
         {
             var steps = reach.Where(step => _map.Distance(step.Key, other.Tile) == 1 && step.Value < army.Moves).OrderBy(step => step.Value).ThenBy(step => step.Key).ToList();
             if (steps.Count == 0)
@@ -451,7 +476,7 @@ public sealed partial class Strategist
         {
             // It took a town near here in the last turns, and will take the next: each costs 15 unity, where a conquest brings 9.
             var raider = settings.RaidTurns > 6 && _raids.Any(raid => _map.Distance(raid.Tile, other.Tile) <= 9);
-            if (army.Field < other.Field * (raider ? Math.Min(1.1, settings.AttackRatio) : settings.AttackRatio))
+            if (!CanStrike(army, other))
             {
                 continue;
             }

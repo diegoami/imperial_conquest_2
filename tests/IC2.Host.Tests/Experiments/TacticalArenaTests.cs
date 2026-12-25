@@ -41,4 +41,26 @@ public sealed class TacticalArenaTests
         Assert.Null(stopped.DefenderLost);
         Assert.Null(stopped.FinalStateHash);
     }
+
+    [Fact]
+    public void Focus_can_win_a_weaker_attack_and_can_also_defend()
+    {
+        var match = new TacticalArena.Match("development", 220702, "mixed", "archer", 75);
+        var game = TacticalArena.Prepare(match);
+        Assert.Equal("defender", TacticalArena.PlayInstant(match, game).Outcome);
+        var result = TacticalArena.PlayTactical(match, game, new FocusGeneral(), new ComputerGeneral(), 400);
+        Assert.Equal("attacker", result.Outcome);
+        Assert.Equal(result, TacticalArena.PlayTactical(match, game, new FocusGeneral(), new ComputerGeneral(), 400));
+        Assert.NotEqual("watchdog", TacticalArena.PlayTactical(match, game, new ComputerGeneral(), new FocusGeneral(), 400).Outcome);
+    }
+
+    [Fact]
+    public void Tactical_strike_odds_follow_the_development_sample()
+    {
+        Assert.Equal(0, Strategist.FocusOdds(0.25));
+        Assert.Equal(6.0 / 64, Strategist.FocusOdds(0.75));
+        Assert.Equal(28.0 / 64, Strategist.FocusOdds(1));
+        Assert.Equal(42.0 / 64, Strategist.FocusOdds(1.25));
+        Assert.Equal(1, Strategist.FocusOdds(3));
+    }
 }

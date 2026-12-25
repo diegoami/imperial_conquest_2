@@ -1,0 +1,96 @@
+{
+  "formatVersion": 1,
+  "scenario": "classical-mediterranean",
+  "ruleset": "classical-faithful",
+  "board": {
+    "boardWidth": 14,
+    "boardHeight": 12
+  },
+  "engine": {
+    "commit": "5fde7d8f5dc5d920224497748b2b0c2523e1809b",
+    "modified": false,
+    "sourceHash": "16ac3513bc6ced0a3fae61b35791b1c2a0144b057607825a617a603e6087a1c9",
+    "fingerprint": "3b3a722191219d08b7dc4b5ee7f2743c5e68fac6c024bae9d14a29a0638e7d56"
+  },
+  "inputs": {
+    "data/rulesets/classical-faithful.json": "49158eef7c9d910f6ed12b2cc8ead4fbd08e7b998ac41edd229b81a5178049b9",
+    "data/scenarios/classical-mediterranean.json": "38f05ca10dda8d90a6d598bfa171a49fa3fb98b09d5a550107b2a5b87b255787",
+    "data/worlds/classical-mediterranean.json": "823e813b9504cdbf8e5298ee5a723f49ebe5f7d92717cd9a7d080503a9d34e13",
+    "data/worlds/classical-mediterranean.terrain.b64": "a358d65dbad5da5131d362b9e5515348aea830e62de60ea9e692bff05137c476"
+  },
+  "attacker": "focus",
+  "defender": "computer",
+  "halfRoundLimit": 400,
+  "morale": 70,
+  "quality": 5,
+  "defenderPower": 4200,
+  "ratios": [
+    50,
+    75,
+    100,
+    150,
+    200
+  ],
+  "profiles": {
+    "mixed": [
+      "light_infantry",
+      "heavy_infantry",
+      "archers",
+      "light_cavalry",
+      "heavy_cavalry",
+      "heavy_infantry",
+      "light_infantry",
+      "archers"
+    ],
+    "heavy-infantry": [
+      "heavy_infantry",
+      "heavy_infantry",
+      "heavy_infantry",
+      "heavy_infantry",
+      "heavy_infantry",
+      "heavy_infantry",
+      "heavy_infantry",
+      "heavy_infantry"
+    ],
+    "archer": [
+      "archers",
+      "archers",
+      "archers",
+      "archers",
+      "archers",
+      "archers",
+      "archers",
+      "archers"
+    ],
+    "mercenary": [
+      "light_infantry",
+      "light_cavalry",
+      "light_cavalry",
+      "light_cavalry",
+      "heavy_cavalry",
+      "archers",
+      "archers",
+      "archers"
+    ]
+  },
+  "splits": {
+    "development": [
+      220701,
+      220702,
+      220703,
+      220704
+    ],
+    "evaluation": [
+      220751,
+      220752,
+      220753,
+      220754,
+      220755,
+      220756,
+      220757,
+      220758
+    ]
+  },
+  "split": "evaluation",
+  "cases": 640
+}

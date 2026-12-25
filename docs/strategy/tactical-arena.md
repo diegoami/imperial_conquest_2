@@ -50,3 +50,30 @@ The driver selects a separate `ITacticalGeneral` per side. The CLI's `computer` 
 selectors support the production baseline and a no-order control for checking the watchdog.
 
 The frozen measurements and individual records are in the [baseline report](../../artifacts/experiments/tactical-arena-baseline/README.md).
+
+## Challenger protocol and board study
+
+Use the same schedule with Focus attacking Computer. Report the lowest tested
+attacker ratio winning at least half the starts, without interpolating. Calibrate
+campaign decisions only on development cases. For the campaign comparison use
+Classical Faithful Rome, Greece and Macedonia, seeds 270–277 each, through 24
+rounds or earlier elimination. Compare towns held and field results at that
+horizon. These are paired openings, not full conquest trials.
+
+The development replay of mixed against mixed at 0.50 on 220701 shows the
+danger of a broad advance. The heavy infantry reached (7,5) and (8,5) opposite
+(7,7) and (8,7). After the reply one heavy infantry, one archer and the light
+cavalry were gone. Both defending archers and the light cavalry had spent shots.
+A human needs one move left to set a melee target. Adjacent archers double
+their uncapped shot bound. Cavalry can cross several squares and still shoot
+or join a charge. Up to four attackers sharing a target reduce their own
+losses and raise the enemy's. Try a compact flank, wait for the first enemies,
+then charge together. Pull exposed shooters back if they cannot shoot or join
+a group. A retreat gives up contact and costs moves, so avoid it during a volley.
+
+Freeze before evaluation. Choose development trial 2 for the most wins at or
+below parity (34 vs 26 and 32). Predict a few wins at 0.75, below half at
+parity and above half at 1.50. Expect no clear campaign advantage at 24 rounds.
+Use pooled attacker win fractions and linear interpolation between tested
+ratios for attacks and pursuit. Require 60% ordinarily or 50% against raiders.
+Leave avoidance alone as this study calibrates attacks only.

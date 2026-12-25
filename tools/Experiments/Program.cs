@@ -11,11 +11,11 @@ namespace IC2.Experiments
     public static class Cli
     {
         private const string Usage = """
-            run     --out <dir> [--player production|pass|strategist] [--scenario classical-mediterranean] [--seat seleucid] [--seed 270] [--rounds 480] [--battles instant|computer-generals] [--trace <file>] [--tune Name=value,...]
+            run     --out <dir> [--player production|pass|strategist] [--battles instant|computer-generals|tactical] [--scenario classical-mediterranean] [--seat seleucid] [--seed 270] [--rounds 480] [--trace <file>] [--tune Name=value,...]
             adopt   <dir with campaign.json and journal.jsonl> --out <dir> --player <name> --version <v> [--settings <text>]
             verify  <run dir> [--alter <seq> | --visual-out <new HTML file>]
             compare <run dir>... [--json <file>]
-            arena   --out <dir> [--split all|development|evaluation] [--attacker computer|pass] [--defender computer|pass] [--limit 400]
+            arena   --out <dir> [--split all|development|evaluation] [--attacker computer|focus|pass] [--defender computer|focus|pass] [--limit 400]
             observe-strategist --seat <nation> --seed <seed> --out <new JSONL file> [--scenario classical-mediterranean] [--battles instant|computer-generals]
 
             run plays and records one campaign. adopt makes the same record from a campaign that was played through the host (tools/McpPlay).
@@ -63,12 +63,18 @@ namespace IC2.Experiments
         private static int Run(Options options)
         {
             var name = options.Get("player") ?? Players.Production;
+            var battles = options.Get("battles") ?? "instant";
+            if (battles == "tactical" && name != "strategist")
+                throw new ArgumentException("Only strategist supports --battles tactical.");
+            var settings = new StrategistSettings();
+            if (options.Get("tune") is { } tune)
+                settings = settings.With(tune);
             var player = name == Players.Production ? null
-                : name == "strategist" && options.Get("tune") is { } tune ? new Strategist(new StrategistSettings().With(tune))
+                : name == "strategist" ? new Strategist(settings, battles == "tactical")
                 : Players.All.TryGetValue(name, out var make) ? make() : throw new ArgumentException($"There is no player '{name}'.");
             var setup = new Setup(
                 options.Get("scenario") ?? "classical-mediterranean", options.Get("seat") ?? "seleucid", ulong.Parse(options.Get("seed") ?? "270"),
-                options.Get("battles") ?? "instant", player is null ? Runner.AiController : Runner.SeatController, int.Parse(options.Get("rounds") ?? "480"));
+                battles, player is null ? Runner.AiController : Runner.SeatController, int.Parse(options.Get("rounds") ?? "480"));
             Check(setup);
             var engine = Identity.Engine();
             var info = player?.Info ?? new PlayerInfo(Players.Production, engine.SourceHash[..12], "the engine's AI, as for every other seat");
@@ -283,10 +289,14 @@ namespace IC2.Experiments
                 throw new ArgumentException("Name the runs to compare.");
             }
 
-            Console.WriteLine(Table(runs));
+            foreach (var group in runs.GroupBy(r => r.Setup.Battles))
+            {
+                Console.WriteLine($"## {group.Key}\n");
+                Console.WriteLine(Table(group.ToArray()));
+            }
             var differences = new (string Name, Func<Manifest, string> Of)[]
             {
-                ("scenario", run => run.Setup.ScenarioId), ("seat", run => run.Setup.Seat), ("input data", run => string.Join(",", run.Inputs.Values)),
+                ("battles", run => run.Setup.Battles), ("scenario", run => run.Setup.ScenarioId), ("seat", run => run.Setup.Seat), ("input data", run => string.Join(",", run.Inputs.Values)),
                 ("engine and opponents", run => run.Engine.SourceHash), ("round cap", run => run.Setup.RoundCap.ToString()),
                 ("controller of the seat (other rules: see controllerNote)", run => run.Setup.Controller), ("seeds", run => run.Setup.Seed.ToString()),
             }.Where(difference => runs.Select(difference.Of).Distinct().Count() > 1).Select(difference => difference.Name).ToArray();
@@ -331,10 +341,10 @@ namespace IC2.Experiments
                 throw new ArgumentException("--rounds must be at least 1.");
             }
 
-            if (setup.Battles is not ("instant" or Runner.ComputerGenerals))
-                throw new ArgumentException("--battles requires instant or computer-generals.");
+            if (setup.Battles is not ("instant" or Runner.ComputerGenerals or "tactical"))
+                throw new ArgumentException("--battles requires instant, computer-generals, or tactical.");
             if (setup.Controller == Runner.AiController && setup.Battles != "instant")
-                throw new ArgumentException("Computer-generals experiments require a programmed strategic seat.");
+                throw new ArgumentException("Tactical experiments require a programmed strategic seat.");
         }
 
         private static Manifest Load(string folder)
