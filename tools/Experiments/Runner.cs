@@ -81,7 +81,7 @@ public static class Runner
         var campaign = new Campaign(setup, dataDirectory, onRound);
         var seat = new Seat(campaign.Host, Campaign.Token, setup.Seat, (verb, arguments) =>
             verb == "end" ? throw new InvalidOperationException("The runner ends the turn.") : campaign.Order(verb, arguments));
-        if (setup.Battles == "tactical")
+        if (setup.Battles is "tactical" or "focus-v2")
             campaign.FightOpenBoards();
         while (campaign.Goes(setup.RoundCap))
         {
@@ -159,8 +159,8 @@ public static class Runner
             {
                 "instant" => HumanBattleMode.Instant,
                 ComputerGenerals => HumanBattleMode.ComputerGenerals,
-                "tactical" => HumanBattleMode.Tactical,
-                _ => throw new ArgumentException("Experiments require instant, computer-generals, or tactical battles."),
+                "tactical" or "focus-v2" => HumanBattleMode.Tactical,
+                _ => throw new ArgumentException("Experiments require instant, computer-generals, tactical or focus-v2 battles."),
             };
 
             (_setup, _onRound) = (setup, onRound);
@@ -190,7 +190,7 @@ public static class Runner
         public OrderOutcome Order(string verb, JsonObject? arguments)
         {
             var outcome = Take(() => _campaign.SubmitOrderAsync(_setup.Seat, verb, arguments, null).GetAwaiter().GetResult());
-            if (_setup.Battles == "tactical")
+            if (_setup.Battles is "tactical" or "focus-v2")
             {
                 FightOpenBoards();
             }
@@ -218,7 +218,7 @@ public static class Runner
                     return SameBoard(next) ? next.Units : [];
                 }
 
-                FocusGeneral.Play(board.Placement != null, board.AttackerNationId == _setup.Seat,
+                new FocusGeneral(_setup.Battles == "focus-v2").Play(board.Placement != null, board.AttackerNationId == _setup.Seat,
                     board.HalfRound, board.Width, board.Height, board.HomeRows,
                     ReadUnits,
                     order => Give(order.Action, order.Arguments));

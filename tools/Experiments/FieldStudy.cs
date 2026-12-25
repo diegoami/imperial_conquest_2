@@ -49,8 +49,8 @@ public static partial class TacticalArena
             _ => throw new ArgumentException("Choose development or evaluation."),
         };
         var name = options.Need("general");
-        if (name != "focus")
-            throw new ArgumentException("Choose focus.");
+        if (name is not ("focus" or "focus-v2"))
+            throw new ArgumentException("Choose focus or focus-v2.");
         var make = GeneralFactory(name);
         var opening = Opening.Value;
         var rules = Source.Value.Ruleset;

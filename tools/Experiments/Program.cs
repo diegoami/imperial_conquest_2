@@ -11,12 +11,12 @@ namespace IC2.Experiments
     public static class Cli
     {
         private const string Usage = """
-            run     --out <dir> [--player production|pass|strategist] [--battles instant|computer-generals|tactical] [--scenario classical-mediterranean] [--seat seleucid] [--seed 270] [--rounds 480] [--trace <file>] [--tune Name=value,...]
+            run     --out <dir> [--player production|pass|strategist] [--battles instant|computer-generals|tactical|focus-v2] [--scenario classical-mediterranean] [--seat seleucid] [--seed 270] [--rounds 480] [--trace <file>] [--tune Name=value,...]
             adopt   <dir with campaign.json and journal.jsonl> --out <dir> --player <name> --version <v> [--settings <text>]
             verify  <run dir> [--alter <seq> | --visual-out <new HTML file>]
             compare <run dir>... [--json <file>]
-            field-study --out <new JSONL file> --general focus --split development|evaluation
-            arena   --out <dir> [--split all|development|evaluation] [--attacker computer|focus|pass] [--defender computer|focus|pass] [--limit 400]
+            field-study --out <new JSONL file> --general focus|focus-v2 --split development|evaluation
+            arena   --out <dir> [--split all|development|evaluation] [--attacker computer|focus|focus-v2|pass] [--defender computer|focus|focus-v2|pass] [--limit 400]
             observe-strategist --seat <nation> --seed <seed> --out <new JSONL file> [--scenario classical-mediterranean] [--battles instant|computer-generals]
 
             run plays and records one campaign. adopt makes the same record from a campaign that was played through the host (tools/McpPlay).
@@ -66,13 +66,13 @@ namespace IC2.Experiments
         {
             var name = options.Get("player") ?? Players.Production;
             var battles = options.Get("battles") ?? "instant";
-            if (battles == "tactical" && name != "strategist")
-                throw new ArgumentException("Only strategist supports --battles tactical.");
+            if ((battles is "tactical" or "focus-v2") && name != "strategist")
+                throw new ArgumentException("Only strategist supports Focus battles.");
             var settings = new StrategistSettings();
             if (options.Get("tune") is { } tune)
                 settings = settings.With(tune);
             var player = name == Players.Production ? null
-                : name == "strategist" ? new Strategist(settings, battles == "tactical")
+                : name == "strategist" ? new Strategist(settings, (battles is "tactical" or "focus-v2"))
                 : Players.All.TryGetValue(name, out var make) ? make() : throw new ArgumentException($"There is no player '{name}'.");
             var setup = new Setup(
                 options.Get("scenario") ?? "classical-mediterranean", options.Get("seat") ?? "seleucid", ulong.Parse(options.Get("seed") ?? "270"),
@@ -80,6 +80,8 @@ namespace IC2.Experiments
             Check(setup);
             var engine = Identity.Engine();
             var info = player?.Info ?? new PlayerInfo(Players.Production, engine.SourceHash[..12], "the engine's AI, as for every other seat");
+            if (battles == "focus-v2")
+                info = info with { Version = "2-focus-v2" };
             using var trace = options.Get("trace") is { } path ? new StreamWriter(path) { AutoFlush = true, NewLine = "\n" } : null;
             if (player is Strategist strategist)
             {
@@ -343,8 +345,8 @@ namespace IC2.Experiments
                 throw new ArgumentException("--rounds must be at least 1.");
             }
 
-            if (setup.Battles is not ("instant" or Runner.ComputerGenerals or "tactical"))
-                throw new ArgumentException("--battles requires instant, computer-generals, or tactical.");
+            if (setup.Battles is not ("instant" or Runner.ComputerGenerals or "tactical" or "focus-v2"))
+                throw new ArgumentException("--battles requires instant, computer-generals, tactical or focus-v2.");
             if (setup.Controller == Runner.AiController && setup.Battles != "instant")
                 throw new ArgumentException("Tactical experiments require a programmed strategic seat.");
         }

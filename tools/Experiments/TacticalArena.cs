@@ -252,6 +252,7 @@ public static partial class TacticalArena
     {
         "computer" => () => new ComputerGeneral(),
         "focus" => () => new FocusGeneral(),
+        "focus-v2" => () => new FocusGeneral(versionTwo: true),
         "pass" => () => NullTacticalGeneral.Instance,
         _ => throw new ArgumentException($"Unknown arena general '{name}'."),
     };

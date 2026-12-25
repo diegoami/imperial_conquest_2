@@ -6,7 +6,7 @@ using IC2.Host.Observation;
 namespace IC2.Experiments;
 
 /// <summary>One half-round, using only live pieces and the public dimensions and clock.</summary>
-public sealed class FocusGeneral : ITacticalGeneral
+public sealed partial class FocusGeneral(bool versionTwo = false) : ITacticalGeneral
 {
     internal sealed record Order(string Action, int Unit, int X, int Y = 0)
     {
@@ -15,7 +15,16 @@ public sealed class FocusGeneral : ITacticalGeneral
             : new() { ["unit"] = Unit, ["enemy"] = X };
     }
 
-    internal static void Play(bool placing, bool attacking, int clock, int width, int height, int home,
+    internal void Play(bool placing, bool attacking, int clock, int width, int height, int home,
+        Func<IReadOnlyList<BattleUnitView>> read, Action<Order> send)
+    {
+        if (versionTwo)
+            PlayV2(placing, attacking, clock, width, height, home, read, send);
+        else
+            PlayV1(placing, attacking, clock, width, height, home, read, send);
+    }
+
+    private static void PlayV1(bool placing, bool attacking, int clock, int width, int height, int home,
         Func<IReadOnlyList<BattleUnitView>> read, Action<Order> send)
     {
         var side = attacking ? "attacker" : "defender";
