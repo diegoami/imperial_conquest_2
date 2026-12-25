@@ -507,7 +507,8 @@ public partial class TacticalBattleScreen : Control
                 OpenPausesDialog();
                 break;
             case "computer_general":
-                Send(s => s.BattleGeneral(true), "battle general on");
+                var improved = SettingsScreen.Current.ImprovedDelegatedGeneral;
+                Send(s => s.BattleGeneral(true, improved), improved ? "battle general focus-v2" : "battle general on");
                 break;
             case "surrender":
                 OpenSurrenderPrompt();

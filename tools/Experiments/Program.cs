@@ -17,7 +17,7 @@ namespace IC2.Experiments
             compare <run dir>... [--json <file>]
             field-study --out <new JSONL file> --general focus|focus-v2 --split development|evaluation
             arena   --out <dir> [--split all|development|evaluation] [--attacker computer|focus|focus-v2|pass] [--defender computer|focus|focus-v2|pass] [--limit 400]
-            observe-strategist --seat <nation> --seed <seed> --out <new JSONL file> [--scenario classical-mediterranean] [--battles instant|computer-generals]
+            observe-strategist --seat <nation> --seed <seed> --out <new JSONL file> [--scenario classical-mediterranean] [--battles instant|computer-generals|focus-v2]
 
             run plays and records one campaign. adopt makes the same record from a campaign that was played through the host (tools/McpPlay).
             verify plays a record again from the opening and compares every round, and every order of an external seat. compare prints runs

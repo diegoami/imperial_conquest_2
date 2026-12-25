@@ -12,6 +12,8 @@ public sealed record ObserverBattleReplay(string BattleId, GameState AtAttack, G
 
 public sealed partial class GameSession
 {
+    /// <summary>Only the Strategist uses Focus v2. Standard AI seats always use the original general.</summary>
+    public bool StrategistImprovedGeneral { get; set; } = true;
     // Product observers set this preference explicitly. Legacy headless watch stays instant.
     public bool ObserverTacticalBattles { get; set; }
     public Func<string, string, bool>? CaptureObserverBattle { get; set; }
@@ -40,7 +42,8 @@ public sealed partial class GameSession
             catch { /* A failed view filter cannot change the simulation. */ }
             var battle = TacticalBattleSession.Open(state, attacker.Id, defender.Id, owner.Ruleset, out var opened,
                 identity, captureTimeline: capture, automaticHalfRoundLimit: Math.Max(1, owner.ObserverAutomaticHalfRoundLimit),
-                bothComputerControlled: true);
+                bothComputerControlled: true,
+                improvedObserverNation: owner.StrategistImprovedGeneral ? owner.ObserverStrategistNationId : null);
             var done = battle.Conclude(opened, owner.Ruleset, world: owner.World);
             if (done.State is null || done.Report is null)
                 throw new InvalidOperationException($"Observer battle could not conclude: {done.Rejection}");

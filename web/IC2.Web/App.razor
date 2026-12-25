@@ -119,6 +119,10 @@
                     <section class="demo-progress" aria-label="Strategist progress">
                         <strong data-nation-mark="@HumanNation" class="nation-mark" aria-hidden="true"></strong>
                         <strong>@NationName(HumanNation)</strong>
+                        <label class="demo-general" title="Pause to change the Strategist’s general">
+                            <input type="checkbox" disabled="@(_demoPlayback is not null || _session.IsGameOver)"
+                                   @bind="_session.StrategistImprovedGeneral" /> Improved Computer General
+                        </label>
                         <span class="demo-cities">@_session.State.CountCitiesOwnedBy(HumanNation) / @_session.State.Cities.Count cities</span>
                         <span>Turn <strong id="turn">@_session.State.Calendar.TurnIndex</strong> · @_session.State.Calendar.YearBc BC</span>
                         <span>Tactical field battles <strong id="demo-tactical-battles">@_demoTacticalBattles</strong></span>

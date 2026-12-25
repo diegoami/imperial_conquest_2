@@ -113,7 +113,24 @@ public sealed class TacticalBattleSession
 {
     private readonly TacticalContext _context;
     private TacticalBattleTimeline _timeline;
-    private readonly ITacticalGeneral _general = new ComputerGeneral();
+    private int _focusV2Sides;
+
+    private sealed class SideGenerals(int improvedSides) : ITacticalGeneral
+    {
+        private readonly ComputerGeneral _original = new();
+        private readonly ImprovedComputerGeneral _improved = new();
+
+        private ITacticalGeneral For(TacticalBattleState state) =>
+            (improvedSides & (1 << state.SideToMove)) != 0 ? _improved : _original;
+
+        public TacticalBattleState Place(TacticalBattleState state, TacticalContext context, IBattleDraws draws) =>
+            For(state).Place(state, context, draws);
+
+        public TacticalBattleState Move(TacticalBattleState state, TacticalContext context, IBattleDraws draws) =>
+            For(state).Move(state, context, draws);
+    }
+
+    private static ITacticalGeneral Generals(int mask) => mask == 0 ? new ComputerGeneral() : new SideGenerals(mask);
     private readonly SplitMix64Rng _rng;
     private readonly string _attackerNationId;
     private readonly string _defenderNationId;
@@ -148,7 +165,7 @@ public sealed class TacticalBattleSession
     public ulong DrawState => _rng.State;
 
     /// <summary>Exact in-memory checkpoint; unlike native faithful saves it retains the current arena and log.</summary>
-    public TacticalBattleCheckpoint CaptureCheckpoint() => new(Battle, _rng.State);
+    public TacticalBattleCheckpoint CaptureCheckpoint() => new(Battle, _rng.State, _focusV2Sides);
 
     /// <summary>Restore without setup, automatic orders or random draws, using a fresh presentation epoch.</summary>
     public TacticalBattleSession RestoreCheckpoint(TacticalBattleCheckpoint checkpoint, string battleId)
@@ -162,7 +179,7 @@ public sealed class TacticalBattleSession
         context.Observer = timeline.Observe;
         timeline.Observe(checkpoint.State, null, new TacticalCaptureBoundary(TacticalFrameKind.Reconciliation));
         return new TacticalBattleSession(context, checkpoint.State, new SplitMix64Rng(checkpoint.DrawState),
-            _attackerNationId, _defenderNationId) { _timeline = timeline };
+            _attackerNationId, _defenderNationId) { _timeline = timeline, _focusV2Sides = checkpoint.FocusV2Sides };
     }
 
     /// <summary>
@@ -268,7 +285,8 @@ public sealed class TacticalBattleSession
     /// <returns>The open battle.</returns>
     public static TacticalBattleSession Open(
         GameState game, string attackerArmyId, string defenderArmyId, Ruleset ruleset, out GameState opened, string? battleId = null,
-        bool captureTimeline = true, int? automaticHalfRoundLimit = null, bool bothComputerControlled = false)
+        bool captureTimeline = true, int? automaticHalfRoundLimit = null, bool bothComputerControlled = false,
+        string? improvedObserverNation = null)
     {
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(ruleset);
@@ -293,11 +311,14 @@ public sealed class TacticalBattleSession
         };
 
         var start = TacticalCopyIn.Start(spent, attackerArmyId, defenderArmyId, context, draws, bothComputerControlled);
-        var battle = TacticalDriver.Run(start.Battle, context, draws, new ComputerGeneral(), automaticHalfRoundLimit);
+        // Observer copy-in, morale and movement budgets stay identical under either policy.
+        var mask = !bothComputerControlled ? 0 : improvedObserverNation == attacker.Nation ? 1
+            : improvedObserverNation == defender.Nation ? 2 : 0;
+        var battle = TacticalDriver.Run(start.Battle, context, draws, Generals(mask), automaticHalfRoundLimit);
 
         if (captureTimeline) timeline.Observe(battle, null, new TacticalCaptureBoundary(TacticalFrameKind.Reconciliation));
         opened = start.Game;
-        return new TacticalBattleSession(context, battle, rng, attacker.Nation, defender.Nation) { _timeline = timeline };
+        return new TacticalBattleSession(context, battle, rng, attacker.Nation, defender.Nation) { _timeline = timeline, _focusV2Sides = mask };
     }
 
     /// <summary>
@@ -328,6 +349,9 @@ public sealed class TacticalBattleSession
             battleId ?? StreamKey(saved.AttackerArmyId, saved.DefenderArmyId, game.Calendar.TurnIndex), attacker.Nation, defender.Nation);
         context.Observer = timeline.Observe;
         var state = FromSaved(saved);
+        // Only a delegated human can carry an alternative policy across a save.
+        var mask = saved.FocusV2Sides & ((state.ComputerGeneral[0] && !state.ComputerControlled[0] ? 1 : 0)
+            | (state.ComputerGeneral[1] && !state.ComputerControlled[1] ? 2 : 0));
         timeline.Observe(state, null);
         var rng = new SplitMix64Rng(saved.DrawState);
         var battle = exactRestore && saved.AtHalfRoundStart
@@ -338,11 +362,11 @@ public sealed class TacticalBattleSession
         // block saved with a computer-driven side to move (a hand-made one) is not left stuck.
         if (!battle.IsOver && battle.IsComputerDriven(battle.SideToMove))
         {
-            battle = TacticalDriver.Run(battle, context, new RngBattleDraws(rng), new ComputerGeneral());
+            battle = TacticalDriver.Run(battle, context, new RngBattleDraws(rng), Generals(mask));
         }
 
         timeline.Observe(battle, null, new TacticalCaptureBoundary(TacticalFrameKind.Reconciliation));
-        return new TacticalBattleSession(context, battle, rng, attacker.Nation, defender.Nation) { _timeline = timeline };
+        return new TacticalBattleSession(context, battle, rng, attacker.Nation, defender.Nation) { _timeline = timeline, _focusV2Sides = mask };
     }
 
     /// <summary>
@@ -397,7 +421,7 @@ public sealed class TacticalBattleSession
             Battle.GeneralClaims,
             Battle.Selected,
             _rng.State,
-            AtHalfRoundStart);
+            AtHalfRoundStart, _focusV2Sides);
 
     /// <summary>The battle as a UI draws it.</summary>
     /// <returns>A snapshot.</returns>
@@ -459,12 +483,19 @@ public sealed class TacticalBattleSession
     /// <summary><c>battle end</c>: ends the half-round; the computer's half-rounds that follow are played.</summary>
     /// <returns>The outcome.</returns>
     public TacticalBattleOrderResult EndHalfRound() =>
-        Apply(() => TacticalOrders.EndHalfRound(Battle, _context, _draws, _general));
+        Apply(() => TacticalOrders.EndHalfRound(Battle, _context, _draws, Generals(_focusV2Sides)));
 
     /// <summary><c>battle general on</c>: <em>Computer general</em> plays the side to move, and every half-round after it that is the computer's.</summary>
     /// <returns>The outcome.</returns>
-    public TacticalBattleOrderResult GeneralOn() =>
-        Apply(() => TacticalOrders.ComputerGeneralOn(Battle, _context, _draws, _general));
+    public TacticalBattleOrderResult GeneralOn(bool improved = false)
+    {
+        var bit = 1 << Battle.SideToMove;
+        var mask = improved ? _focusV2Sides | bit : _focusV2Sides & ~bit;
+        var result = Apply(() => TacticalOrders.ComputerGeneralOn(Battle, _context, _draws, Generals(mask)));
+        if (result.Accepted)
+            _focusV2Sides = mask;
+        return result;
+    }
 
     /// <summary>
     /// <c>battle general off</c>: turns <em>Computer general</em> off for every human side that has it on, so the next
@@ -486,6 +517,7 @@ public sealed class TacticalBattleSession
             if (state.ComputerGeneral[side] && !state.ComputerControlled[side])
             {
                 state = TacticalOrders.ComputerGeneralOff(state, side, _context).State;
+                _focusV2Sides &= ~(1 << side);
                 changed = true;
             }
         }

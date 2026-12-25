@@ -8,7 +8,10 @@ public sealed class ObserverPreferenceTests
     [Fact]
     public void Observer_view_preferences_roundtrip_with_world_isolation_all_and_none()
     {
-        var prefs = new UserSettings { ObserverSpeedPercent = 200, ObserverFollowMoves = false, ObserverTacticalBattles = false }
+        Assert.True(new UserSettings().StrategistImprovedGeneral);
+        Assert.False(new UserSettings().ImprovedDelegatedGeneral);
+        var prefs = new UserSettings { ImprovedDelegatedGeneral = true, StrategistImprovedGeneral = false,
+            ObserverSpeedPercent = 200, ObserverFollowMoves = false, ObserverTacticalBattles = false }
             .WithWatchedNations("classical", new[] { "rome", "gaul", "rome" })
             .WithWatchedNations("italy", null).WithWatchedNations("toy", Array.Empty<string>());
         var path = Path.Combine(Path.GetTempPath(), "ic2-observer-pref-" + Guid.NewGuid().ToString("N"), "settings.json");
