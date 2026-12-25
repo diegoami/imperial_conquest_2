@@ -188,7 +188,8 @@ public sealed partial class Strategist
             return;
         }
 
-        if (Reinforcements && fleet is null) return;
+        // Don't immobilize the strike force in enemy reach waiting for its fleet.
+        if (Reinforcements && (fleet is null || Threatened(army.Tile, army))) return;
         _reserved.Add(army.Id);
         var at = -1;
         if (fleet is { UnderConstruction: false, CarriedArmyId: null })

@@ -444,6 +444,16 @@ public sealed partial class Strategist
                 return;
             }
 
+            // End a vulnerable rival before it can recover unity. Once we can
+            // sustain a new war, count even a neutral capital within striking distance.
+            if (Reinforcements && town.Capital && turns <= 8 && army.Siege > town.Defence * 1.05
+                && (Hostile(town.Owner) || MayOpenWar(homes.Count)) && Value(town, army.Siege) >= 8
+                && Ends(town, _nations[town.Owner].Unity, _cities.Values.Where(t => t.Owner == town.Owner).ToList()))
+            {
+                found.Add(new Target(120 * Value(town, army.Siege) / turns, town.Id, turns));
+                return;
+            }
+
             var weight = mark ? 100 : weigh(town.Owner) * (train ? (turns <= 1 ? 1 : 0.01) : 1);
             if (weight <= 0)
             {
