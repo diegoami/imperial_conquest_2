@@ -107,16 +107,17 @@ def calibration(model, fields, copied):
                   round(predicted[mask, 0].mean(), 4), round(actual[mask, 0].mean(), 4))
 
 
-def summary(rows):
-    print('| Seat | Pairs | Both | V2 only | V3 only | Neither | Wins | Seats lost | Final cities | Peak cities | Rounds to win |')
+def summary(rows, versions=("v2", "v3"), seats=SEATS):
+    old, new = versions
+    print(f'| Seat | Pairs | Both | {old.upper()} only | {new.upper()} only | Neither | Wins | Seats lost | Final cities | Peak cities | Rounds to win |')
     print('|---|' + '---:|' * 10)
-    for seat in SEATS + ['All']:
+    for seat in [*seats, 'All']:
         group = [r for r in rows if seat == 'All' or r['seat'] == seat]
-        pairs = Counter((r['v2']['outcome'] == 'won', r['v3']['outcome'] == 'won') for r in group)
+        pairs = Counter((r[old]['outcome'] == 'won', r[new]['outcome'] == 'won') for r in group)
         cells = [seat, len(group), pairs[1, 1], pairs[1, 0], pairs[0, 1], pairs[0, 0]]
         for k in ['won', 'seat-lost', 'end', 'peak', 'rounds']:
             values = []
-            for v in ('v2', 'v3'):
+            for v in versions:
                 sample = [r[v] for r in group if k != 'rounds' or r[v]['outcome'] == 'won']
                 if k in ('won', 'seat-lost'):
                     values.append(str(sum(r['outcome'] == k for r in sample)))
@@ -124,7 +125,7 @@ def summary(rows):
                     values.append(f'{mean(r[k] for r in sample):.1f}' if sample else '–')
             cells.append(' / '.join(values))
         print('| ' + ' | '.join(map(str, cells)) + ' |')
-    for v in ('v2', 'v3'):
+    for v in versions:
         print(v, Counter(r[v]['outcome'] for r in rows))
         for k in ('attack', 'defence'):
             print(k, np.sum([r[v][k] for r in rows], axis=0))

@@ -10,16 +10,21 @@ using IC2.Host.Orders;
 namespace IC2.Experiments;
 
 /// <summary>Connects the benchmark player to the observer's live session without exposing game internals to it.</summary>
-public sealed class ObserverStrategist(GameSession session, string nationId) : IStrategistReads
+public sealed class ObserverStrategist(GameSession session, string nationId, bool reinforcements = false) : IStrategistReads
 {
-    private readonly Strategist _player = new(new StrategistSettings());
+    private readonly Strategist _player = new(new StrategistSettings(), reinforcements: reinforcements);
     private int _seq;
     private CampaignSnapshot? _snapshot;
 
-    public static void Attach(GameSession session, string nationId)
+    public static void Attach(GameSession session, string nationId, bool reinforcements = false,
+        Action<string>? recordOrder = null)
     {
-        var driver = new ObserverStrategist(session, nationId);
-        session.SetObserverStrategist(nationId, driver.Turn);
+        var driver = new ObserverStrategist(session, nationId, reinforcements);
+        session.SetObserverStrategist(nationId, submit => driver.Turn(line =>
+        {
+            recordOrder?.Invoke(line);
+            return submit(line);
+        }));
     }
 
     public static bool UsesV3(GameSession session) =>

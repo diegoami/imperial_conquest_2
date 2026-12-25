@@ -23,6 +23,34 @@ public sealed class ObserverStrategistTests
     }
 
     [Fact]
+    public void A_second_observer_can_replay_the_orders_without_running_the_strategy()
+    {
+        var resolved = Runner.Resolve("classical-mediterranean");
+        var scenario = resolved.Scenario with
+        {
+            Seats = ValueList.From(resolved.Scenario.Seats.Select(seat => seat with { Control = SeatControl.Ai })),
+        };
+        GameSession Create() => new(resolved.World, resolved.Ruleset, scenario, seedOverride: 58101)
+        {
+            ObserverTacticalBattles = true,
+        };
+        var original = Create();
+        var replay = Create();
+        var nation = original.State.ActiveNationId;
+        var commands = new List<string>();
+        ObserverStrategist.Attach(original, nation, reinforcements: true, recordOrder: commands.Add);
+        replay.SetObserverStrategist(nation, submit =>
+        {
+            foreach (var line in commands) submit(line);
+        });
+
+        var turn = original.Submit("observer-step");
+        Assert.NotEmpty(commands);
+        Assert.Equal(turn.Lines, replay.Submit("observer-step").Lines);
+        Assert.Equal(IC2.Engine.Core.GameStateHash.Compute(original.State), IC2.Engine.Core.GameStateHash.Compute(replay.State));
+    }
+
+    [Fact]
     public void The_selected_strategist_plays_an_observer_turn_and_manual_orders_stay_disabled()
     {
         var resolved = Runner.Resolve("classical-mediterranean");

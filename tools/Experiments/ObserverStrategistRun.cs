@@ -16,21 +16,38 @@ internal static class ObserverStrategistRun
         var battles = options.Get("battles") ?? "focus-v2";
         if (battles is not ("instant" or Runner.ComputerGenerals or "focus-v2" or "focus-v3"))
             throw new ArgumentException("--battles requires instant, computer-generals, focus-v2 or focus-v3.");
+        var player = options.Get("player") ?? "strategist";
+        if (player != "strategist" && !(player == "strategist-v4" && battles == "focus-v2"))
+            throw new ArgumentException("observe-strategist accepts strategist, or strategist-v4 with Focus v2.");
         var resolved = Runner.Resolve(options.Get("scenario") ?? "classical-mediterranean");
         var scenario = resolved.Scenario with
         {
             Seats = ValueList.From(resolved.Scenario.Seats.Select(seat => seat with { Control = SeatControl.Ai })),
         };
-        var session = new GameSession(resolved.World, resolved.Ruleset, scenario, seedOverride: seed)
+        GameSession Create() => new(resolved.World, resolved.Ruleset, scenario, seedOverride: seed)
         {
             ObserverTacticalBattles = battles != "instant",
             StrategistImprovedGeneral = battles is "focus-v2" or "focus-v3",
             StrategistTacticalPolicy = battles == "focus-v3" ? new FocusV3() : null,
         };
-        ObserverStrategist.Attach(session, nation);
+        var candidate = player == "strategist-v4";
+        var session = Create();
+        var pending = new List<string>();
+        var verification = options.Get("verify-orders");
+        using var journal = verification is null ? null : new StreamWriter(new FileStream(verification, FileMode.CreateNew));
+        var replay = verification is null ? null : Create();
+        replay?.SetObserverStrategist(nation, submit =>
+        {
+            foreach (var line in pending) submit(line);
+        });
+        ObserverStrategist.Attach(session, nation, reinforcements: candidate,
+            recordOrder: replay is null ? null : pending.Add);
         var path = options.Need("out");
         using var output = new StreamWriter(new FileStream(path, FileMode.CreateNew));
-        output.WriteLine(Json.Compact(new { scenario = scenario.Id, nation, seed, strategist = ObserverStrategist.UsesV3(session) ? "3" : "2", battles, engine = Identity.Engine() }));
+        var strategist = candidate ? "4" : ObserverStrategist.UsesV3(session) ? "3" : "2";
+        var header = Json.Compact(new { scenario = scenario.Id, nation, seed, strategist, battles, engine = Identity.Engine() });
+        output.WriteLine(header);
+        journal?.WriteLine(header);
         var round = -1;
         var orders = 0;
         var fieldBattles = 0;
@@ -55,11 +72,24 @@ internal static class ObserverStrategistRun
                     winner = verdict.WinningNationId, orders, fieldBattles, finalStateHash = GameStateHash.Compute(state),
                 });
                 output.WriteLine(report);
+                journal?.WriteLine(report);
                 Console.WriteLine(report);
                 return 0;
             }
 
             var turn = session.Submit("observer-step");
+            if (replay is not null)
+            {
+                // Both games advance one seat. The second runs only the recorded
+                // commands, with its own AI opponents, battles and random streams.
+                var repeated = replay.Submit("observer-step");
+                var hash = GameStateHash.Compute(session.State);
+                if (GameStateHash.Compute(replay.State) != hash || replay.IsGameOver != session.IsGameOver
+                    || !turn.Lines.SequenceEqual(repeated.Lines))
+                    throw new DivergedException($"observer round {round}, seat {state.ActiveNationId}");
+                journal!.WriteLine(Json.Compact(new { round, seat = state.ActiveNationId, commands = pending, hash }));
+                pending.Clear();
+            }
             fieldBattles += turn.ObserverBattles.Count;
             orders += turn.Lines.Count(line => line.StartsWith("> ", StringComparison.Ordinal) && line != "> observer-step");
             if (state.Calendar == session.State.Calendar && state.ActiveSeatIndex == session.State.ActiveSeatIndex && !session.IsGameOver)

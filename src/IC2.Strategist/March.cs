@@ -91,7 +91,7 @@ public sealed partial class Strategist
         var train = IsTrain(army);
         var choices = army.Siege >= 3_000 ? Targets(army) : [];
         var soon = choices.Take(3).Any(choice => choice.Turns <= 1);
-        if ((army.Units <= (Spare > 3_000 ? 12 : 6) || !soon) && !train && Shop(army, reach))
+        if (!(Finishing && choices.Any(c => c.Turns <= 5)) && (army.Units <= (Spare > 3_000 ? 12 : 6) || !soon) && !train && Shop(army, reach))
         {
             Tally(army, "shop");
             return;

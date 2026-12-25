@@ -11,14 +11,14 @@ namespace IC2.Experiments
     public static class Cli
     {
         private const string Usage = """
-            run     --out <dir> [--player production|pass|strategist|strategist-v2|strategist-v3] [--battles instant|computer-generals|tactical|focus-v2|human-seat-general] [--scenario classical-mediterranean] [--seat seleucid] [--seed 270] [--rounds 480] [--trace <file>] [--tune Name=value,...]
+            run     --out <dir> [--player production|pass|strategist|strategist-v2|strategist-v3|strategist-v4] [--battles instant|computer-generals|tactical|focus-v2|human-seat-general] [--scenario classical-mediterranean] [--seat seleucid] [--seed 270] [--rounds 480] [--trace <file>] [--tune Name=value,...]
             adopt   <dir with campaign.json and journal.jsonl> --out <dir> --player <name> --version <v> [--settings <text>]
             verify  <run dir> [--alter <seq> | --visual-out <new HTML file>]
             compare <run dir>... [--json <file>]
             focus-training --out <new JSONL file> --split development|evaluation
             field-study --out <new JSONL file> --general computer|focus|focus-v2|focus-v3 --split development|evaluation|evaluation-v3
             arena   --out <dir> [--split all|development|evaluation] [--attacker computer|focus|focus-v2|focus-v3|pass] [--defender computer|focus|focus-v2|focus-v3|pass] [--limit 400]
-            observe-strategist --seat <nation> --seed <seed> --out <new JSONL file> [--scenario classical-mediterranean] [--battles instant|computer-generals|focus-v2|focus-v3]
+            observe-strategist [--verify-orders <file>] [--player strategist|strategist-v4] --seat <nation> --seed <seed> --out <new JSONL file> [--scenario classical-mediterranean] [--battles instant|computer-generals|focus-v2|focus-v3]
 
             run plays and records one campaign. adopt makes the same record from a campaign that was played through the host (tools/McpPlay).
             verify plays a record again from the opening and compares every round, and every order of an external seat. compare prints runs
@@ -48,7 +48,7 @@ namespace IC2.Experiments
                     "focus-training" => TacticalArena.FocusTraining(new Options(args[1..], "out", "split")),
                     "field-study" => TacticalArena.FieldStudy(new Options(args[1..], "out", "general", "split")),
                     "arena" => TacticalArena.Run(new Options(args[1..], "out", "split", "attacker", "defender", "limit")),
-                    "observe-strategist" => ObserverStrategistRun.Run(new Options(args[1..], "seat", "seed", "out", "scenario", "battles")),
+                    "observe-strategist" => ObserverStrategistRun.Run(new Options(args[1..], "seat", "seed", "out", "scenario", "battles", "player", "verify-orders")),
                     _ => throw new ArgumentException("Name a command."),
                 };
             }
@@ -68,17 +68,17 @@ namespace IC2.Experiments
         {
             var name = options.Get("player") ?? Players.Production;
             var battles = options.Get("battles") ?? "instant";
-            var isStrategist = name is "strategist" or "strategist-v2" or "strategist-v3";
-            var v3 = name == "strategist-v3" || (name == "strategist" && battles == "focus-v2");
-            if (v3 && battles != "focus-v2")
-                throw new ArgumentException("Strategist v3 requires --battles focus-v2.");
+            var isStrategist = name is "strategist" or "strategist-v2" or "strategist-v3" or "strategist-v4";
+            var forecast = name is "strategist-v3" or "strategist-v4" || (name == "strategist" && battles == "focus-v2");
+            if (forecast && battles != "focus-v2")
+                throw new ArgumentException("Strategist v3 and v4 require --battles focus-v2.");
             if ((battles is "tactical" or "focus-v2" or Runner.HumanSeatGeneral) && !isStrategist)
                 throw new ArgumentException($"Only strategist supports --battles {battles}.");
             var settings = new StrategistSettings();
             if (options.Get("tune") is { } tune)
                 settings = settings.With(tune);
             var player = name == Players.Production ? null
-                : isStrategist ? new Strategist(settings, battles is "tactical" or "focus-v2", v3)
+                : isStrategist ? new Strategist(settings, battles is "tactical" or "focus-v2", forecast, name == "strategist-v4")
                 : Players.All.TryGetValue(name, out var make) ? make() : throw new ArgumentException($"There is no player '{name}'.");
             var setup = new Setup(
                 options.Get("scenario") ?? "classical-mediterranean", options.Get("seat") ?? "seleucid", ulong.Parse(options.Get("seed") ?? "270"),
@@ -86,7 +86,7 @@ namespace IC2.Experiments
             Check(setup);
             var engine = Identity.Engine();
             var info = player?.Info ?? new PlayerInfo(Players.Production, engine.SourceHash[..12], "the engine's AI, as for every other seat");
-            if (battles == "focus-v2" && !v3)
+            if (battles == "focus-v2" && !forecast)
                 info = info with { Version = "2-focus-v2" };
             using var trace = options.Get("trace") is { } path ? new StreamWriter(path) { AutoFlush = true, NewLine = "\n" } : null;
             if (player is Strategist strategist)

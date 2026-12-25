@@ -86,7 +86,9 @@ public sealed partial class Strategist
                 (soonest, best) = (turns, new Mission(prize.Id, prize.Owner, army.Id, null, _turn));
             }
 
-            if (LoadSiege(army) < need || soonest <= 6)
+            // Building a dedicated fleet drew armies away from active fronts.
+            // Reserve sea strikes for the last rivals, when a crossing can end the campaign.
+            if (soonest <= 6 || (Reinforcements && !Finishing) || LoadSiege(army) < need)
             {
                 continue;
             }
@@ -106,7 +108,8 @@ public sealed partial class Strategist
                 }
 
                 var way = _map.Near(sea.Board).Select(near => march[near]).Min();
-                var ready = _fleets.Values.Any(fleet => !fleet.UnderConstruction && fleet.Ships >= 90 && fleet.CarriedArmyId is null);
+                var ready = _fleets.Values.Any(fleet => !fleet.UnderConstruction && fleet.Ships >= (Reinforcements ? 100 : 90) && fleet.CarriedArmyId is null);
+                if (Reinforcements && !ready && Spare < 1_200) continue;
                 turns = Math.Max(way / 6.0, ready ? 3 : 13) + 3 + (_map.LaneTo(sea.Land)[sea.Board] / 20.0);
                 if (turns < soonest)
                 {
@@ -187,6 +190,8 @@ public sealed partial class Strategist
             return;
         }
 
+        // Don't immobilize the strike force in enemy reach waiting for its fleet.
+        if (Reinforcements && (fleet is null || Threatened(army.Tile, army))) return;
         _reserved.Add(army.Id);
         var at = -1;
         if (fleet is { UnderConstruction: false, CarriedArmyId: null })

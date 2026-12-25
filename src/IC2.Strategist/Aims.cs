@@ -13,12 +13,14 @@ public sealed partial class Strategist
     /// <summary>The enemy capitals whose fall would end a whole nation now, the most towns for the least wall first.</summary>
     private List<CityFact> Prizes() => [.. _aims.Where(Hostile).Select(CapitalOf).OfType<CityFact>()
         .Select(capital => (Capital: capital, Held: _cities.Values.Where(city => city.Owner == capital.Owner).ToList()))
-        .Where(entry => entry.Held.Count >= settings.PrizeTowns && Ends(entry.Capital, _nations[entry.Capital.Owner].Unity, entry.Held))
+        .Where(entry => entry.Held.Count >= (Finishing ? 2 : settings.PrizeTowns) && Ends(entry.Capital, _nations[entry.Capital.Owner].Unity, entry.Held))
         .OrderByDescending(entry => entry.Held.Count / (40_000.0 + Worn(entry.Capital))).ThenBy(entry => entry.Capital.Id, StringComparer.Ordinal)
         .Select(entry => entry.Capital)];
 
     private string? _opening;
     private readonly Dictionary<string, double> _weights = new(StringComparer.Ordinal); // this turn's; cleared when a relation may have changed
+
+    private bool Finishing => Reinforcements && Unity >= settings.HoldUnity && _cities.Count - _own.Nation.Cities <= 40;
 
     private bool MayOpenWar(int homes) => homes >= 40 && Unity >= settings.HoldUnity
         && _nations.Values.Count(nation => Hostile(nation.Id) && !nation.Eliminated && nation.Cities > 6) < (Restless ? 4 : 3);
@@ -79,6 +81,7 @@ public sealed partial class Strategist
 
     private double Weigh(string nation)
     {
+        if (Finishing) return Hostile(nation) ? 2 : 1;
         var place = _aims.IndexOf(nation);
         var weight = place is >= 0 and < 5 ? 3.0 / (1 + place) : 0.6;
         if (Hostile(nation))
