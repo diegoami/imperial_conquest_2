@@ -19,7 +19,7 @@ public sealed class ObserverStrategistTests
         Assert.False(ObserverStrategist.UsesV3(session));
         session.StrategistImprovedGeneral = true;
         session.StrategistTacticalPolicy = new IC2.Engine.Battle.Tactical.General.FocusV3();
-        Assert.False(ObserverStrategist.UsesV3(session));
+        Assert.True(ObserverStrategist.UsesV3(session));
     }
 
     [Fact]

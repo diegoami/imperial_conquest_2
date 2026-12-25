@@ -14,7 +14,7 @@ Desktop observation and the web demo use tactical field battles by default. The 
 
 Desktop observation plays back the watched field battles. Choose **Battles: quick results** while paused to use instant resolution instead. The earlier tactical benchmark with two original generals recorded 30 wins across 160 games, compared with 24 with quick battles. [Tactical comparison](tactical-campaign-comparison.md) · [Tactics track](https://github.com/diegoami/imperial_conquest_2/issues/2207)
 
-In Classical Faithful, an army gets three extra morale points when it enters tactical combat as a computer-controlled side. With Focus v2 the Strategist plays as a human on either side of the battle. Only its opponent receives the bonus and automatic unit sorting. The two-Computer comparison gives the bonus to both sides. A player-controlled army can delegate to the Computer general during a battle without receiving the computer-side bonus at battle setup. [Battle setup](../../src/IC2.Engine/Battle/Tactical/TacticalCopyIn.cs)
+In Classical Faithful, an army gets three extra morale points when it enters tactical combat as a computer-controlled side. With either Focus general the Strategist plays as a human on either side of the battle. Only its opponent receives the bonus and automatic unit sorting. The two-Computer comparison gives the bonus to both sides. A player-controlled army can delegate to the Computer general during a battle without receiving the computer-side bonus at battle setup. [Battle setup](../../src/IC2.Engine/Battle/Tactical/TacticalCopyIn.cs)
 
 ## Web
 
@@ -38,7 +38,7 @@ To reproduce that run, open the campaign from the repository root in Godot .NET 
 godot --path godot -- --observe --observe-scenario=classical-mediterranean --observe-seed=2006 --observe-strategist=greece
 ```
 
-The headless runner defaults to `--battles focus-v2`. Specify `--battles computer-generals` for the two original generals used in the example below. The runner takes the same observer turns and writes round-by-round city counts and the engine's final victory verdict. Choose a new output file for each run.
+The headless runner defaults to `--battles focus-v2`. Select [Focus v3 with recalibrated forecasts](focus-v3-campaigns.md) with `--player strategist-v3 --battles focus-v3`. Specify `--battles computer-generals` for the two original generals used in the example below. The runner takes the same observer turns and writes round-by-round city counts and the engine's final victory verdict. Choose a new output file for each run.
 
 ```bash
 dotnet run --project tools/Experiments -c Release -- observe-strategist --seat greece --seed 2006 --battles computer-generals --out /tmp/greece-2006.jsonl

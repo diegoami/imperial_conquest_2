@@ -17,8 +17,9 @@ internal static class ObserverStrategistRun
         if (battles is not ("instant" or Runner.ComputerGenerals or "focus-v2" or "focus-v3"))
             throw new ArgumentException("--battles requires instant, computer-generals, focus-v2 or focus-v3.");
         var player = options.Get("player") ?? "strategist";
-        if (player != "strategist" && !(player == "strategist-v4" && battles == "focus-v2"))
-            throw new ArgumentException("observe-strategist accepts strategist, or strategist-v4 with Focus v2.");
+        if (player != "strategist" && !(player == "strategist-v3" && battles is "focus-v2" or "focus-v3")
+            && !(player == "strategist-v4" && battles == "focus-v2"))
+            throw new ArgumentException("observe-strategist accepts strategist, strategist-v3 with either Focus general, or strategist-v4 with Focus v2.");
         var resolved = Runner.Resolve(options.Get("scenario") ?? "classical-mediterranean");
         var scenario = resolved.Scenario with
         {

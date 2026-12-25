@@ -31,9 +31,11 @@ public sealed class ObserverTacticalTests
     }
 
     [Theory]
-    [InlineData("north")]
-    [InlineData("south")]
-    public void Strategist_uses_focus_by_default_on_either_side(string nation)
+    [InlineData("north", false)]
+    [InlineData("south", false)]
+    [InlineData("north", true)]
+    [InlineData("south", true)]
+    public void Strategist_uses_human_opening_on_either_side(string nation, bool focusV3)
     {
         ObserverBattleReplay Fight(bool? improved)
         {
@@ -42,6 +44,7 @@ public sealed class ObserverTacticalTests
             {
                 if (nation == "north") submit("attack-army north-army-1 south-army-1");
             });
+            if (focusV3) session.StrategistTacticalPolicy = new IC2.Engine.Battle.Tactical.General.FocusV3();
             if (improved.HasValue) session.StrategistImprovedGeneral = improved.Value;
             return Assert.Single(session.Submit("observer-step").ObserverBattles);
         }
