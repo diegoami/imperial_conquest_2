@@ -247,6 +247,7 @@
       hand-maintained copy.
     -->
     <Compile Include="../../godot/UI/Dialogs/ArmyDialogModels.cs" Link="Ui/ArmyDialogModels.cs" />
+    <Compile Include="../../godot/UI/UnitLabels.cs" Link="Ui/UnitLabels.cs" />
 
     <!--
       T113 (tests/IC2.Engine.Tests/Ui/MercenaryDialogModelTests.cs): the same seam once more.

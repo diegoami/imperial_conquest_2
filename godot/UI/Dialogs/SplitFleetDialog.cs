@@ -6,9 +6,9 @@ namespace IC2.Slice.UI;
 
 /// <summary>
 /// The Fleet menu's <strong>Split fleet</strong> dialog — the original's <c>TFleetToFleet</c> form
-/// titled <em>"Split fleet"</em>: a two-column table of the first and the second fleet's ships, supply
-/// and money, with 1s/10s arrows for ships and 10s/100s for supply and money, the down arrows moving to
-/// the second fleet <c>[Wine candidate: 2026-10-02-fleet-orders-live.md; docs/tasks/T141.md]</c>. It
+/// titled <em>"Split fleet"</em>: two fleets' ships, supply and money, with 1s/10s arrows for ships and
+/// 10s/100s for supply and money, the down arrows moving to the second fleet
+/// <c>[Wine candidate: 2026-10-02-fleet-orders-live.md; docs/tasks/T141.md]</c>. It
 /// needs at least 20 ships and no army aboard.
 /// </summary>
 /// <remarks>
@@ -38,15 +38,19 @@ public partial class SplitFleetDialog : Control
 
     private SplitFleetModel _model = null!;
     private DialogCommandDraft _draft = null!;
-    public string FiguresForCheck => _figuresLabel.Text;
+    private FleetState _fleetStart = null!;
+    private Label _selectedSummary = null!;
+    private Label _newSummary = null!;
     private Label _refusalLabel = null!;
-    private Label _figuresLabel = null!;
     private Label _replyLabel = null!;
     private Label _shipsLabel = null!;
     private Label _supplyLabel = null!;
     private Label _moneyLabel = null!;
     private Label _newFleetLabel = null!;
     private Button _okButton = null!;
+
+    /// <summary>Both fleets' current and resulting figures, for a headless check.</summary>
+    public string FiguresForCheck => $"Selected fleet\n{_selectedSummary.Text}\nNew fleet\n{_newSummary.Text}";
 
     /// <summary>The live model, exposed so a headless check can read the staging.</summary>
     public SplitFleetModel ModelForCheck => _model;
@@ -63,6 +67,7 @@ public partial class SplitFleetDialog : Control
             return;
         }
 
+        _fleetStart = fleet;
         _model = SplitFleetModel.ForFleet(Session.State, fleet, Session.Ruleset, NewFleetId);
         if (SuggestBalanced) _model.ProposeBalanced();
         _draft = Session.BeginDialogEdit(DialogEditKind.Fleet);
@@ -81,7 +86,7 @@ public partial class SplitFleetDialog : Control
         AddChild(center);
 
         var panel = UiKit.MakePanel(UiKit.PanelColor);
-        panel.CustomMinimumSize = new Vector2(560, 0);
+        panel.CustomMinimumSize = new Vector2(760, 0);
         center.AddChild(panel);
 
         var column = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
@@ -93,26 +98,27 @@ public partial class SplitFleetDialog : Control
         _refusalLabel.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         column.AddChild(_refusalLabel);
 
-        _figuresLabel = UiKit.MakeLabel(string.Empty, AppTheme.Body, UiKit.TextColor);
-        _figuresLabel.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        column.AddChild(_figuresLabel);
+        var cards = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        cards.AddThemeConstantOverride("separation", AppTheme.DialogGap);
+        column.AddChild(cards);
+        _selectedSummary = AddSideCard(cards, "Selected fleet");
+        _newSummary = AddSideCard(cards, "New fleet");
 
-        column.AddChild(new HSeparator());
-        column.AddChild(BuildStepper("Ships", SplitFleetModelSteps.ShipStep, SplitFleetModelSteps.ShipLargeStep, (int step) => _model.AdjustShips(step)));
-        _shipsLabel = UiKit.MakeLabel(string.Empty, AppTheme.Body, UiKit.MutedTextColor);
-        column.AddChild(_shipsLabel);
-
-        column.AddChild(BuildStepper("Supply", SplitFleetModelSteps.SupplyStep, SplitFleetModelSteps.SupplyLargeStep, (int step) => _model.AdjustSupply(step)));
-        _supplyLabel = UiKit.MakeLabel(string.Empty, AppTheme.Body, UiKit.MutedTextColor);
-        column.AddChild(_supplyLabel);
-
-        column.AddChild(BuildStepper("Money", SplitFleetModelSteps.MoneyStep, SplitFleetModelSteps.MoneyLargeStep, (int step) => _model.AdjustMoney(step)));
-        _moneyLabel = UiKit.MakeLabel(string.Empty, AppTheme.Body, UiKit.MutedTextColor);
-        column.AddChild(_moneyLabel);
-
-        _newFleetLabel = UiKit.MakeLabel(string.Empty, AppTheme.Body, UiKit.TextColor);
+        _newFleetLabel = UiKit.MakeLabel(string.Empty, AppTheme.Note, UiKit.MutedTextColor);
         _newFleetLabel.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         column.AddChild(_newFleetLabel);
+
+        column.AddChild(new HSeparator());
+        var groups = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        groups.AddThemeConstantOverride("separation", AppTheme.DialogGap);
+        column.AddChild(groups);
+
+        groups.AddChild(BuildResourceGroup("Ships", SplitFleetModelSteps.ShipStep, SplitFleetModelSteps.ShipLargeStep,
+            (int step) => _model.AdjustShips(step), out _shipsLabel));
+        groups.AddChild(BuildResourceGroup("Supply", SplitFleetModelSteps.SupplyStep, SplitFleetModelSteps.SupplyLargeStep,
+            (int step) => _model.AdjustSupply(step), out _supplyLabel));
+        groups.AddChild(BuildResourceGroup("Money", SplitFleetModelSteps.MoneyStep, SplitFleetModelSteps.MoneyLargeStep,
+            (int step) => _model.AdjustMoney(step), out _moneyLabel));
 
         column.AddChild(new HSeparator());
         _replyLabel = UiKit.MakeLabel(string.Empty, AppTheme.Body, UiKit.TextColor);
@@ -131,11 +137,31 @@ public partial class SplitFleetDialog : Control
         buttons.AddChild(_okButton);
     }
 
-    private Control BuildStepper(string caption, int step, int largeStep, Action<int> adjust)
+    private static Label AddSideCard(Container parent, string caption)
     {
+        var card = UiKit.MakePanel(UiKit.PanelColorRaised);
+        card.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        parent.AddChild(card);
+        var content = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        content.AddThemeConstantOverride("separation", 2);
+        card.AddChild(content);
+        content.AddChild(UiKit.MakeLabel(caption, AppTheme.Note, UiKit.MutedTextColor));
+        var summary = UiKit.MakeLabel(string.Empty, AppTheme.Body, UiKit.TextColor);
+        summary.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        content.AddChild(summary);
+        return summary;
+    }
+
+    private Control BuildResourceGroup(string caption, int step, int largeStep, Action<int> adjust, out Label status)
+    {
+        var group = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        group.AddThemeConstantOverride("separation", 2);
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", AppTheme.DialogGap);
-        row.AddChild(UiKit.MakeLabel(caption, AppTheme.Body, UiKit.TextColor));
+        group.AddChild(row);
+        var name = UiKit.MakeLabel(caption, AppTheme.Body, UiKit.TextColor);
+        name.CustomMinimumSize = new Vector2(70, 0);
+        row.AddChild(name);
         row.AddChild(UiKit.MakeButton($"−{largeStep}", () =>
         {
             adjust(-largeStep);
@@ -146,6 +172,10 @@ public partial class SplitFleetDialog : Control
             adjust(-step);
             Refresh();
         }));
+        status = UiKit.MakeLabel(string.Empty, AppTheme.Body, UiKit.TextColor);
+        status.HorizontalAlignment = HorizontalAlignment.Center;
+        status.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        row.AddChild(status);
         row.AddChild(UiKit.MakeButton($"+{step}", () =>
         {
             adjust(step);
@@ -156,7 +186,7 @@ public partial class SplitFleetDialog : Control
             adjust(largeStep);
             Refresh();
         }));
-        return row;
+        return group;
     }
 
     /// <summary>The dialog's OK, exactly as its button does.</summary>
@@ -165,21 +195,21 @@ public partial class SplitFleetDialog : Control
     /// <summary>The dialog's Cancel, exactly as its button does.</summary>
     public void CancelForCheck() => Cancel();
 
-    /// <summary>One press on each of the ship arrows.</summary>
+    /// <summary>One press on the ship arrows.</summary>
     public void AdjustShipsForCheck(int delta)
     {
         _model.AdjustShips(delta);
         Refresh();
     }
 
-    /// <summary>One press on each of the supply arrows.</summary>
+    /// <summary>One press on the supply arrows.</summary>
     public void AdjustSupplyForCheck(int delta)
     {
         _model.AdjustSupply(delta);
         Refresh();
     }
 
-    /// <summary>One press on each of the money arrows.</summary>
+    /// <summary>One press on the money arrows.</summary>
     public void AdjustMoneyForCheck(int delta)
     {
         _model.AdjustMoney(delta);
@@ -228,16 +258,37 @@ public partial class SplitFleetDialog : Control
         _refusalLabel.Text = _model.RefusalMessage ?? (preview.Accepted ? string.Empty
             : CommandOutcomeWording.Apply(CommandOutcomeText.OutcomeBlock(preview.Output.Lines)));
         _okButton.Disabled = !_model.CanSplit || line is null || !preview.Accepted;
-        var fleet = _draft.WorkingState.FleetById(FleetId);
-        var newFleet = _draft.WorkingState.FleetById(NewFleetId);
-        _figuresLabel.Text = !preview.Accepted || !_model.CanSplit ? "No valid split preview."
-            : $"{FleetId}: {fleet?.Ships ?? 0} ships · {fleet?.SupplyTons ?? 0} t · {fleet?.Money ?? 0} talents\n"
-              + $"{NewFleetId}: {newFleet?.Ships ?? 0} ships · {newFleet?.SupplyTons ?? 0} t · {newFleet?.Money ?? 0} talents";
+        var parentBefore = _fleetStart;
+        var parentAfter = _draft.WorkingState.FleetById(FleetId);
+        var newAfter = _draft.WorkingState.FleetById(NewFleetId);
+        var parentName = UnitLabels.Fleet(Session.State, FleetId);
+        var newName = UnitLabels.Fleet(_draft.WorkingState, NewFleetId, parentBefore.Nation);
+        if (!preview.Accepted || !_model.CanSplit)
+        {
+            _selectedSummary.Text = "No valid split preview.";
+            _newSummary.Text = "No valid split preview.";
+        }
+        else
+        {
+            _selectedSummary.Text = SideSummary(parentName, parentBefore.Ships, parentAfter?.Ships ?? 0,
+                parentBefore.SupplyTons, parentAfter?.SupplyTons ?? 0,
+                parentBefore.Money, parentAfter?.Money ?? 0,
+                parentAfter?.ConditionPercent ?? parentBefore.ConditionPercent);
+            _newSummary.Text = SideSummary(newName, 0, newAfter?.Ships ?? 0,
+                0, newAfter?.SupplyTons ?? 0, 0, newAfter?.Money ?? 0,
+                newAfter?.ConditionPercent ?? parentBefore.ConditionPercent);
+        }
+
+        _newFleetLabel.Text = $"The engine places {newName} on a free water tile next to {parentName}.";
         _shipsLabel.Text = $"Ships: {_model.Ships} to the new fleet  ·  max {_model.MaxShips}";
-        _supplyLabel.Text = $"Supply: {_model.Supply} t to the new fleet  ·  max {_model.MaxSupply}";
-        _moneyLabel.Text = $"Money: {_model.Money} to the new fleet  ·  max {_model.MaxMoney}";
-        _newFleetLabel.Text = $"The engine places {NewFleetId} on a free water tile one tile away.";
+        _supplyLabel.Text = $"Supply: {_model.Supply} t to the new fleet  ·  max {_model.MaxSupply} t";
+        _moneyLabel.Text = $"Money: {_model.Money} to the new fleet  ·  max {_model.MaxMoney} talents";
     }
+
+    private static string SideSummary(string name, int shipsBefore, int shipsAfter,
+        int supplyBefore, int supplyAfter, int moneyBefore, int moneyAfter, int condition) =>
+        $"{name}\nShips: {shipsBefore} → {shipsAfter}\nSupply: {supplyBefore} → {supplyAfter} t\n"
+        + $"Money: {moneyBefore} → {moneyAfter} talents\nCondition: {condition}%";
 }
 
 /// <summary>The stepper steps the split dialog shows — the confirmed original arrows, as named

@@ -355,21 +355,7 @@ public sealed class BuildFleetDialogModel
     /// randomness and no clock, so a replay of the same state proposes the same id and the engine's
     /// duplicate-id refusal can never fire.
     /// </summary>
-    public static string NextFleetId(GameState state)
-    {
-        ArgumentNullException.ThrowIfNull(state);
-
-        var index = 0;
-        string candidate;
-        do
-        {
-            candidate = $"fleet-{index.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
-            index++;
-        }
-        while (state.FleetById(candidate) is not null);
-
-        return candidate;
-    }
+    public static string NextFleetId(GameState state) => UnitLabels.NextFleetId(state);
 }
 
 /// <summary>
@@ -697,21 +683,7 @@ public sealed class RecruitUnitDialogModel
     /// can never fire. Consumes no randomness and no clock: a replay of the same state proposes the
     /// same id. The engine ignores the id when an existing army receives the unit.
     /// </summary>
-    public static string NextArmyId(GameState state)
-    {
-        ArgumentNullException.ThrowIfNull(state);
-
-        var index = 0;
-        string candidate;
-        do
-        {
-            candidate = $"army-{index.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
-            index++;
-        }
-        while (state.ArmyById(candidate) is not null);
-
-        return candidate;
-    }
+    public static string NextArmyId(GameState state) => UnitLabels.NextArmyId(state);
 
     /// <summary>
     /// Where the regiment of <paramref name="slotIndex"/> will appear when mobilized — the

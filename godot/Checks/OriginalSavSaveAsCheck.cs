@@ -59,8 +59,8 @@ public partial class OriginalSavSaveAsCheck : Node
 
         Check(game.CommandTable.TryInvoke("file.save_as"), "File > Save As opens the existing command");
         var saveDialog = game.SaveAsDialog;
-        Check(saveDialog.Filters.Length == 2 && saveDialog.Filters[0].Contains("*.json")
-            && saveDialog.Filters[1].Contains("*.sav"), "Save As offers both file formats");
+        Check(saveDialog.Filters.Length == 2 && saveDialog.Filters[0].Contains("*.sav")
+            && saveDialog.Filters[1].Contains("*.json"), "Save As offers original-compatible SAV first, then native JSON");
         saveDialog.Visible = false;
 
         var cancelled = Path.Combine(folder, "cancelled.sav");

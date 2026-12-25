@@ -116,8 +116,8 @@ public partial class ArmyTransferDialog : Control
         var lists = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         lists.AddThemeConstantOverride("separation", AppTheme.DialogGap);
         column.AddChild(lists);
-        _selectedList = BuildSide(lists, $"Army {ArmyId}", isSelectedSide: true);
-        _partnerList = BuildSide(lists, $"Army {PartnerId}", isSelectedSide: false);
+        _selectedList = BuildSide(lists, "Selected army", isSelectedSide: true);
+        _partnerList = BuildSide(lists, "Partner army", isSelectedSide: false);
         // Each side's heading carries its troop total (set in Refresh).
 
         column.AddChild(new HSeparator());
@@ -394,10 +394,12 @@ public partial class ArmyTransferDialog : Control
         var rejection = _model.PreviewRejection;
         _okButton.Disabled = rejection is not null;
         if (rejection is not null) _figuresLabel.Text = rejection;
-        _selectedTitle.Text = $"{ArmyId} · {_model.SelectedTroopTotal:N0} troops\n"
+        var selectedName = UnitLabels.Army(Session.State, ArmyId);
+        var partnerName = UnitLabels.Army(Session.State, PartnerId);
+        _selectedTitle.Text = $"{selectedName} · {_model.SelectedTroopTotal:N0} troops\n"
             + $"Supply {_model.SelectedSupplyNow:N0} → {_model.SelectedSupplyAfter:N0} t\n"
             + $"Money {selected?.Money ?? 0:N0} → {_model.SelectedMoneyAfter:N0}";
-        _partnerTitle.Text = $"{PartnerId} · {_model.PartnerTroopTotal:N0} troops\n"
+        _partnerTitle.Text = $"{partnerName} · {_model.PartnerTroopTotal:N0} troops\n"
             + $"Supply {_model.PartnerSupplyNow:N0} → {_model.PartnerSupplyAfter:N0} t\n"
             + $"Money {partner?.Money ?? 0:N0} → {_model.PartnerMoneyAfter:N0}";
 

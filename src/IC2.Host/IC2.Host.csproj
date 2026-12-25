@@ -13,6 +13,7 @@
     <Compile Include="../../godot/UI/Dialogs/StrategyDialogModels.cs" Link="Desktop/StrategyDialogModels.cs" />
     <Compile Include="../../godot/UI/Dialogs/FleetCityDialogModels.cs" Link="Desktop/FleetCityDialogModels.cs" />
     <Compile Include="../../godot/UI/Dialogs/ArmyDialogModels.cs" Link="Desktop/ArmyDialogModels.cs" />
+    <Compile Include="../../godot/UI/UnitLabels.cs" Link="Desktop/UnitLabels.cs" />
     <Compile Include="../../godot/UI/RecruitmentPanelViewModel.cs" Link="Desktop/RecruitmentPanelViewModel.cs" />
     <Compile Include="../../godot/UI/RecruitTroopBounds.cs" Link="Desktop/RecruitTroopBounds.cs" />
     <Compile Include="../../godot/UI/Dialogs/TaxationDialogModel.cs" Link="Desktop/TaxationDialogModel.cs" />

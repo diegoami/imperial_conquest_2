@@ -42,7 +42,14 @@ public partial class FleetBalancePreviewCheck : Node
             new SaveGame(state.SchemaVersion, "fleet-preview", "fleet-preview", state.ScenarioId, state.WorldId, state.RulesetId, state));
     }
 
-    private static string Balance(FleetState fleet) => $"{fleet.Id}: {fleet.Ships} ships · {fleet.SupplyTons} t · {fleet.Money} talents";
+    private static bool ShowsBalance(string figures, GameState beforeState, GameSession session, FleetState after)
+    {
+        var before = beforeState.FleetById(after.Id);
+        return figures.Contains(UnitLabels.Fleet(session.State, after.Id), StringComparison.Ordinal)
+            && figures.Contains($"Ships: {before?.Ships ?? 0} → {after.Ships}", StringComparison.Ordinal)
+            && figures.Contains($"Supply: {before?.SupplyTons ?? 0} → {after.SupplyTons} t", StringComparison.Ordinal)
+            && figures.Contains($"Money: {before?.Money ?? 0} → {after.Money} talents", StringComparison.Ordinal);
+    }
     private void Remove(Control dialog) { RemoveChild(dialog); dialog.QueueFree(); }
 
     private void Transfer(bool reverse, bool empty, bool cancel)
@@ -65,7 +72,7 @@ public partial class FleetBalancePreviewCheck : Node
         else
         {
             dialog.OkForCheck();
-            Check(events == 1 && session.State.Fleets.All(f => figures.Contains(Balance(f))),
+            Check(events == 1 && session.State.Fleets.All(f => ShowsBalance(figures, before, session, f)),
                 "both displayed balances match the committed command result in either direction");
             if (empty)
                 Check(session.State.FleetById(a) is null && session.State.FleetById(b) is { Ships: 50, Money: 150, SupplyTons: 500 },
@@ -81,8 +88,10 @@ public partial class FleetBalancePreviewCheck : Node
         AddChild(dialog);
         dialog.AdjustShipsForCheck(10); dialog.AdjustSupplyForCheck(100); dialog.AdjustMoneyForCheck(40);
         var figures = dialog.FiguresForCheck;
-        Check(figures.Contains("preview-a: 20 ships · 200 t · 60 talents")
-            && figures.Contains("preview-new: 10 ships · 100 t · 40 talents") && ReferenceEquals(before, session.State),
+        Check(figures.Contains("Fleet-1")
+            && figures.Contains("Ships: 30 → 20") && figures.Contains("Supply: 300 → 200 t") && figures.Contains("Money: 100 → 60 talents")
+            && figures.Contains("Fleet-3") && figures.Contains("Ships: 0 → 10") && figures.Contains("Supply: 0 → 100 t")
+            && figures.Contains("Money: 0 → 40 talents") && ReferenceEquals(before, session.State),
             "Split displays both resulting balances before committing");
         if (cancel)
         {
@@ -91,8 +100,8 @@ public partial class FleetBalancePreviewCheck : Node
         else
         {
             dialog.OkForCheck();
-            Check(session.State.FleetById("preview-new") is { } added && figures.Contains(Balance(added))
-                && figures.Contains(Balance(session.State.FleetById("preview-a")!)), "Split preview equals the actual parent and child");
+            Check(session.State.FleetById("preview-new") is { } added && ShowsBalance(figures, before, session, added)
+                && ShowsBalance(figures, before, session, session.State.FleetById("preview-a")!), "Split preview equals the actual parent and child");
         }
         Remove(dialog);
     }

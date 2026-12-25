@@ -75,7 +75,7 @@ public partial class RepairDialog : Control
         column.AddThemeConstantOverride("separation", AppTheme.DialogGap);
         panel.AddChild(column);
 
-        column.AddChild(UiKit.MakeLabel($"Repair fleet — {FleetId}", AppTheme.Header, UiKit.AccentColor));
+        column.AddChild(UiKit.MakeLabel($"Repair fleet — {UnitLabels.Fleet(Session.State, FleetId)}", AppTheme.Header, UiKit.AccentColor));
         _refusalLabel = UiKit.MakeLabel(string.Empty, AppTheme.Body, UiKit.TextColor);
         _refusalLabel.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         column.AddChild(_refusalLabel);

@@ -1025,8 +1025,8 @@ public partial class MainGameScreen : Control
             Name = "SaveAsDialog",
             Access = FileDialog.AccessEnum.Filesystem,
             FileMode = FileDialog.FileModeEnum.SaveFile,
-            Title = "Save the game as",
-            Filters = new[] { "*.json ; Native saved game", "*.sav ; Original-compatible SAV" },
+            Title = "Save game — .sav opens in the original game",
+            Filters = new[] { "*.sav ; Original-compatible SAV (opens in the original game)", "*.json ; Native save (this game only)" },
             Size = new Vector2I(760, 520),
         };
         dialog.FileSelected += SaveToChosenPath;
@@ -1046,7 +1046,7 @@ public partial class MainGameScreen : Control
         // #2180: the dialog opens all the same, so the player can choose a folder that works.
         if (!TryCreateSavesFolder(folder)) folder = OS.GetUserDataDir();
         dialog.CurrentDir = folder;
-        dialog.CurrentFile = SuggestedSaveFileName(folder);
+        dialog.CurrentFile = SuggestedSaveFileName(folder, ".sav");
         dialog.PopupCentered();
     }
 
@@ -1744,17 +1744,7 @@ public partial class MainGameScreen : Control
     }
 
     /// <summary>A new fleet id that does not collide with an existing one, for the split dialog.</summary>
-    private string NextSplitFleetId(string fleetId)
-    {
-        var candidate = $"{fleetId}-split";
-        var suffix = 2;
-        while (Session.State.FleetById(candidate) is not null)
-        {
-            candidate = $"{fleetId}-split-{suffix++}";
-        }
-
-        return candidate;
-    }
+    private string NextSplitFleetId(string fleetId) => UnitLabels.NextFleetId(Session.State);
 
     /// <summary>The selected fleet when it is the active seat's own, or <see langword="null"/>.</summary>
     private FleetState? OwnSelectedFleet()
@@ -2634,7 +2624,7 @@ public partial class MainGameScreen : Control
     private void OnSavePressed() => OnSavePressed(checkUniqueSuffix: null);
 
     /// <summary>A short player-nation/campaign-turn suggestion; existing writeback paths are unchanged.</summary>
-    private string SuggestedSaveFileName(string directory)
+    private string SuggestedSaveFileName(string directory, string extension)
     {
         var humans = Session.State.Nations.Where(n => n.Control == SeatControl.Human).ToList();
         var nation = humans.Count == 1 ? humans[0]
@@ -2645,9 +2635,9 @@ public partial class MainGameScreen : Control
         if (stem.Length > 24) stem = stem[..24].TrimEnd('_');
         if (stem.Length == 0) stem = "campaign";
         var basis = stem + "_" + Session.State.Calendar.TurnIndex.ToString(System.Globalization.CultureInfo.InvariantCulture);
-        var file = basis + ".json";
+        var file = basis + extension;
         for (var suffix = 2; (File.Exists(Path.Combine(directory, file)) || Directory.Exists(Path.Combine(directory, file))); suffix++)
-            file = basis + "_" + suffix.ToString(System.Globalization.CultureInfo.InvariantCulture) + ".json";
+            file = basis + "_" + suffix.ToString(System.Globalization.CultureInfo.InvariantCulture) + extension;
         return file;
     }
 
@@ -2668,12 +2658,18 @@ public partial class MainGameScreen : Control
             return;
         }
 
+        // A first Save opens Save As, whose default format is the original-compatible .sav; native JSON
+        // remains one filter away. Checks pass a unique suffix and still write a native JSON file.
+        if (suffix is null)
+        {
+            ShowSaveAsPrompt();
+            return;
+        }
+
         var directory = SavesDirectory;
         if (!TryCreateSavesFolder(directory)) return;
 
-        var fileName = suffix is null
-            ? SuggestedSaveFileName(directory)
-            : $"{Session.Scenario.Id}-turn-{Session.State.Calendar.TurnIndex}-{suffix}.json";
+        var fileName = $"{Session.Scenario.Id}-turn-{Session.State.Calendar.TurnIndex}-{suffix}.json";
         SaveToFile(Path.Combine(directory, fileName));
     }
 

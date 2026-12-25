@@ -304,7 +304,7 @@ public partial class MapClickCheck : Control
 
     private void AssertUnitListShownAndNothingChanged()
     {
-        CheckPanelShowsHeading("Units — army-11");
+        CheckPanelShowsHeading($"Units — {UnitLabels.Army(_session.State, "army-11")}");
         Check(
             _commandsSubmitted == _commandsBefore,
             $"a right click submits nothing (command count {_commandsBefore} -> {_commandsSubmitted})");
@@ -625,7 +625,7 @@ public partial class MapClickCheck : Control
 
     private void AssertCarryingFleetUnitListShowsTheArmyAboard()
     {
-        CheckPanelShowsHeading("Units — rome-carry-fleet");
+        CheckPanelShowsHeading($"Units — {UnitLabels.Fleet(_session.State, "rome-carry-fleet")}");
         var aboard = FindPanelLabel(label => label.Text.StartsWith("The army aboard", StringComparison.Ordinal));
         Check(
             aboard is { Visible: true } && aboard.GetVisibleLineCount() >= 1 && aboard.Size.Y > 1f,
