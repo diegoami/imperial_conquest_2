@@ -34,7 +34,12 @@ public static partial class TacticalArena
             var quality = formation.Quality + ((index + (evaluation ? 1 : 0)) % 3) - 1;
             return new UnitSlot(formation.Name == "horse" ? 11 : 0, id,
                 rules.UnitTypeById(id)!.StandardBattalionSize * fill / 100, quality, $"Field {index + 1}");
-        });
+        }).ToArray();
+        // Scale proportionally, rounding down per unit so that even a full levy is legal.
+        var total = units.Sum(u => u.Troops);
+        var cap = rules.ArmyManagement.MaxTroopsPerArmy;
+        if (total > cap)
+            units = units.Select(u => u with { Troops = (int)((long)u.Troops * cap / total) }).ToArray();
         var morale = formation.Morale + (evaluation ? formation.Morale > 60 ? -5 : 6 : 0);
         return Army(attacker ? AttackerId : DefenderId, attacker ? "rome" : "carthage",
             101, attacker ? 43 : 44, ValueList.From(units)) with { Morale = morale };

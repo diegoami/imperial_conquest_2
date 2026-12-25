@@ -28,3 +28,12 @@ Select trial E before playing evaluation seeds. It retained the most troops
 over all development starts (28.3%) and won 9/45 weaker defences. Predict
 improved retention overall and on shared wins, with more defensive wins.
 The campaign effect is uncertain because the armies and match-ups change.
+
+## Input correction after freeze
+
+The first evaluation levy had 101,360 troops. Keep both first runs under
+`over-cap/` for audit only. Scale every over-limit formation proportionally
+to the ruleset cap, rounding each unit down. Repeat the identical evaluation
+schedule for both policies. Check all unaffected cases for exact equality.
+No tactical parameters change. This repeat is a correction on the same
+seeds, not an independent second evaluation.
