@@ -63,6 +63,9 @@ public static class EmbarkArmyRejections
     /// <summary>Either the army or the fleet belongs to a nation other than the one issuing the command.</summary>
     public static readonly RejectionCode NotYours = new("naval.not-yours");
 
+    /// <summary>A human army needs a move to board under Faithful rules.</summary>
+    public static readonly RejectionCode NoMovesLeft = new("naval.no-moves-left");
+
     /// <summary>The army is not adjacent to the fleet (within <c>Economy.CommandAdjacencyRadiusTiles</c>, per T93).</summary>
     public static readonly RejectionCode NotAdjacent = new("naval.not-adjacent");
 
