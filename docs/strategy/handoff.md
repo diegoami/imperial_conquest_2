@@ -9,29 +9,16 @@ For the next agent or session, whatever its tool. Written 2026-12-25. Read `AGEN
 | #2184 to #2187 | Pilot, tools, experiments, a session's own conquest and its [guide](classical-seleucid.md) | Merged |
 | #2188 | The [strategist](strategist.md), a programmed player for any nation, version 1 | Merged |
 | #2206 | Version 2: smaller nations | Done with this handoff |
-| **#2189** | **All 16 nations with the frozen player, and a win that can be watched** | **Next** |
+| #2189 | [All sixteen nations and the verified Macedonia replay](../../artifacts/experiments/strategist-v2/classical-evaluation.md) | Evaluation and replay complete |
 | #2207 | Tactics on the battle board, a separate track | Not started |
 
 Version 2 on ten seeds it had never seen: Ptolemaic 9 wins of 10, Seleucid 5, Carthage 3, Macedonia 3, Rome 2, Greece 0. The production AI won none of its measured games.
 
 ## Next, in this order
 
-1. **Finish the table of #2189.** Ten nations are missing for version 2. The player must not change before this is done, because these seeds are its evaluation:
-
-   ```bash
-   dotnet build tools/Experiments -c Release --nologo -v q
-   ```
-
-   ```bash
-   python3 tools/Experiments/batch.py /tmp/ic2-eval-v2 --seats gaul,celtiberia,media,bithynia,thracia,armenia,galatia,illyria,dacia,numidia --seeds 2001-2010
-   ```
-
-   About half an hour to an hour on four cores; run it again to go on after a stop. Verify every win (`verify <folder>`). Add one line a game to `artifacts/experiments/strategist-v2/evaluation.jsonl` in the format that is there, and update the
-   table in `strategist.md`. Prediction already written there: 0 to 1 win for each.
-2. **Show a win** (second half of #2189). Best candidate: `artifacts/experiments/strategist-macedonia-2002`, sixteen towns to 334. Look at the observer and spectator code first (`docs/observer-recordings.md`). A new game with the built-in AI is a different game: the
-   recorded orders must be replayed and the final hash must match. No video upload.
-3. **Version 3**, if the owner wants more wins. In `strategist.md`, "Weak points of version 2": strikes by sea first. Reserve new evaluation seeds in the issue before tuning (3001 to 3010 are free); develop on 270 to 299.
-4. **Tactics**, #2207: build the arena and measure before anything else.
+1. **Review the completed #2189 evaluation and replay.** Strategist v2 won 24 of 160 instant-battle attempts on seeds 2001–2010. The last ten nations added two Media wins. The replay viewer plays the recorded Macedonia seed 2002 orders. The commands to reproduce both are in the evaluation report.
+2. **Version 3**, if the owner wants more wins. In `strategist.md`, "Weak points of version 2": strikes by sea first. Reserve new evaluation seeds in the issue before tuning (3001 to 3010 are free); develop on 270 to 299.
+3. **Tactics**, #2207: build the arena and measure before anything else.
 
 ## How to work on the player
 

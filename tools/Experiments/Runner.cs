@@ -92,12 +92,14 @@ public static class Runner
     }
 
     /// <summary>Gives the journalled orders again from the opening and compares every result with the record.</summary>
-    public static Result Replay(Setup setup, IReadOnlyList<JournalEntry> journal, int? alter, Action<RoundRow> onRound)
+    public static Result Replay(Setup setup, IReadOnlyList<JournalEntry> journal, int? alter, Action<RoundRow> onRound,
+        Action<GameState, int, JournalEntry>? onFrame = null)
     {
         var campaign = new Campaign(setup, null, onRound);
         var opening = journal.FirstOrDefault(entry => entry.Kind == "campaign_started")
             ?? throw new DivergedException("the journal has no opening");
         campaign.Expect("the opening", opening.StateHash, campaign.StateHash);
+        onFrame?.Invoke(campaign.State, 0, opening);
         if (alter is not null && journal.All(entry => entry.Seq != alter || !entry.HasLine || !Regex.IsMatch(entry.Line!, @"\d+$")))
         {
             throw new ArgumentException($"There is no order at seq {alter} that ends in a number, so it cannot be altered.");
@@ -126,6 +128,7 @@ public static class Runner
             var outcome = campaign.Line(line);
             var where = $"seq {entry.Seq} (round {campaign.Ledger.Round}, {entry.Verb})";
             campaign.Expect(where, (entry.Seq, entry.Accepted, entry.Code, entry.StateHash), (outcome.Seq, outcome.Accepted, outcome.Code, outcome.StateHash!));
+            onFrame?.Invoke(campaign.State, campaign.Ledger.Round, entry);
         }
 
         return campaign.Finish();
@@ -172,6 +175,8 @@ public static class Runner
         public Ledger Ledger { get; }
 
         public string StateHash => _campaign.StateHash;
+
+        public GameState State => _campaign.Snapshot.State;
 
         public bool Goes(int cap) => !_campaign.Snapshot.IsGameOver && !Ledger.SeatLost && Ledger.Round < cap;
 

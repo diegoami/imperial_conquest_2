@@ -68,7 +68,7 @@ All seven were replayed from the opening in a fresh clone and are equal. A4 is t
 
 ## The strategist, version 2 (#2206)
 
-- `strategist-v2/evaluation.jsonl`: six nations on the reserved seeds 2001 to 2010, one line a game. `development.jsonl` and `development-before-strikes.jsonl`: the same 30 development games with and without strikes.
+- [Strategist v2 evaluation](strategist-v2/classical-evaluation.md): all sixteen nations on seeds 2001 to 2010, with one line per game in `strategist-v2/evaluation.jsonl`. `development.jsonl` and `development-before-strikes.jsonl`: the same 30 development games with and without strikes.
 - `strategist-macedonia-2002`: a whole win from sixteen towns, with its trace. Results: [strategist.md](../../docs/strategy/strategist.md).
 
 ## The strategist, version 1 (#2188)

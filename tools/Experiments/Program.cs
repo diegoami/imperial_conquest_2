@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json.Nodes;
+using IC2.Engine.Model;
 using IC2.Experiments;
 using IC2.Host.Observation;
 using IC2.Host.Persistence;
@@ -12,7 +13,7 @@ namespace IC2.Experiments
         private const string Usage = """
             run     --out <dir> [--player production|pass|strategist] [--scenario classical-mediterranean] [--seat seleucid] [--seed 270] [--rounds 480] [--trace <file>] [--tune Name=value,...]
             adopt   <dir with campaign.json and journal.jsonl> --out <dir> --player <name> --version <v> [--settings <text>]
-            verify  <run dir> [--alter <seq>]
+            verify  <run dir> [--alter <seq> | --visual-out <new HTML file>]
             compare <run dir>... [--json <file>]
 
             run plays and records one campaign. adopt makes the same record from a campaign that was played through the host (tools/McpPlay).
@@ -38,7 +39,7 @@ namespace IC2.Experiments
                 {
                     "run" => Run(new Options(args[1..], "out", "player", "scenario", "seat", "seed", "rounds", "trace", "tune")),
                     "adopt" => Adopt(new Options(args[1..], "out", "player", "version", "settings")),
-                    "verify" => Verify(new Options(args[1..], "alter")),
+                    "verify" => Verify(new Options(args[1..], "alter", "visual-out")),
                     "compare" => Compare(new Options(args[1..], "json")),
                     _ => throw new ArgumentException("Name a command."),
                 };
@@ -230,15 +231,23 @@ namespace IC2.Experiments
             }
 
             var alter = options.Get("alter") is { } seq ? int.Parse(seq) : (int?)null;
+            var visualOut = options.Get("visual-out");
+            if (visualOut is not null && (manifest.Setup.Controller != Runner.SeatController || alter is not null))
+            {
+                throw new ArgumentException("Visual export requires an unaltered external-seat record.");
+            }
+
             if (alter is not null && manifest.Setup.Controller == Runner.AiController)
             {
                 throw new ArgumentException("A production run has no orders of its own to alter.");
             }
 
+            var capture = visualOut is null ? null : new ReplayCapture();
+            Action<GameState, int, JournalEntry>? onFrame = capture is null ? null : capture.Frame;
             var clock = Stopwatch.StartNew();
             var again = manifest.Setup.Controller == Runner.AiController
                 ? Runner.Production(manifest.Setup, Round)
-                : Runner.Replay(manifest.Setup, Journal(Path.Combine(folder, "journal.jsonl")), alter, Round);
+                : Runner.Replay(manifest.Setup, Journal(Path.Combine(folder, "journal.jsonl")), alter, Round, onFrame);
             if (at != recorded.Length)
             {
                 throw new DivergedException($"the end: {recorded.Length} rounds are recorded, the replay has {at}");
@@ -248,6 +257,11 @@ namespace IC2.Experiments
             if (Json.Compact(again with { Termination = result.Termination }) != Json.Compact(result))
             {
                 throw new DivergedException($"the result: recorded {Json.Compact(result)}, now {Json.Compact(again)}");
+            }
+
+            if (visualOut is not null)
+            {
+                capture!.Write(visualOut, manifest, game.World, result);
             }
 
             Console.WriteLine($"verified {manifest.RunId}: {recorded.Length - 1} rounds, {result.NationTurns} nation turns, outcome {result.Outcome}, "
