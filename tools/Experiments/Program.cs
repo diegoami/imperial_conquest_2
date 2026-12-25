@@ -48,7 +48,7 @@ namespace IC2.Experiments
                     "focus-training" => TacticalArena.FocusTraining(new Options(args[1..], "out", "split")),
                     "field-study" => TacticalArena.FieldStudy(new Options(args[1..], "out", "general", "split")),
                     "arena" => TacticalArena.Run(new Options(args[1..], "out", "split", "attacker", "defender", "limit")),
-                    "observe-strategist" => ObserverStrategistRun.Run(new Options(args[1..], "seat", "seed", "out", "scenario", "battles")),
+                    "observe-strategist" => ObserverStrategistRun.Run(new Options(args[1..], "seat", "seed", "out", "scenario", "battles", "player")),
                     _ => throw new ArgumentException("Name a command."),
                 };
             }
