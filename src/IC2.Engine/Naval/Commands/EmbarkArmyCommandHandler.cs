@@ -59,14 +59,6 @@ public sealed class EmbarkArmyCommandHandler : ICommandHandler<EmbarkArmyCommand
                 EmbarkArmyRejections.FleetAlreadyCarrying, $"Fleet '{fleet.Id}' is already carrying an army.");
         }
 
-        // Original map click (0x4466CC) requires a ready army. Computer transport bypasses the click.
-        if (context.Ruleset.Flags.SeatAsymmetry == SeatAsymmetryModel.Faithful
-            && context.IssuingNation.Control == SeatControl.Human && army.Moves < 1)
-        {
-            return CommandOutcome.Reject(
-                EmbarkArmyRejections.NoMovesLeft, $"Army '{army.Id}' has no moves left this turn.");
-        }
-
         var distance = LandingTile.ChebyshevDistance(new GridPoint(army.X, army.Y), new GridPoint(fleet.X, fleet.Y));
         if (distance > context.Ruleset.Economy.CommandAdjacencyRadiusTiles)
         {
@@ -74,6 +66,14 @@ public sealed class EmbarkArmyCommandHandler : ICommandHandler<EmbarkArmyCommand
                 EmbarkArmyRejections.NotAdjacent,
                 $"Army '{army.Id}' at ({army.X}, {army.Y}) is not adjacent to fleet '{fleet.Id}' "
                 + $"at ({fleet.X}, {fleet.Y}).");
+        }
+
+        // Original map click (0x4466CC) requires a ready army. Computer transport bypasses the click.
+        if (context.Ruleset.Flags.SeatAsymmetry == SeatAsymmetryModel.Faithful
+            && context.IssuingNation.Control == SeatControl.Human && army.Moves < 1)
+        {
+            return CommandOutcome.Reject(
+                EmbarkArmyRejections.NoMovesLeft, $"Army '{army.Id}' has no moves left this turn.");
         }
 
         var capacity = fleet.Ships * context.Ruleset.Naval.TransportTroopsPerShip;
