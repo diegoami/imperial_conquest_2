@@ -307,7 +307,7 @@ public sealed partial class Strategist
     private bool Shop(Stack army, Dictionary<int, int> reach)
     {
         var flush = Spare > 5_000;
-        if (army.Units > (flush ? 17 : 14) || army.Troops > 85_000 || Spare < 300)
+        if (army.Units > (flush ? 17 : 14) || army.Troops > settings.StackMen * 85 / 100 || Spare < 300)
         {
             return false;
         }
@@ -536,7 +536,7 @@ public sealed partial class Strategist
             }
         }
 
-        var mate = Mine.Where(other => other != army && other.Units + army.Units <= 20 && other.Troops + army.Troops <= StackMen)
+        var mate = Mine.Where(other => other != army && other.Units + army.Units <= 20 && other.Troops + army.Troops <= settings.StackMen)
             .OrderBy(other => _map.Distance(other.Tile, army.Tile)).ThenBy(other => other.Id, StringComparer.Ordinal).FirstOrDefault();
         if (mate is not null && army.Units < settings.MarchUnits)
         {

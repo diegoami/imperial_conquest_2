@@ -96,6 +96,9 @@ public sealed record StrategistSettings
     /// <summary>Battalions of heavy infantry a nation with little credit buys before each ten of archers.</summary>
     public int PoorHeavy { get; init; } = 3;
 
+    /// <summary>Most men in a stack. The rules allow 100,000, but no region feeds them, and a hungry stack is a quarter weaker and slower.</summary>
+    public int StackMen { get; init; } = 100_000;
+
     /// <summary>The settings with some of them changed: "Name=value,Name=value".</summary>
     public StrategistSettings With(string changes)
     {
@@ -120,7 +123,6 @@ public sealed record StrategistSettings
 /// </summary>
 public sealed partial class Strategist(StrategistSettings settings) : IPlayer
 {
-    private const int StackMen = 100_000;
     private static readonly Dictionary<string, UnitFacts> Kinds = new(StringComparer.Ordinal)
     {
         ["light_infantry"] = new(15_000, 2, 1, 1, 20),
@@ -219,7 +221,7 @@ public sealed partial class Strategist(StrategistSettings settings) : IPlayer
         }
 
         Say($"turn {_turn}: {you.Cities} towns, treasury {you.Treasury} (limit -{_debtLimit}, {Net} a quarter), tax {_own.TaxRatePercent}, unity {you.Unity}, {Mine.Count()} stacks with "
-            + $"{Mine.Sum(army => army.Troops) / 1000}k men, hired {_hired / 1000}k of {_offers.Sum(offer => offer.Troops) / 1000 + (_hired / 1000)}k; aims {string.Join(' ', _aims.Take(4))}; war with "
+            + $"{Mine.Sum(army => army.Troops) / 1000}k men, field {Mine.Sum(army => army.Field) / 1000}k, morale {(Mine.Any() ? (int)Mine.Average(army => army.Morale) : 0)}, hired {_hired / 1000}k of {_offers.Sum(offer => offer.Troops) / 1000 + (_hired / 1000)}k; aims {string.Join(' ', _aims.Take(4))}; war with "
             + string.Join(' ', _nations.Values.Where(nation => Hostile(nation.Id) && !nation.Eliminated).Select(nation => $"{nation.Id} {nation.Cities}/{nation.Unity}")));
     }
 
@@ -562,7 +564,7 @@ public sealed partial class Strategist(StrategistSettings settings) : IPlayer
             var mine = Mine.OrderByDescending(army => army.Units).ThenBy(army => army.Id, StringComparer.Ordinal).ToList();
             foreach (var a in mine)
             {
-                var b = _recruiters.Contains(a.Id) ? null : mine.FirstOrDefault(b => b != a && !_recruiters.Contains(b.Id) && _map.Distance(a.Tile, b.Tile) == 1 && a.Units + b.Units <= 20 && a.Troops + b.Troops <= StackMen
+                var b = _recruiters.Contains(a.Id) ? null : mine.FirstOrDefault(b => b != a && !_recruiters.Contains(b.Id) && _map.Distance(a.Tile, b.Tile) == 1 && a.Units + b.Units <= 20 && a.Troops + b.Troops <= settings.StackMen
                     && a.Units < settings.MarchUnits && b.Units < settings.MarchUnits);
                 if (b is not null && Order("join-armies", ("army_id", a.Id), ("absorbed_army_id", b.Id)))
                 {
@@ -665,7 +667,7 @@ public sealed partial class Strategist(StrategistSettings settings) : IPlayer
                 continue;
             }
 
-            if (town is null || Hostile(town.Owner) || army.Supply * 10_000L / Math.Max(1, army.Troops) < 15 || army.Units >= 20 || army.Troops + offer.Troops > StackMen || cost + 100 > Math.Min(Spare, 1000))
+            if (town is null || Hostile(town.Owner) || army.Supply * 10_000L / Math.Max(1, army.Troops) < 15 || army.Units >= 20 || army.Troops + offer.Troops > settings.StackMen || cost + 100 > Math.Min(Spare, 1000))
             {
                 continue;
             }
