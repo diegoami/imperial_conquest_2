@@ -22,6 +22,27 @@ namespace IC2.Engine.Tests.Naval;
 public sealed class EmbarkArmyCommandHandlerTests
 {
     [Theory]
+    [InlineData(SeatAsymmetryModel.Faithful, SeatControl.Human, 0, false)]
+    [InlineData(SeatAsymmetryModel.Faithful, SeatControl.Human, 1, true)]
+    [InlineData(SeatAsymmetryModel.Faithful, SeatControl.Ai, 0, true)]
+    [InlineData(SeatAsymmetryModel.Normalized, SeatControl.Human, 0, true)]
+    public void Only_faithful_human_boarding_requires_an_army_move(
+        SeatAsymmetryModel model, SeatControl control, int moves, bool accepted)
+    {
+        var state = BuildState(Capacity, control, out var armyId, out var fleetId, out var nationId, armyX: 2);
+        state = state with { Armies = ValueList.Of(state.Armies[0] with { Moves = moves }) };
+
+        var result = DispatcherFor(model).Dispatch(state, new EmbarkArmyCommand(nationId, armyId, fleetId));
+
+        Assert.Equal(accepted, result.IsAccepted);
+        if (!accepted)
+        {
+            Assert.Equal(EmbarkArmyRejections.NoMovesLeft, result.Code);
+            Assert.Same(state, result.State);
+        }
+    }
+
+    [Theory]
     [InlineData(0, false)]
     [InlineData(1, false)]
     [InlineData(2, false)]
