@@ -44,7 +44,7 @@ public sealed partial class GameSession
             catch { /* A failed view filter cannot change the simulation. */ }
             var battle = TacticalBattleSession.Open(state, attacker.Id, defender.Id, owner.Ruleset, out var opened,
                 identity, captureTimeline: capture, automaticHalfRoundLimit: Math.Max(1, owner.ObserverAutomaticHalfRoundLimit),
-                bothComputerControlled: true,
+                bothComputerControlled: !owner.StrategistImprovedGeneral || owner.ObserverStrategistNationId is null,
                 improvedObserverNation: owner.StrategistImprovedGeneral ? owner.ObserverStrategistNationId : null,
                 observerPolicy: owner.StrategistTacticalPolicy);
             var done = battle.Conclude(opened, owner.Ruleset, world: owner.World);

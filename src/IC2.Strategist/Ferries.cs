@@ -163,10 +163,15 @@ public sealed partial class Strategist
         var capital = goals.Where(town => town.Capital).Select(Tile).ToList();
         var aims = capital.Count > 0 && to.RivalTowns <= 20 ? capital : goals.Select(Tile).ToList();
         var used = _routes.Select(route => route.Board).ToHashSet();
+        // Passengers spend the landing turn exposed. Prefer an unguarded
+        // approach when the detour is shorter than a week's march.
+        var guards = FocusPlanning ? _armies.Values.Where(a => Hostile(a.Nation)
+            && Landmass(a) == to.Id && a.Troops >= 10000).ToList() : [];
         return _map.Crossing(
             from, to.Id,
             tile => used.Contains(tile) ? Geography.Far : Math.Max(0, homes.Min(home => _map.Distance(home, tile)) - 2),
-            tile => aims.Min(aim => _map.Distance(aim, tile)), settings.Voyage);
+            tile => aims.Min(aim => _map.Distance(aim, tile))
+                + (guards.Any(a => _map.Distance(a.Tile, tile) <= 8) ? 10 : 0), settings.Voyage);
     }
 
     private void Man(Route route)
@@ -324,6 +329,11 @@ public sealed partial class Strategist
             return false;
         }
 
+        // Approach can spend the final move. Read the actual remaining allowance
+        // before splitting a passenger or trying to embark (#2251).
+        if (FocusPlanning && _seat.Reads.Force(_seat.Token, army.Id) is not { Moves: > 0 })
+            return false;
+
         var limit = fleet.Ships * 500;
         if (army.Troops > limit)
         {
@@ -350,6 +360,8 @@ public sealed partial class Strategist
             _following.Add(name);
             _reserved.Add(name);
             ReadArmies();
+            if (FocusPlanning && _armies[army.Id].Moves <= 0)
+                return false;
         }
 
         if (route.Board == route.Land && Landing(route) < 0)

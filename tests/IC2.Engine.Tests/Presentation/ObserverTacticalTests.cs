@@ -47,7 +47,17 @@ public sealed class ObserverTacticalTests
         }
 
         var replay = Fight(null);
-        Assert.All(replay.Frames, f => Assert.All(f.After.View.ComputerControlled, Assert.True));
+        // Match a manual human opening, including unit order, morale and initial moves.
+        var manual = TacticalBattleSession.Open(replay.AtAttack, "north-army-1", "south-army-1",
+            TacticalSessionTestbed.Toy.Ruleset, out _);
+        Assert.Equal(manual.DrainTimeline()[0].After.View.Slots, replay.Frames[0].After.View.Slots);
+        var side = nation == "north" ? 0 : 1;
+        Assert.All(replay.Frames, f =>
+        {
+            Assert.False(f.After.View.ComputerControlled[side]);
+            Assert.False(f.After.View.ComputerGeneral[side]);
+            Assert.True(f.After.View.ComputerControlled[1 - side]);
+        });
         Assert.Equal(Fight(true).Frames, replay.Frames);
         Assert.NotEqual(Fight(false).Frames, replay.Frames);
     }
@@ -171,7 +181,7 @@ public sealed class ObserverTacticalTests
         {
             var battle = Assert.Single(output.ObserverBattles);
             Assert.NotEmpty(battle.Frames);
-            Assert.All(battle.Frames, frame => Assert.All(frame.After.View.ComputerControlled, Assert.True));
+            Assert.All(battle.Frames, frame => Assert.False(frame.After.View.ComputerControlled[strategist == "north" ? 0 : 1]));
             Assert.Contains(battle.Frames, frame => frame.Event is TacticalShotEvent or TacticalMeleeEvent);
         }
         else

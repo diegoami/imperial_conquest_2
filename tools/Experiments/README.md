@@ -102,10 +102,17 @@ for different battle modes.
 
 ## Focus v2
 
-Select `--player strategist --battles focus-v2` for the experimental campaign
-general. The original Focus stays available as `--battles tactical`. Both
-use the same strategic attack odds. Either side in `arena` can select
+Select `--player strategist --battles focus-v2` for Strategist v3 with the live
+tactical general. The original Focus stays available as `--battles tactical`. Either side in `arena` can select
 `focus-v2`. For campaign-sized armies and human-seat rules, use
 `field-study --general focus-v2 --split development --out rendered/field-v2.jsonl`
 with a new file in an existing directory. The other selector is `focus`.
 See [study results and reproduction](../../artifacts/experiments/focus-v2/README.md).
+
+## Strategist v3
+
+With `--battles focus-v2`, both `run` and `batch.py` select v3 for
+`--player strategist`. Use `--player strategist-v2` for a control with the
+same human-seat general. Explicit `--player strategist-v3` requires Focus v2.
+Quick battles keep the v2 strategy. The [v3 comparison](../../docs/strategy/strategist-v3.md)
+explains training, the development trials, the paired runs and replay checks.

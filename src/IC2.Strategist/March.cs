@@ -33,7 +33,7 @@ public sealed partial class Strategist
 
     /// <summary>A hostile army that can reach the tile soon and is not clearly weaker.</summary>
     private bool Threatened(int tile, Stack army) => _armies.Values.Any(other => Hostile(other.Nation)
-        && other.Field > army.Field * settings.AvoidRatio && _map.Distance(tile, other.Tile) <= settings.AvoidTiles);
+        && _map.Distance(tile, other.Tile) <= settings.AvoidTiles && Dangerous(army, other));
 
     private void Go(Stack army, int tile)
     {
@@ -67,6 +67,12 @@ public sealed partial class Strategist
         if (Strike(army, reach))
         {
             Tally(army, "strike");
+            return;
+        }
+
+        if (FocusPlanning && Regroup(army, reach))
+        {
+            Tally(army, "regroup");
             return;
         }
 
@@ -263,6 +269,21 @@ public sealed partial class Strategist
     private bool CanStrike(Stack army, Stack other)
     {
         var raider = settings.RaidTurns > 6 && _raids.Any(raid => _map.Distance(raid.Tile, other.Tile) <= 9);
+        if (FocusPlanning)
+        {
+            var odds = Forecast(army, other, true);
+            var capital = CapitalDanger(other);
+            var precious = Precious(army);
+            var urgent = capital || raider || _turn >= 450;
+            if (!odds.CanAttack(urgent, precious)) return false;
+            if (capital || _turn >= 450 || _map.Distance(army.Tile, other.Tile) > 12) return true;
+            // A second opponent may strike before we move again. Don't expose
+            // the last effective siege force just to win a cheap field battle.
+            var minimum = precious || odds.ExpectedStrength(army.Siege) < 12000 ? 0.60 : 0.35;
+            return !_armies.Values.Any(a => a != other && Hostile(a.Nation)
+                && _map.Distance(a.Tile, other.Tile) <= 8
+                && Forecast(army, a, false).DefenceAfterWin(odds) < minimum);
+        }
         if (tactical)
             return FocusOdds((double)army.Field / Math.Max(1, other.Field)) >= (raider ? 0.5 : 0.6);
         return army.Field >= other.Field * (raider ? Math.Min(1.1, settings.AttackRatio) : settings.AttackRatio);
@@ -272,7 +293,7 @@ public sealed partial class Strategist
     private bool Strike(Stack army, Dictionary<int, int> reach)
     {
         foreach (var other in _armies.Values.Where(other => Hostile(other.Nation) && _map.Distance(army.Tile, other.Tile) <= 12
-                     && CanStrike(army, other)).OrderByDescending(other => other.Field).ThenBy(other => other.Id, StringComparer.Ordinal).ToList())
+                     && CanStrike(army, other)).OrderByDescending(other => StrikeValue(army, other)).ThenBy(other => other.Id, StringComparer.Ordinal).ToList())
         {
             var steps = reach.Where(step => _map.Distance(step.Key, other.Tile) == 1 && step.Value < army.Moves).OrderBy(step => step.Value).ThenBy(step => step.Key).ToList();
             if (steps.Count == 0)
@@ -492,7 +513,11 @@ public sealed partial class Strategist
 
             var distance = Beside(other.Tile);
             var turns = distance >= Geography.Far ? 99 : Turns(distance);
-            if (raider && near > 0 && turns <= settings.RaidTurns)
+            if (FocusPlanning && CapitalDanger(other) && turns <= 6)
+            {
+                found.Add(new Target(80 / turns, "army:" + other.Id, turns));
+            }
+            else if (raider && near > 0 && turns <= settings.RaidTurns)
             {
                 found.Add(new Target(40 / turns, "army:" + other.Id, turns));
             }
@@ -524,12 +549,11 @@ public sealed partial class Strategist
     }
 
     /// <summary>
-    /// No tile in reach is out of danger. The stronger army simply wins, so what counts is distance: as far as the turn allows from those that
-    /// are stronger, and there beside a town that feeds.
+    /// No tile in reach is out of danger. Maximize distance from dangerous enemies and prefer nearby supply.
     /// </summary>
     private void Flee(Stack army, Dictionary<int, int> reach)
     {
-        var stronger = _armies.Values.Where(other => Hostile(other.Nation) && other.Field > army.Field * settings.AvoidRatio && _map.Distance(other.Tile, army.Tile) <= 24)
+        var stronger = _armies.Values.Where(other => Hostile(other.Nation) && _map.Distance(other.Tile, army.Tile) <= 24 && Dangerous(army, other))
             .Select(other => other.Tile).ToList();
         if (stronger.Count == 0)
         {
