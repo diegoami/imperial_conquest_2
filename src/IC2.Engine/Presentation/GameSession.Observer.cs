@@ -62,13 +62,11 @@ public sealed partial class GameSession
             if (State.NationById(State.ActiveNationId)?.Control == SeatControl.Human)
             {
                 lines.Add($"Advanced computer player: {NationDisplay(State.ActiveNationId)}.");
-                var issued = 0;
                 var accepted = 0;
                 _observerStrategistTurn!(line =>
                 {
                     if (_gameOver || State.ActiveNationId != ObserverStrategistNationId ||
-                        State.NationById(State.ActiveNationId) is not { Eliminated: false, Control: SeatControl.Human } ||
-                        ++issued > 1024)
+                        State.NationById(State.ActiveNationId) is not { Eliminated: false, Control: SeatControl.Human })
                         return new StrategistOrderResult(null, ["No further strategist orders are available."]);
                     if (line.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()?.ToLowerInvariant() is
                         null or "end" or "observer-step" or "observe" or "take-control" or "save" or "load" or "quit" or "undo")
