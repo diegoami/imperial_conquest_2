@@ -22,6 +22,7 @@ dotnet run --project tools/Experiments -c Release --no-build -- compare artifact
   rounds, which is 270 to 250 BC). `production` lets the engine's AI play the seat too; `pass` ends every turn at once.
   `strategist` is the programmed player for any nation ([how it works and how well](../../docs/strategy/strategist.md)); `--trace <file>` writes its reasons, `--tune Name=value,...` changes its settings,
   which the record keeps.
+- `batch.py <out> --seats rome,greece --seeds 281-286`: many strategist games at once, resumable, with a score. Use it to compare two versions on the same games.
 - `adopt <dir> --out <dir> --player <name> --version <v>`: the same record from a campaign played through the MCP host, which is what
   `tools/McpPlay/play.py save` writes, or the pilot in `artifacts/mcp/t2184`.
 - `verify`: checks the files and the input data, then plays the campaign again from the opening. Every round's row must be equal, and for

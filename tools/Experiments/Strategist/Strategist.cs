@@ -57,8 +57,8 @@ public sealed record StrategistSettings
     /// <summary>Stacks go for a capital that ends its nation, across the sea too, whatever else there is to take; at least this many towns must come with it.</summary>
     public int PrizeTowns { get; init; } = 8;
 
-    /// <summary>The strongest wall such a stroke is meant for.</summary>
-    public int PrizeWall { get; init; } = 110_000;
+    /// <summary>Strikes at such capitals under way at the same time.</summary>
+    public int Strikes { get; init; } = 2;
 
     /// <summary>How many tiles of detour a crossing without a voyage is worth.</summary>
     public int Voyage { get; init; } = 40;
@@ -71,6 +71,33 @@ public sealed record StrategistSettings
 
     /// <summary>From how many turns away a stack comes back for an army that is taking our towns.</summary>
     public int RaidTurns { get; init; } = 14;
+
+    /// <summary>Battalions that go round for mercenaries at the same time.</summary>
+    public int Recruiters { get; init; } = 1;
+
+    /// <summary>Men at which a recruiter comes back as a stack.</summary>
+    public int RecruiterMen { get; init; } = 45_000;
+
+    /// <summary>How far, in march cost, it goes for the next offer.</summary>
+    public int RecruiterReach { get; init; } = 120;
+
+    /// <summary>For how many quarters the money at hand must carry a stack that the income does not.</summary>
+    public int PayQuarters { get; init; } = 8;
+
+    /// <summary>A stack that no tile in reach makes safe runs as far as it can.</summary>
+    public bool Flee { get; init; } = true;
+
+    /// <summary>No light infantry is recruited: a nation that cannot pay for heavy infantry now saves for it.</summary>
+    public bool Quality { get; init; } = true;
+
+    /// <summary>Recruiters take light infantry too.</summary>
+    public bool LightMercs { get; init; } = true;
+
+    /// <summary>Battalions of heavy infantry a nation with little credit buys before each ten of archers.</summary>
+    public int PoorHeavy { get; init; } = 3;
+
+    /// <summary>Most men in a stack. The rules allow 100,000, but no region feeds them, and a hungry stack is a quarter weaker and slower.</summary>
+    public int StackMen { get; init; } = 100_000;
 
     /// <summary>The settings with some of them changed: "Name=value,Name=value".</summary>
     public StrategistSettings With(string changes)
@@ -96,7 +123,6 @@ public sealed record StrategistSettings
 /// </summary>
 public sealed partial class Strategist(StrategistSettings settings) : IPlayer
 {
-    private const int StackMen = 100_000;
     private static readonly Dictionary<string, UnitFacts> Kinds = new(StringComparer.Ordinal)
     {
         ["light_infantry"] = new(15_000, 2, 1, 1, 20),
@@ -122,6 +148,8 @@ public sealed partial class Strategist(StrategistSettings settings) : IPlayer
     private readonly SortedDictionary<string, int> _acts = new(StringComparer.Ordinal);
     private List<string> _held = [];
     private readonly List<(int Turn, int Tile)> _raids = []; // towns lost in the last turns
+    private Dictionary<string, string> _dangers = [];
+    private readonly Dictionary<string, string> _did = new(StringComparer.Ordinal);
     private int _hired;
     private Dictionary<string, string> _founders = []; // who held each town at the opening
     private int? _citiesSeq;
@@ -134,7 +162,7 @@ public sealed partial class Strategist(StrategistSettings settings) : IPlayer
 
     private sealed record UnitFacts(int Size, int Price, int Pay, double Worth, int Weight);
 
-    public PlayerInfo Info { get; } = new("strategist", "1", settings.ToString());
+    public PlayerInfo Info { get; } = new("strategist", "2", settings.ToString());
 
     /// <summary>Where the reasons go, if anywhere: one line a decision.</summary>
     public TextWriter? Trace { get; set; }
@@ -157,6 +185,8 @@ public sealed partial class Strategist(StrategistSettings settings) : IPlayer
         Merge();
         ChooseAims();
         Recruit();
+        Strikes();
+        Recruiters();
         Ferry();
         Pay();
         _money = Status().You.Treasury;
@@ -173,6 +203,10 @@ public sealed partial class Strategist(StrategistSettings settings) : IPlayer
         ReadArmies();
         _held = [.. Homes.Select(home => home.Id)];
         _before = Mine.ToDictionary(army => army.Id, StringComparer.Ordinal);
+        _dangers = Mine.ToDictionary(army => army.Id, army => $"{_did.GetValueOrDefault(army.Id, "-")}; enemies in 11: " + string.Join(' ', _armies.Values
+            .Where(other => Hostile(other.Nation) && _map.Distance(other.Tile, army.Tile) <= 11).OrderByDescending(other => other.Field).Take(4)
+            .Select(other => $"{other.Field}@{_map.Distance(other.Tile, army.Tile)}")), StringComparer.Ordinal);
+        _did.Clear();
         var you = Status().You;
         if (_turn % 30 == 29)
         {
@@ -188,7 +222,7 @@ public sealed partial class Strategist(StrategistSettings settings) : IPlayer
         }
 
         Say($"turn {_turn}: {you.Cities} towns, treasury {you.Treasury} (limit -{_debtLimit}, {Net} a quarter), tax {_own.TaxRatePercent}, unity {you.Unity}, {Mine.Count()} stacks with "
-            + $"{Mine.Sum(army => army.Troops) / 1000}k men, hired {_hired / 1000}k of {_offers.Sum(offer => offer.Troops) / 1000 + (_hired / 1000)}k; aims {string.Join(' ', _aims.Take(4))}; war with "
+            + $"{Mine.Sum(army => army.Troops) / 1000}k men, field {Mine.Sum(army => army.Field) / 1000}k, morale {(Mine.Any() ? (int)Mine.Average(army => army.Morale) : 0)}, hired {_hired / 1000}k of {_offers.Sum(offer => offer.Troops) / 1000 + (_hired / 1000)}k; aims {string.Join(' ', _aims.Take(4))}; war with "
             + string.Join(' ', _nations.Values.Where(nation => Hostile(nation.Id) && !nation.Eliminated).Select(nation => $"{nation.Id} {nation.Cities}/{nation.Unity}")));
     }
 
@@ -235,7 +269,7 @@ public sealed partial class Strategist(StrategistSettings settings) : IPlayer
             {
                 var foe = _armies.Values.Where(other => Hostile(other.Nation)).OrderBy(other => _map.Distance(other.Tile, was.Tile)).ThenBy(other => other.Id, StringComparer.Ordinal).FirstOrDefault();
                 Say($"  lost: {id} {was.Troops} to {now} men (field {was.Field}, siege {was.Siege}) at {_map.Spot(was.Tile)}"
-                    + (foe is null ? "" : $"; nearest enemy {foe.Nation} {foe.Field} at {_map.Distance(foe.Tile, was.Tile)}"));
+                    + (foe is null ? "" : $"; nearest enemy {foe.Nation} {foe.Field} at {_map.Distance(foe.Tile, was.Tile)}") + $" | it did: {_dangers.GetValueOrDefault(id)}");
             }
         }
     }
@@ -295,6 +329,7 @@ public sealed partial class Strategist(StrategistSettings settings) : IPlayer
     /// <summary>Counts what the strong stacks do with their turns, for the trace.</summary>
     private void Tally(Stack army, string act)
     {
+        _did[army.Id] = act;
         if (army.Siege >= 20_000)
         {
             _acts[act] = _acts.GetValueOrDefault(act) + 1;
@@ -458,7 +493,7 @@ public sealed partial class Strategist(StrategistSettings settings) : IPlayer
         var rich = _debtLimit >= 15_000;
         (string Kind, int Count)[] batches = rich
             ? [("heavy_infantry", 10), ("archers", 22), ("heavy_infantry", 10), ("archers", 20), ("heavy_infantry", 8), ("archers", 20)]
-            : [("heavy_infantry", 3), ("archers", 10), ("heavy_infantry", 3), ("archers", 10)];
+            : [("heavy_infantry", settings.PoorHeavy), ("archers", 10), ("heavy_infantry", settings.PoorHeavy), ("archers", 10)];
         var number = _recruited;
         foreach (var (kind, count) in batches)
         {
@@ -493,7 +528,18 @@ public sealed partial class Strategist(StrategistSettings settings) : IPlayer
         {
             var kind = NextKind();
             var cost = Kinds[kind].Size / 200 * Kinds[kind].Price;
-            if (kind == "heavy_infantry" && Left() < cost * 2)
+            if (settings.Quality && kind == "light_infantry")
+            {
+                kind = "heavy_infantry";
+                cost = Kinds[kind].Size / 200 * Kinds[kind].Price;
+            }
+
+            if (settings.Quality && kind == "heavy_infantry" && Left() < cost && Mine.Sum(army => army.Troops) >= 25_000)
+            {
+                break; // it saves
+            }
+
+            if (kind == "heavy_infantry" && Left() < cost * (settings.Quality ? 1 : 2))
             {
                 kind = "light_infantry";
                 cost = Kinds[kind].Size / 200 * Kinds[kind].Price;
@@ -519,7 +565,7 @@ public sealed partial class Strategist(StrategistSettings settings) : IPlayer
             var mine = Mine.OrderByDescending(army => army.Units).ThenBy(army => army.Id, StringComparer.Ordinal).ToList();
             foreach (var a in mine)
             {
-                var b = mine.FirstOrDefault(b => b != a && _map.Distance(a.Tile, b.Tile) == 1 && a.Units + b.Units <= 20 && a.Troops + b.Troops <= StackMen
+                var b = _recruiters.Contains(a.Id) ? null : mine.FirstOrDefault(b => b != a && !_recruiters.Contains(b.Id) && _map.Distance(a.Tile, b.Tile) == 1 && a.Units + b.Units <= 20 && a.Troops + b.Troops <= settings.StackMen
                     && a.Units < settings.MarchUnits && b.Units < settings.MarchUnits);
                 if (b is not null && Order("join-armies", ("army_id", a.Id), ("absorbed_army_id", b.Id)))
                 {
@@ -558,7 +604,7 @@ public sealed partial class Strategist(StrategistSettings settings) : IPlayer
         foreach (var town in _map.Near(army.Tile).Select(tile => _townAt.GetValueOrDefault(tile)).Where(town => town is not null && town.Supply > 0 && !Hostile(town.Owner))
                      .OrderBy(town => town!.Owner != Me).ThenByDescending(town => town!.Supply).ToList())
         {
-            if (room <= 20)
+            if (room <= Math.Min(20, army.Troops / 400))
             {
                 return;
             }
@@ -617,7 +663,12 @@ public sealed partial class Strategist(StrategistSettings settings) : IPlayer
         {
             var town = _townAt.GetValueOrDefault(_map.At(offer.X, offer.Y));
             var cost = offer.Troops * Kinds[offer.UnitTypeId].Pay / 1000 * offer.Quality;
-            if (town is null || Hostile(town.Owner) || army.Supply * 10_000L / Math.Max(1, army.Troops) < 15 || army.Units >= 20 || army.Troops + offer.Troops > StackMen || cost + 100 > Math.Min(Spare, 1000))
+            if (!settings.LightMercs && offer.UnitTypeId == "light_infantry")
+            {
+                continue;
+            }
+
+            if (town is null || Hostile(town.Owner) || army.Supply * 10_000L / Math.Max(1, army.Troops) < 15 || army.Units >= 20 || army.Troops + offer.Troops > settings.StackMen || cost + 100 > Math.Min(Spare, 1000))
             {
                 continue;
             }

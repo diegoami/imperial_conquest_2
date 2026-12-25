@@ -307,7 +307,7 @@ public sealed partial class Strategist
     private bool Shop(Stack army, Dictionary<int, int> reach)
     {
         var flush = Spare > 5_000;
-        if (army.Units > (flush ? 17 : 14) || army.Troops > 85_000 || Spare < 300)
+        if (army.Units > (flush ? 17 : 14) || army.Troops > settings.StackMen * 85 / 100 || Spare < 300)
         {
             return false;
         }
@@ -498,6 +498,25 @@ public sealed partial class Strategist
         return ward;
     }
 
+    /// <summary>
+    /// No tile in reach is out of danger. The stronger army simply wins, so what counts is distance: as far as the turn allows from those that
+    /// are stronger, and there beside a town that feeds.
+    /// </summary>
+    private void Flee(Stack army, Dictionary<int, int> reach)
+    {
+        var stronger = _armies.Values.Where(other => Hostile(other.Nation) && other.Field > army.Field * settings.AvoidRatio && _map.Distance(other.Tile, army.Tile) <= 24)
+            .Select(other => other.Tile).ToList();
+        if (stronger.Count == 0)
+        {
+            return;
+        }
+
+        var best = reach.OrderByDescending(step => (stronger.Min(tile => _map.Distance(tile, step.Key)) * 10) + stronger.Average(tile => _map.Distance(tile, step.Key)) + (Pantry(step.Key) > 0 ? 3 : 0))
+            .ThenBy(step => step.Value).ThenBy(step => step.Key).First();
+        Go(army, best.Key);
+        Supply(army);
+    }
+
     /// <summary>Nothing to take: stay clear of danger, leave a landing free, or join the nearest stack.</summary>
     private void Idle(Stack army, Dictionary<int, int> reach)
     {
@@ -509,9 +528,15 @@ public sealed partial class Strategist
                 Go(army, safe[0].Key);
                 return;
             }
+
+            if (settings.Flee)
+            {
+                Flee(army, reach);
+                return;
+            }
         }
 
-        var mate = Mine.Where(other => other != army && other.Units + army.Units <= 20 && other.Troops + army.Troops <= StackMen)
+        var mate = Mine.Where(other => other != army && other.Units + army.Units <= 20 && other.Troops + army.Troops <= settings.StackMen)
             .OrderBy(other => _map.Distance(other.Tile, army.Tile)).ThenBy(other => other.Id, StringComparer.Ordinal).FirstOrDefault();
         if (mate is not null && army.Units < settings.MarchUnits)
         {
