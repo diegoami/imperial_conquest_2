@@ -96,8 +96,11 @@ public partial class SupplyDialog : Control
         column.AddThemeConstantOverride("separation", AppTheme.DialogGap);
         panel.AddChild(column);
 
+        var subject = IsFleet
+            ? UnitLabels.Fleet(Session.State, FleetId!)
+            : UnitLabels.Army(Session.State, ArmyId!);
         column.AddChild(UiKit.MakeLabel(
-            $"{(IsFleet ? "Supply fleet" : "Supply army")} — {SubjectId}", AppTheme.Header, UiKit.AccentColor));
+            $"{(IsFleet ? "Supply fleet" : "Supply army")} — {subject}", AppTheme.Header, UiKit.AccentColor));
 
         _figuresLabel = UiKit.MakeLabel(string.Empty, AppTheme.Body, UiKit.TextColor);
         _figuresLabel.AutowrapMode = TextServer.AutowrapMode.WordSmart;

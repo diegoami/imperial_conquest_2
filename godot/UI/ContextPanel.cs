@@ -513,19 +513,19 @@ public partial class ContextPanel : Control
                 return;
 
             case MapEntityKind.Army when DisplayState.ArmyById(id) is { } army:
-                Heading($"Units — {army.Id}");
+                Heading($"Units — {UnitLabels.Army(DisplayState, army.Id)}");
                 Fact($"Nation: {DisplayNation(army.Nation)}  ·  Position: ({army.X}, {army.Y})");
                 Note("The army's units:");
                 ListUnitSlots(army.Units);
                 return;
 
             case MapEntityKind.Fleet when DisplayState.FleetById(id) is { } fleet:
-                Heading($"Units — {fleet.Id}");
+                Heading($"Units — {UnitLabels.Fleet(DisplayState, fleet.Id)}");
                 Fact($"Nation: {DisplayNation(fleet.Nation)}  ·  Position: ({fleet.X}, {fleet.Y})");
                 Fact($"Ships: {fleet.Ships}  ·  Condition: {fleet.ConditionPercent}%");
                 if (fleet.CarriedArmyId is { } aboard && DisplayState.ArmyById(aboard) is { } carried)
                 {
-                    Note($"The army aboard ({carried.Id}):");
+                    Note($"The army aboard ({UnitLabels.Army(DisplayState, carried.Id)}):");
                     ListUnitSlots(carried.Units);
                 }
                 else

@@ -163,9 +163,11 @@ public partial class CloseAndSaveCheck : Node
             var dialog = opened.SaveAsDialog;
             Check(dialog.Access == FileDialog.AccessEnum.Filesystem, "Save As dialog reads the whole file system");
             Check(dialog.FileMode == FileDialog.FileModeEnum.SaveFile, "Save As dialog is in save mode");
-            Check(dialog.Filters.Length == 2 && dialog.Filters[0].StartsWith("*.json")
-                && dialog.Filters[1].StartsWith("*.sav"),
-                "Save As offers native JSON and original-compatible SAV filters");
+            Check(dialog.Filters.Length == 2 && dialog.Filters[0].StartsWith("*.sav")
+                && dialog.Filters[1].StartsWith("*.json"),
+                "Save As offers original-compatible SAV first and native JSON second");
+            Check(dialog.Title.Contains("original game", StringComparison.OrdinalIgnoreCase),
+                "Save As title states that .sav opens in the original game");
             dialog.Visible = false;
 
             // R3: a path without the native extension is rejected with a message; nothing is written.

@@ -60,13 +60,7 @@ public static class ArmyDialogModels
     }
 
     /// <summary>The first unused simple army name, shared by all split entry points.</summary>
-    public static string NextArmyId(GameState state)
-    {
-        var used = state.Armies.Select(a => a.Id).ToHashSet(StringComparer.Ordinal);
-        var number = 1;
-        while (used.Contains($"army-{number}")) number++;
-        return $"army-{number}";
-    }
+    public static string NextArmyId(GameState state) => UnitLabels.NextArmyId(state);
 
     /// <summary>The 10s stepper's step, supply tons [confirmed: code,
     /// <c>2026-10-03-army-to-army-ok-supply-rebalancing.md</c> item 6].</summary>

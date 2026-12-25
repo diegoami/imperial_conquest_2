@@ -114,13 +114,16 @@ public static partial class AiTurn
         var log = new List<string>();
 
         var nation = state.NationById(nationId);
-        if (nation is null || nation.Eliminated || nation.Control != SeatControl.Ai)
+        if (nation is null || nation.Eliminated || nation.Unity <= 0 || nation.Control != SeatControl.Ai)
         {
-            // Not this system's seat. Recorded rather than silently skipped so a log with no decisions
-            // in it says which of the three reasons applied.
+            // Not this system's seat, or the original's Unity > 0 gate (issue #2221): the seat still
+            // rotates outside this system, but a nation at or below zero unity issues no orders.
             log.Add(Inv(
                 "skipped: seat '{0}' is {1}", nationId,
-                nation is null ? "not a known nation" : nation.Eliminated ? "eliminated" : "not AI-controlled"));
+                nation is null ? "not a known nation"
+                : nation.Eliminated ? "eliminated"
+                : nation.Unity <= 0 ? "at zero unity"
+                : "not AI-controlled"));
             return new AiTurnOutcome(state, nationId, log, 0, 0, 0, HitActionCap: false);
         }
 

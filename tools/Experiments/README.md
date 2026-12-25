@@ -98,3 +98,13 @@ Use `--attacker focus` or `--defender focus` for the experimental general.
 The [Focus study](../../artifacts/experiments/focus/README.md) covers the held-out
 arena and the 24 paired campaign openings. Use distinct batch output folders
 for different battle modes.
+
+## Focus v2
+
+Select `--player strategist --battles focus-v2` for the experimental campaign
+general. The original Focus stays available as `--battles tactical`. Both
+use the same strategic attack odds. Either side in `arena` can select
+`focus-v2`. For campaign-sized armies and human-seat rules, use
+`field-study --general focus-v2 --split development --out rendered/field-v2.jsonl`
+with a new file in an existing directory. The other selector is `focus`.
+See [study results and reproduction](../../artifacts/experiments/focus-v2/README.md).

@@ -152,6 +152,28 @@ public sealed class InformationPanelModelTests
     }
 
     [Fact]
+    public void A_foreign_city_above_10000_raw_tribute_prints_the_computed_talent_value()
+    {
+        var session = RomeSession();
+        var state = session.State;
+        var carthago = City(state, CarthagoCityId) with
+        {
+            Tribute = 10_001,
+            PopulationThousands = 50,
+            MaxPopulationThousands = 100,
+        };
+        var computed = CityTaxContribution.Compute(carthago);
+        Assert.NotEqual(carthago.Tribute, computed);
+        Assert.Equal(string.Empty, InformationWords.Tribute(carthago.Tribute));
+
+        var lines = InformationPanelModel.City(
+            state, session.World, session.Ruleset, carthago, viewerNationId: RomeId);
+        var byKey = ByKey(lines);
+
+        Assert.Equal($"Tribute: {computed}", byKey[InformationPanelModel.CityTributeKey]);
+    }
+
+    [Fact]
     public void The_active_seat_picks_the_viewer_so_a_Roman_view_of_Carthago_sees_the_tribute_word()
     {
         var session = RomeSession();

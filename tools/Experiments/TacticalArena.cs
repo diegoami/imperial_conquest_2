@@ -12,7 +12,7 @@ using IC2.Engine.Strength;
 namespace IC2.Experiments;
 
 /// <summary>A controlled field battle through the production tactical driver and instant resolver.</summary>
-public static class TacticalArena
+public static partial class TacticalArena
 {
     private const string AttackerId = "arena-attacker";
     private const string DefenderId = "arena-defender";
@@ -120,8 +120,13 @@ public static class TacticalArena
             ArmyPower.Compute(defender.Units, defender.Morale, ruleset), attacker.TotalTroops, defender.TotalTroops);
     }
 
-    public static Result PlayTactical(Match match, GameState game, ITacticalGeneral attacker, ITacticalGeneral defender, int limit)
+    public static Result PlayTactical(Match match, GameState game, ITacticalGeneral attacker, ITacticalGeneral defender, int limit) =>
+        PlayTactical(match, game, attacker, defender, limit, out _);
+
+    private static Result PlayTactical(Match match, GameState game, ITacticalGeneral attacker, ITacticalGeneral defender,
+        int limit, out GameState? after)
     {
+        after = null;
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(limit);
         var ruleset = Source.Value.Ruleset;
         var conditions = Describe(match, game, ruleset);
@@ -138,6 +143,15 @@ public static class TacticalArena
         try
         {
             end = TacticalDriver.Run(start.Battle, context, draws, generals, limit);
+            // In the field study the driver yields at the human seat, just as in campaigns.
+            while (!end.IsOver)
+            {
+                if (generals.HalfRounds >= limit)
+                    throw new TacticalAutomationLimitException(limit);
+                var played = end.Placed ? generals.Move(end, context, draws) : generals.Place(end, context, draws);
+                end = TacticalDriver.Run(TacticalHalfRound.End(played, context, draws), context, draws,
+                    generals, limit - generals.HalfRounds);
+            }
         }
         catch (TacticalAutomationLimitException)
         {
@@ -145,6 +159,7 @@ public static class TacticalArena
         }
 
         var result = TacticalWriteBack.Apply(start.Game, end, context, draws, NullEventSink.Instance);
+        after = result.Game;
         var side = result.Report.WinnerSide == TacticalBattleState.AttackerSide ? "attacker" : "defender";
         return Measure(conditions, side, result.Game, generals.HalfRounds);
     }
@@ -243,6 +258,7 @@ public static class TacticalArena
     {
         "computer" => () => new ComputerGeneral(),
         "focus" => () => new FocusGeneral(),
+        "focus-v2" => () => new FocusGeneral(versionTwo: true),
         "pass" => () => NullTacticalGeneral.Instance,
         _ => throw new ArgumentException($"Unknown arena general '{name}'."),
     };
