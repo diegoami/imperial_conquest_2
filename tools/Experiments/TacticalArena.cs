@@ -12,7 +12,7 @@ using IC2.Engine.Strength;
 namespace IC2.Experiments;
 
 /// <summary>A controlled field battle through the production tactical driver and instant resolver.</summary>
-public static class TacticalArena
+public static partial class TacticalArena
 {
     private const string AttackerId = "arena-attacker";
     private const string DefenderId = "arena-defender";
@@ -138,6 +138,15 @@ public static class TacticalArena
         try
         {
             end = TacticalDriver.Run(start.Battle, context, draws, generals, limit);
+            // In the field study the driver yields at the human seat, just as in campaigns.
+            while (!end.IsOver)
+            {
+                if (generals.HalfRounds >= limit)
+                    throw new TacticalAutomationLimitException(limit);
+                var played = end.Placed ? generals.Move(end, context, draws) : generals.Place(end, context, draws);
+                end = TacticalDriver.Run(TacticalHalfRound.End(played, context, draws), context, draws,
+                    generals, limit - generals.HalfRounds);
+            }
         }
         catch (TacticalAutomationLimitException)
         {

@@ -15,6 +15,7 @@ namespace IC2.Experiments
             adopt   <dir with campaign.json and journal.jsonl> --out <dir> --player <name> --version <v> [--settings <text>]
             verify  <run dir> [--alter <seq> | --visual-out <new HTML file>]
             compare <run dir>... [--json <file>]
+            field-study --out <new JSONL file> --general focus --split development|evaluation
             arena   --out <dir> [--split all|development|evaluation] [--attacker computer|focus|pass] [--defender computer|focus|pass] [--limit 400]
             observe-strategist --seat <nation> --seed <seed> --out <new JSONL file> [--scenario classical-mediterranean] [--battles instant|computer-generals]
 
@@ -43,6 +44,7 @@ namespace IC2.Experiments
                     "adopt" => Adopt(new Options(args[1..], "out", "player", "version", "settings")),
                     "verify" => Verify(new Options(args[1..], "alter", "visual-out")),
                     "compare" => Compare(new Options(args[1..], "json")),
+                    "field-study" => TacticalArena.FieldStudy(new Options(args[1..], "out", "general", "split")),
                     "arena" => TacticalArena.Run(new Options(args[1..], "out", "split", "attacker", "defender", "limit")),
                     "observe-strategist" => ObserverStrategistRun.Run(new Options(args[1..], "seat", "seed", "out", "scenario", "battles")),
                     _ => throw new ArgumentException("Name a command."),
