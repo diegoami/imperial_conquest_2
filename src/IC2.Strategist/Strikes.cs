@@ -86,7 +86,9 @@ public sealed partial class Strategist
                 (soonest, best) = (turns, new Mission(prize.Id, prize.Owner, army.Id, null, _turn));
             }
 
-            if (soonest <= 6 || LoadSiege(army) < need)
+            // Building a dedicated fleet drew armies away from active fronts.
+            // Reserve sea strikes for the last rivals, when a crossing can end the campaign.
+            if (soonest <= 6 || (Reinforcements && !Finishing) || LoadSiege(army) < need)
             {
                 continue;
             }
