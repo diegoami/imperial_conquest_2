@@ -1,7 +1,8 @@
 # The strategist: a programmed player for any nation
 
-`tools/Experiments/Strategist` ([#2188](https://github.com/diegoami/imperial_conquest_2/issues/2188)). It plays a Classical campaign alone, for whichever nation it is given, through
+`src/IC2.Strategist` ([#2188](https://github.com/diegoami/imperial_conquest_2/issues/2188)). It plays a Classical campaign alone, for whichever nation it is given, through
 the same reads and orders as the MCP seat. Nothing in it names a nation, a town or a coast. The production AI is unchanged and plays every other nation.
+The [live observer guide](live-observer.md) shows how to select a Strategist civilization in-game.
 
 ## Frozen version 2: prediction before the evaluation
 

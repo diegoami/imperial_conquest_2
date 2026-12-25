@@ -12,6 +12,13 @@ public sealed partial class GameSession
 
     public bool TryBuildSaveGame([NotNullWhen(true)] out SaveGame? save, [NotNullWhen(false)] out string? refusal)
     {
+        if (ObserverStrategistNationId is not null)
+        {
+            save = null;
+            refusal = "Live strategist observation cannot be saved yet.";
+            return false;
+        }
+
         if (_undoConclusion is not null)
         {
             save = null;

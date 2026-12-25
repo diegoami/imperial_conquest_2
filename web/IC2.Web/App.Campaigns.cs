@@ -46,6 +46,8 @@ public partial class App
             _battlePauses = await JS.InvokeAsync<BattlePauseSettings>("ic2.battlePauses.read");
             await RefreshSaves();
             _message = string.Empty;
+            if (await JS.InvokeAsync<bool>("ic2.autoStartDemo"))
+                await StartDemo();
         }
         catch (Exception error)
         {
@@ -140,6 +142,8 @@ public partial class App
 
     private async Task ReturnToCampaigns()
     {
+        PauseDemo();
+        _startDemoOnDraw = false;
         if (_mapReady)
             await JS.InvokeVoidAsync("ic2Map.destroy", _canvas);
         _session = null;

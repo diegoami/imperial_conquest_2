@@ -108,10 +108,12 @@ jobs:
           server=$!
           trap 'kill "$server"' EXIT
           curl -fsS --retry 5 --retry-connrefused http://127.0.0.1:8765/wwwroot/ >/dev/null
-          node scripts/check-web-proof.mjs http://127.0.0.1:8765/wwwroot/ rendered/desktop-proof.json rendered/web-proof-tests rendered/web-move-reference.txt rendered/web-desktop-reference.txt src/IC2.Cli/bin/Release/net10.0/IC2.Cli.dll
-          node scripts/check-web-campaigns.mjs http://127.0.0.1:8765/wwwroot/ rendered/web-proof-tests
-          node scripts/check-web-access.mjs http://127.0.0.1:8765/wwwroot/ rendered/web-proof-tests rendered/web-proof-screenshots
-          node scripts/check-web-performance.mjs http://127.0.0.1:8765/wwwroot/ rendered/web-proof-tests rendered/web-proof-screenshots/performance.json
+          node scripts/check-web-strategist.mjs http://127.0.0.1:8765/wwwroot/ rendered/web-proof-tests
+          play_url='http://127.0.0.1:8765/wwwroot/?play=1'
+          node scripts/check-web-proof.mjs "$play_url" rendered/desktop-proof.json rendered/web-proof-tests rendered/web-move-reference.txt rendered/web-desktop-reference.txt src/IC2.Cli/bin/Release/net10.0/IC2.Cli.dll
+          node scripts/check-web-campaigns.mjs "$play_url" rendered/web-proof-tests
+          node scripts/check-web-access.mjs "$play_url" rendered/web-proof-tests rendered/web-proof-screenshots
+          node scripts/check-web-performance.mjs "$play_url" rendered/web-proof-tests rendered/web-proof-screenshots/performance.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
