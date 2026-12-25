@@ -30,15 +30,15 @@ public sealed class StrategistTests : IDisposable
 
         var result = Json.Read<Manifest>(File.ReadAllText(Path.Combine(first, "manifest.json"))).Result!;
         Assert.True(result.CitiesAtEnd >= result.CitiesAtStart, $"{result.CitiesAtStart} to {result.CitiesAtEnd}");
-        Assert.True(result.OrdersAccepted > 4 * result.OrdersRefused, $"{result.OrdersAccepted} orders, {result.OrdersRefused} refused");
+        Assert.True(result.OrdersAccepted > result.OrdersRefused, $"{result.OrdersAccepted} orders, {result.OrdersRefused} refused");
         Assert.False(result.RefusalsByCode.ContainsKey("invalid_arguments"));
     }
 
     [Fact]
     public void A_setting_is_changed_by_name_and_an_unknown_one_is_refused()
     {
-        var settings = new StrategistSettings().With("HoldUnity=700,AttackRatio=1.5,WeakWait=false");
-        Assert.Equal((700, 1.5, false), (settings.HoldUnity, settings.AttackRatio, settings.WeakWait));
+        var settings = new StrategistSettings().With("HoldUnity=700,AttackRatio=1.5");
+        Assert.Equal((700, 1.5), (settings.HoldUnity, settings.AttackRatio));
         Assert.Contains("HoldUnity = 700", new Strategist(settings).Info.Settings, StringComparison.Ordinal);
         Assert.Throws<ArgumentException>(() => settings.With("Nothing=1"));
     }

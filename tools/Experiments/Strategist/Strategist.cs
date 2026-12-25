@@ -44,12 +44,6 @@ public sealed record StrategistSettings
 
     public int AvoidTiles { get; init; } = 11;
 
-    /// <summary>Enemies near a stack, all together, that it still stands up to.</summary>
-    public double CrowdRatio { get; init; } = 99;
-
-    /// <summary>Share of the spare credit that recruits leave for hiring mercenaries.</summary>
-    public double HireShare { get; init; }
-
     /// <summary>Units at which a stack leaves its recruiting town.</summary>
     public int MarchUnits { get; init; } = 16;
 
@@ -60,32 +54,11 @@ public sealed record StrategistSettings
     /// <summary>Share of the debt limit that is borrowed.</summary>
     public double Credit { get; init; } = 0.8;
 
-    /// <summary>Weak stacks wait at home while enemies are about.</summary>
-    public bool WeakWait { get; init; }
-
-    /// <summary>Stacks with nothing better to do go far for mercenaries.</summary>
-    public bool FarShop { get; init; }
-
-    /// <summary>A stack without a near enemy may open the next war.</summary>
-    public bool OpenWars { get; init; } = true;
-
-    /// <summary>Heavy units first when recruiting and hiring; light infantry fills no large stack.</summary>
-    public bool Heavy { get; init; }
-
-    /// <summary>A capital is assaulted by turns only when it should fall within this many; 0: whenever the stacks together are strong.</summary>
-    public int WallTurns { get; init; }
-
     /// <summary>Stacks go for a capital that ends its nation, across the sea too, whatever else there is to take; at least this many towns must come with it.</summary>
     public int PrizeTowns { get; init; } = 8;
 
     /// <summary>The strongest wall such a stroke is meant for.</summary>
     public int PrizeWall { get; init; } = 110_000;
-
-    /// <summary>While there is a prize only archers are recruited.</summary>
-    public bool PrizeArchers { get; init; }
-
-    /// <summary>With money at hand, recruits are heavy infantry two times in three.</summary>
-    public bool RichHeavy { get; init; } = true;
 
     /// <summary>How many tiles of detour a crossing without a voyage is worth.</summary>
     public int Voyage { get; init; } = 40;
@@ -96,14 +69,8 @@ public sealed record StrategistSettings
     /// <summary>Stacks that must stand at the shore before the first of them lands where we have none: one alone is lost.</summary>
     public int Muster { get; init; } = 4;
 
-    /// <summary>Men in a stack above which no light infantry is hired: it fills the stack and eats its supplies, and any field army beats it.</summary>
-    public int LightLimit { get; init; } = 100_000;
-
     /// <summary>From how many turns away a stack comes back for an army that is taking our towns.</summary>
     public int RaidTurns { get; init; } = 14;
-
-    /// <summary>A nation of 30 towns or more attacks another at peace only with this share of the field strength of its enemies and that nation together.</summary>
-    public double WarRatio { get; init; }
 
     /// <summary>The settings with some of them changed: "Name=value,Name=value".</summary>
     public StrategistSettings With(string changes)
@@ -503,13 +470,9 @@ public sealed partial class Strategist(StrategistSettings settings) : IPlayer
             number -= count;
         }
 
-        if (settings.PrizeArchers && _prize is not null)
-        {
-            return "archers"; // the strongest load a fleet can carry to that capital
-        }
-
-        // From here on mobilization is the limit, and in a large nation every order takes the same share of it.
-        return settings.Heavy || (settings.RichHeavy && Spare > 5_000) ? number % 3 < 2 ? "heavy_infantry" : "archers"
+        // From here on mobilization is the limit, and in a large nation every order takes the same share of it. Heavy infantry costs
+        // most and is worth most: stacks are lost in the field.
+        return Spare > 5_000 ? number % 3 < 2 ? "heavy_infantry" : "archers"
             : number % 2 == 0 ? "heavy_infantry" : _money > 0 ? "light_infantry" : "archers";
     }
 
@@ -521,11 +484,10 @@ public sealed partial class Strategist(StrategistSettings settings) : IPlayer
             return;
         }
 
-        var reserve = (int)(settings.HireShare * _debtLimit * settings.Credit);
         // A small nation cannot outgrow its bills in time, so what a recruit will cost each quarter counts from the start.
         var ahead = _debtLimit < 2_500 ? 3 : 0;
         var bills = 0;
-        int Left() => _money - _floor - reserve + (ahead == 0 ? 2 * Math.Min(0, Net) : Math.Min(2, ahead) * Math.Min(0, Net - bills)) - (ahead == 3 ? bills : 0);
+        int Left() => _money - _floor + (ahead == 0 ? 2 * Math.Min(0, Net) : Math.Min(2, ahead) * Math.Min(0, Net - bills)) - (ahead == 3 ? bills : 0);
         var free = 40 - _seat.Reads.Nation(_seat.Token, Me)!.Training.Count;
         for (var i = 0; i < free; i++)
         {
@@ -647,27 +609,12 @@ public sealed partial class Strategist(StrategistSettings settings) : IPlayer
         }
     }
 
-    /// <summary>What a man of this kind is worth to a stack: most stacks are lost in the field, and a stack holds 20 units and 100,000 men.</summary>
-    private double Worth(string kind) => !settings.Heavy ? Kinds[kind].Worth : kind switch
-    {
-        "heavy_infantry" => 4,
-        "heavy_cavalry" => 4,
-        "archers" => 2.5,
-        "light_cavalry" => 2,
-        _ => 0.7,
-    };
-
     /// <summary>Mercenaries beside the stack. They do not count toward mobilization; their pay comes from the army's purse.</summary>
     private void Hire(Stack army)
     {
         foreach (var offer in _offers.Where(offer => offer.Troops >= 1500 && Geography.Distance(offer.X, offer.Y, army.Tile % _map.Width, army.Tile / _map.Width) == 1)
-                     .OrderByDescending(offer => offer.Troops * Worth(offer.UnitTypeId)).ToList())
+                     .OrderByDescending(offer => offer.Troops * Kinds[offer.UnitTypeId].Worth).ToList())
         {
-            if (offer.UnitTypeId == "light_infantry" && army.Troops + offer.Troops > (settings.Heavy ? 50_000 : settings.LightLimit))
-            {
-                continue;
-            }
-
             var town = _townAt.GetValueOrDefault(_map.At(offer.X, offer.Y));
             var cost = offer.Troops * Kinds[offer.UnitTypeId].Pay / 1000 * offer.Quality;
             if (town is null || Hostile(town.Owner) || army.Supply * 10_000L / Math.Max(1, army.Troops) < 15 || army.Units >= 20 || army.Troops + offer.Troops > StackMen || cost + 100 > Math.Min(Spare, 1000))

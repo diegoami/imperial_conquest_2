@@ -28,20 +28,7 @@ public sealed partial class Strategist
     private string? _opening;
     private readonly Dictionary<string, double> _weights = new(StringComparer.Ordinal); // this turn's; cleared when a relation may have changed
 
-    /// <summary>Whether we could stand one more enemy: our field strength against that of all we would then be at war with.</summary>
-    private bool CanAfford(string nation)
-    {
-        if (settings.WarRatio <= 0 || Homes.Count() < 30)
-        {
-            return true;
-        }
-
-        var ours = Mine.Sum(army => (double)army.Field);
-        var theirs = _armies.Values.Where(army => army.Nation == nation || Hostile(army.Nation)).Sum(army => (double)army.Field);
-        return ours >= settings.WarRatio * theirs;
-    }
-
-    private bool MayOpenWar(int homes) => settings.OpenWars && homes >= 40 && Unity >= settings.HoldUnity
+    private bool MayOpenWar(int homes) => homes >= 40 && Unity >= settings.HoldUnity
         && _nations.Values.Count(nation => Hostile(nation.Id) && !nation.Eliminated && nation.Cities > 6) < (Restless ? 4 : 3);
     private readonly HashSet<string> _lazy = new(StringComparer.Ordinal);
     private int _idleTurns;
@@ -107,11 +94,6 @@ public sealed partial class Strategist
         }
 
         // Every other nation is left in peace while there is work in the wars we have.
-        if (!CanAfford(nation))
-        {
-            return 0;
-        }
-
         return Unity >= settings.HoldUnity && nation == _next && (place == 0 || !_busy) ? Math.Max(weight, 1) : _busy ? 0 : weight * 0.05;
     }
 
@@ -156,41 +138,13 @@ public sealed partial class Strategist
 
             var march = _map.MarchTo(Tile(capital));
             var near = Mine.Where(army => march[army.Tile] <= (capital.Id == _prize?.Id ? 160 : 90) && army.Siege >= 15_000).ToList();
-            if (settings.WallTurns == 0 ? near.Count >= 2 && near.Sum(army => army.Siege) >= 1.6 * capital.Defence : Breaks(capital, near))
+            if (near.Count >= 2 && near.Sum(army => army.Siege) >= 1.6 * capital.Defence)
             {
                 return capital.Id;
             }
         }
 
         return null;
-    }
-
-    /// <summary>
-    /// Plays the siege ahead: every assault takes a twentieth off the town and about three points of loyalty, and costs the stack 6 percent
-    /// of its men times defence over attack. True when one of the stacks gets in within the turns allowed.
-    /// </summary>
-    private bool Breaks(CityFact capital, List<Stack> stacks)
-    {
-        var strength = stacks.Select(army => (double)army.Siege).Order().ToArray();
-        var bonus = capital.Loyalty >= 60 ? 5.0 / 3 : 1;
-        var (bare, loyalty) = (capital.Defence / bonus, (double)capital.Loyalty);
-        for (var turn = 0; turn < settings.WallTurns; turn++)
-        {
-            for (var i = 0; i < strength.Length; i++)
-            {
-                var defence = bare * (loyalty >= 60 ? 5.0 / 3 : 1);
-                if (strength[i] > defence * 1.03)
-                {
-                    return true;
-                }
-
-                strength[i] *= 1 - Math.Min(0.15, 0.06 * defence / Math.Max(1, strength[i]));
-                bare *= 0.955;
-                loyalty -= 2.7;
-            }
-        }
-
-        return false;
     }
 
     /// <summary>Each siege train gets one capital: the first of the aims it can march to and, once rested, take.</summary>
