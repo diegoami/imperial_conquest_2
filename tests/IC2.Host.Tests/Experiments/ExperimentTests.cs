@@ -16,6 +16,21 @@ public sealed class ExperimentTests : IDisposable
     public void Dispose() => Directory.Delete(_root, recursive: true);
 
     [Fact]
+    public void Verification_reports_the_calendar_round_when_the_seat_falls_mid_lap()
+    {
+        var run = Path.Combine(_root, "partial-lap");
+        Assert.Equal(0, Cli.Main(["run", "--out", run, "--player", "pass", "--seat", "galatia",
+            "--seed", "2004", "--rounds", "20"]));
+        var result = Json.Read<Manifest>(File.ReadAllText(Path.Combine(run, "manifest.json"))).Result!;
+        Assert.Equal("seat-lost", result.Outcome);
+        var last = File.ReadLines(Path.Combine(run, "rounds.jsonl")).TakeLast(2)
+            .Select(line => Json.Read<RoundRow>(line)).ToArray();
+        Assert.Equal(last[0].Round, last[1].Round);
+        Assert.True(last[1].NationTurns > last[0].NationTurns);
+        Assert.Contains($"{last[1].Round} rounds, {last[1].NationTurns} nation turns", Output(["verify", run], 0), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void A_production_run_is_the_engines_own_game_and_a_changed_record_is_found()
     {
         var run = Path.Combine(_root, "production");

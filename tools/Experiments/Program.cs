@@ -280,7 +280,7 @@ namespace IC2.Experiments
                 capture!.Write(visualOut, manifest, game.World, result);
             }
 
-            Console.WriteLine($"verified {manifest.RunId}: {recorded.Length - 1} rounds, {result.NationTurns} nation turns, outcome {result.Outcome}, "
+            Console.WriteLine($"verified {manifest.RunId}: {result.Rounds} rounds, {result.NationTurns} nation turns, outcome {result.Outcome}, "
                 + $"final {result.FinalStateHash} ({clock.Elapsed.TotalSeconds:F0} s)");
             return 0;
         }
