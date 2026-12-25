@@ -4,9 +4,20 @@ The campaign comparison uses the same Strategist v2 policy, Classical Faithful s
 
 The tactical baseline measures the effect of changing field battle resolution. Work on a stronger general is tracked in [#2207](https://github.com/diegoami/imperial_conquest_2/issues/2207).
 
+## What the 30 wins measure
+
+The experiment used `computer-generals` at commit `6e0aebef`. Six nations accounted for 25 wins in 60 games (Ptolemaic, Seleucid, Carthage, Rome, Greece and Macedonia). These results describe the following rules.
+
+- The Strategist occupied a human campaign seat. For battle setup, both armies gained 3 strategic morale and lined up strongest first. The surviving army kept the morale increase. In the original, only a computer nation gets that preparation, even when a person delegates to the Computer general.
+- All eligible field battles used the map, including fights between two computer nations. In the original those two nations use the short formula.
+- A computer nation continued its turn after the battle. In the original it starts the turn again from the changed state after a map battle against a person.
+- Two computer nations on the map got no post-battle peace roll or offer. The short formula gives them a 2-in-5 chance of peace when the loser has more than 500 unity after the loss and more than seven cities. Battles involving the Strategist still used the human offer rules. An offer also required the winner to have less total army power than the loser. The Strategist could accept or decline.
+
+The [battle dispatcher](../../src/IC2.Engine/Presentation/GameSession.ObserverBattles.cs), [map settlement](../../src/IC2.Engine/Presentation/TacticalBattleSession.cs) and [instant resolver](../../src/IC2.Engine/Battle/InstantBattleResolver.cs) implement these distinctions. The comparison changes several rules together. It cannot isolate the effect of the general or predict the win rate for a person delegating battles in the original.
+
 ## Results
 
-All 160 tactical games finished. There were 30 total conquests, compared with 24 in quick battles. Thirteen nation and seed pairs won in both modes, 17 won only with tactical field battles, 11 won only with quick battles, and 119 did not win in either mode. All 30 tactical victories passed replay verification. [Paired records and final state hashes](../../artifacts/experiments/strategist-tactical-v2/classical-paired-results.jsonl)
+All 160 tactical games finished. There were 30 total conquests, compared with 24 in quick battles. Thirteen nation and seed pairs won in both modes, 17 won only with tactical field battles, 11 won only with quick battles, and 119 did not win in either mode. All 30 tactical victories passed replay verification on the recorded build. [Paired records and final state hashes](../../artifacts/experiments/strategist-tactical-v2/classical-paired-results.jsonl)
 
 | Nation | Quick wins | Tactical wins | Tactical deadlines | Tactical seats lost | Best tactical peak |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -34,7 +45,7 @@ All 160 tactical games finished. There were 30 total conquests, compared with 24
 
 ## Reproduce the tactical batch
 
-From the repository root, build the experiment tool and set `IC2_TACTICAL_OUT` to a directory outside the checkout.
+For the historical results, use commit `6e0aebef`. Later changes to unit order can change morale draws and state hashes. From the repository root, build the experiment tool and set `IC2_TACTICAL_OUT` to a directory outside the checkout.
 
 ```bash
 : "${IC2_TACTICAL_OUT:?Set the tactical output directory}"
