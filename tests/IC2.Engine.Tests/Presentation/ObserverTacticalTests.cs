@@ -112,6 +112,53 @@ public sealed class ObserverTacticalTests
         Assert.Null(session.OpenTacticalBattle);
     }
 
+    [Theory]
+    [InlineData("north")]
+    [InlineData("south")]
+    public void Computer_generals_play_both_sides_of_external_seat_battles(string externalSeat)
+    {
+        var session = Build(tactical: false);
+        session.HumanBattles = HumanBattleMode.ComputerGenerals;
+        var output = session.Submit($"take-control {externalSeat}");
+        if (externalSeat == "north")
+            output = session.Submit("attack-army north-army-1 south-army-1");
+
+        var battle = Assert.Single(output.ObserverBattles);
+        Assert.NotEmpty(battle.Frames);
+        Assert.All(battle.Frames, frame => Assert.All(frame.After.View.ComputerControlled, Assert.True));
+        Assert.Contains(battle.Frames, frame => frame.Event is TacticalShotEvent or TacticalMeleeEvent);
+        Assert.Null(session.OpenTacticalBattle);
+        Assert.Equal(SeatControl.Human, session.State.NationById(externalSeat)!.Control);
+    }
+
+    [Theory]
+    [InlineData("north", true)]
+    [InlineData("south", true)]
+    [InlineData("north", false)]
+    public void The_strategist_obeys_the_observer_battle_preference(string strategist, bool tactical)
+    {
+        var session = Build(tactical: tactical);
+        session.SetObserverStrategist(strategist, submit =>
+            Assert.True(submit("attack-army north-army-1 south-army-1").Command!.IsAccepted));
+
+        var output = session.Submit("observer-step");
+
+        Assert.True(session.IsObserverMode);
+        Assert.Null(session.OpenTacticalBattle);
+        if (tactical)
+        {
+            var battle = Assert.Single(output.ObserverBattles);
+            Assert.NotEmpty(battle.Frames);
+            Assert.All(battle.Frames, frame => Assert.All(frame.After.View.ComputerControlled, Assert.True));
+            Assert.Contains(battle.Frames, frame => frame.Event is TacticalShotEvent or TacticalMeleeEvent);
+        }
+        else
+        {
+            Assert.Empty(output.ObserverBattles);
+            Assert.NotEmpty(output.Battles);
+        }
+    }
+
     [Fact]
     public void Automation_budget_aborts_without_advancing_the_seat_or_applying_partial_battles()
     {

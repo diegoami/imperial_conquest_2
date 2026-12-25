@@ -17,7 +17,7 @@ dotnet publish web/IC2.Web/IC2.Web.csproj -c Release -o rendered/web-proof
 python -m http.server 8765 --bind 127.0.0.1 --directory rendered/web-proof
 ```
 
-Open `http://127.0.0.1:8765/wwwroot/` for the live demo, or add `?play=1` to open the campaign picker directly. The publish output is a static site. Keep the trailing slash when testing under a hosting subpath.
+Open `http://127.0.0.1:8765/wwwroot/` for the live demo, or add `?play=1` to open the campaign picker directly. The demo plays field battles on the tactical board with the existing Computer general on both sides and shows the results on the campaign map. The publish output is a static site. Keep the trailing slash when testing under a hosting subpath. [Live observer guide](../docs/strategy/live-observer.md)
 
 The **Browser proof** workflow publishes the static files and checks map zoom, pan, minimap, camera history and label layout in Chromium. It runs the native CLI with the same scenario, seed and orders, then compares the full canonical save text before and after reload. It uses an authored campaign and requires no private fixtures.
 

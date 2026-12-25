@@ -23,6 +23,9 @@ public enum HumanBattleMode
 
     /// <summary>A field battle with a human side is fought on the board, order by order.</summary>
     Tactical = 1,
+
+    /// <summary>Both production computer generals play every eligible field battle on the board.</summary>
+    ComputerGenerals = 2,
 }
 
 /// <summary>
@@ -265,7 +268,7 @@ public sealed class TacticalBattleSession
     /// <returns>The open battle.</returns>
     public static TacticalBattleSession Open(
         GameState game, string attackerArmyId, string defenderArmyId, Ruleset ruleset, out GameState opened, string? battleId = null,
-        bool captureTimeline = true, int? automaticHalfRoundLimit = null)
+        bool captureTimeline = true, int? automaticHalfRoundLimit = null, bool bothComputerControlled = false)
     {
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(ruleset);
@@ -289,7 +292,7 @@ public sealed class TacticalBattleSession
                 string.Equals(a.Id, attacker.Id, StringComparison.Ordinal) ? a with { Moves = 0 } : a)),
         };
 
-        var start = TacticalCopyIn.Start(spent, attackerArmyId, defenderArmyId, context, draws);
+        var start = TacticalCopyIn.Start(spent, attackerArmyId, defenderArmyId, context, draws, bothComputerControlled);
         var battle = TacticalDriver.Run(start.Battle, context, draws, new ComputerGeneral(), automaticHalfRoundLimit);
 
         if (captureTimeline) timeline.Observe(battle, null, new TacticalCaptureBoundary(TacticalFrameKind.Reconciliation));

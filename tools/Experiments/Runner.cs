@@ -23,6 +23,7 @@ public static class Runner
 {
     public const string AiController = "ai";
     public const string SeatController = "external";
+    public const string ComputerGenerals = "computer-generals";
 
     private static readonly Lazy<GameDataRepository> LazyData = new(() => GameDataRepository.Load(Path.Combine(Identity.Root, "data")));
 
@@ -154,18 +155,20 @@ public static class Runner
 
         public Campaign(Setup setup, string? dataDirectory, Action<RoundRow> onRound)
         {
-            if (setup.Battles is not ("instant" or "tactical"))
+            var mode = setup.Battles switch
             {
-                throw new ArgumentException("Choose instant or tactical battles.");
-            }
+                "instant" => HumanBattleMode.Instant,
+                ComputerGenerals => HumanBattleMode.ComputerGenerals,
+                "tactical" => HumanBattleMode.Tactical,
+                _ => throw new ArgumentException("Experiments require instant, computer-generals, or tactical battles."),
+            };
 
             (_setup, _onRound) = (setup, onRound);
             var game = Resolve(setup.ScenarioId);
             Host = new GameHost(LazyData.Value, dataDirectory);
             var info = Host.CreateCampaignAsync(
                 new CampaignOptions(
-                    setup.ScenarioId, setup.Seed, new Dictionary<string, SeatKind> { [setup.Seat] = SeatKind.Llm },
-                    setup.Battles == "tactical" ? HumanBattleMode.Tactical : HumanBattleMode.Instant,
+                    setup.ScenarioId, setup.Seed, new Dictionary<string, SeatKind> { [setup.Seat] = SeatKind.Llm }, mode,
                     LlmTurnTimeoutSeconds: null),
                 new Dictionary<string, string> { [setup.Seat] = Token }, CancellationToken.None).GetAwaiter().GetResult();
             _campaign = Host.Campaign(info.CampaignId);
@@ -279,7 +282,7 @@ public static class Runner
                         .Count(nation => before.State.NationById(nation) is { Eliminated: false })
                     : TurnsPlayed(_ending!, after.State.ActiveNationId);
             }
-            var fights = Fights(outcome.Seq, before.State).ToList();
+            var fights = Fights(outcome.Seq, before.State, outcome.Accepted).ToList();
             // The tactical write-back supplies a report, without the instant battle.resolved event.
             if (before.OpenBattle is { } board && outcome.Lines.Contains("Battle ended."))
             {
@@ -315,9 +318,16 @@ public static class Runner
                 .TakeWhile(id => id != active).Count(id => before.NationById(id) is { Eliminated: false });
         }
 
-        private IEnumerable<Fight> Fights(int seq, GameState before) => _campaign.Events(_setup.Seat, seq - 1, includeNews: false).Events
+        private IEnumerable<Fight> Fights(int seq, GameState before, bool dispatched) => _campaign.Events(_setup.Seat, seq - 1, includeNews: false).Events
             .Where(e => e.Kind == "battle.resolved" && before.FleetById(e.Properties["attackerId"]) is null)
             .Select(e => new Fight(
-                e.Properties["attackerNationId"], e.Properties["defenderNationId"], e.Properties["winnerNationId"], _cities.Contains(e.Properties["defenderId"])));
+                e.Properties["attackerNationId"], e.Properties["defenderNationId"], e.Properties["winnerNationId"], _cities.Contains(e.Properties["defenderId"])))
+            .Concat((dispatched ? _campaign.LastAutomaticFieldBattles : []).Select(battle =>
+            {
+                var report = battle.Report;
+                var attackerWon = report.WinnerSide == TacticalBattleState.AttackerSide;
+                return new Fight(attackerWon ? report.WinnerNationId : report.LoserNationId,
+                    attackerWon ? report.LoserNationId : report.WinnerNationId, report.WinnerNationId, false);
+            }));
     }
 }

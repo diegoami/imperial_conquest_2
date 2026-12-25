@@ -7,15 +7,16 @@ namespace IC2.Web;
 public partial class App
 {
     private const string DemoScenario = "classical-mediterranean";
-    // Exclude the four nations that lost their seat on every benchmark seed and never passed 35 cities.
+    // The four excluded nations peaked below 50 cities in the tactical benchmark.
     private static readonly (string Nation, ulong Seed)[] DemoOpenings =
     [
-        ("armenia", 2008), ("bithynia", 2008), ("carthage", 2001), ("celtiberia", 2005),
-        ("greece", 2004), ("macedonia", 2002), ("media", 2004), ("numidia", 2006),
-        ("ptolemaic", 2004), ("rome", 2006), ("seleucid", 2002), ("thracia", 2007),
+        ("armenia", 2002), ("bithynia", 2002), ("carthage", 2009), ("celtiberia", 2009),
+        ("galatia", 2008), ("greece", 2006), ("macedonia", 2009), ("media", 2010),
+        ("ptolemaic", 2003), ("rome", 2010), ("seleucid", 2002), ("thracia", 2001),
     ];
     private CancellationTokenSource? _demoPlayback;
     private bool _startDemoOnDraw;
+    private int _demoTacticalBattles;
     private bool DemoActive => _session?.ObserverStrategistNationId is not null;
 
     private async Task StartDemo()
@@ -33,12 +34,15 @@ public partial class App
             {
                 Seats = ValueList.From(opening.Scenario.Seats.Select(seat => seat with { Control = SeatControl.Ai })),
             };
-            var session = new GameSession(opening.World, opening.Ruleset, scenario,
-                seedOverride: seed, humanBattles: HumanBattleMode.Instant);
+            var session = new GameSession(opening.World, opening.Ruleset, scenario, seedOverride: seed)
+            {
+                ObserverTacticalBattles = true,
+            };
             ObserverStrategist.Attach(session, nation);
             HumanNation = nation;
             AttachSession(session);
             session.StrategicUndoEnabled = false;
+            _demoTacticalBattles = 0;
             _selected = null;
             _startDemoOnDraw = true;
             _message = string.Empty;
@@ -82,7 +86,8 @@ public partial class App
                 do
                 {
                     var before = session.State;
-                    session.Submit("observer-step");
+                    var output = session.Submit("observer-step");
+                    _demoTacticalBattles += output.ObserverBattles.Count;
                     if (!session.IsGameOver && session.State.Calendar == before.Calendar &&
                         session.State.ActiveSeatIndex == before.ActiveSeatIndex)
                         throw new InvalidOperationException("The campaign could not advance to the next turn.");

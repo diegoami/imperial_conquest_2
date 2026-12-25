@@ -11,12 +11,12 @@ namespace IC2.Experiments
     public static class Cli
     {
         private const string Usage = """
-            run     --out <dir> [--player production|pass|strategist] [--battles instant|tactical] [--scenario classical-mediterranean] [--seat seleucid] [--seed 270] [--rounds 480] [--trace <file>] [--tune Name=value,...]
+            run     --out <dir> [--player production|pass|strategist] [--battles instant|computer-generals|tactical] [--scenario classical-mediterranean] [--seat seleucid] [--seed 270] [--rounds 480] [--trace <file>] [--tune Name=value,...]
             adopt   <dir with campaign.json and journal.jsonl> --out <dir> --player <name> --version <v> [--settings <text>]
             verify  <run dir> [--alter <seq> | --visual-out <new HTML file>]
             compare <run dir>... [--json <file>]
             arena   --out <dir> [--split all|development|evaluation] [--attacker computer|focus|pass] [--defender computer|focus|pass] [--limit 400]
-            observe-strategist --seat <nation> --seed <seed> --out <new JSONL file> [--scenario classical-mediterranean]
+            observe-strategist --seat <nation> --seed <seed> --out <new JSONL file> [--scenario classical-mediterranean] [--battles instant|computer-generals]
 
             run plays and records one campaign. adopt makes the same record from a campaign that was played through the host (tools/McpPlay).
             verify plays a record again from the opening and compares every round, and every order of an external seat. compare prints runs
@@ -39,12 +39,12 @@ namespace IC2.Experiments
             {
                 return args.FirstOrDefault() switch
                 {
-                    "run" => Run(new Options(args[1..], "out", "player", "scenario", "seat", "seed", "rounds", "trace", "tune", "battles")),
+                    "run" => Run(new Options(args[1..], "out", "player", "scenario", "seat", "seed", "rounds", "battles", "trace", "tune")),
                     "adopt" => Adopt(new Options(args[1..], "out", "player", "version", "settings")),
                     "verify" => Verify(new Options(args[1..], "alter", "visual-out")),
                     "compare" => Compare(new Options(args[1..], "json")),
                     "arena" => TacticalArena.Run(new Options(args[1..], "out", "split", "attacker", "defender", "limit")),
-                    "observe-strategist" => ObserverStrategistRun.Run(new Options(args[1..], "seat", "seed", "out", "scenario")),
+                    "observe-strategist" => ObserverStrategistRun.Run(new Options(args[1..], "seat", "seed", "out", "scenario", "battles")),
                     _ => throw new ArgumentException("Name a command."),
                 };
             }
@@ -64,7 +64,7 @@ namespace IC2.Experiments
         {
             var name = options.Get("player") ?? Players.Production;
             var battles = options.Get("battles") ?? "instant";
-            if (battles != "instant" && (battles != "tactical" || name != "strategist"))
+            if (battles == "tactical" && name != "strategist")
                 throw new ArgumentException("Only strategist supports --battles tactical.");
             var settings = new StrategistSettings();
             if (options.Get("tune") is { } tune)
@@ -111,8 +111,10 @@ namespace IC2.Experiments
             }
 
             var journal = Journal(Path.Combine(source, "journal.jsonl"));
+            var battles = campaign["battles"]!.GetValue<string>();
             var setup = new Setup(
-                campaign["resolvedScenarioId"]!.GetValue<string>(), seats[0], campaign["seed"]!.GetValue<ulong>(), campaign["battles"]!.GetValue<string>(),
+                campaign["resolvedScenarioId"]!.GetValue<string>(), seats[0], campaign["seed"]!.GetValue<ulong>(),
+                battles == "computerGenerals" ? Runner.ComputerGenerals : battles,
                 Runner.SeatController, 480);
             Check(setup);
             return Record(
@@ -338,6 +340,11 @@ namespace IC2.Experiments
             {
                 throw new ArgumentException("--rounds must be at least 1.");
             }
+
+            if (setup.Battles is not ("instant" or Runner.ComputerGenerals or "tactical"))
+                throw new ArgumentException("--battles requires instant, computer-generals, or tactical.");
+            if (setup.Controller == Runner.AiController && setup.Battles != "instant")
+                throw new ArgumentException("Tactical experiments require a programmed strategic seat.");
         }
 
         private static Manifest Load(string folder)

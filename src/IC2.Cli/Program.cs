@@ -143,7 +143,7 @@ internal static class Program
                 case "--observer-battles":
                     if (i + 1 >= args.Length
                         || !Enum.TryParse<HumanBattleMode>(args[i + 1], ignoreCase: true, out var observerMode)
-                        || !Enum.IsDefined(observerMode))
+                        || observerMode is not (HumanBattleMode.Instant or HumanBattleMode.Tactical))
                     {
                         Console.Error.WriteLine("--observer-battles requires instant or tactical.");
                         return 1;
@@ -157,7 +157,7 @@ internal static class Program
                     // T125: a session switch, never a rule; the default keeps every existing transcript.
                     if (i + 1 >= args.Length
                         || !Enum.TryParse<HumanBattleMode>(args[i + 1], ignoreCase: true, out var parsedMode)
-                        || !Enum.IsDefined(parsedMode))
+                        || parsedMode is not (HumanBattleMode.Instant or HumanBattleMode.Tactical))
                     {
                         Console.Error.WriteLine("--human-battles requires instant or tactical.");
                         return 1;

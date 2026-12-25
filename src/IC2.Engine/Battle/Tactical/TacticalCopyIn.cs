@@ -49,7 +49,8 @@ public static class TacticalCopyIn
         string attackerArmyId,
         string defenderArmyId,
         TacticalContext context,
-        IBattleDraws draws)
+        IBattleDraws draws,
+        bool bothComputerControlled = false)
     {
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(context);
@@ -64,7 +65,8 @@ public static class TacticalCopyIn
             throw new ArgumentException($"'{attacker.Id}' and '{defender.Id}' both belong to '{attacker.Nation}'.", nameof(defenderArmyId));
         }
 
-        var computer = new[] { IsComputer(game, attacker.Nation), IsComputer(game, defender.Nation) };
+        var computer = new[] { bothComputerControlled || IsComputer(game, attacker.Nation),
+            bothComputerControlled || IsComputer(game, defender.Nation) };
         var armies = new[] { attacker, defender };
         for (var side = 0; side < armies.Length; side++)
         {

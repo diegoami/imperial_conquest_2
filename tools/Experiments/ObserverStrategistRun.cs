@@ -12,18 +12,25 @@ internal static class ObserverStrategistRun
     {
         var nation = options.Need("seat");
         var seed = ulong.Parse(options.Need("seed"), System.Globalization.CultureInfo.InvariantCulture);
+        var battles = options.Get("battles") ?? "instant";
+        if (battles is not ("instant" or Runner.ComputerGenerals))
+            throw new ArgumentException("--battles requires instant or computer-generals.");
         var resolved = Runner.Resolve(options.Get("scenario") ?? "classical-mediterranean");
         var scenario = resolved.Scenario with
         {
             Seats = ValueList.From(resolved.Scenario.Seats.Select(seat => seat with { Control = SeatControl.Ai })),
         };
-        var session = new GameSession(resolved.World, resolved.Ruleset, scenario, seedOverride: seed);
+        var session = new GameSession(resolved.World, resolved.Ruleset, scenario, seedOverride: seed)
+        {
+            ObserverTacticalBattles = battles == Runner.ComputerGenerals,
+        };
         ObserverStrategist.Attach(session, nation);
         var path = options.Need("out");
         using var output = new StreamWriter(new FileStream(path, FileMode.CreateNew));
-        output.WriteLine(Json.Compact(new { scenario = scenario.Id, nation, seed, strategist = "2", engine = Identity.Engine() }));
+        output.WriteLine(Json.Compact(new { scenario = scenario.Id, nation, seed, strategist = "2", battles, engine = Identity.Engine() }));
         var round = -1;
         var orders = 0;
+        var fieldBattles = 0;
         while (true)
         {
             var state = session.State;
@@ -42,7 +49,7 @@ internal static class ObserverStrategistRun
                 {
                     round, yearBc = calendar.YearBc, cities, totalCities = state.Cities.Count,
                     ending = session.ObserverStrategistEnding, victoryStatus = verdict.Status.ToString(),
-                    winner = verdict.WinningNationId, orders, finalStateHash = GameStateHash.Compute(state),
+                    winner = verdict.WinningNationId, orders, fieldBattles, finalStateHash = GameStateHash.Compute(state),
                 });
                 output.WriteLine(report);
                 Console.WriteLine(report);
@@ -50,6 +57,7 @@ internal static class ObserverStrategistRun
             }
 
             var turn = session.Submit("observer-step");
+            fieldBattles += turn.ObserverBattles.Count;
             orders += turn.Lines.Count(line => line.StartsWith("> ", StringComparison.Ordinal) && line != "> observer-step");
             if (state.Calendar == session.State.Calendar && state.ActiveSeatIndex == session.State.ActiveSeatIndex && !session.IsGameOver)
                 throw new InvalidOperationException($"Observer made no progress in round {round} at {state.ActiveNationId}.");

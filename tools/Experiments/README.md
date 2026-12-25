@@ -77,7 +77,7 @@ together. The last frame displays the verified hash. The HTML works offline.
   reference for an external player, not the same task. `compare` says when controllers differ.
 - `engine.sourceHash` is the same in every checkout of the same sources. `fingerprint` is the hash of the built file and is not.
 - Checkpoints: a production run has none, since a whole game takes about two minutes. A run through the host has the host's own.
-- One external seat. Instant battles are the default. Use `--player strategist --battles tactical` to play field battles with Focus. Tactical records support `verify` and `compare` prints each mode separately.
+- Programmed campaigns use one external seat and default to instant battles. Pass `--battles computer-generals` to `run` or `observe-strategist` to play eligible field battles with two original Computer generals. Use `run --player strategist --battles tactical` to give the Strategist's side to Focus on the board. Both campaign modes support `verify`, and `compare` identifies the recorded mode. [Computer general comparison](../../docs/strategy/tactical-campaign-comparison.md) · [Focus evaluation](../../artifacts/experiments/focus/README.md)
 
 ## Adding a player
 

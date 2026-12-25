@@ -121,6 +121,7 @@
                         <strong>@NationName(HumanNation)</strong>
                         <span class="demo-cities">@_session.State.CountCitiesOwnedBy(HumanNation) / @_session.State.Cities.Count cities</span>
                         <span>Turn <strong id="turn">@_session.State.Calendar.TurnIndex</strong> · @_session.State.Calendar.YearBc BC</span>
+                        <span>Tactical field battles <strong id="demo-tactical-battles">@_demoTacticalBattles</strong></span>
                         @if (!_session.IsGameOver && !string.IsNullOrEmpty(_message))
                         {
                             <span role="status">@_message</span>

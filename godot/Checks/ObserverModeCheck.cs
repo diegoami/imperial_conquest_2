@@ -89,8 +89,14 @@ public partial class ObserverModeCheck : Control
             Check(selection.ObserverStrategistNationId == "south", "the chosen advanced seat is passed to New Game");
             var session = GameSessionFactory.CreateSession(GameDataContext.Repository, selection);
             IC2.Experiments.ObserverStrategist.Attach(session, selection.ObserverStrategistNationId!);
-            Check(session.IsObserverMode && session.HumanBattles == HumanBattleMode.Instant,
-                "the selected strategist remains observable with the benchmark battle mode");
+            RemoveChild(_main); _main.QueueFree();
+            SettingsScreen.Commit(new UserSettings());
+            _main = MakeMain(session);
+            Check(session.IsObserverMode && session.ObserverTacticalBattles && _main.ObserverBattleChoice.Selected == 1,
+                "the selected strategist defaults to tactical observation");
+            Check(!_main.ObserverBattleChoice.Disabled, "paused strategist observation can change battle mode");
+            _main.ObserverBattleChoice.EmitSignal(OptionButton.SignalName.ItemSelected, 0);
+            Check(!session.ObserverTacticalBattles, "the observer can opt in to quick results");
             RemoveChild(_seats); _seats.QueueFree();
         }));
     }

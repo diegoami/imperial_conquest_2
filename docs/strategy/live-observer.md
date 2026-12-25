@@ -10,31 +10,35 @@ The live player uses the validated Strategist v2 policy. It chooses its own orde
 
 ## How battles resolve
 
-The verified wins, the desktop Strategist observer and the web demo all use quick battles. Strategist v2 recruits, moves, and decides when to attack on the campaign map. The engine resolves each engagement immediately and applies the outcome and losses to the campaign. In a field battle, the side with higher effective army strength wins, with ties going to the defender. Desktop observer mode shows the battle report after the result.
+Desktop observation and the web demo use tactical field battles by default. Strategist v2 recruits, moves, and decides when to attack on the campaign map. The existing Computer general plays each side of an eligible field battle on the tactical board. The outcome and losses carry back into the campaign. Sieges and naval battles use their campaign rules.
 
-Playing the engagement on the tactical board can change the winner and losses, which can change the rest of the campaign. The v0.15 victory results cover quick battles. Tactical AI development is planned for v0.16. [Tactics track](https://github.com/diegoami/imperial_conquest_2/issues/2207)
+Desktop observation plays back the watched field battles. Choose **Battles: quick results** while paused to use instant resolution instead. The tactical benchmark recorded 30 wins across 160 games, compared with 24 with quick battles. The improved general is tracked separately for v0.16. [Tactical comparison](tactical-campaign-comparison.md) · [Tactics track](https://github.com/diegoami/imperial_conquest_2/issues/2207)
+
+In Classical Faithful, an army gets three extra morale points when it enters tactical combat as a computer-controlled side. Both sides receive this bonus in observer battles. A player-controlled army can delegate to the Computer general during a battle without receiving the computer-side bonus at battle setup. [Battle setup](../../src/IC2.Engine/Battle/Tactical/TacticalCopyIn.cs)
 
 ## Web
 
-The browser game's `/play/` page automatically starts a live Classical Faithful campaign and picks one of twelve Strategist civilizations. The four demo exclusions are Dacia, Galatia, Gaul, and Illyria. Each lost its seat in all ten benchmark attempts, with a peak of at most 35 of 334 cities. The campaign chooser for manual play offers all sixteen civilizations. [Benchmark results](../../artifacts/experiments/strategist-v2/classical-evaluation.md)
+The browser game's `/play/` page automatically starts a live Classical Faithful campaign and picks one of twelve Strategist civilizations. The demo excludes Dacia, Gaul, Illyria, and Numidia, each of which peaked below 50 cities in the tactical benchmark. Galatia is eligible after reaching 326 of 334 cities in that benchmark. The campaign chooser for manual play offers all sixteen civilizations. [Tactical benchmark results](tactical-campaign-comparison.md)
 
-The demo picks from seeds tested with the live observer engine. Armenia, Bithynia and Carthage won their selected games. Numidia reached 84 cities before losing its seat. The campaign map and city count update as the demo plays. Select **Pause** to stop and inspect the map or **Play a campaign** to start or resume your own game. Adding `?play=1` opens the campaign picker directly. The demo leaves player save slots available.
+The map, city count, and tactical field battle count update as the demo plays. Select **Pause** to stop and inspect the map or **Play a campaign** to start or resume your own game. Adding `?play=1` opens the campaign picker directly. The demo leaves player save slots available.
 
-## Reproduce a live Ptolemaic campaign
+## Reproduce a live observer campaign
 
-Ptolemaic won on seed 2004 in round 389 (254 BC) with all 334 cities. The [live run log](../../artifacts/experiments/strategist-observer-v015/ptolemaic-2004.jsonl) records the engine verdict and final state hash. Rome also won a live run on seed 2006 in round 464 (251 BC). Macedonia and Seleucid reached the 250 BC deadline with 268 and 266 cities respectively on seed 2002.
+Greece on seed 2006 won a live observer run with all 334 cities in round 324 (257 BC). Both computer generals played 131 field battles over the campaign.
 
-From the repository root, open the live campaign in the Godot .NET build:
+From the repository root, open the campaign in the Godot .NET build with the tactical observer preference:
 
 ```bash
-godot --path godot -- --observe --observe-scenario=classical-mediterranean --observe-seed=2004 --observe-strategist=ptolemaic
+godot --path godot -- --observe --observe-scenario=classical-mediterranean --observe-seed=2006 --observe-strategist=greece
 ```
 
 The headless runner takes the same observer turns and writes round-by-round city counts and the engine's final victory verdict. Choose a new output file for each run.
 
 ```bash
-dotnet run --project tools/Experiments -c Release -- observe-strategist --seat ptolemaic --seed 2004 --out /tmp/ptolemaic-2004.jsonl
+dotnet run --project tools/Experiments -c Release -- observe-strategist --seat greece --seed 2006 --battles computer-generals --out /tmp/greece-2006.jsonl
 ```
+
+The earlier Ptolemaic seed 2004 won in round 389 (254 BC) using quick battles. Its [live run log](../../artifacts/experiments/strategist-observer-v015/ptolemaic-2004.jsonl) records that mode's result. The headless runner takes `--battles instant` to reproduce quick battles.
 
 ## Strategic tuning for v0.15
 
