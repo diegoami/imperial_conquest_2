@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using IC2.Engine.Model;
+using IC2.Engine.Battle.Tactical.General;
 using IC2.Engine.Presentation;
 using IC2.Host;
 using IC2.Host.Abstractions;
@@ -28,13 +29,14 @@ public sealed class ObserverStrategist(GameSession session, string nationId, boo
     }
 
     public static bool UsesV3(GameSession session) =>
-        session.ObserverTacticalBattles && session.StrategistImprovedGeneral && session.StrategistTacticalPolicy is null;
+        session.ObserverTacticalBattles && session.StrategistImprovedGeneral && session.StrategistTacticalPolicy is null or FocusV3;
 
     private void Turn(Func<string, GameSession.StrategistOrderResult> submit)
     {
         _seq++;
         // A paused observer can change generals. Keep campaign memory across switches.
         _player.FocusPlanning = UsesV3(session);
+        _player.UseFocusV3 = _player.FocusPlanning && session.StrategistTacticalPolicy is FocusV3;
         _player.Turn(new Seat(this, "", nationId, (verb, arguments) => Order(submit, verb, arguments)));
     }
 

@@ -1,4 +1,4 @@
-"""Fit human Focus v2 field forecasts. Requires NumPy and SciPy."""
+"""Fit human Focus v2 or v3 field forecasts. Requires NumPy and SciPy."""
 import argparse
 import json
 from math import log
@@ -60,9 +60,12 @@ def predict(model, rows, copied=False):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('development', type=Path)
+    parser.add_argument('--general', choices=['focus-v2', 'focus-v3'], default='focus-v2')
     args = parser.parse_args()
+    seed = 5912001 if args.general == 'focus-v3' else 5712001
     rows = list(map(json.loads, args.development.read_text().splitlines()))
-    if len(rows) != 6000 or any(r['seed'] // 10000 != 5712001 for r in rows):
+    if len(rows) != 6000 or {(r['seed'], r['attack']) for r in rows} != {
+            (seed * 10000 + i, attack) for i in range(3000) for attack in (True, False)}:
         raise ValueError('Expected development battles only')
     for coefficients in fit(rows):
         print(coefficients)

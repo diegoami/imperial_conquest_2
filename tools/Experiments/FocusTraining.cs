@@ -15,7 +15,13 @@ public static partial class TacticalArena
             "development" => false, "evaluation" => true,
             _ => throw new ArgumentException("Choose development or evaluation."),
         };
-        var seed = evaluation ? 5713001 : 5712001;
+        var general = options.Get("general") ?? "focus-v2";
+        var seed = general switch
+        {
+            "focus-v2" => evaluation ? 5713001 : 5712001,
+            "focus-v3" => evaluation ? 5913001 : 5912001,
+            _ => throw new ArgumentException("Choose focus-v2 or focus-v3."),
+        };
         var random = new Random(seed);
         var rules = Source.Value.Ruleset;
         string[] types = ["light_infantry", "heavy_infantry", "archers", "light_cavalry", "heavy_cavalry"];
@@ -39,12 +45,19 @@ public static partial class TacticalArena
         }
 
         using var output = new StreamWriter(new FileStream(options.Need("out"), FileMode.CreateNew));
-        for (var i = 0; i < (evaluation ? 600 : 3000); i++)
+        // Generate in seed order, then evaluate independent battles concurrently.
+        var starts = Enumerable.Range(0, evaluation ? 600 : 3000).Select(i =>
         {
             var count = random.Next(2, 21);
             var other = Math.Clamp(count + random.Next(-6, 7), 1, 20);
             var own = Raise(true, count);
             var enemy = Raise(false, other);
+            return (i, own, enemy);
+        }).ToArray();
+        var rows = new string[starts.Length * 2];
+        Parallel.ForEach(starts, new ParallelOptions { MaxDegreeOfParallelism = 3 }, start =>
+        {
+            var (i, own, enemy) = start;
             foreach (var attack in new[] { true, false })
             {
                 ArmyState Side(ArmyState army, bool left) => army with
@@ -62,22 +75,24 @@ public static partial class TacticalArena
                     Nations = ValueList.From(opening.Nations.Select(n => n.Id == (attack ? a : d).Nation
                         ? n with { Control = SeatControl.Human } : n)),
                 };
-                var result = PlayTactical(match, game, attack ? new FocusGeneral(true) : new ComputerGeneral(),
-                    attack ? new ComputerGeneral() : new FocusGeneral(true), 400);
+                ITacticalGeneral player = general == "focus-v3" ? new FocusV3() : new FocusGeneral(true);
+                var result = PlayTactical(match, game, attack ? player : new ComputerGeneral(),
+                    attack ? new ComputerGeneral() : player, 400);
                 if (result.Outcome == "watchdog") throw new TacticalAutomationLimitException(400);
                 static object View(ArmyState army) => new
                 {
                     army.Morale, Units = army.Units.Select(u => new { u.UnitTypeId, u.Troops, u.Quality }),
                 };
-                output.WriteLine(Json.Compact(new
+                rows[2 * i + (attack ? 0 : 1)] = Json.Compact(new
                 {
                     match.Seed, Attack = attack, Own = View(own), Enemy = View(enemy),
                     Won = result.Outcome == (attack ? "attacker" : "defender"),
                     Lost = attack ? result.AttackerLost : result.DefenderLost,
                     EnemyLost = attack ? result.DefenderLost : result.AttackerLost,
-                }));
+                });
             }
-        }
+        });
+        foreach (var row in rows) output.WriteLine(row);
         return 0;
     }
 }

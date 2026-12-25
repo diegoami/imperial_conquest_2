@@ -26,7 +26,7 @@ public sealed partial class Strategist
     {
         var key = (army.Id, enemy.Id, attack);
         if (!_forecasts.TryGetValue(key, out var value))
-            _forecasts[key] = value = FocusForecast.Estimate(Roster(army), Roster(enemy), attack);
+            _forecasts[key] = value = FocusForecast.Estimate(Roster(army), Roster(enemy), attack, UseFocusV3);
         return value;
     }
 

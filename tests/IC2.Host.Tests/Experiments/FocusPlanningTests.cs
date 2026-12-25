@@ -28,6 +28,19 @@ public sealed class FocusPlanningTests
     }
 
     [Fact]
+    public void Focus_v3_uses_its_own_fit_for_attacks_and_counterattacks()
+    {
+        var force = Force(60);
+        var attack = FocusForecast.Estimate(force, force, true, focusV3: true);
+        var defence = FocusForecast.Estimate(force, force, false, focusV3: true);
+        Assert.Equal(0.59238269, attack.Win, 7);
+        Assert.Equal(0.28473694, attack.OwnRetained, 7);
+        Assert.Equal(0.13168020, attack.EnemyRetained, 7);
+        Assert.Equal(0.57574840, defence.Win, 7);
+        Assert.Equal(0.02033459, defence.DefenceAfterWin(new FocusForecast(0.8, 0.4, 0.1)), 7);
+    }
+
+    [Fact]
     public void Preserve_a_last_army_unless_the_threat_is_urgent()
     {
         var fight = new FocusForecast(0.8, 0.35, 0.1);

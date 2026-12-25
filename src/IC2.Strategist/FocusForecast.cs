@@ -15,7 +15,7 @@ public readonly record struct FocusForecast(double Win, double OwnRetained, doub
     {
         if (firstFight.Win <= 0) return 0;
         var fraction = Math.Clamp(firstFight.OwnRetained / firstFight.Win, 0, 1);
-        var adjusted = Win * Math.Pow(fraction, Victory[2]);
+        var adjusted = Win * Math.Pow(fraction, (FocusV3 ? VictoryV3 : Victory)[2]);
         return adjusted == 0 ? 0 : adjusted / (adjusted + DestructionRisk);
     }
 
@@ -31,7 +31,13 @@ public readonly record struct FocusForecast(double Win, double OwnRetained, doub
     private static readonly double[] Own = [-0.52908, 0.073, 1.78022, 0.36245, 0.88635, 1.07912, 0.25429, 2.22335, -0.04534, 1.58561, 2.38317, 0.15631, -0.3298, 0.60217, 0.14046, 0.24284];
     private static readonly double[] Enemy = [1.1568, -0.03313, -1.50097, -0.16609, -0.77305, -1.39816, -0.04455, -1.05367, -0.27612, -1.00326, -1.6232, -1.03653, -1.06184, -0.29039, -0.45853, -0.6197];
 
-    public static FocusForecast Estimate(ForceView own, ForceView enemy, bool attack)
+    private static readonly double[] VictoryV3 = [-0.89101, 0.06848, 6.0308, -0.07994, 2.88568, 3.63026, -0.12106, 8.75191, 1.67229, 5.72598, 8.5768, 0.70787, 0.78541, 1.06925, 0.62688, 1.64829];
+    private static readonly double[] OwnV3 = [-0.05158, 0.04401, 1.94511, 0.18977, 1.01384, 1.08173, 0.30156, 2.18281, 0.21473, 1.69362, 2.50473, 0.04524, -0.22371, 0.28658, 0.02622, 0.27934];
+    private static readonly double[] EnemyV3 = [0.81442, -0.0294, -1.60022, -0.10244, -0.73652, -1.53961, -0.03536, -1.87296, -0.42756, -1.55576, -1.98816, -1.07303, -1.10167, -0.423, -0.12986, -0.87814];
+
+    private bool FocusV3 { get; init; }
+
+    public static FocusForecast Estimate(ForceView own, ForceView enemy, bool attack, bool focusV3 = false)
     {
         var a = Profile(own, 0);
         var b = Profile(enemy, 3);
@@ -48,8 +54,8 @@ public readonly record struct FocusForecast(double Win, double OwnRetained, doub
             return 1 / (1 + Math.Exp(-z));
         }
 
-        var p = Predict(Victory);
-        return new(p, p * Predict(Own), (1 - p) * Predict(Enemy));
+        var p = Predict(focusV3 ? VictoryV3 : Victory);
+        return new(p, p * Predict(focusV3 ? OwnV3 : Own), (1 - p) * Predict(focusV3 ? EnemyV3 : Enemy)) { FocusV3 = focusV3 };
     }
 
     private static double[] Profile(ForceView army, int bonus)

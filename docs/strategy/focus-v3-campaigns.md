@@ -9,3 +9,6 @@ Media, Carthage, Greece, Ptolemaic and Seleucid. Fit only on synthetic
 stream 5912001 and evaluate on 5913001. Use 59201 onward for a separate
 victory search in the three requested seats. No tuning on holdout games.
 Verify every conquest with the second observer running recorded orders.
+
+Count a deadline at 300–333 cities as a near-conquest. Report seat losses
+separately even with 300 or more cities. A win requires all 334 cities.
