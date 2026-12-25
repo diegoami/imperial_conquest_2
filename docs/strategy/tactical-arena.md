@@ -1,0 +1,50 @@
+# Tactical arena protocol (#2207)
+
+Measure the production Computer general before trying a new player. This stage uses four
+synthetic army profiles and two independent seed sets. Keep these profiles, ratios, and seeds
+fixed when comparing later generals. Use development seeds for tuning and keep evaluation
+results separate.
+
+## Declared field battles
+
+- Classical Faithful production rules, the 14 × 12 tactical board and ordinary defender-first
+  copy-in and placement. Both nations are AI-controlled in every trial. This preserves the
+  production computer morale bonus and unit sort for both sides.
+- All 16 ordered pairs of four profiles, including like-for-like fights. Each starts with
+  eight units at quality 5 and strategic morale 70. All unit sizes are a common fraction of
+  their type's standard battalion size within that army.
+- Mixed has two light infantry, two heavy infantry, two archer, one light cavalry and one
+  heavy cavalry battalion. Heavy infantry and archer use eight of the named type.
+  Mercenary uses one light infantry, three light cavalry, one heavy cavalry and three
+  archer battalions, all with the mercenary marker. This profile varies composition as
+  well as mercenary status. It does not isolate a mercenary effect.
+- Defender starts at field power 4,200. Attacker starts at 2,100, 3,150, 4,200, 6,300
+  or 8,400. These are ratios 0.50, 0.75, 1.00, 1.50 and 2.00 under the production
+  instant-strength formula, before tactical copy-in changes morale.
+- Development seeds are 220701–220704, for 320 paired cases. Evaluation seeds are
+  220751–220758, for 640 paired cases. Each tactical case starts with a fresh pair of
+  Computer generals. The instant counterpart starts from exactly the same pre-battle
+  state. Each mode uses its production random stream convention.
+- The watchdog stops after 400 placement or combat half-rounds. A watchdog result has
+  no assigned winner and no final losses. Win rates use all starts, including watchdogs.
+  Mean losses count troops absent from their starting army after write-back, among
+  completed fights. They include routed or removed units as dictated by the rules.
+  These are losses to the army rather than estimates of battlefield deaths.
+
+The arena invokes battle mechanics directly. The strategic campaign does not run. The same
+synthetic forces are used in both modes. Keep the two result tables separate.
+
+## Run
+
+From the repository root with .NET 10:
+
+```bash
+dotnet build tools/Experiments -c Release --nologo -v q
+dotnet run --project tools/Experiments -c Release --no-build -- arena --out rendered/arena-baseline
+```
+
+The output directory contains the input and engine manifest, one JSON line per started case in
+each mode, and a summary with separate tables. The completed rows contain a state digest.
+Use `--split development` or `--split evaluation` for one seed set; `all` is the default.
+The driver selects a separate `ITacticalGeneral` per side. The CLI's `computer` and `pass`
+selectors support the production baseline and a no-order control for checking the watchdog.

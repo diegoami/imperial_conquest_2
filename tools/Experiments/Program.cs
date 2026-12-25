@@ -15,6 +15,7 @@ namespace IC2.Experiments
             adopt   <dir with campaign.json and journal.jsonl> --out <dir> --player <name> --version <v> [--settings <text>]
             verify  <run dir> [--alter <seq> | --visual-out <new HTML file>]
             compare <run dir>... [--json <file>]
+            arena   --out <dir> [--split all|development|evaluation] [--attacker computer|pass] [--defender computer|pass] [--limit 400]
 
             run plays and records one campaign. adopt makes the same record from a campaign that was played through the host (tools/McpPlay).
             verify plays a record again from the opening and compares every round, and every order of an external seat. compare prints runs
@@ -41,6 +42,7 @@ namespace IC2.Experiments
                     "adopt" => Adopt(new Options(args[1..], "out", "player", "version", "settings")),
                     "verify" => Verify(new Options(args[1..], "alter", "visual-out")),
                     "compare" => Compare(new Options(args[1..], "json")),
+                    "arena" => TacticalArena.Run(new Options(args[1..], "out", "split", "attacker", "defender", "limit")),
                     _ => throw new ArgumentException("Name a command."),
                 };
             }
