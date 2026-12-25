@@ -54,7 +54,7 @@ python3 tools/McpPlay/replay.py artifacts/mcp/t2184
 ```
 
 - Fresh host, new tokens, 173 commands resubmitted from the opening: accepted, code and state hash match after
-  every one; final `831ecd0696673529d3b92bdad2e4c49ce55de46591feb25b9a008deedff5b24f`. All 194 journal entries
+  every one; final `f2721aeb3046b46fc883ca1f0a54526f77bf5822492d184da37e54556b7749f7`. All 194 journal entries
   (reply lines and checkpoints included) and `turns.jsonl` match too.
 - A record with fewer commands, journal entries or turn rows than `campaign.json` and each other say is rejected.
 - The host's own recovery, with every checkpoint deleted (replay of the journal from zero): no issues.

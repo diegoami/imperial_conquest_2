@@ -319,9 +319,16 @@ public sealed class MapMarkerKeysTests
         Assert.Equal(8, defecting.Count);
 
         var replacedIds = defecting.ToDictionary(c => c.Id, StringComparer.Ordinal);
+        var strongDefectorId = defecting[0].Id;
         var cities = state.Cities
             .Select(c => replacedIds.TryGetValue(c.Id, out var city)
-                ? city with { Owner = "rome", Allegiance = rebornId, Loyalty = 0 }
+                ? city with
+                {
+                    Owner = "rome", Allegiance = rebornId, Loyalty = 0,
+                    FortificationCode = c.Id == strongDefectorId ? 100 : city.FortificationCode,
+                    PopulationThousands = c.Id == strongDefectorId ? 1000 : city.PopulationThousands,
+                    MaxPopulationThousands = c.Id == strongDefectorId ? 1000 : city.MaxPopulationThousands,
+                }
                 : c.Id == oldCapital.Id
                     ? c with { Allegiance = rebornId, Loyalty = rules.Economy.RebirthCandidateLoyaltyThreshold }
                     : c)
