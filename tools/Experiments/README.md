@@ -44,6 +44,23 @@ A **round** is every nation once; a **nation turn** is one nation's move. They a
 when the round closes, for an external seat when its turn comes back, so round 0 of an external seat already holds the moves of the
 nations before it. Orders of the production AI are counted, not listed: replaying the seed gives them again.
 
+## Watch a verified replay
+
+From the repository root, build the tool and export the recorded Macedonia win to a new file.
+
+```bash
+dotnet run --project tools/Experiments -c Release --no-build -- verify \
+  artifacts/experiments/strategist-macedonia-2002 --visual-out macedonia-2002.html
+```
+
+Open the HTML in a browser. Use play/pause, the order buttons, the timeline, speed, and nation focus.
+Circles mark towns, triangles mark armies, and diamonds mark fleets. With all nations selected, the map shows forces
+of the recorded seat. A light ring shows towns that changed hands on this order. The map uses campaign coordinates on a grid.
+
+The export is produced only after the external-seat journal passes every order and round comparison and the final result matches.
+Each frame represents the state after one recorded order. Ending a turn can include several computer seats, so their effects appear
+together. The last frame displays the verified hash. The HTML works offline.
+
 `outcome` is scored from the engine's state, never by the player:
 
 | Outcome | Means |

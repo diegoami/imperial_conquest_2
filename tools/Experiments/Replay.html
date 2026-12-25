@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Classical campaign replay</title>
+<style>
+  :root { color-scheme: dark; font: 16px system-ui, sans-serif; background: #10191d; color: #ebeee8; }
+  body { max-width: 90rem; margin: auto; padding: 1.5rem clamp(.8rem, 3vw, 2.5rem); }
+  header { display: flex; justify-content: space-between; align-items: end; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
+  h1, h2, p { margin: 0; }
+  h1 { font-family: Georgia, serif; font-weight: normal; font-size: clamp(1.7rem, 4vw, 3rem); }
+  h2 { font-size: 1rem; }
+  #context, #status, #calendar, #hash, #action-meta { color: #b7c8c8; }
+  #status { font-variant-numeric: tabular-nums; }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(12rem, 18rem); gap: 1rem; }
+  section, aside { background: #19272c; border: 1px solid #3b5055; border-radius: .55rem; overflow: hidden; }
+  .map-wrap { position: relative; }
+  canvas { display: block; width: 100%; height: auto; background: #101b20; }
+  .controls, .action, aside { padding: .8rem 1rem; }
+  .controls { display: grid; gap: .55rem; border-top: 1px solid #3b5055; }
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+  button, select, #round { font: inherit; color: inherit; background: #25393e; border: 1px solid #687c7e; border-radius: .3rem; padding: .3rem .55rem; }
+  #round { width: 4.5rem; }
+  button { cursor: pointer; }
+  button:disabled { opacity: .5; cursor: default; }
+  button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid #e6bc76; outline-offset: 3px; }
+  #play { color: #20170d; background: #e6bc76; border-color: #e6bc76; min-width: 5rem; }
+  #seek { width: 100%; margin: 0; accent-color: #e6bc76; }
+  .timeline-labels { display: flex; justify-content: space-between; gap: .5rem; color: #b7c8c8; font-size: .85rem; }
+  .action { display: grid; gap: .45rem; border-top: 1px solid #3b5055; }
+  #order { overflow-wrap: anywhere; font-size: .95rem; min-height: 1.4em; }
+  #hash { overflow-wrap: anywhere; font-size: .78rem; }
+  aside { align-self: start; }
+  ol { padding: 0; margin: .55rem 0 0; list-style: none; }
+  li { border-top: 1px solid #304248; }
+  li button { width: 100%; background: none; border: 0; padding: .35rem 0; text-align: left; display: grid; grid-template-columns: .65rem 1fr auto; align-items: center; gap: .45rem; }
+  li button[aria-pressed="true"] { color: #f5ce90; }
+  .swatch { display: block; width: .55rem; aspect-ratio: 1; border-radius: 50%; }
+  .zero { color: #acb8b8; }
+  #city-detail { position: absolute; inset: auto auto .5rem .5rem; background: #10191ded; border-radius: .3rem; padding: .35rem .55rem; font-size: .85rem; }
+  @media (max-width: 850px) { main { grid-template-columns: minmax(0, 1fr); } aside ol { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: 0 .85rem; } }
+</style>
+</head>
+<body>
+<header>
+  <div><p id="context"></p><h1 id="title"></h1></div>
+  <p id="status"></p>
+</header>
+<main>
+  <section aria-label="Campaign playback">
+    <div class="map-wrap">
+      <canvas id="map" role="img" aria-label="Strategic map of city ownership, armies and fleets"></canvas>
+      <span id="city-detail" hidden></span>
+    </div>
+    <div class="controls">
+      <div class="toolbar">
+        <button id="play" type="button">Play</button>
+        <button id="previous" type="button" aria-label="Previous order">←</button>
+        <button id="next" type="button" aria-label="Next order">→</button>
+        <button id="finish" type="button">Final position</button>
+        <label>Speed <select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
+        <label>Focus <select id="focus"><option value="">All nations</option></select></label>
+        <form id="jump"><label>Round <input id="round" type="number" min="0" required></label> <button type="submit">Go</button></form>
+      </div>
+      <input id="seek" type="range" min="0" value="0" aria-label="Replay position">
+      <div class="timeline-labels"><span>Opening</span><output id="calendar" for="seek"></output><span>End</span></div>
+    </div>
+    <div class="action">
+      <h2>Recorded order</h2>
+      <p id="order"></p>
+      <p id="action-meta"></p>
+      <p id="hash" hidden></p>
+    </div>
+  </section>
+  <aside aria-labelledby="holdings"><h2 id="holdings">Towns by nation</h2><ol id="nations"></ol></aside>
+</main>
+<script type="application/json" id="replay-data"><!-- REPLAY_DATA --></script>
+<script>
+"use strict";
+const replay = JSON.parse(document.getElementById("replay-data").textContent);
+const get = id => document.getElementById(id);
+const play = get("play");
+const seek = get("seek");
+const focus = get("focus");
+const canvas = get("map");
+const ctx = canvas.getContext("2d");
+const frames = replay.frames;
+const last = frames.length - 1;
+const palette = [
+  "#efa69e", "#c4a0f4", "#86d9bf", "#ecd07d", "#8fb9fb", "#e7aa68", "#e0f59b", "#f49ece",
+  "#92d9f6", "#f4f3e7", "#d0a892", "#b9b9ff", "#71c9a0", "#ffc7a6", "#d6de8a", "#f0bbbb"
+];
+const nationById = new Map(replay.nations.map((nation, i) => [nation.id, {...nation, color: palette[i % palette.length]}]));
+const cities = new Map(replay.cities.map(city => [city.id, city]));
+const forces = new Map();
+const nationRows = new Map();
+const scale = 4;
+canvas.width = replay.width * scale;
+canvas.height = replay.height * scale;
+seek.max = last;
+let applied = -1;
+let timer = null;
+let inspectedCity = null;
+
+get("title").textContent = nationById.get(replay.setup.seat).name + " · campaign replay";
+const worldName = replay.worldName ?? replay.setup.scenarioId.replaceAll("-", " ");
+get("context").textContent = worldName + " · Seed " + replay.setup.seed + " · " + replay.setup.battles + " battles";
+get("round").max = replay.result.rounds;
+get("round").value = 0;
+const roundStart = new Map();
+for (const [index, frame] of frames.entries()) {
+  if (!roundStart.has(frame.round)) roundStart.set(frame.round, index);
+}
+for (const nation of nationById.values()) {
+  focus.add(new Option(nation.name, nation.id));
+  const row = document.createElement("li");
+  const button = document.createElement("button");
+  const dot = document.createElement("span");
+  dot.className = "swatch";
+  dot.style.backgroundColor = nation.color;
+  const name = document.createElement("span");
+  name.textContent = nation.name;
+  const count = document.createElement("span");
+  button.append(dot, name, count);
+  button.addEventListener("click", () => {
+    focus.value = focus.value === nation.id ? "" : nation.id;
+    render(applied);
+  });
+  row.append(button);
+  get("nations").append(row);
+  nationRows.set(nation.id, { row, button, count });
+}
+
+function apply(index) {
+  if (index < applied) {
+    for (const original of replay.cities) cities.set(original.id, original);
+    forces.clear();
+    applied = -1;
+  }
+  while (applied < index) {
+    const frame = frames[++applied];
+    for (const capture of frame.captures) {
+      const city = cities.get(capture.cityId);
+      cities.set(city.id, {...city, owner: capture.owner});
+    }
+    for (const force of frame.forces) forces.set(force.id, force);
+    for (const id of frame.removed) forces.delete(id);
+  }
+}
+
+function labelCity() {
+  const city = cities.get(inspectedCity);
+  get("city-detail").hidden = !city;
+  if (city) get("city-detail").textContent = city.name + " · " + (nationById.get(city.owner)?.name ?? city.owner);
+}
+
+function draw(frame) {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.strokeStyle = "#23363c";
+  ctx.beginPath();
+  for (let x = 0; x < canvas.width; x += scale * 20) {
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, canvas.height);
+  }
+  for (let y = 0; y < canvas.height; y += scale * 20) {
+    ctx.moveTo(0, y);
+    ctx.lineTo(canvas.width, y);
+  }
+  ctx.stroke();
+
+  for (const city of cities.values()) {
+    ctx.globalAlpha = focus.value && city.owner !== focus.value ? .26 : 1;
+    ctx.fillStyle = nationById.get(city.owner)?.color ?? "#c0cac5";
+    ctx.beginPath();
+    ctx.arc((city.x + .5) * scale, (city.y + .5) * scale, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  for (const force of forces.values()) {
+    if (force.nation !== (focus.value || replay.setup.seat)) continue;
+    const x = (force.x + .5) * scale;
+    const y = (force.y + .5) * scale;
+    ctx.globalAlpha = .85;
+    ctx.strokeStyle = nationById.get(force.nation)?.color ?? "#c0cac5";
+    ctx.beginPath();
+    if (force.fleet) {
+      ctx.moveTo(x, y - 6); ctx.lineTo(x + 6, y); ctx.lineTo(x, y + 6); ctx.lineTo(x - 6, y);
+    } else {
+      ctx.moveTo(x, y - 7); ctx.lineTo(x + 6, y + 5); ctx.lineTo(x - 6, y + 5);
+    }
+    ctx.closePath();
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = "#fff4d9";
+  ctx.lineWidth = 2;
+  for (const capture of frame.captures) {
+    const city = cities.get(capture.cityId);
+    ctx.beginPath();
+    ctx.arc((city.x + .5) * scale, (city.y + .5) * scale, 10, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.lineWidth = 1;
+}
+
+function render(index) {
+  apply(index);
+  const frame = frames[index];
+  const final = index === last;
+  const counts = new Map();
+  for (const city of cities.values()) counts.set(city.owner, (counts.get(city.owner) ?? 0) + 1);
+  for (const [id, {row, button, count}] of nationRows) {
+    const towns = counts.get(id) ?? 0;
+    count.textContent = towns;
+    row.classList.toggle("zero", towns === 0);
+    button.setAttribute("aria-pressed", focus.value === id);
+  }
+  const towns = counts.get(replay.setup.seat) ?? 0;
+  get("status").textContent = (final && replay.result.outcome === "won" ? "Conquest complete · " : "") + towns + " / " + cities.size + " towns";
+  get("calendar").textContent = "Round " + frame.round + " · Week " + frame.week + " · " + frame.yearBc + " BC";
+  get("order").textContent = frame.line ?? "Campaign opened";
+  const accepted = frame.line ? " · " + (frame.accepted ? "Accepted" : frame.code ?? "Rejected") : "";
+  get("action-meta").textContent = "Order " + frame.seq + accepted +
+    (frame.captures.length ? " · " + frame.captures.map(capture => cities.get(capture.cityId).name).join(", ") + " changed hands" : "");
+  get("hash").hidden = !final;
+  get("hash").textContent = final ? "Verified final hash " + frame.stateHash : "";
+  seek.value = index;
+  seek.setAttribute("aria-valuetext", "Round " + frame.round + ", order " + frame.seq);
+  get("previous").disabled = index === 0;
+  get("next").disabled = final;
+  draw(frame);
+  labelCity();
+}
+
+function pause() {
+  clearInterval(timer);
+  timer = null;
+  play.textContent = "Play";
+}
+
+function start() {
+  if (applied === last) render(0);
+  play.textContent = "Pause";
+  timer = setInterval(() => {
+    render(applied + 1);
+    if (applied === last) pause();
+  }, 1000 / (14 * Number(get("speed").value)));
+}
+
+function seekTo(index) {
+  pause();
+  render(index);
+}
+
+play.addEventListener("click", () => timer === null ? start() : pause());
+get("previous").addEventListener("click", () => seekTo(applied - 1));
+get("next").addEventListener("click", () => seekTo(applied + 1));
+get("finish").addEventListener("click", () => seekTo(last));
+get("speed").addEventListener("change", () => {
+  if (timer !== null) {
+    pause();
+    start();
+  }
+});
+get("jump").addEventListener("submit", event => {
+  event.preventDefault();
+  const index = roundStart.get(Number(get("round").value));
+  if (index !== undefined) seekTo(index);
+});
+focus.addEventListener("change", () => render(applied));
+seek.addEventListener("input", () => seekTo(Number(seek.value)));
+canvas.addEventListener("pointermove", event => {
+  const bounds = canvas.getBoundingClientRect();
+  const x = (event.clientX - bounds.left) / bounds.width * replay.width - .5;
+  const y = (event.clientY - bounds.top) / bounds.height * replay.height - .5;
+  let closest = 4;
+  inspectedCity = null;
+  for (const city of cities.values()) {
+    const distance = Math.hypot(x - city.x, y - city.y);
+    if (distance < closest) {
+      closest = distance;
+      inspectedCity = city.id;
+    }
+  }
+  labelCity();
+});
+canvas.addEventListener("pointerleave", () => { inspectedCity = null; labelCity(); });
+render(0);
+</script>
+</body>
+</html>

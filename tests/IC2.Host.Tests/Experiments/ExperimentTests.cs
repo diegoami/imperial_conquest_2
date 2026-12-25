@@ -1,3 +1,4 @@
+using System.Text.Json;
 using IC2.Engine.Ai;
 using IC2.Engine.Core;
 using IC2.Engine.Model;
@@ -51,6 +52,19 @@ public sealed class ExperimentTests : IDisposable
         Assert.Contains("DIVERGED at seq 3 ", Output(["verify", run, "--alter", "3"], 1), StringComparison.Ordinal);
 
         var result = Json.Read<Manifest>(File.ReadAllText(Path.Combine(run, "manifest.json"))).Result!;
+        var playback = Path.Combine(_root, "playback.html");
+        Assert.Equal(0, Cli.Main(["verify", run, "--visual-out", playback]));
+        var html = File.ReadAllText(playback);
+        const string dataTag = """<script type="application/json" id="replay-data">""";
+        var start = html.IndexOf(dataTag, StringComparison.Ordinal) + dataTag.Length;
+        using var recording = JsonDocument.Parse(html[start..html.IndexOf("</script>", start, StringComparison.Ordinal)]);
+        var frames = recording.RootElement.GetProperty("frames");
+        Assert.Equal("set-tax 11", frames[1].GetProperty("line").GetString());
+        Assert.Equal(result.FinalStateHash, frames[frames.GetArrayLength() - 1].GetProperty("stateHash").GetString());
+        var notWritten = Path.Combine(_root, "altered.html");
+        Assert.Equal(2, Cli.Main(["verify", run, "--alter", "3", "--visual-out", notWritten]));
+        Assert.False(File.Exists(notWritten));
+
         Assert.Equal((12, 6), (result.OrdersAccepted, result.OrdersRefused));
         Assert.Equal(6, result.RefusalsByCode["verb_not_allowed"]);
         Assert.Contains("controller of the seat", Output(["compare", run, ProductionRun()], 0), StringComparison.Ordinal);

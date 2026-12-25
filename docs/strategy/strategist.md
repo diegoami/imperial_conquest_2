@@ -30,7 +30,7 @@ Frozen at commit `036f512`; six nations, every game played once and kept: [`eval
 | Rome (25) | **2** | 5 (244 to 311) | 3 | 422 and 477 | 0 |
 | Greece (21) | 0 | 6 (237 to 325) | 4 | | not played |
 
-Against the predictions: Seleucid and Carthage did worse, the other four were within them. The two versions were scored on different seeds. **The other ten nations have not been played with version 2.**
+Against the predictions: Seleucid and Carthage did worse, the other four were within them. The two versions were scored on different seeds. The ten remaining nations completed the same evaluation in #2189. Media won twice. [All sixteen results and the verified Macedonia replay](../../artifacts/experiments/strategist-v2/classical-evaluation.md)
 
 What version 2 added. Mean towns at round 240 are over 24 games, four nations on seeds 281 to 286:
 
@@ -128,4 +128,4 @@ playing sieges ahead, a check of strength before a new war, and attacking everyb
 3. **Time.** Eighteen of the 24 evaluation games that ended alive without a win had more than 280 towns.
 4. **Gaul and Celtiberia** lost every short game: their income feeds about 45,000 men, and a strong neighbour is at war with them from the first round. Nations of about ten towns or fewer are as fragile.
 
-Seeds 1001 to 1010 are spent. Seeds 2001 to 2010 are spent for the six nations above; for the other ten they can still score version 2 as it is, but not a changed player.
+The evaluation used seeds 1001 to 1010 for version 1 and 2001 to 2010 for version 2. The latter set has now been played for all sixteen nations.
