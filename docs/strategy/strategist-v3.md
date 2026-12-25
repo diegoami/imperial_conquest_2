@@ -14,7 +14,7 @@ After the embarkation fix landed in `62b249ee`, the live observer and
 `run --player strategist --battles focus-v2` use Strategist v3 with
 human-seat Focus v2. Select `--player strategist-v2` for current controls.
 The historical commands below use the aliases at their pinned revisions.
-Quick battles still use v2. Focus v3 remains a separate tactical experiment.
+Quick battles still use v2. The [Focus v3 observer experiment](focus-v3-campaigns.md) pairs v3 planning with recalibrated estimates.
 
 ## Paired results before #2250 and #2251
 

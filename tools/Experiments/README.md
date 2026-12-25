@@ -113,7 +113,9 @@ See [study results and reproduction](../../artifacts/experiments/focus-v2/README
 
 With `--battles focus-v2`, both `run` and `batch.py` select v3 for
 `--player strategist`. Use `--player strategist-v2` for a control with the
-same human-seat general. Explicit `--player strategist-v3` requires Focus v2.
+same human-seat general. These external runs require Focus v2 with explicit `--player strategist-v3`.
+The live observer also accepts `observe-strategist --player strategist-v3 --battles focus-v3`
+with [separate odds and loss estimates](../../docs/strategy/focus-v3-campaigns.md).
 Quick battles keep the v2 strategy. The [v3 comparison](../../docs/strategy/strategist-v3.md)
 explains training, the development trials, the paired runs and replay checks.
 
