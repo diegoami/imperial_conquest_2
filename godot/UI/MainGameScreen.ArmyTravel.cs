@@ -17,7 +17,7 @@ public partial class MainGameScreen
         if (decision.Arrived)
         {
             Session.ClearArmyTravelTarget(army.Id);
-            ShowScreenMessage($"{army.Id} is already at its destination.");
+            ShowScreenMessage($"{UnitLabels.Army(Session.State, army.Id)} is already at its destination.");
         }
         else if (army.Moves <= 0)
         {
@@ -26,7 +26,7 @@ public partial class MainGameScreen
                 Session.ClearArmyTravelTarget(army.Id);
                 ShowScreenMessage($"Travel order cancelled: {reason}.");
             }
-            else ShowScreenMessage($"Destination remembered for {army.Id}; movement resumes on your next confirmed End turn.");
+            else ShowScreenMessage($"Destination remembered for {UnitLabels.Army(Session.State, army.Id)}; movement resumes on your next confirmed End turn.");
         }
         else
         {

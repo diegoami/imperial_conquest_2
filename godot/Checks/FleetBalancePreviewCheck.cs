@@ -88,9 +88,12 @@ public partial class FleetBalancePreviewCheck : Node
         AddChild(dialog);
         dialog.AdjustShipsForCheck(10); dialog.AdjustSupplyForCheck(100); dialog.AdjustMoneyForCheck(40);
         var figures = dialog.FiguresForCheck;
-        Check(figures.Contains("Fleet-1")
+        var parentLabel = UnitLabels.Fleet(session.State, "preview-a");
+        var newLabel = UnitLabels.Fleet(session.State, "preview-new", "rome");
+        Check(figures.Contains(parentLabel, StringComparison.Ordinal)
             && figures.Contains("Ships: 30 → 20") && figures.Contains("Supply: 300 → 200 t") && figures.Contains("Money: 100 → 60 talents")
-            && figures.Contains("Fleet-3") && figures.Contains("Ships: 0 → 10") && figures.Contains("Supply: 0 → 100 t")
+            && figures.Contains(newLabel, StringComparison.Ordinal)
+            && figures.Contains("Ships: 0 → 10") && figures.Contains("Supply: 0 → 100 t")
             && figures.Contains("Money: 0 → 40 talents") && ReferenceEquals(before, session.State),
             "Split displays both resulting balances before committing");
         if (cancel)

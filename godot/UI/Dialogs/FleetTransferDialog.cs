@@ -207,7 +207,7 @@ public partial class FleetTransferDialog : Control
 
         var preview = _draft.ReplacePlan(lines);
         var applied = preview.Accepted ? CommitEdits(_draft, null) : preview;
-        _replyLabel.Text = CommandOutcomeWording.Apply(CommandOutcomeText.OutcomeBlock(applied.Output.Lines));
+        _replyLabel.Text = UnitLabels.Readable(Session.State, CommandOutcomeWording.Apply(CommandOutcomeText.OutcomeBlock(applied.Output.Lines)));
         if (applied.Accepted) Closed?.Invoke();
     }
 
@@ -236,15 +236,15 @@ public partial class FleetTransferDialog : Control
 
         var preview = _draft.ReplacePlan(_model.ComposeOk());
         var refusal = _model.RefusalMessage;
-        _replyLabel.Text = refusal ?? (preview.Accepted ? string.Empty
-            : CommandOutcomeWording.Apply(CommandOutcomeText.OutcomeBlock(preview.Output.Lines)));
+        _replyLabel.Text = UnitLabels.Readable(Session.State, refusal ?? (preview.Accepted ? string.Empty
+            : CommandOutcomeWording.Apply(CommandOutcomeText.OutcomeBlock(preview.Output.Lines))));
         var valid = preview.Accepted && refusal is null;
         var selectedName = UnitLabels.Fleet(Session.State, FleetId);
         var partnerName = UnitLabels.Fleet(Session.State, PartnerId);
         if (!valid)
         {
             _selectedSummary.Text = "No valid transfer preview.";
-            _partnerSummary.Text = string.Empty;
+            _partnerSummary.Text = "No valid transfer preview.";
         }
         else
         {
@@ -264,11 +264,11 @@ public partial class FleetTransferDialog : Control
         if (after is null)
         {
             return $"{name}\nShips: {before.Ships} → {merged}\nSupply: {before.SupplyTons} → {merged}\n"
-                + $"Money: {before.Money} → {merged}\nCondition: {before.ConditionPercent}%";
+                + $"Money: {before.Money} → {merged}\nCondition: {before.ConditionPercent}% → {merged}";
         }
 
         return $"{name}\nShips: {before.Ships} → {after.Ships}\nSupply: {before.SupplyTons} → {after.SupplyTons} t\n"
-            + $"Money: {before.Money} → {after.Money} talents\nCondition: {after.ConditionPercent}%";
+            + $"Money: {before.Money} → {after.Money} talents\nCondition: {before.ConditionPercent}% → {after.ConditionPercent}%";
     }
 
     private static string Net(string resource, int net, int maxToPartner, int maxBack) => net switch

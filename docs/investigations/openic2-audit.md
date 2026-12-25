@@ -5,7 +5,7 @@ document was changed.
 
 **Question.** Where does our reconstruction (`classical-faithful`, the engine under
 `src/IC2.Engine`, the rulesets under `data/rulesets`, and the original-save import/export) differ from
-what OpenIC2 (`C:\Users\diego\projects\OpenIC2`) has matched against the original's own code? This note
+what OpenIC2 (the parallel faithful-port checkout) has matched against the original's own code? This note
 lists what OpenIC2 actually proves, the concrete discrepancies verified in code, the deliberate
 differences, and what was not audited.
 
@@ -46,7 +46,7 @@ library helpers (`Random`, `StrCopy`, `StrComp`). State on 2026-12-24/25:
     Emulator: 2,000 game sets / 62,146 nation turns, and 32 long games to 60 rounds (14,420 turns).
     Coverage 4,790/4,825; 55 mutants caught.
   - **M6** (windows): 240/240 window-text/layout comparisons against the original's own window code in
-    the emulator; 160 original saves opened; 46 battles finished. 2,806/2,869 instructions; 28 mutants
+    the emulator; 160 games opened from 99 different saves; 46 battles finished. 2,806/2,869 instructions; 28 mutants
     caught.
   - **M7** (optional fixes): all off by default. Each fix is an option in `Fixes`; with all off the
     recorded saves and M2–M6 comparison samples still match.
@@ -80,7 +80,7 @@ likely impact. Line references are to both repositories.
   `Order` (`src/IC2.Engine/Diplomacy/QuarterlyThawSystem.cs:32`), so it sorts at order 0 ahead of
   `economy.quarterly-billing` (order 0 but alphabetically after `diplomacy.*`; tie broken by id in
   `Core/Pipeline/QuarterBoundary.cs`), then billing (0), city (100), nation (200), deposition (300),
-  restock (400) (`Core/Pipeline/SystemRegistry.cs:170-176`; handler attributes in `Economy/*` and
+  restock (400) (`Core/Pipeline/SystemRegistry.cs:174-178`; handler attributes in `Economy/*` and
   `Recruitment/*`).
 - **Observable difference:** when a nation is deposed at a quarter boundary, the original resets its
   relations in `[-5..-1]` to 0 *and then* thaws the remaining negatives (`-6` becomes `-5`/`-3`,
@@ -128,14 +128,18 @@ count differs in a dead-but-not-eliminated state
   - dead band `10..15` (and `fed > 15` with morale `>= 70`): **morale is not written at all**.
 - **Remake:** `SupplyMoraleRule.ApplyToMorale` computes a value and then always applies
   `Math.Clamp(unclamped, MoraleFloor, MoraleCeiling)` (`src/IC2.Engine/Economy/SupplyMoraleRule.cs:109`).
+  Its own remark calls this a deliberate guard ("the clamp belongs here rather than at each caller",
+  `:80-84`); it still changes the original's result for morale outside `[51,70]`, so either record it as
+  a deliberate difference or make the write branch-local as the original does.
 - **Observable difference:** an army with morale above 70 (which the tactical battle's computer-side
   `+3` produces and persists — `Battle/Tactical/TacticalCopyIn.cs:82`, documented as unclamped) or
   below 51 (imported save / hand-built state) is pulled into `[51,70]` at the next weekly tick even
   when the original would leave it untouched. E.g. morale 72, well supplied: original stays 72;
   remake sets 70. Morale 72, `fed < 10`: both end at 70; but morale 50, dead band: original stays 50,
   remake raises to 51.
-- **Follow-up:** clamp only inside the branches exactly as the original does; add tests for morale 72
-  with `fed > 15`, `fed` in 10..15, and `fed < 10`, and for morale 50 in the dead band.
+- **Follow-up:** choose between the deliberate guard and the original's branch-local write; if faithful
+  requires the latter, clamp only inside the branches and add tests for morale 72 with `fed > 15`,
+  `fed` in 10..15, and `fed < 10`, and for morale 50 in the dead band.
 
 ### D5. Fleet-building port selection omits the original's launched-fleet collision fault and differs on the human path
 
@@ -250,8 +254,8 @@ Two different original rules are both collapsed into `ArmyNaming`'s one-past-hig
     `winner + loser` and **always** draws `Random(loser.TaxBase / 4)`, even when the honourable
     (no-reparations) branch is taken. The same reseed+draw happens when the post-battle peace dialog
     opens (`Battles/AfterBattle.cs`, `PeaceOfferDialog`).
-  - `EndNationSeason` draws `Random(9)` for **every** living non-human nation before testing whether it
-    is in debt (`Game.Season.cs:104-107`).
+  - `EndNationSeason` draws `Random(9)` for **every** non-human nation with Unity > 0 before testing
+    whether it is in debt (`Game.Season.cs:104-107`).
 - **Remake:**
   - `PeaceTreatySystem.Apply` draws reparations only in the sues branch when `share > 0`
     (`src/IC2.Engine/Diplomacy/PeaceTreatySystem.cs:146-180`), and the code's own remarks at lines
@@ -285,7 +289,7 @@ Two different original rules are both collapsed into `ArmyNaming`'s one-past-hig
   prints that computed number (`OpenIC2/src/OpenIC2.Engine/Windows/Information.cs:94-106`).
 - **Remake:** `InformationPanelModel.City` prints `city.Tribute` (raw) when
   `InformationWords.Tribute` returns empty (`godot/UI/InformationPanelModel.cs:167-170`;
-  `godot/UI/InformationWords.cs:167-187`).
+  `godot/UI/InformationWords.cs:167-187`, whose empty return is at `:189`).
 - **Follow-up:** print `CityTaxContribution.Compute(city)` in that branch.
 
 ### D13. Text/format differences in the information window (modern UI, not just padding)
@@ -302,7 +306,7 @@ OpenIC2's matched `ShowNation`/`ShowCity`/`ShowArmy`/`ShowFleet`/`ShowMercenarie
 - Foreign nation rows: original keeps `Mobilized -` / `Treasury -` as blank value rows;
   remake prints `Mobilized:` / `Treasury:` blank captions (same fields, different text).
 - Mercenary list: original `Name    Type  <padded troops>Grade`; remake's listing adds "troops",
-  quality captions and "/quarter" (`godot/UI/ContextPanel.cs:466-480`).
+  quality captions and "/quarter" (`godot/UI/ContextPanel.cs:552-570`, `/quarter` at `:567`).
 - Rename/other dialogs and end-of-turn warning texts were not compared here (see section 5).
 - If `classical-faithful` is intended to include the information window text, these are concrete
   differences; if the Godot UI is an intentional modern reskin, record them as accepted differences
@@ -405,24 +409,26 @@ OpenIC2's matched `ShowNation`/`ShowCity`/`ShowArmy`/`ShowFleet`/`ShowMercenarie
 
 ## 5. Prioritized follow-up list
 
-1. **D1** — quarter-boundary handler order: move `diplomacy.quarterly-thaw` after
+1. **D1** ([#2219](https://github.com/diegoami/imperial_conquest_2/issues/2219)) — quarter-boundary handler order: move `diplomacy.quarterly-thaw` after
    `economy.ai-deposition`; add a deposition + `-6` relation test. Small, state-visible.
-2. **D4** — fix `SupplyMoraleRule` clamping to branch-local behaviour; add morale >70/<51 tests. Small,
+2. **D4** ([#2220](https://github.com/diegoami/imperial_conquest_2/issues/2220)) — fix `SupplyMoraleRule` clamping to branch-local behaviour (or record the guard's deliberate difference); add morale >70/<51 tests. Small,
    state-visible in tactical-battle aftermath and imported saves.
-3. **D2/D3** — skip AI turn for `Unity <= 0` nations; make rebirth capital choice scan all owned cities
+3. **D2** ([#2221](https://github.com/diegoami/imperial_conquest_2/issues/2221)) / **D3** ([#2222](https://github.com/diegoami/imperial_conquest_2/issues/2222)) — skip AI turn for `Unity <= 0` nations; make rebirth capital choice scan all owned cities
    and settle faithful city-count semantics. Small-to-medium, rare-state.
-4. **D5** — unify faithful shipyard selection (launched-condition collision fault, closed-sea on the
+4. **D5** ([#2223](https://github.com/diegoami/imperial_conquest_2/issues/2223)) — unify faithful shipyard selection (launched-condition collision fault, closed-sea on the
    sea cell), enforce the 99-fleet cap at command layer. Medium.
-5. **D6** — split mobilization vs split-unit naming into two original-faithful functions; reconcile the
+5. **D6** ([#2224](https://github.com/diegoami/imperial_conquest_2/issues/2224)) — split mobilization vs split-unit naming into two original-faithful functions; reconcile the
    conflicting save-pair evidence for "2nd Lancers → 3rd Lancers" against OpenIC2 `0x44A218`
    (smallest-unused). Small, visible names.
-6. **D7/D8/D9** — map-marker faithfulness (captured capital stale marker and its consumers, export
+6. **D7** ([#2225](https://github.com/diegoami/imperial_conquest_2/issues/2225)) / **D8** ([#2226](https://github.com/diegoami/imperial_conquest_2/issues/2226)) / **D9** ([#2227](https://github.com/diegoami/imperial_conquest_2/issues/2227)) — map-marker faithfulness (captured capital stale marker and its consumers, export
    marker), disembark AI scan/occupancy, besieged relation direction (asymmetric matrix). Medium/rare.
-7. **D12/D13** — foreign tribute >10000 value; decide whether faithful includes the original
+7. **D12** ([#2228](https://github.com/diegoami/imperial_conquest_2/issues/2228)) / **D13** — foreign tribute >10000 value; decide whether faithful includes the original
    information-window literals/padding/dash format, and if so align the text layer. Small.
+   D13 remains a design question under #2214 rather than a filed bug.
 8. **D10/D11/D14** — document or reproduce treaty reseed/unconditional draw and AI deposition draw
    discipline; keep the quarterly rebuild divergence documented (`#448`-class) unless a per-city fix is
    designed; pause-copy side effect, 0-troop slot removal, year `< 250`, unsorted join selection.
+   These remain tracked under [#2214](https://github.com/diegoami/imperial_conquest_2/issues/2214) pending owner triage.
 9. **Next audit passes** (new, focused): (a) full tactical half-round diff against OpenIC2 `Battle.cs`
    using M4-style recorded draws; (b) full AI army tree/order of `AiMilitaryPhase` vs OpenIC2
    `Computer/*`; (c) transfer/supply dialog edge cases vs OpenIC2 `Dialogs/Transfers.cs` and
@@ -431,7 +437,7 @@ OpenIC2's matched `ShowNation`/`ShowCity`/`ShowArmy`/`ShowFleet`/`ShowMercenarie
 
 ## Evidence limits of this note
 
-- Only code and docs in `C:\Users\diego\projects\OpenIC2` and the remake were read; no original game
+- Only code and docs in the OpenIC2 checkout and the remake were read; no original game
   binary, saves, memory images, decompiler output or private paths were used or copied.
 - Every "confirmed" item above was located on both sides by reading code; none was executed or compared
   by running either engine. Inputs that reach some items are rare (D3, D5 condition collision, D7

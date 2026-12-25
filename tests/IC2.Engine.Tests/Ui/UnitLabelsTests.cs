@@ -44,22 +44,56 @@ public sealed class UnitLabelsTests
             new[] { Army("rome-army-1", "rome"), Army("rome-army-2", "rome") },
             new[] { Fleet("rome-fleet-1", "rome"), Fleet("rome-fleet-2", "rome") });
 
-        Assert.Equal("army-1", UnitLabels.NextArmyId(state));
-        Assert.Equal("fleet-1", UnitLabels.NextFleetId(state));
-        Assert.Equal("Army-3", UnitLabels.Army(state, "army-1", "rome"));
-        Assert.Equal("Fleet-3", UnitLabels.Fleet(state, "fleet-1", "rome"));
+        Assert.Equal("army-3", UnitLabels.NextArmyId(state));
+        Assert.Equal("fleet-3", UnitLabels.NextFleetId(state));
+        Assert.Equal("Army-3", UnitLabels.Army(state, "army-3", "rome"));
+        Assert.Equal("Fleet-3", UnitLabels.Fleet(state, "fleet-3", "rome"));
 
         var withOne = state with
         {
-            Armies = ValueList.From(state.Armies.Append(Army("army-1", "rome"))),
-            Fleets = ValueList.From(state.Fleets.Append(Fleet("fleet-1", "rome"))),
+            Armies = ValueList.From(state.Armies.Append(Army("army-3", "rome"))),
+            Fleets = ValueList.From(state.Fleets.Append(Fleet("fleet-3", "rome"))),
         };
-        Assert.Equal("army-2", UnitLabels.NextArmyId(withOne));
-        Assert.Equal("fleet-2", UnitLabels.NextFleetId(withOne));
-        Assert.Equal("Army-3", UnitLabels.Army(withOne, "army-1"));
-        Assert.Equal("Fleet-3", UnitLabels.Fleet(withOne, "fleet-1"));
+        Assert.Equal("army-4", UnitLabels.NextArmyId(withOne));
+        Assert.Equal("fleet-4", UnitLabels.NextFleetId(withOne));
+        Assert.Equal("Army-3", UnitLabels.Army(withOne, "army-3"));
+        Assert.Equal("Fleet-3", UnitLabels.Fleet(withOne, "fleet-3"));
         Assert.DoesNotContain("split", UnitLabels.NextArmyId(withOne), StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("split", UnitLabels.NextFleetId(withOne), StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Original_world_ids_are_zero_based_and_labels_stay_stable_when_another_entity_is_removed()
+    {
+        var state = State(
+            new[] { Army("army-0", "rome"), Army("army-1", "rome"), Army("army-2", "carthage") },
+            new[] { Fleet("fleet-0", "carthage") }) with { WorldId = "classical-mediterranean" };
+
+        Assert.Equal("Army-1", UnitLabels.Army(state, "army-0"));
+        Assert.Equal("Army-2", UnitLabels.Army(state, "army-1"));
+        Assert.Equal("Army-3", UnitLabels.Army(state, "army-2"));
+        Assert.Equal("Fleet-1", UnitLabels.Fleet(state, "fleet-0"));
+        Assert.Equal("fleet-1", UnitLabels.NextFleetId(state));
+
+        var afterRemoval = state with
+        {
+            Armies = ValueList.From(state.Armies.Where(a => a.Id != "army-0")),
+        };
+        Assert.Equal("Army-2", UnitLabels.Army(afterRemoval, "army-1"));
+        Assert.Equal("Army-3", UnitLabels.Army(afterRemoval, "army-2"));
+        Assert.Equal("army-3", UnitLabels.NextArmyId(afterRemoval));
+        Assert.Equal("Army-4", UnitLabels.Army(afterRemoval, "army-3", "rome"));
+    }
+
+    [Fact]
+    public void Engine_messages_can_replace_raw_ids_with_labels()
+    {
+        var state = State(
+            new[] { Army("army-0", "rome"), Army("army-1", "rome") },
+            new[] { Fleet("fleet-0", "rome") }) with { WorldId = "classical-mediterranean" };
+
+        Assert.Equal("Fleet 'Fleet-1' has only 3 ships; Army-2 cannot move.",
+            UnitLabels.Readable(state, "Fleet 'fleet-0' has only 3 ships; army-1 cannot move."));
     }
 
     [Fact]

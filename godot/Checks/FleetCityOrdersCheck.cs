@@ -307,6 +307,8 @@ public partial class FleetCityOrdersCheck : Control
             "quick split stages balanced ships, supply and money");
         Check(quick.FiguresForCheck.Contains("New fleet", StringComparison.Ordinal)
             && quick.FiguresForCheck.Contains("Selected fleet", StringComparison.Ordinal)
+            && quick.FiguresForCheck.Contains($"Ships: {parentBefore.Ships} → {parentBefore.Ships - quickModel.Ships}", StringComparison.Ordinal)
+            && quick.FiguresForCheck.Contains($"Ships: 0 → {quickModel.Ships}", StringComparison.Ordinal)
             && !quick.FiguresForCheck.Contains("No valid split", StringComparison.Ordinal),
             "both working fleet balances are visible before confirming");
         quick.CancelForCheck();

@@ -226,7 +226,7 @@ public partial class SplitFleetDialog : Control
 
         var preview = _draft.ReplacePlan(new[] { line });
         var applied = preview.Accepted ? CommitEdits(_draft, null) : preview;
-        _replyLabel.Text = CommandOutcomeWording.Apply(CommandOutcomeText.OutcomeBlock(applied.Output.Lines));
+        _replyLabel.Text = UnitLabels.Readable(Session.State, CommandOutcomeWording.Apply(CommandOutcomeText.OutcomeBlock(applied.Output.Lines)));
         if (applied.Accepted) Closed?.Invoke();
     }
 
@@ -255,8 +255,8 @@ public partial class SplitFleetDialog : Control
 
         var line = _model.ComposeOk();
         var preview = _draft.ReplacePlan(line is null ? Array.Empty<string>() : new[] { line });
-        _refusalLabel.Text = _model.RefusalMessage ?? (preview.Accepted ? string.Empty
-            : CommandOutcomeWording.Apply(CommandOutcomeText.OutcomeBlock(preview.Output.Lines)));
+        _refusalLabel.Text = UnitLabels.Readable(Session.State, _model.RefusalMessage ?? (preview.Accepted ? string.Empty
+            : CommandOutcomeWording.Apply(CommandOutcomeText.OutcomeBlock(preview.Output.Lines))));
         _okButton.Disabled = !_model.CanSplit || line is null || !preview.Accepted;
         var parentBefore = _fleetStart;
         var parentAfter = _draft.WorkingState.FleetById(FleetId);
@@ -273,22 +273,24 @@ public partial class SplitFleetDialog : Control
             _selectedSummary.Text = SideSummary(parentName, parentBefore.Ships, parentAfter?.Ships ?? 0,
                 parentBefore.SupplyTons, parentAfter?.SupplyTons ?? 0,
                 parentBefore.Money, parentAfter?.Money ?? 0,
-                parentAfter?.ConditionPercent ?? parentBefore.ConditionPercent);
+                parentBefore.ConditionPercent, parentAfter?.ConditionPercent ?? parentBefore.ConditionPercent);
             _newSummary.Text = SideSummary(newName, 0, newAfter?.Ships ?? 0,
                 0, newAfter?.SupplyTons ?? 0, 0, newAfter?.Money ?? 0,
-                newAfter?.ConditionPercent ?? parentBefore.ConditionPercent);
+                parentBefore.ConditionPercent, newAfter?.ConditionPercent ?? parentBefore.ConditionPercent);
         }
 
-        _newFleetLabel.Text = $"The engine places {newName} on a free water tile next to {parentName}.";
+        _newFleetLabel.Text = _model.CanSplit
+            ? $"The engine places {newName} on a free water tile next to {parentName}." : string.Empty;
         _shipsLabel.Text = $"Ships: {_model.Ships} to the new fleet  ·  max {_model.MaxShips}";
         _supplyLabel.Text = $"Supply: {_model.Supply} t to the new fleet  ·  max {_model.MaxSupply} t";
         _moneyLabel.Text = $"Money: {_model.Money} to the new fleet  ·  max {_model.MaxMoney} talents";
     }
 
     private static string SideSummary(string name, int shipsBefore, int shipsAfter,
-        int supplyBefore, int supplyAfter, int moneyBefore, int moneyAfter, int condition) =>
+        int supplyBefore, int supplyAfter, int moneyBefore, int moneyAfter,
+        int conditionBefore, int conditionAfter) =>
         $"{name}\nShips: {shipsBefore} → {shipsAfter}\nSupply: {supplyBefore} → {supplyAfter} t\n"
-        + $"Money: {moneyBefore} → {moneyAfter} talents\nCondition: {condition}%";
+        + $"Money: {moneyBefore} → {moneyAfter} talents\nCondition: {conditionBefore}% → {conditionAfter}%";
 }
 
 /// <summary>The stepper steps the split dialog shows — the confirmed original arrows, as named
