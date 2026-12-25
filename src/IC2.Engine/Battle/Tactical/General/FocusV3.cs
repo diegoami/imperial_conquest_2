@@ -23,7 +23,7 @@ public sealed class FocusV3 : ITacticalGeneral
         var preview = TacticalContext.From(context.Ruleset);
         var start = state with { Log = ValueList<TacticalEvent>.Empty };
         var side = state.SideToMove;
-        var best = Candidates(start, context).MaxBy(plan =>
+        var best = Plans(start, context).MaxBy(plan =>
         {
             var attack = Execute(start, preview, _forecast, plan);
             var after = TacticalHalfRound.End(attack, preview, _forecast);
@@ -52,7 +52,7 @@ public sealed class FocusV3 : ITacticalGeneral
         return score;
     }
 
-    private static IEnumerable<Plan?> Candidates(TacticalBattleState state, TacticalContext context)
+    private static IEnumerable<Plan?> Plans(TacticalBattleState state, TacticalContext context)
     {
         yield return null; // V2 wins ties, including quiet approaches.
         var live = Enumerable.Range(0, state.Slots.Count).Where(i => state.Slots[i].IsLive);

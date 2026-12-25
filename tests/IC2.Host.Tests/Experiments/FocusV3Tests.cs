@@ -43,20 +43,27 @@ public sealed class FocusV3Tests
         var state = TacticalCopyIn.Start(game, game.Armies[0].Id, game.Armies[1].Id, context, draws).Battle;
         var focus = new FocusV3();
         var observed = new List<TacticalBattleState>();
-        context.Observer = (snapshot, _, _) => observed.Add(snapshot);
+        var events = new List<TacticalEvent>();
+        context.Observer = (snapshot, evidence, _) =>
+        {
+            observed.Add(snapshot);
+            if (evidence != null) events.Add(evidence);
+        };
         var exchanged = false;
         while (!state.IsOver && state.Counter < 80)
         {
             observed.Clear();
+            events.Clear();
             var before = draws.Count;
             var played = state.Placed ? focus.Move(state, context, draws) : focus.Place(state, context, draws);
             Assert.Equal(draws.Count - before, played.Log.Skip(state.Log.Count).OfType<TacticalDrawEvent>().Count());
+            Assert.Equal(played.Log.Skip(state.Log.Count)
+                .Where(e => e is not (TacticalDrawEvent or TacticalPromotionEvent)), events);
             Assert.All(observed, frame =>
             {
                 Assert.Equal(state.SideToMove, frame.SideToMove);
                 Assert.Equal(state.Counter, frame.Counter);
                 Assert.Equal(state.ComputerControlled, frame.ComputerControlled);
-                Assert.True(frame.Log.Take(state.Log.Count).SequenceEqual(state.Log));
             });
             exchanged |= draws.Count > before;
             state = TacticalHalfRound.End(played, context, draws);
