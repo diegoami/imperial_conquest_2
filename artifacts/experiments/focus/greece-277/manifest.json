@@ -1,0 +1,74 @@
+{
+  "formatVersion": 1,
+  "runId": "greece-277",
+  "status": "finished",
+  "startedUtc": "2026-12-25T15:10:42.2735201+00:00",
+  "player": {
+    "name": "strategist",
+    "version": "2-focus",
+    "settings": "StrategistSettings { SiegeMargin = 1.1, AttackRatio = 1.25, AvoidRatio = 0.85, AvoidTiles = 11, MarchUnits = 16, HoldUnity = 740, WallUnity = 520, Credit = 0.8, PrizeTowns = 8, Strikes = 2, Voyage = 40, SmallShore = 3, Muster = 4, RaidTurns = 14, Recruiters = 1, RecruiterMen = 45000, RecruiterReach = 120, PayQuarters = 8, Flee = True, Quality = True, LightMercs = True, PoorHeavy = 3, StackMen = 100000, Leftover = 8 }"
+  },
+  "setup": {
+    "scenarioId": "classical-mediterranean",
+    "seat": "greece",
+    "seed": 277,
+    "battles": "tactical",
+    "controller": "external",
+    "roundCap": 24
+  },
+  "opponents": "the engine's production AI at engine.sourceHash",
+  "controllerNote": "The designated seat has the human seat's rules; the other seats are played by the engine's AI. The seat is offered peace and treaties, and it is not deposed the way an AI seat is.",
+  "engine": {
+    "commit": "8466bf4bd28c0b0b20430a9f74e4db26e11a0999",
+    "modified": false,
+    "sourceHash": "16ac3513bc6ced0a3fae61b35791b1c2a0144b057607825a617a603e6087a1c9",
+    "fingerprint": "3b3a722191219d08b7dc4b5ee7f2743c5e68fac6c024bae9d14a29a0638e7d56"
+  },
+  "inputs": {
+    "data/rulesets/classical-faithful.json": "49158eef7c9d910f6ed12b2cc8ead4fbd08e7b998ac41edd229b81a5178049b9",
+    "data/scenarios/classical-mediterranean.json": "38f05ca10dda8d90a6d598bfa171a49fa3fb98b09d5a550107b2a5b87b255787",
+    "data/worlds/classical-mediterranean.json": "823e813b9504cdbf8e5298ee5a723f49ebe5f7d92717cd9a7d080503a9d34e13",
+    "data/worlds/classical-mediterranean.terrain.b64": "a358d65dbad5da5131d362b9e5515348aea830e62de60ea9e692bff05137c476"
+  },
+  "result": {
+    "outcome": "incomplete",
+    "termination": "round cap",
+    "gameEnding": "undecided",
+    "winner": null,
+    "rounds": 24,
+    "nationTurns": 380,
+    "seatLostInRound": null,
+    "totalCities": 334,
+    "citiesAtStart": 21,
+    "citiesAtEnd": 26,
+    "peak": {
+      "cities": 26,
+      "round": 18
+    },
+    "citiesGained": 5,
+    "citiesLost": 0,
+    "survivingOpponents": 14,
+    "ordersAccepted": 720,
+    "ordersRefused": 0,
+    "refusalsByCode": {},
+    "battles": {
+      "fieldWon": 0,
+      "fieldLost": 2,
+      "siegesWon": 5,
+      "siegesFailed": 0,
+      "citiesDefended": 0,
+      "citiesLostToSiege": 0
+    },
+    "idleRounds": 0,
+    "finalStateHash": "08d9c0d7d3d023f53cfa7bfb5782321b6c58e5497230d641b55cfd8b7e1c1a5d"
+  },
+  "timing": {
+    "seconds": 22.5,
+    "millisecondsPerRound": 936.2,
+    "slowestRoundMilliseconds": 5099.9
+  },
+  "files": {
+    "journal.jsonl": "752471474ece1afa2ccc602b419b6ff4a4db9ba7391346d68dce18bf9dd1e011",
+    "rounds.jsonl": "e058dfb9f46921edacfc8b3f2c881dd53b05c4beb05a01c384508f924e696081"
+  }
+}

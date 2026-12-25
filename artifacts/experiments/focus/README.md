@@ -68,3 +68,62 @@ different starting morale and movement. Focus reads the seat's battle view
 and submits place, move, shoot, attack and end orders through the host.
 Its attack odds are estimates from the development table. Size, quality,
 morale and composition vary more in campaigns.
+
+## Paired Classical openings
+
+Each mode used Rome, Greece and Macedonia on seeds 270–277. All 48 games
+reached the 24-round cap. The comparison measures early expansion. It
+does not measure conquest rates or isolate the general from the new
+attack decisions. The two modes share starting states and can diverge
+from the first attack onward.
+
+The tactical seat won 46/64 attacks and 12/25 defences. All 10,508 board
+orders were accepted. Some attacks failed despite large apparent advantages.
+In the [Greece 277 replay](greece-277/manifest.json), orders 259 and 661
+close two losses to Macedonia. In the second, Greece's 73,331 troops lost
+to 11,095. Army power alone misses match-ups like this. A future study
+should include campaign-sized armies, unit counts and quality before
+treating the small arena estimates as calibrated campaign odds.
+
+Focus ended ahead in towns in 3 pairs, tied in 4 and behind in 17. The gap
+averaged 9.875 towns in favour of instant play. Rome and Greece account
+for most of the difference. Keep instant as the default.
+
+## Instant campaigns
+
+| Nation | Towns at end by seed, 270–277 | Mean towns | Field wins | Field losses |
+| --- | --- | ---: | ---: | ---: |
+| Rome | 53, 57, 57, 53, 58, 56, 57, 57 | 56.00 | 32 | 1 |
+| Greece | 41, 39, 39, 48, 42, 35, 38, 47 | 41.12 | 14 | 2 |
+| Macedonia | 24, 20, 22, 35, 24, 28, 27, 24 | 25.50 | 29 | 1 |
+| All |  | 40.88 | 75 | 4 |
+
+## Tactical campaigns
+
+| Nation | Towns at end by seed, 270–277 | Mean towns | Field wins | Field losses |
+| --- | --- | ---: | ---: | ---: |
+| Rome | 32, 36, 31, 57, 30, 33, 55, 56 | 41.25 | 26 | 11 |
+| Greece | 26, 22, 39, 28, 26, 26, 22, 26 | 26.88 | 14 | 14 |
+| Macedonia | 24, 16, 23, 34, 24, 28, 22, 28 | 24.88 | 18 | 6 |
+| All |  | 31.00 | 58 | 31 |
+
+## Reproduce
+
+From the checkout root with .NET 10 and Python 3, use fresh directories.
+The campaign collector checks the opening hashes, the terminal rows,
+the tactical report counts and whether any board order was refused.
+The [tactical](campaigns/tactical.jsonl) and [instant](campaigns/instant.jsonl)
+files keep each campaign result and the final state hash. The full local
+records can be replayed with the experiments CLI.
+
+```bash
+dotnet build tools/Experiments -c Release --nologo -v q
+dotnet run --project tools/Experiments -c Release --no-build -- arena --attacker focus --split evaluation --out rendered/focus-evaluation
+for mode in tactical instant; do
+  python3 tools/Experiments/batch.py "../issue-2207-$mode" --battles "$mode" \
+    --seats rome,greece,macedonia --seeds 270-277 --rounds 24 --jobs 4
+done
+python3 tools/Experiments/focus-campaigns.py --instant ../issue-2207-instant \
+  --tactical ../issue-2207-tactical --out rendered/focus-campaigns
+dotnet run --project tools/Experiments -c Release --no-build -- verify ../issue-2207-tactical/rome-270
+```

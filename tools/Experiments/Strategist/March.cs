@@ -243,12 +243,13 @@ public sealed partial class Strategist
         Supply(army);
     }
 
-    /// <summary>Destroys a hostile army that this one outmatches and can reach now.</summary>
     // Empirical attacker wins in 64 development starts per ratio (Focus, second trial).
-    // Linear interpolation is a planning estimate. Campaign armies vary in size and morale.
+    private static readonly (double Ratio, double Wins)[] FocusCurve = [(0.5, 0), (0.75, 6), (1, 28), (1.5, 56), (2, 64)];
+
+    /// <summary>Linear interpolation for planning. Campaign armies vary in size and morale.</summary>
     public static double FocusOdds(double ratio)
     {
-        (double Ratio, double Wins)[] points = [(0.5, 0), (0.75, 6), (1, 28), (1.5, 56), (2, 64)];
+        var points = FocusCurve;
         for (var i = 1; i < points.Length; i++)
         {
             var (low, wins) = points[i - 1];
@@ -267,6 +268,7 @@ public sealed partial class Strategist
         return army.Field >= other.Field * (raider ? Math.Min(1.1, settings.AttackRatio) : settings.AttackRatio);
     }
 
+    /// <summary>Attacks a reachable enemy when the selected battle mode favours this stack.</summary>
     private bool Strike(Stack army, Dictionary<int, int> reach)
     {
         foreach (var other in _armies.Values.Where(other => Hostile(other.Nation) && _map.Distance(army.Tile, other.Tile) <= 12
