@@ -34,7 +34,7 @@ public sealed partial class FocusGeneral
                 var cell = (from x in Enumerable.Range(0, width)
                             from y in Enumerable.Range(0, height)
                             where Depth(y) < home && !occupied.Any(a => a.Slot != u.Slot && Gap(x, y, a) == 0)
-                            orderby 3 * Math.Abs(row - Depth(y)) + Math.Abs(x - 3)
+                            orderby 3 * Math.Abs(row - Depth(y)) + x
                             select (x, y)).First();
                 if (cell != (u.X, u.Y))
                     send(new("place", u.Slot, cell.x, cell.y));
@@ -63,7 +63,7 @@ public sealed partial class FocusGeneral
                 var adjacent = Exposure(u.X, u.Y);
                 var shot = foes.Where(v => u.Shots > 0 && Distance(u, v) <= range)
                     .MaxBy(v => Vulnerability(v) * Fragility(v) * (Distance(u, v) < range ? 2 : 1));
-                if (shot != null && (archer || u.Moves > 1 || Armoured(shot)))
+                if (shot != null && (archer || u.Moves > 1 || (Armoured(shot) && Support(shot) < 2)))
                 {
                     send(new("shoot", u.Slot, shot.Slot));
                     continue;
@@ -81,7 +81,7 @@ public sealed partial class FocusGeneral
                 }
 
                 // Wait for a charge that leaves an action in hand. Do not send a lone rider ahead.
-                if (clock < 20 && (gap >= u.Moves + range || (gap > 3 && !superior && Support(target) < 2)))
+                if (clock < 20 && (gap >= u.Moves + range || (gap > (superior ? 3 : 2) && Support(target) < 4)))
                     break;
 
                 var cells = (from x in Enumerable.Range(Math.Max(0, u.X - 1), Math.Min(width, u.X + 2) - Math.Max(0, u.X - 1))
