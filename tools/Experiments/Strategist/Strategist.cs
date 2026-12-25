@@ -102,6 +102,9 @@ public sealed record StrategistSettings
     /// <summary>From how many turns away a stack comes back for an army that is taking our towns.</summary>
     public int RaidTurns { get; init; } = 14;
 
+    /// <summary>A nation of 30 towns or more attacks another at peace only with this share of the field strength of its enemies and that nation together.</summary>
+    public double WarRatio { get; init; }
+
     /// <summary>The settings with some of them changed: "Name=value,Name=value".</summary>
     public StrategistSettings With(string changes)
     {
@@ -288,7 +291,11 @@ public sealed partial class Strategist(StrategistSettings settings) : IPlayer
         _citiesSeq = table.Seq;
     }
 
-    private void ReadNations() => _nations = _seat.Reads.Nations(_seat.Token).ToDictionary(nation => nation.Id, StringComparer.Ordinal);
+    private void ReadNations()
+    {
+        _nations = _seat.Reads.Nations(_seat.Token).ToDictionary(nation => nation.Id, StringComparer.Ordinal);
+        _weights.Clear();
+    }
 
     private void ReadArmies() => _armies = _seat.Reads.Armies(_seat.Token, null).Where(army => !army.Aboard)
         .ToDictionary(army => army.Id, army => new Stack(army, _map.At(army.X, army.Y)), StringComparer.Ordinal);

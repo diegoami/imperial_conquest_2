@@ -26,6 +26,20 @@ public sealed partial class Strategist
         return best;
     }
     private string? _opening;
+    private readonly Dictionary<string, double> _weights = new(StringComparer.Ordinal); // this turn's; cleared when a relation may have changed
+
+    /// <summary>Whether we could stand one more enemy: our field strength against that of all we would then be at war with.</summary>
+    private bool CanAfford(string nation)
+    {
+        if (settings.WarRatio <= 0 || Homes.Count() < 30)
+        {
+            return true;
+        }
+
+        var ours = Mine.Sum(army => (double)army.Field);
+        var theirs = _armies.Values.Where(army => army.Nation == nation || Hostile(army.Nation)).Sum(army => (double)army.Field);
+        return ours >= settings.WarRatio * theirs;
+    }
 
     private bool MayOpenWar(int homes) => settings.OpenWars && homes >= 40 && Unity >= settings.HoldUnity
         && _nations.Values.Count(nation => Hostile(nation.Id) && !nation.Eliminated && nation.Cities > 6) < (Restless ? 4 : 3);
@@ -71,6 +85,7 @@ public sealed partial class Strategist
         }
 
         CountIdle();
+        _weights.Clear();
         _opening = null;
         _next = _aims.FirstOrDefault(aim => !Hostile(aim) && _cities.Values.Any(city => city.Owner == aim && _map.Shores(Tile(city)).Any(shores.Contains)));
         _busy = !Restless && _aims.Take(3).Any(aim => Hostile(aim) && _cities.Values.Count(city => city.Owner == aim && _map.Shores(Tile(city)).Any(shores.Contains)) > 2);
@@ -80,7 +95,9 @@ public sealed partial class Strategist
     }
 
     /// <summary>How much a town of this nation counts: the aim first, then those already at war with us.</summary>
-    private double Weight(string nation)
+    private double Weight(string nation) => _weights.TryGetValue(nation, out var known) ? known : _weights[nation] = Weigh(nation);
+
+    private double Weigh(string nation)
     {
         var place = _aims.IndexOf(nation);
         var weight = place is >= 0 and < 5 ? 3.0 / (1 + place) : 0.6;
@@ -90,6 +107,11 @@ public sealed partial class Strategist
         }
 
         // Every other nation is left in peace while there is work in the wars we have.
+        if (!CanAfford(nation))
+        {
+            return 0;
+        }
+
         return Unity >= settings.HoldUnity && nation == _next && (place == 0 || !_busy) ? Math.Max(weight, 1) : _busy ? 0 : weight * 0.05;
     }
 

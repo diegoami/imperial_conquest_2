@@ -472,7 +472,7 @@ public sealed partial class Strategist
         if (!train && army.Siege >= 30_000 && MayOpenWar(homes.Count) && !found.Any(target => target.Turns <= 7))
         {
             // Our enemies are far away. The next war is with whoever is near, and all stacks that are free join in the same one.
-            _opening ??= _cities.Values.Where(town => town.Owner != Me && _nations.ContainsKey(town.Owner) && !Hostile(town.Owner) && town.Defence * settings.SiegeMargin < army.Siege)
+            _opening ??= _cities.Values.Where(town => town.Owner != Me && _nations.ContainsKey(town.Owner) && !Hostile(town.Owner) && CanAfford(town.Owner) && town.Defence * settings.SiegeMargin < army.Siege)
                 .Select(town => (town.Owner, Cost: Beside(Tile(town)))).Where(entry => entry.Cost < 60)
                 .OrderBy(entry => entry.Cost + (_aims.IndexOf(entry.Owner) * 4)).ThenBy(entry => entry.Owner, StringComparer.Ordinal).Select(entry => entry.Owner).FirstOrDefault();
             foreach (var town in _cities.Values.Where(town => town.Owner == _opening))
