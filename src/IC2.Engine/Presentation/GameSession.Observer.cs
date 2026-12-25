@@ -1,12 +1,37 @@
+using IC2.Engine.Core;
 using IC2.Engine.Model;
+using IC2.Engine.Victory;
 
 namespace IC2.Engine.Presentation;
 
 public sealed partial class GameSession
 {
-    /// <summary>An all-AI session: inspection and saving remain available, player orders do not.</summary>
+    public sealed record StrategistOrderResult(CommandResult? Command, IReadOnlyList<string> Lines);
+    private Action<Func<string, StrategistOrderResult>>? _observerStrategistTurn;
+    private bool _issuingStrategistOrder;
+    public string? ObserverStrategistNationId { get; private set; }
+    public string? ObserverStrategistEnding { get; private set; }
+
+    /// <summary>Assign one observer seat to a local strategy using the same seat rules as the benchmark.</summary>
+    public void SetObserverStrategist(string nationId, Action<Func<string, StrategistOrderResult>> play)
+    {
+        ArgumentNullException.ThrowIfNull(play);
+        if (!IsObserverMode || ObserverStrategistNationId is not null || HumanBattles != HumanBattleMode.Instant)
+            throw new InvalidOperationException("An advanced computer player needs a fresh quick-battle observer session.");
+        if (Scenario.Seats.All(seat => seat.Nation != nationId) ||
+            State.NationById(nationId) is not { Eliminated: false, IsBarbarian: false })
+            throw new ArgumentException("Choose a playable strategist nation.", nameof(nationId));
+        ObserverStrategistNationId = nationId;
+        _observerStrategistTurn = play;
+        ObserverTacticalBattles = false;
+        // The benchmark lets the strategy issue the same orders as a human seat.
+        State = State with { Nations = ValueList.From(State.Nations.Select(n =>
+            n.Id == nationId ? n with { Control = SeatControl.Human } : n)) };
+    }
+
+    /// <summary>An automated session that stays in observer mode even with a programmed seat.</summary>
     public bool IsObserverMode => _isWatchMode
-        && !State.Nations.Any(n => n.Control == SeatControl.Human && !n.Eliminated);
+        && !State.Nations.Any(n => n.Control == SeatControl.Human && !n.Eliminated && n.Id != ObserverStrategistNationId);
 
     private IReadOnlyList<string> HandleObserve()
     {
@@ -30,10 +55,72 @@ public sealed partial class GameSession
         if (!IsObserverMode) return ["Observer stepping requires an all-AI observer campaign."];
         var lines = new List<string>();
         var before = State;
-        PlaySeatTurn(lines, new AiLap(State.ActiveNationId, new HashSet<string>(StringComparer.Ordinal), null, null));
+        int? strategistOrders = null;
+        if (State.ActiveNationId == ObserverStrategistNationId && State.NationById(State.ActiveNationId)?.Control == SeatControl.Human)
+        {
+            DepositActiveHumanSeatIfItShouldFallAtTurnStart(lines);
+            if (State.NationById(State.ActiveNationId)?.Control == SeatControl.Human)
+            {
+                lines.Add($"Advanced computer player: {NationDisplay(State.ActiveNationId)}.");
+                var issued = 0;
+                var accepted = 0;
+                _observerStrategistTurn!(line =>
+                {
+                    if (_gameOver || State.ActiveNationId != ObserverStrategistNationId ||
+                        State.NationById(State.ActiveNationId) is not { Eliminated: false, Control: SeatControl.Human } ||
+                        ++issued > 1024)
+                        return new StrategistOrderResult(null, ["No further strategist orders are available."]);
+                    if (line.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()?.ToLowerInvariant() is
+                        null or "end" or "observer-step" or "observe" or "take-control" or "save" or "load" or "quit" or "undo")
+                        return new StrategistOrderResult(null, ["The strategist can only submit orders within its turn."]);
+                    _issuingStrategistOrder = true;
+                    LastOrderResult = null;
+                    try
+                    {
+                        var output = SubmitCore(line, strategistOrder: true);
+                        lines.AddRange(output.Lines);
+                        if (LastOrderResult is { IsAccepted: true }) accepted++;
+                        return new StrategistOrderResult(LastOrderResult, output.Lines);
+                    }
+                    finally { _issuingStrategistOrder = false; }
+                });
+                strategistOrders = accepted;
+                _pendingPeaceTreatyOffers.Remove(State.ActiveNationId);
+                if (AnnounceGameOverIfNoHumanSeatRemains(lines))
+                {
+                    FinishObserverStrategistIfDecided(lines);
+                    return lines;
+                }
+            }
+        }
+        PlaySeatTurn(lines, new AiLap(State.ActiveNationId, new HashSet<string>(StringComparer.Ordinal), null, null), strategistOrders);
+        FinishObserverStrategistIfDecided(lines);
         if (State.Calendar.TurnIndex != before.Calendar.TurnIndex)
             AppendRoundFooter(lines, before.NewsLog.Slots);
         return lines;
+    }
+
+    private void FinishObserverStrategistIfDecided(List<string> lines)
+    {
+        if (ObserverStrategistNationId is not { } id) return;
+        var outcome = VictoryEvaluator.Evaluate(State, Ruleset, Scenario);
+        ObserverStrategistEnding = outcome switch
+        {
+            { Status: VictoryStatus.Won, WinningNationId: { } winner } when winner == id
+                => $"{NationDisplay(id)} wins as the Strategist.",
+            { Status: VictoryStatus.Won, WinningNationId: { } winner }
+                => $"{NationDisplay(winner)} wins the campaign.",
+            _ when outcome.Status == VictoryStatus.Expired || State.Calendar.YearBc <= Ruleset.Victory.HardEndYearBc
+                => "The campaign reached its time limit.",
+            _ when Scenario.TurnLimit is { } limit && State.Calendar.TurnIndex >= limit
+                => "The campaign reached its turn limit.",
+            _ when State.NationById(id) is not { Control: SeatControl.Human, Eliminated: false }
+                => $"The Strategist lost control of {NationDisplay(id)}.",
+            _ => null,
+        };
+        if (ObserverStrategistEnding is not { } ending) return;
+        _gameOver = true;
+        lines.Add(ending);
     }
 
     private IReadOnlyList<string> HandleTakeControl(string[] tokens)
@@ -45,6 +132,9 @@ public sealed partial class GameSession
         ClearStrategicUndo();
         State = State with { Nations = ValueList.From(State.Nations.Select(n => n with {
             Control = n.Id == nation.Id ? SeatControl.Human : SeatControl.Ai })) };
+        ObserverStrategistNationId = null;
+        ObserverStrategistEnding = null;
+        _observerStrategistTurn = null;
         _humanSeatNationId = nation.Id;
         _isWatchMode = false;
         _seatLost = false;

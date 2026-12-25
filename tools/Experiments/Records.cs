@@ -7,9 +7,6 @@ using System.Text.Json.Serialization;
 
 namespace IC2.Experiments;
 
-/// <summary>Who plays the designated seat. <c>Name</c> "production" is the engine's own AI.</summary>
-public sealed record PlayerInfo(string Name, string Version, string Settings);
-
 public sealed record Setup(string ScenarioId, string Seat, ulong Seed, string Battles, string Controller, int RoundCap);
 
 /// <param name="SourceHash">SHA-256 over the engine's sources: the same in every checkout of the same code.</param>

@@ -53,7 +53,7 @@ public partial class MainGameScreen
 
     public void ObserverPlay()
     {
-        if (!Session.IsObserverMode || ActiveOverlay is not null && !IsAutomaticObserverOverlay) return;
+        if (!Session.IsObserverMode || Session.IsGameOver || ActiveOverlay is not null && !IsAutomaticObserverOverlay) return;
         var resumeRound = _observerManuallyPaused && ObserverPlayback.StopAtTurn is not null;
         _observerManuallyPaused = false;
         if (resumeRound) ObserverPlayback.Resume(); else ObserverPlayback.Play();
@@ -69,7 +69,7 @@ public partial class MainGameScreen
 
     public void ObserverNextRound()
     {
-        if (!Session.IsObserverMode || ActiveOverlay is not null && !IsAutomaticObserverOverlay) return;
+        if (!Session.IsObserverMode || Session.IsGameOver || ActiveOverlay is not null && !IsAutomaticObserverOverlay) return;
         _observerManuallyPaused = false;
         ObserverPlayback.NextRound(Session, DisplayState.Calendar.TurnIndex);
         RefreshObserverControls();
@@ -124,10 +124,13 @@ public partial class MainGameScreen
             ?? StrategicTravel.CurrentStep?.Before.ActiveNationId ?? Session.State.ActiveNationId;
         var action = _observerManuallyPaused ? "paused" : running ? "playing" : StrategicTravel.IsActive || IsAutomaticObserverOverlay ? "finishing round" : "paused";
         _observerStatus.Text = $"Observer · {action} · {Session.State.NationById(showing)?.Name}";
+        if (Session.ObserverStrategistNationId is { } strategist && Session.State.NationById(strategist) is { } advanced)
+            _observerStatus.Text = ObserverAtBoundary && Session.ObserverStrategistEnding is { } ending
+                ? ending : $"{_observerStatus.Text} · Strategist: {advanced.Name}";
         _observerStatus.TooltipText = ObserverPlayback.StopReason ?? "Space pauses or resumes playback. Finish or skip current activity before changing watched nations or taking control.";
         ObserverPlayButton.Disabled = running;
         ObserverPauseButton.Disabled = !running;
-        ObserverRoundButton.Disabled = running;
+        ObserverRoundButton.Disabled = running || Session.IsGameOver;
         _observerReportsButton.Disabled = _observerLatestEncounters.Count == 0;
         var choices = Session.State.Nations.Where(n => !n.Eliminated && n.Id != Session.Scenario.Barbarians?.NationId)
             .OrderBy(n => n.Name, StringComparer.Ordinal).ToArray();

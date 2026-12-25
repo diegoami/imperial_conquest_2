@@ -3,14 +3,14 @@ namespace IC2.Slice.UI;
 /// <summary>User arguments after Godot's -- separator. Ordinary startup remains menu-driven.</summary>
 public sealed record ObserverLaunchOptions(bool Observe = false, bool Loop = false,
     string? ScenarioId = null, ulong? Seed = null, string? RecordingDirectory = null, bool CompleteCampaign = false,
-    string? FollowNationId = null)
+    string? FollowNationId = null, string? StrategistNationId = null)
 {
     public static ObserverLaunchOptions Parse(IEnumerable<string> arguments)
     {
         var observe = false;
         var loop = false;
         var complete = false;
-        string? scenario = null, recording = null, follow = null;
+        string? scenario = null, recording = null, follow = null, strategist = null;
         ulong? seed = null;
         foreach (var argument in arguments)
         {
@@ -39,13 +39,19 @@ public sealed record ObserverLaunchOptions(bool Observe = false, bool Loop = fal
                 follow = argument["--observe-follow=".Length..];
                 if (string.IsNullOrWhiteSpace(follow)) throw new ArgumentException("--observe-follow needs a nation ID.");
             }
+            else if (argument.StartsWith("--observe-strategist=", StringComparison.Ordinal))
+            {
+                if (strategist is not null) throw new ArgumentException("Choose only one observer strategist.");
+                strategist = argument["--observe-strategist=".Length..];
+                if (string.IsNullOrWhiteSpace(strategist)) throw new ArgumentException("--observe-strategist needs a nation ID.");
+            }
             else if (argument.StartsWith("--observe", StringComparison.Ordinal))
                 throw new ArgumentException($"Unknown observer option '{argument}'. Use --observe or --observe-loop.");
         }
-        if (!observe && (scenario is not null || seed is not null || recording is not null || follow is not null))
-            throw new ArgumentException("Observer scenario/seed/recording/follow options require --observe or --observe-loop.");
+        if (!observe && (scenario is not null || seed is not null || recording is not null || follow is not null || strategist is not null))
+            throw new ArgumentException("Observer scenario, seed, recording, follow and strategist options require --observe or --observe-loop.");
         if (recording is not null && !loop) throw new ArgumentException("Recording requires --observe-loop.");
         if (complete && recording is null) throw new ArgumentException("--observe-complete requires an observer recording directory.");
-        return new(observe, loop, scenario, seed, recording, complete, follow);
+        return new(observe, loop, scenario, seed, recording, complete, follow, strategist);
     }
 }

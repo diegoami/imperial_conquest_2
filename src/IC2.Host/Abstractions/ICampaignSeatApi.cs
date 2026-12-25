@@ -6,7 +6,7 @@ using IC2.Host.Orchestration;
 
 namespace IC2.Host.Abstractions;
 
-public interface ICampaignSeatApi
+public interface ICampaignSeatApi : IStrategistReads
 {
     Task<OrderOutcome> SubmitOrderAsync(
         string seatToken,
@@ -17,21 +17,7 @@ public interface ICampaignSeatApi
 
     CampaignSnapshot? Snapshot(string campaignId);
 
-    CampaignStatusView Status(string seatToken);
-
-    MapView Map(string seatToken, int x, int y, int width, int height);
-
-    IReadOnlyList<NationRow> Nations(string seatToken);
-
-    IReadOnlyList<ArmyRow> Armies(string seatToken, string? nationId);
-
-    IReadOnlyList<FleetRow> Fleets(string seatToken, string? nationId);
-
     IReadOnlyList<CityRow> Cities(string seatToken, string? nationId);
-
-    NationView? Nation(string seatToken, string nationId);
-
-    CityTable CityTable(string seatToken, CityQuery query);
 
     TurnDigestView? TurnDigest(string seatToken);
 
@@ -41,11 +27,7 @@ public interface ICampaignSeatApi
 
     CityView? City(string seatToken, string cityId);
 
-    ForceView? Force(string seatToken, string unitId);
-
     EventsView Events(string seatToken, int sinceSeq, bool includeNews = true);
-
-    PlanResult<MovesView> Moves(string seatToken, string unitId, bool compact = false);
 
     PlanResult<AttackOptionsView> CheckAttack(string seatToken, string attackerId);
 

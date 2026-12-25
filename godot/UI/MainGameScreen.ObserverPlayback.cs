@@ -30,7 +30,8 @@ public partial class MainGameScreen
     private bool IsAutomaticObserverOverlay => ActiveOverlay is not null && ReferenceEquals(ActiveOverlay, _observerAutomaticOverlay);
 
     public bool ObserverWatches(string nation) => ObserverLoopActive ? nation == ObserverLoopNation
-        : SettingsScreen.Current.WatchedNationsFor(Session.World.Id) is not { } selected || selected.Contains(nation);
+        : SettingsScreen.Current.WatchedNationsFor(Session.World.Id) is { } selected ? selected.Contains(nation)
+        : Session.ObserverStrategistNationId is not { } strategist || nation == strategist;
 
     private void BuildObserverPlaybackControls(VBoxContainer root)
     {
@@ -76,7 +77,7 @@ public partial class MainGameScreen
         _observerConfigured = true;
         _observerManuallyPaused = true;
         ObserverPlayback.Pause();
-        Session.ObserverTacticalBattles = SettingsScreen.Current.ObserverTacticalBattles;
+        Session.ObserverTacticalBattles = Session.ObserverStrategistNationId is null && SettingsScreen.Current.ObserverTacticalBattles;
         Session.CaptureObserverBattle = (a, b) => ObserverWatches(a) || ObserverWatches(b);
     }
 
@@ -86,7 +87,7 @@ public partial class MainGameScreen
             && Session.State.Calendar.TurnIndex >= finished && !StrategicTravel.IsActive && ActiveOverlay is null)
             ObserverPlayback.Pause();
         ObserverWatchButton.Disabled = !CanEditObserverSelection || ObserverLoopActive;
-        ObserverBattleChoice.Disabled = !CanEditObserverSelection;
+        ObserverBattleChoice.Disabled = !CanEditObserverSelection || Session.ObserverStrategistNationId is not null;
         ObserverBattleChoice.Select(Session.ObserverTacticalBattles ? 1 : 0);
         ObserverFollowChoice.Disabled = ObserverLoopActive;
         ObserverFollowChoice.SetPressedNoSignal(ObserverLoopActive || SettingsScreen.Current.ObserverFollowMoves);
@@ -99,10 +100,10 @@ public partial class MainGameScreen
         QolCommandIcons.Apply(ObserverWatchButton, "watch", $"Watch civilizations ({watched})");
         if (QolCommandIcons.IsIllustrated(ObserverWatchButton.Icon)) ObserverWatchButton.Text = watched.ToString();
         ObserverSkipButton.Disabled = !StrategicTravel.IsActive && !IsAutomaticObserverOverlay;
-        ObserverPlayButton.Disabled = ObserverPlayback.IsRunning && !_observerManuallyPaused;
+        ObserverPlayButton.Disabled = Session.IsGameOver || ObserverPlayback.IsRunning && !_observerManuallyPaused;
         ObserverPauseButton.Disabled = _observerManuallyPaused || !ObserverPlayback.IsRunning && !StrategicTravel.IsActive
             && !IsAutomaticObserverOverlay && !(ObserverLoopActive && ContinuousObserverPolicy.Ending(Session) is not null);
-        ObserverTakeControlButton.Disabled = !CanEditObserverSelection || _observerNationIds.Count == 0;
+        ObserverTakeControlButton.Disabled = Session.IsGameOver || !CanEditObserverSelection || _observerNationIds.Count == 0;
     }
 
     private void OpenObserverWatchChooser()
