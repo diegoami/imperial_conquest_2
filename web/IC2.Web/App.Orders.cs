@@ -114,7 +114,7 @@ public partial class App
 
     private async Task PickTile(MouseEventArgs mouse)
     {
-        if (_turnInProgress || BattleVisible)
+        if (DemoActive || _turnInProgress || BattleVisible)
             return;
         var tile = await JS.InvokeAsync<MapHit?>("ic2Map.hit", _canvas, mouse.ClientX, mouse.ClientY, _landingTiles is not null);
         if (tile is null)
@@ -125,7 +125,7 @@ public partial class App
     [JSInvokable]
     public Task ChooseMapTile(int x, int y) => InvokeAsync(() =>
     {
-        if (!_turnInProgress && !BattleVisible)
+        if (!DemoActive && !_turnInProgress && !BattleVisible)
         {
             ChooseTile(x, y);
             StateHasChanged();
@@ -206,7 +206,7 @@ public partial class App
 
     private async Task InspectTile(MouseEventArgs mouse)
     {
-        if (_turnInProgress)
+        if (DemoActive || _turnInProgress)
             return;
         var tile = await JS.InvokeAsync<MapHit?>("ic2Map.hit", _canvas, mouse.ClientX, mouse.ClientY);
         if (tile is null)
