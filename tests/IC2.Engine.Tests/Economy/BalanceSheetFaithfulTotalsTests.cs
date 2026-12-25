@@ -76,6 +76,23 @@ public sealed class BalanceSheetFaithfulTotalsTests
         Nations = ValueList.From(state.Nations.Select(n => n.Id == "rome" ? n with { Wealth = wealth } : n)),
     };
 
+    // Original balance dialog (0x45376C), before an unpaid mercenary can desert.
+    [Theory]
+    [InlineData("seleucid", 412, 2223, 364)]
+    [InlineData("ptolemaic", 265, 1872, 229)]
+    public void Original_counts_all_regulars_even_when_desertion_will_skip_a_charge(
+        string nation, int nominal, int expenditure, int billed)
+    {
+        var state = InitialState();
+        var original = BalanceSheet.For(state, nation, Original);
+        var reconciling = BalanceSheet.For(state, nation, Reconciling);
+
+        Assert.Equal(nominal, original.RegularsUpkeep);
+        Assert.Equal(expenditure, original.ExpenditureTotal);
+        Assert.Equal(billed, reconciling.RegularsUpkeep);
+        Assert.Equal(reconciling.MercenariesPay, original.MercenariesPay);
+    }
+
     // ---- Done-when 1 ----
 
     [Fact]

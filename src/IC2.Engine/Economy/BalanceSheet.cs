@@ -17,8 +17,7 @@ namespace IC2.Engine.Economy;
 /// <strong>[confirmed: decompiled-quarterly-billing-and-economy.md, upkeep-payment-and-desertion.md]</strong>.
 /// Every field below is produced by that same shared function, never a second copy of a formula. Under
 /// <see cref="BalanceSheetTotalsPolicy.Original"/> the sheet instead follows the original's display
-/// (g1 G2), and two lines differ from what the tick charges and tests: the Fleet line counts fleets under
-/// construction, and the Debt limit is rounded for display.
+/// (g1 G2). It includes fleets under construction, counts regulars before desertion and rounds the debt limit.
 /// </para>
 /// <para>
 /// <strong>Under <see cref="BalanceSheetTotalsPolicy.Reconciling"/> (<c>improved</c>, the toy ruleset),
@@ -55,10 +54,8 @@ namespace IC2.Engine.Economy;
 /// </param>
 /// <param name="RecruitmentSlotUpkeep">The nation's recruitment slots' quarterly upkeep.</param>
 /// <param name="RegularsUpkeep">
-/// The nation's deployed regulars' quarterly upkeep (treasury-charged) — the sum of
-/// <see cref="MercenaryDesertion.BillArmy"/>'s <see cref="MercenaryDesertion.Result.RegularUpkeepCharged"/>
-/// over the nation's armies, the same charge the quarterly system applies, so a regular skipped by an
-/// unfunded mercenary's swap-remove is skipped here too.
+/// The original sheet shows nominal regular pay. The reconciling sheet shows the actual charge
+/// computed by <see cref="MercenaryDesertion.BillArmy"/>.
 /// </param>
 /// <param name="MercenariesPay">The nation's deployed mercenaries' quarterly pay (army-purse-charged).</param>
 /// <param name="Treasury">The nation's treasury at projection time.</param>
@@ -99,10 +96,8 @@ public sealed record BalanceSheet(
         + (TotalIncludesMercenaries ? MercenariesPay : 0);
 
     /// <summary>
-    /// Projects one nation's budget for the quarter from the state as it stands, with no mutation. Every
-    /// figure comes from the same function the quarterly systems call. Under
-    /// <see cref="BalanceSheetTotalsPolicy.Original"/> the Fleet line and the Debt limit are then adjusted to
-    /// the original's display (g1 G2); the charges themselves are unchanged.
+    /// Projects one nation's budget without changing the state. The original display policy
+    /// adjusts fleet costs, regular pay and the debt limit independently of quarterly billing.
     /// </summary>
     /// <param name="state">The state to project from.</param>
     /// <param name="nationId">The nation whose sheet is wanted.</param>
