@@ -518,6 +518,19 @@ public sealed partial class Strategist(StrategistSettings settings, bool tactica
     /// </summary>
     private string NextKind()
     {
+        // Raise mixed columns in waves. Two inexpensive siege units per frontline
+        // battalion keep a small treasury from stalling on consecutive heavy purchases.
+        if (Reinforcements)
+        {
+            return (_recruited % 6) switch
+            {
+                0 => "heavy_infantry",
+                3 when Spare >= 1_500 && Net >= 0 => "light_cavalry",
+                3 => "heavy_infantry",
+                _ => "archers",
+            };
+        }
+
         var rich = _debtLimit >= 15_000;
         (string Kind, int Count)[] batches = rich
             ? [("heavy_infantry", 10), ("archers", 22), ("heavy_infantry", 10), ("archers", 20), ("heavy_infantry", 8), ("archers", 20)]
@@ -535,8 +548,6 @@ public sealed partial class Strategist(StrategistSettings settings, bool tactica
 
         // From here on mobilization is the limit, and in a large nation every order takes the same share of it. Heavy infantry costs
         // most and is worth most: stacks are lost in the field.
-        // Keep enough archers in later waves to take walls after the first armies are gone.
-        if (Reinforcements) return number % 3 == 0 ? "heavy_infantry" : "archers";
         return Spare > 5_000 ? number % 3 < 2 ? "heavy_infantry" : "archers"
             : number % 2 == 0 ? "heavy_infantry" : _money > 0 ? "light_infantry" : "archers";
     }
