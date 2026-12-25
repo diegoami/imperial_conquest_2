@@ -1,12 +1,14 @@
 # Watch the Strategist play a live campaign
 
-Start a **New Game**, choose a scenario, enable **Observer mode** on the seat screen, and choose **Strategist** for one civilization. Select **Start game**, then **Play**. The other civilizations use the standard AI. Use **Pause** or **Next round** to inspect the map and **Watch civilizations** to change which movements are shown.
+Start a **New Game**, choose a scenario, enable **Observer mode** on the seat screen, and choose **Strategist** for one civilization. Select **Start Game**, then **Play**. The other civilizations use the standard AI. Use **Pause** or **Next round** to inspect the map and **Watch civilizations** to change which movements are shown.
 
 The campaign stops when the Strategist wins, loses its seat, or reaches the scenario's limit. The result appears in the observer controls. Strategist campaigns use quick battle results and run in a single session. Saving and resuming a Strategist observation is unavailable in v0.15.
 
 The live player uses the validated Strategist v2 policy. It chooses its own orders as the campaign runs. The [sixteen-civilization evaluation](../../artifacts/experiments/strategist-v2/classical-evaluation.md) measured the policy through the experimental host and verified 24 wins. The same report links the recorded Macedonia win, which is available to replay.
 
 ## Reproduce a live Ptolemaic campaign
+
+Ptolemaic won on seed 2004 in round 389 (254 BC) with all 334 cities. The [live run log](../../artifacts/experiments/strategist-observer-v015/ptolemaic-2004.jsonl) records the engine verdict and final state hash.
 
 From the repository root, open the live campaign in the Godot .NET build:
 
