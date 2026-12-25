@@ -48,6 +48,15 @@ public static partial class TacticalArena
     internal static Dictionary<string, ArmyState> StudyArmies(bool attacker, bool evaluation) =>
         Formations.ToDictionary(f => f.Name, f => Muster(f, attacker, evaluation));
 
+    private static SortedDictionary<string, int> TroopsByType(ArmyState? army)
+    {
+        var troops = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        if (army != null)
+            foreach (var u in army.Units)
+                troops[u.UnitTypeId] = troops.GetValueOrDefault(u.UnitTypeId) + u.Troops;
+        return troops;
+    }
+
     internal static int FieldStudy(Options options)
     {
         var split = options.Need("split");
@@ -86,9 +95,10 @@ public static partial class TacticalArena
             {
                 var match = new Match(split, (ulong)number, a, d, 100 * Power(left) / Power(right));
                 var result = PlayTactical(match, game with { RandomSeed = match.Seed },
-                    attack ? make() : new ComputerGeneral(), attack ? new ComputerGeneral() : make(), 400);
+                    attack ? make() : new ComputerGeneral(), attack ? new ComputerGeneral() : make(), 400, out var after);
                 output.WriteLine(Json.Compact(new { General = name, Role = attack ? "attacker" : "defender",
-                    AttackerMorale = left.Morale, DefenderMorale = right.Morale, Result = result }));
+                    AttackerMorale = left.Morale, DefenderMorale = right.Morale, Result = result,
+                    Start = TroopsByType(human), Finish = TroopsByType(after?.ArmyById(human.Id)) }));
             }
         }
         return 0;

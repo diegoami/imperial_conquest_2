@@ -120,8 +120,13 @@ public static partial class TacticalArena
             ArmyPower.Compute(defender.Units, defender.Morale, ruleset), attacker.TotalTroops, defender.TotalTroops);
     }
 
-    public static Result PlayTactical(Match match, GameState game, ITacticalGeneral attacker, ITacticalGeneral defender, int limit)
+    public static Result PlayTactical(Match match, GameState game, ITacticalGeneral attacker, ITacticalGeneral defender, int limit) =>
+        PlayTactical(match, game, attacker, defender, limit, out _);
+
+    private static Result PlayTactical(Match match, GameState game, ITacticalGeneral attacker, ITacticalGeneral defender,
+        int limit, out GameState? after)
     {
+        after = null;
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(limit);
         var ruleset = Source.Value.Ruleset;
         var conditions = Describe(match, game, ruleset);
@@ -154,6 +159,7 @@ public static partial class TacticalArena
         }
 
         var result = TacticalWriteBack.Apply(start.Game, end, context, draws, NullEventSink.Instance);
+        after = result.Game;
         var side = result.Report.WinnerSide == TacticalBattleState.AttackerSide ? "attacker" : "defender";
         return Measure(conditions, side, result.Game, generals.HalfRounds);
     }
