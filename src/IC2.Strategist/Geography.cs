@@ -19,7 +19,7 @@ public sealed class Geography
     private readonly Dictionary<int, int[]> _marches = [];
     private readonly Dictionary<int, int[]> _lanes = [];
 
-    public Geography(ICampaignSeatApi reads, string token, IEnumerable<CityFact> cities)
+    public Geography(IStrategistReads reads, string token, IEnumerable<CityFact> cities)
     {
         var first = reads.Map(token, 0, 0, 0, 0);
         (Width, Height) = (first.WorldWidth, first.WorldHeight);

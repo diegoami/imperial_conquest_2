@@ -95,6 +95,7 @@ public partial class NewGameFlow : Control
         seatScreen.Started += () =>
         {
             var session = GameSessionFactory.CreateSession(GameDataContext.Repository, _selection);
+            if (_selection.ObserverStrategistNationId is { } strategist) IC2.Experiments.ObserverStrategist.Attach(session, strategist);
             GameStarted?.Invoke(session);
         };
         seatScreen.BackRequested += _selection.GeneratedResolved is null ? ShowRulesetStep : ShowRandomMapStepFromSelection;

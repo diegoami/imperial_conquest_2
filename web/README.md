@@ -1,6 +1,6 @@
 # Open Imperial Conquest in the browser
 
-The Blazor WebAssembly app calls the production `GameSession` in the browser. Choose a campaign and a nation, then select **Begin** or **Continue**. The campaign picker defaults to Rome. The Realm dock shows idle forces and the capital. Open **Towns without orders** to browse the other towns with empty production. Select an entry to inspect it, or choose **Show** to centre the map. Use the wheel to zoom under the pointer, drag to pan, or click the minimap to centre on a location. **F** fits the map, **C** centres the selection, **Home** centres the capital, and **Backspace** returns to the previous view. Click a destination once to preview it, then click it again or press **Enter** to move. **Ctrl+Z** undoes the last action in the current turn. Select one of your cities and open **Town orders** to recruit troops, fortify, or build a fleet in port.
+The Blazor WebAssembly app calls the production `GameSession` in the browser. It opens with a live Strategist demo. Select **Play a campaign** to choose a campaign and nation, then select **Begin** or **Continue**. The campaign picker defaults to Rome. The Realm dock shows idle forces and the capital. Open **Towns without orders** to browse the other towns with empty production. Select an entry to inspect it, or choose **Show** to centre the map. Use the wheel to zoom under the pointer, drag to pan, or click the minimap to centre on a location. **F** fits the map, **C** centres the selection, **Home** centres the capital, and **Backspace** returns to the previous view. Click a destination once to preview it, then click it again or press **Enter** to move. **Ctrl+Z** undoes the last action in the current turn. Select one of your cities and open **Town orders** to recruit troops, fortify, or build a fleet in port.
 
 The browser autosaves at each turn start. **Save** writes the first named slot. **Menu** shows the autosave, all three slots, and file import and export. Continue restores the saved camera and selection. Export downloads the native engine save text. Slot names, camera and selection are stored separately in the browser.
 
@@ -17,7 +17,7 @@ dotnet publish web/IC2.Web/IC2.Web.csproj -c Release -o rendered/web-proof
 python -m http.server 8765 --bind 127.0.0.1 --directory rendered/web-proof
 ```
 
-Open `http://127.0.0.1:8765/wwwroot/`. The publish output is a static site. Keep the trailing slash when testing under a hosting subpath.
+Open `http://127.0.0.1:8765/wwwroot/` for the live demo, or add `?play=1` to open the campaign picker directly. The publish output is a static site. Keep the trailing slash when testing under a hosting subpath.
 
 The **Browser proof** workflow publishes the static files and checks map zoom, pan, minimap, camera history and label layout in Chromium. It runs the native CLI with the same scenario, seed and orders, then compares the full canonical save text before and after reload. It uses an authored campaign and requires no private fixtures.
 

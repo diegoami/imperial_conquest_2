@@ -3,10 +3,19 @@
 @using Microsoft.AspNetCore.Components.Forms
 @using IC2.Engine.Battle
 
-<div class="frame">
+<div class="frame @(DemoActive ? "demo-frame" : null)">
     <header class="topbar" inert="@CampaignInert">
         <strong class="brand">Open Imperial Conquest</strong>
-        @if (_session is not null)
+        @if (DemoActive)
+        {
+            <span class="campaign"><strong>Strategist demo</strong></span>
+            <span class="spacer"></span>
+            <button type="button" class="icon-action" @onclick="ToggleDemo" disabled="@_session!.IsGameOver">
+                @(_demoPlayback is null ? "Resume" : "Pause")
+            </button>
+            <button type="button" class="primary icon-action" @onclick="ReturnToCampaigns">Play a campaign</button>
+        }
+        else if (_session is not null)
         {
             var treasury = CurrentTreasury;
             var treasuryChange = (long)treasury - _turnStartTreasury;
@@ -88,22 +97,36 @@
                     </select>
                     <button class="primary icon-action" @onclick="Begin" disabled="@_starting"><CommandIcon Name="end" /> Begin</button>
                     <button class="icon-action start-load" @onclick="OpenLoadMenu" data-save="open" disabled="@(_starting || _saveBusy)"><CommandIcon Name="load" /> Load a saved game</button>
+                    <button class="icon-action start-demo" @onclick="StartDemo" disabled="@_starting">Watch Strategist demo</button>
                 </div>
             }
         </main>
     }
     else
     {
-        <main class="stage" inert="@CampaignInert">
+        <main class="stage @(DemoActive ? "demo-stage" : null)" inert="@CampaignInert">
             <section class="map" aria-label="Strategic map" @ref="_map">
                 <canvas class="map-viewport" tabindex="0"
-                        aria-label="Strategic map. Drag to pan. Use arrow keys to place the map cursor and Enter to select or order."
+                        aria-label="@(DemoActive ? "Strategist campaign map. Drag to pan." : "Strategic map. Drag to pan. Use arrow keys to place the map cursor and Enter to select or order.")"
                         @ref="_canvas" @onclick="PickTile" @oncontextmenu="InspectTile" @oncontextmenu:preventDefault></canvas>
                 <button type="button" class="minimap" aria-label="Minimap. Click to centre on a tile or press Enter to fit the map.">
                     <canvas aria-hidden="true"></canvas>
                 </button>
                 <output class="map-tile" aria-label="Tile details" hidden></output>
                 <output class="map-order" aria-label="Order preview" hidden></output>
+                @if (DemoActive)
+                {
+                    <section class="demo-progress" aria-label="Strategist progress">
+                        <strong data-nation-mark="@HumanNation" class="nation-mark" aria-hidden="true"></strong>
+                        <strong>@NationName(HumanNation)</strong>
+                        <span class="demo-cities">@_session.State.CountCitiesOwnedBy(HumanNation) / @_session.State.Cities.Count cities</span>
+                        <span>Turn <strong id="turn">@_session.State.Calendar.TurnIndex</strong> · @_session.State.Calendar.YearBc BC</span>
+                        @if (!_session.IsGameOver && !string.IsNullOrEmpty(_message))
+                        {
+                            <span role="status">@_message</span>
+                        }
+                    </section>
+                }
                 @if (_turnInProgress)
                 {
                     <div class="turn-progress" role="status" aria-label="AI turn progress">
@@ -116,10 +139,15 @@
                     <section class="game-end" aria-label="Game result">
                         <h2>Campaign ended</h2>
                         <p>@_message</p>
-                        <button class="icon-action" @onclick="ReturnToCampaigns"><CommandIcon Name="load" /> Replay from start</button>
+                        @if (!DemoActive)
+                        {
+                            <button class="icon-action" @onclick="ReturnToCampaigns"><CommandIcon Name="load" /> Replay from start</button>
+                        }
                     </section>
                 }
             </section>
+            @if (!DemoActive)
+            {
             <aside class="dock @(_dockOpen ? "dock-open" : "")" id="campaign-dock" aria-label="Campaign dock">
                 <button class="dock-dismiss" @onclick="CloseDock" data-dock="close"><CommandIcon Name="close" /> Close dock</button>
                 @if (_reportOpen && _selectedReport is { } report)
@@ -402,6 +430,7 @@
                 <pre role="status" id="result">@_message</pre>
                 }
             </aside>
+            }
         </main>
     }
     <footer class="statusbar" aria-label="Campaign commands" inert="@CampaignInert">
@@ -416,6 +445,8 @@
                 <button type="button" data-camera="capital" aria-label="Go to capital" title="Go to capital (Home)" disabled><CommandIcon Name="capital" /><span>Capital</span></button>
                 <button type="button" data-camera="back" aria-label="Previous view" title="Previous view (Backspace)" disabled><CommandIcon Name="back" /><span>Back</span></button>
             </div>
+            @if (!DemoActive)
+            {
             <div class="command-tools turn-tools" role="group" aria-label="Turn controls">
                 <button type="button" @onclick="NextIdleArmy" data-order="idle" aria-label="Next idle army" title="Next idle army (Space)"
                         disabled="@(_turnInProgress || _session.IsGameOver || IdleArmies == 0)"><CommandIcon Name="idle" /><span>Idle</span></button>
@@ -426,6 +457,7 @@
                 <button type="button" @onclick="() => ChangePin(1)" data-turn="next" aria-label="Next event" title="Next event (N)"
                         disabled="@(_turnInProgress || !HasReportLocations)"><CommandIcon Name="next" /><span>Next</span></button>
             </div>
+            }
         }
     </footer>
     @if (BattleOverlayVisible && _session is { } battleSession)
@@ -698,7 +730,8 @@
                 Cost = tile.Id == "sea_rough" ? _session.Ruleset.Economy.Weather.RoughSeaMoveCost : _session.Ruleset.MoveCostFor(tile.Id)
             }).ToArray();
             _mapInterop ??= DotNetObjectReference.Create(this);
-            await JS.InvokeVoidAsync("ic2Map.init", _map, _canvas, world.Width, world.Height, terrain, tiles, _mapInterop, _cameraControls);
+            await JS.InvokeVoidAsync("ic2Map.init", _map, _canvas, world.Width, world.Height, terrain, tiles,
+                DemoActive ? null : _mapInterop, _cameraControls, DemoActive);
             _mapReady = true;
         }
 
@@ -715,7 +748,7 @@
             Path = _draftPath,
             LandingTiles = _landingTiles,
             LandingTarget = _landingTarget,
-            Reach = _orderPreview!.Reachable(_selected),
+            Reach = DemoActive ? null : _orderPreview!.Reachable(_selected),
             Pins = _selectedReport?.Entries.Where(entry => entry.Place is not null)
                 .Select(entry => new { entry.Number, X = entry.Place!.Value.X, Y = entry.Place.Value.Y }).ToArray(),
             CurrentPin = _currentPin,
@@ -741,6 +774,12 @@
             }).ToArray(),
             RoughSeaCells = state.RoughSeaCells?.ToArray()
         });
+        if (_startDemoOnDraw)
+        {
+            _startDemoOnDraw = false;
+            ToggleDemo();
+            await InvokeAsync(StateHasChanged);
+        }
         if (_pendingCamera is { } camera)
         {
             _pendingCamera = null;

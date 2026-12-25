@@ -22,6 +22,7 @@ public sealed class NewGameSelection
 {
     /// <summary>T278: an explicit opt-in, distinct from clearing every Human checkbox.</summary>
     public bool ObserverMode { get; set; }
+    public string? ObserverStrategistNationId { get; set; }
     /// <summary><c>docs/tasks/T24.md</c> Scope: "Classical Faithful is the default highlight."</summary>
     public RulesetPreset RulesetPreset
     {
@@ -185,6 +186,6 @@ public static class GameSessionFactory
                 StringComparer.Ordinal),
             embeddedWorld: embedRecords ? resolved.World : null,
             embeddedScenario: embedRecords ? resolved.Scenario : null,
-            humanBattles: HumanBattleMode.Tactical);
+            humanBattles: selection.ObserverMode && selection.ObserverStrategistNationId is not null ? HumanBattleMode.Instant : HumanBattleMode.Tactical);
     }
 }

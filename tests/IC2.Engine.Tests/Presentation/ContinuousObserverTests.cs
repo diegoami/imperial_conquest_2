@@ -42,6 +42,37 @@ public sealed class ContinuousObserverTests
         Assert.Throws<ArgumentException>(() => ObserverLaunchOptions.Parse(["--observe-scenario=near-east-750bc"]));
 
     [Fact]
+    public void The_launch_option_requires_observer_mode_and_selects_at_most_one_strategist()
+    {
+        Assert.Equal("rome", ObserverLaunchOptions.Parse(["--observe", "--observe-strategist=rome"]).StrategistNationId);
+        Assert.Throws<ArgumentException>(() => ObserverLaunchOptions.Parse(["--observe-strategist=rome"]));
+        Assert.Throws<ArgumentException>(() => ObserverLaunchOptions.Parse(
+            ["--observe", "--observe-strategist=rome", "--observe-strategist=greece"]));
+    }
+
+    [Fact]
+    public void Strategist_playback_stops_at_the_campaign_limit()
+    {
+        var f = TacticalSessionTestbed.Toy;
+        var scenario = f.Scenario with
+        {
+            Seats = ValueList.From(f.Scenario.Seats.Select(s => s with { Control = SeatControl.Ai })),
+            TurnLimit = 1,
+        };
+        var session = new GameSession(f.World, f.Ruleset, scenario);
+        session.SetObserverStrategist("north", _ => { });
+        var playback = new ObserverRunController();
+        playback.Play();
+        for (var i = 0; i < scenario.Seats.Count; i++) playback.Advance(session);
+
+        Assert.True(session.IsGameOver);
+        Assert.True(session.IsObserverMode);
+        Assert.False(playback.IsRunning);
+        Assert.Equal("The campaign reached its turn limit.", playback.StopReason);
+        Assert.Equal(playback.StopReason, ContinuousObserverPolicy.Ending(session));
+    }
+
+    [Fact]
     public void Complete_campaign_capture_is_explicit_and_requires_recording_mode()
     {
         Assert.Throws<ArgumentException>(() => ObserverLaunchOptions.Parse(["--observe-loop","--observe-complete"]));

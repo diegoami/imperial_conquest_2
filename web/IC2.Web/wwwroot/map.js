@@ -388,7 +388,7 @@
                 return;
             }
             const arrows = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] };
-            if (event.target === canvas && arrows[key]) {
+            if (event.target === canvas && arrows[key] && view.interop) {
                 event.preventDefault();
                 const [dx, dy] = arrows[key];
                 const start = view.keyboardTile ?? selectedPiece(view) ??
@@ -958,12 +958,12 @@
     }
 
     window.ic2Map = {
-        init(root, canvas, width, height, terrain, tileTypes, interop, cameraControls) {
+        init(root, canvas, width, height, terrain, tileTypes, interop, cameraControls, startFitted = false) {
             readChrome();
             const tiles = new Map(tileTypes.map(tile => [tile.code, tile]));
             const controls = cameraControls ?? root.querySelector(".map-controls");
             const view = {
-                root, canvas, width, height, terrain, tiles, interop, controller: new AbortController(),
+                root, canvas, width, height, terrain, tiles, interop, startFitted, controller: new AbortController(),
                 controls, zoomOutput: controls.querySelector("output"),
                 cameraButtons: Object.fromEntries([...controls.querySelectorAll("[data-camera]")]
                     .map(button => [button.dataset.camera, button])),
@@ -1055,7 +1055,9 @@
             if (!view.camera) {
                 const { x, y } = tileCentre(state.capital ?? view.forces.find(force => force.selected)
                     ?? { x: (view.width - 1) / 2, y: (view.height - 1) / 2 });
-                view.camera = cameraAt(view, x, y, view.stops[2]);
+                view.camera = view.startFitted
+                    ? cameraAt(view, view.width / 2, view.height / 2, view.stops[0])
+                    : cameraAt(view, x, y, view.stops[2]);
             }
             updateOrderHover(view);
             requestDraw(view);

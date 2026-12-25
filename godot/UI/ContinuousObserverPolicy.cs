@@ -29,7 +29,7 @@ public sealed class ContinuousObserverPolicy
     /// limit/conquest without changing the engine's existing watch semantics.</summary>
     public static string? Ending(GameSession session)
     {
-        if (session.IsGameOver) return "Campaign complete";
+        if (session.IsGameOver) return session.ObserverStrategistEnding ?? "Campaign complete";
         if (session.State.Calendar.YearBc <= session.Ruleset.Victory.HardEndYearBc) return "Campaign time limit reached";
         if (session.Scenario.TurnLimit is { } limit && session.State.Calendar.TurnIndex >= limit)
             return "Campaign turn limit reached";

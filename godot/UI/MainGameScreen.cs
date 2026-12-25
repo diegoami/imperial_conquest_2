@@ -573,8 +573,10 @@ public partial class MainGameScreen : Control
         // T110 [designed]: a new game starts with the active seat's nation viewed, and a turn's start
         // follows the new active seat (OnCommandIssued). This also paints the panel's first contents.
         var watched = SettingsScreen.Current.WatchedNationsFor(Session.World.Id);
-        SetViewedNation(Session.IsObserverMode && watched is { Count: 1 } && Session.State.NationById(watched[0]) is not null
-            ? watched[0] : Session.State.ActiveNationId);
+        SetViewedNation(Session.IsObserverMode
+            ? watched is { Count: 1 } && Session.State.NationById(watched[0]) is not null
+                ? watched[0] : ObserverFollowNationId ?? Session.ObserverStrategistNationId ?? Session.State.ActiveNationId
+            : Session.State.ActiveNationId);
         RefreshTopBar();
 
         // T127: a loaded game that holds an open tactical battle reopens the battle screen at once.
@@ -595,7 +597,7 @@ public partial class MainGameScreen : Control
         await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
         await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
         if (!GodotObject.IsInstanceValid(this) || !IsInsideTree()) return;
-        var nation = Session.State.NationById(Session.State.ActiveNationId);
+        var nation = Session.State.NationById(Session.ObserverStrategistNationId ?? Session.State.ActiveNationId);
         if (nation?.Control != SeatControl.Human || nation.CapitalCityId is not { } id
             || Session.State.CityById(id) is not { } capital) return;
         _mapView.FocusOnCapital(capital.X, capital.Y);

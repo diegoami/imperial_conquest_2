@@ -47,6 +47,7 @@
     }
 
     window.ic2 = {
+        autoStartDemo: () => new URLSearchParams(location.search).get("play") !== "1",
         nextPaint: () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))),
         battleMode: {
             read: () => localStorage.getItem("ic2.web.human-battles") ?? "Tactical",

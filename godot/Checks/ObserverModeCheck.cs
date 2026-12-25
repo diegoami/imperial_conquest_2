@@ -79,6 +79,20 @@ public partial class ObserverModeCheck : Control
             Check(_main.Session.State.ActiveNationId == active, "active-nation takeover does not skip its turn");
             Check(!_main.ObserverControls.Visible, "observer controls disappear after takeover");
         }));
+        _plan.Add((4, () => {
+            var selection = new NewGameSelection { SelectedCard = _selection.SelectedCard, ObserverMode = true };
+            _seats = new ScenarioSeatScreen { Selection = selection };
+            AddChild(_seats);
+            Check(_seats.ObserverStrategistChoice.ItemCount == 3, "observer picker offers the standard AI and each single seat");
+            _seats.ObserverStrategistChoice.Select(2);
+            _seats.ConfirmSeatAndStart();
+            Check(selection.ObserverStrategistNationId == "south", "the chosen advanced seat is passed to New Game");
+            var session = GameSessionFactory.CreateSession(GameDataContext.Repository, selection);
+            IC2.Experiments.ObserverStrategist.Attach(session, selection.ObserverStrategistNationId!);
+            Check(session.IsObserverMode && session.HumanBattles == HumanBattleMode.Instant,
+                "the selected strategist remains observable with the benchmark battle mode");
+            RemoveChild(_seats); _seats.QueueFree();
+        }));
     }
 
     private void PrepareBattleObserver()

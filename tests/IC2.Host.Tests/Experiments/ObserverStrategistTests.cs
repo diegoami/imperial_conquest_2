@@ -1,0 +1,38 @@
+using IC2.Engine.Model;
+using IC2.Engine.Presentation;
+using IC2.Experiments;
+using Xunit;
+
+namespace IC2.Host.Tests.Experiments;
+
+public sealed class ObserverStrategistTests
+{
+    [Fact]
+    public void The_selected_strategist_plays_an_observer_turn_and_manual_orders_stay_disabled()
+    {
+        var resolved = Runner.Resolve("classical-mediterranean");
+        var scenario = resolved.Scenario with
+        {
+            Seats = ValueList.From(resolved.Scenario.Seats.Select(seat => seat with { Control = SeatControl.Ai })),
+        };
+        var session = new GameSession(resolved.World, resolved.Ruleset, scenario, seedOverride: 2002);
+        ObserverStrategist.Attach(session, "macedonia");
+        Assert.Throws<InvalidOperationException>(() => ObserverStrategist.Attach(session, "rome"));
+        Assert.True(session.IsObserverMode);
+        Assert.Equal("macedonia", Assert.Single(session.State.Nations, n => n.Control == SeatControl.Human).Id);
+
+        for (var i = 0; session.State.ActiveNationId != "macedonia" && i < scenario.Seats.Count; i++)
+            session.Submit("observer-step");
+        Assert.Equal("macedonia", session.State.ActiveNationId);
+        var before = session.State;
+        session.Submit("set-tax 0");
+        Assert.Same(before, session.State);
+
+        var playerTurn = session.Submit("observer-step");
+        Assert.Contains(playerTurn.Lines, line => line.StartsWith("Advanced computer player: Macedonia", StringComparison.Ordinal));
+        Assert.Contains(playerTurn.Lines, line => line.StartsWith("> set-tax ", StringComparison.Ordinal));
+        Assert.NotEqual("macedonia", session.State.ActiveNationId);
+        Assert.True(session.IsObserverMode);
+        Assert.False(session.ObserverTacticalBattles);
+    }
+}

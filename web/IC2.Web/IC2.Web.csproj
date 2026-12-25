@@ -10,18 +10,13 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.16" />
     <ProjectReference Include="../../src/IC2.Engine/IC2.Engine.csproj" />
+    <ProjectReference Include="../../src/IC2.Strategist/IC2.Strategist.csproj" />
     <!-- Share the Godot-free desktop inspection models, as the engine tests do. -->
     <Compile Include="../../godot/UI/InformationPanelModel.cs" Link="Desktop/InformationPanelModel.cs" />
     <Compile Include="../../godot/UI/InformationWords.cs" Link="Desktop/InformationWords.cs" />
     <Compile Include="../../godot/UI/NationStatusModel.cs" Link="Desktop/NationStatusModel.cs" />
-    <Compile Include="../../godot/UI/RecruitmentPanelViewModel.cs" Link="Desktop/RecruitmentPanelViewModel.cs" />
-    <Compile Include="../../godot/UI/RecruitTroopBounds.cs" Link="Desktop/RecruitTroopBounds.cs" />
-    <Compile Include="../../godot/UI/Dialogs/ArmyDialogModels.cs" Link="Desktop/ArmyDialogModels.cs" />
     <Compile Include="../../godot/UI/Dialogs/MercenaryDialogModel.cs" Link="Desktop/MercenaryDialogModel.cs" />
     <Compile Include="../../godot/UI/Dialogs/SupplyDialogModel.cs" Link="Desktop/SupplyDialogModel.cs" />
-    <Compile Include="../../godot/UI/Dialogs/FleetCityDialogModels.cs" Link="Desktop/FleetCityDialogModels.cs" />
-    <Compile Include="../../godot/UI/Dialogs/TaxationDialogModel.cs" Link="Desktop/TaxationDialogModel.cs" />
-    <Compile Include="../../godot/UI/Dialogs/StrategyDialogModels.cs" Link="Desktop/StrategyDialogModels.cs" />
     <Compile Include="../../godot/Screens/TacticalBattleViewModel.cs" Link="Desktop/TacticalBattleViewModel.cs" />
     <Compile Include="../../godot/Screens/TacticalPlayback.cs" Link="Desktop/TacticalPlayback.cs" />
     <Compile Include="../../godot/Assets/BattleAssetKeys.cs" Link="Desktop/BattleAssetKeys.cs" />

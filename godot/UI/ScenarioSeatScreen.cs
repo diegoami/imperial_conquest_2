@@ -41,6 +41,7 @@ public partial class ScenarioSeatScreen : Control
     private GridContainer _body = null!;
     private VBoxContainer _roster = null!;
     private PanelContainer _setup = null!;
+    public OptionButton ObserverStrategistChoice { get; private set; } = null!;
     public CheckBox ObserverChoice { get; private set; } = null!;
 
     public override void _Ready()
@@ -119,6 +120,13 @@ public partial class ScenarioSeatScreen : Control
             TooltipText = "Watch all nations played by the computer. Automatic battles; starts paused." };
         ObserverChoice.Toggled += _ => RefreshPlayers();
         settings.AddChild(ObserverChoice);
+        ObserverStrategistChoice = new OptionButton { Name = "ObserverStrategist",
+            TooltipText = "Choose one civilization to play with the advanced computer player. Battles use quick results." };
+        ObserverStrategistChoice.AddItem("Standard computer players");
+        foreach (var option in _seatOptions) ObserverStrategistChoice.AddItem($"Strategist: {option.DisplayName}");
+        var strategistIndex = _seatOptions.ToList().FindIndex(option => option.NationId == Selection.ObserverStrategistNationId);
+        ObserverStrategistChoice.Select(strategistIndex + 1);
+        settings.AddChild(ObserverStrategistChoice);
 
         var scroll = new ScrollContainer
         {
@@ -219,6 +227,7 @@ public partial class ScenarioSeatScreen : Control
 
     private void RefreshPlayers()
     {
+        ObserverStrategistChoice.Visible = ObserverChoice.ButtonPressed;
         foreach (var (nationId, box) in _humanBoxes)
         {
             box.Disabled = ObserverChoice.ButtonPressed;
@@ -271,6 +280,8 @@ public partial class ScenarioSeatScreen : Control
         }
 
         Selection.ObserverMode = ObserverChoice.ButtonPressed;
+        Selection.ObserverStrategistNationId = Selection.ObserverMode && ObserverStrategistChoice.Selected > 0
+            ? _seatOptions[ObserverStrategistChoice.Selected - 1].NationId : null;
         Selection.HumanNationIds.Clear();
         Selection.HumanNationIds.AddRange(humans);
         Selection.LeaderNames.Clear();
