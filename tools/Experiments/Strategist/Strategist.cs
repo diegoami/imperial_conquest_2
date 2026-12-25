@@ -73,7 +73,7 @@ public sealed record StrategistSettings
     public int RaidTurns { get; init; } = 14;
 
     /// <summary>Battalions that go round for mercenaries at the same time.</summary>
-    public int Recruiters { get; init; } = 2;
+    public int Recruiters { get; init; } = 1;
 
     /// <summary>Men at which a recruiter comes back as a stack.</summary>
     public int RecruiterMen { get; init; } = 45_000;
@@ -86,6 +86,15 @@ public sealed record StrategistSettings
 
     /// <summary>A stack that no tile in reach makes safe runs as far as it can.</summary>
     public bool Flee { get; init; } = true;
+
+    /// <summary>No light infantry is recruited: a nation that cannot pay for heavy infantry now saves for it.</summary>
+    public bool Quality { get; init; } = true;
+
+    /// <summary>Recruiters take light infantry too.</summary>
+    public bool LightMercs { get; init; } = true;
+
+    /// <summary>Battalions of heavy infantry a nation with little credit buys before each ten of archers.</summary>
+    public int PoorHeavy { get; init; } = 3;
 
     /// <summary>The settings with some of them changed: "Name=value,Name=value".</summary>
     public StrategistSettings With(string changes)
@@ -481,7 +490,7 @@ public sealed partial class Strategist(StrategistSettings settings) : IPlayer
         var rich = _debtLimit >= 15_000;
         (string Kind, int Count)[] batches = rich
             ? [("heavy_infantry", 10), ("archers", 22), ("heavy_infantry", 10), ("archers", 20), ("heavy_infantry", 8), ("archers", 20)]
-            : [("heavy_infantry", 3), ("archers", 10), ("heavy_infantry", 3), ("archers", 10)];
+            : [("heavy_infantry", settings.PoorHeavy), ("archers", 10), ("heavy_infantry", settings.PoorHeavy), ("archers", 10)];
         var number = _recruited;
         foreach (var (kind, count) in batches)
         {
@@ -516,7 +525,18 @@ public sealed partial class Strategist(StrategistSettings settings) : IPlayer
         {
             var kind = NextKind();
             var cost = Kinds[kind].Size / 200 * Kinds[kind].Price;
-            if (kind == "heavy_infantry" && Left() < cost * 2)
+            if (settings.Quality && kind == "light_infantry")
+            {
+                kind = "heavy_infantry";
+                cost = Kinds[kind].Size / 200 * Kinds[kind].Price;
+            }
+
+            if (settings.Quality && kind == "heavy_infantry" && Left() < cost && Mine.Sum(army => army.Troops) >= 25_000)
+            {
+                break; // it saves
+            }
+
+            if (kind == "heavy_infantry" && Left() < cost * (settings.Quality ? 1 : 2))
             {
                 kind = "light_infantry";
                 cost = Kinds[kind].Size / 200 * Kinds[kind].Price;
@@ -640,6 +660,11 @@ public sealed partial class Strategist(StrategistSettings settings) : IPlayer
         {
             var town = _townAt.GetValueOrDefault(_map.At(offer.X, offer.Y));
             var cost = offer.Troops * Kinds[offer.UnitTypeId].Pay / 1000 * offer.Quality;
+            if (!settings.LightMercs && offer.UnitTypeId == "light_infantry")
+            {
+                continue;
+            }
+
             if (town is null || Hostile(town.Owner) || army.Supply * 10_000L / Math.Max(1, army.Troops) < 15 || army.Units >= 20 || army.Troops + offer.Troops > StackMen || cost + 100 > Math.Min(Spare, 1000))
             {
                 continue;

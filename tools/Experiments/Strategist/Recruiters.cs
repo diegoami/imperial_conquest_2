@@ -72,7 +72,7 @@ public sealed partial class Strategist
     }
 
     /// <summary>Towns with mercenaries on offer that we are not at war with, the most men first.</summary>
-    private List<(int Tile, double Worth)> BestOffers(int count) => [.. _offers.Where(offer => offer.Troops >= 1_200)
+    private List<(int Tile, double Worth)> BestOffers(int count) => [.. _offers.Where(offer => offer.Troops >= 1_200 && (settings.LightMercs || offer.UnitTypeId != "light_infantry"))
         .GroupBy(offer => _map.At(offer.X, offer.Y)).Where(group => _townAt.TryGetValue(group.Key, out var town) && !Hostile(town.Owner))
         .Select(group => (Tile: group.Key, Worth: group.Sum(offer => offer.Troops * Kinds[offer.UnitTypeId].Worth)))
         .OrderByDescending(entry => entry.Worth).ThenBy(entry => entry.Tile).Take(count)];
