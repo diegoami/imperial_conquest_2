@@ -43,12 +43,13 @@ public class ExportScriptReproducibilityTests
     {
         Skip.IfNot(OriginalFilesAvailability.IsConfigured, OriginalFilesAvailability.SkipReason);
 
-        using var restore = PreserveExportedFiles();
+        // Into a scratch folder: other test processes read the live files meanwhile (#2205).
+        using var output = new ScratchFolder("ic2-export-repro-out-");
         var beforeWorld = CommittedSha256(ExportedDataPaths.RepositoryRoot, ExportedDataPaths.WorldFile);
         var beforeRuleset = CommittedSha256(ExportedDataPaths.RepositoryRoot, ExportedDataPaths.RulesetFile);
         var beforeScenario = CommittedSha256(ExportedDataPaths.RepositoryRoot, ExportedDataPaths.ScenarioFile);
 
-        var (exitCode, stdout, stderr) = RunExportScript();
+        var (exitCode, stdout, stderr) = RunExportScript(output.Path);
         Assert.True(exitCode == 0, $"export-classical-world.cs exited {exitCode}.\nstdout:\n{stdout}\nstderr:\n{stderr}");
 
         // DoD 1's cross-check and DoD 7's army/fleet/city/nation counts are asserted by the script
@@ -58,9 +59,9 @@ public class ExportScriptReproducibilityTests
         Assert.Contains("DoD 1 cross-check OK: 334 cities, 16 nations, 320x140 map, names match NationCatalog in order.", stdout, StringComparison.Ordinal);
         Assert.Contains("15 armies, 2 fleets", stdout, StringComparison.Ordinal);
 
-        Assert.Equal(beforeWorld, Sha256(ExportedDataPaths.WorldFile));
-        Assert.Equal(beforeRuleset, Sha256(ExportedDataPaths.RulesetFile));
-        Assert.Equal(beforeScenario, Sha256(ExportedDataPaths.ScenarioFile));
+        Assert.Equal(beforeWorld, Sha256(output.Of(ExportedDataPaths.WorldFile)));
+        Assert.Equal(beforeRuleset, Sha256(output.Of(ExportedDataPaths.RulesetFile)));
+        Assert.Equal(beforeScenario, Sha256(output.Of(ExportedDataPaths.ScenarioFile)));
     }
 
     /// <summary>
@@ -85,7 +86,7 @@ public class ExportScriptReproducibilityTests
     /// Only <c>ExportScriptToyGuardTests</c>' differently-sourced, same-named scratch copy of the
     /// script needs its own, separate subdirectory.
     /// </remarks>
-    private (int ExitCode, string Stdout, string Stderr) RunExportScript()
+    private (int ExitCode, string Stdout, string Stderr) RunExportScript(string outputRoot)
     {
         var datPath = OriginalFilesAvailability.DatPath
                       ?? throw new InvalidOperationException("DatPath is null despite IsConfigured being true.");
@@ -101,7 +102,8 @@ public class ExportScriptReproducibilityTests
                 ExportedDataPaths.ExportScript,
                 Path.Combine(_artifacts.ArtifactsPath, "export-classical-world"),
                 ExportedDataPaths.RepositoryRoot,
-                tempIni);
+                tempIni,
+                outputRoot);
             return (result.ExitCode, result.Stdout, result.Stderr);
         }
         finally
@@ -113,27 +115,22 @@ public class ExportScriptReproducibilityTests
         }
     }
 
+    /// <summary>A folder that stands in for the repository as the export's output, empty at the start and gone at the end.</summary>
+    internal sealed class ScratchFolder(string prefix) : IDisposable
+    {
+        public string Path { get; } = Directory.CreateTempSubdirectory(prefix).FullName;
+
+        /// <summary>Where the export puts what it would write to this file of the repository.</summary>
+        public string Of(string repositoryFile) =>
+            System.IO.Path.Combine(Path, System.IO.Path.GetRelativePath(ExportedDataPaths.RepositoryRoot, repositoryFile));
+
+        public void Dispose() => Directory.Delete(Path, recursive: true);
+    }
+
     // Read bytes from HEAD, never from files a previous export may already have rewritten.
     internal static string CommittedSha256(string repositoryRoot, string path) =>
         Convert.ToHexString(SHA256.HashData(Git(repositoryRoot,
             "show", "HEAD:" + Path.GetRelativePath(repositoryRoot, path).Replace('\\', '/'))));
-
-    internal static IDisposable PreserveExportedFiles() => new ExportSnapshot(new[]
-    {
-        ExportedDataPaths.WorldFile, ExportedDataPaths.RulesetFile, ExportedDataPaths.ScenarioFile,
-        Path.Combine(ExportedDataPaths.RepositoryRoot, "data", "worlds", "classical-mediterranean.terrain.b64"),
-    });
-
-    private sealed class ExportSnapshot : IDisposable
-    {
-        private readonly Dictionary<string, byte[]> _files;
-        public ExportSnapshot(IEnumerable<string> paths) =>
-            _files = paths.ToDictionary(path => path, File.ReadAllBytes);
-        public void Dispose()
-        {
-            foreach (var (path, bytes) in _files) File.WriteAllBytes(path, bytes);
-        }
-    }
 
     [Theory]
     [InlineData(false)]

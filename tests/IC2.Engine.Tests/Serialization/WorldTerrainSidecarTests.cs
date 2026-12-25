@@ -554,37 +554,20 @@ public class WorldTerrainExportReproducibilityTests
         var sidecarPath = Path.Combine(ExportedDataPaths.RepositoryRoot, "data", "worlds", "classical-mediterranean.terrain.b64");
         var backupPath = sidecarPath + BackupSuffix;
 
-        // T71 (#284 R2-N1): a previous run killed between the move below and its restore left the
-        // committed sidecar deleted and the only copy in the .bak. Restore it first, before anything
-        // reads the sidecar, so the next run repairs rather than fails. (The backup stays beside the
-        // sidecar, which keeps a same-volume move atomic; the restore-on-start is what makes a kill safe.)
+        // T71 (#284 R2-N1): an older version of this test moved the committed sidecar away, and a run killed meanwhile left it in the
+        // .bak. Repair that before anything reads the sidecar.
         RestoreSidecarFromLeftoverBackup(sidecarPath, backupPath);
-        using var restore = ExportScriptReproducibilityTests.PreserveExportedFiles();
         var expectedHash = ExportScriptReproducibilityTests.CommittedSha256(ExportedDataPaths.RepositoryRoot, sidecarPath);
 
-        // Review finding B2: comparing the file with itself before and after passes even when a
-        // mutated exporter stops writing the sidecar at all -- a file nobody touches still compares
-        // equal to itself. Moving the committed file out of the way first turns "the exporter didn't
-        // write it" into a missing file, not a stale-but-matching one; the export must recreate it
-        // for this assertion to have anything to compare.
-        File.Move(sidecarPath, backupPath, overwrite: true);
-        try
-        {
-            var (exitCode, stdout, stderr) = RunExportScript();
-            Assert.True(exitCode == 0, $"export-classical-world.cs exited {exitCode}.\nstdout:\n{stdout}\nstderr:\n{stderr}");
+        // Review finding B2: comparing the file with itself before and after passes even when a mutated exporter stops writing the
+        // sidecar at all. The export goes to an empty scratch folder, so a sidecar it does not write is a missing file. The live file
+        // stays where it is: the server tests, in their own process, read it meanwhile (#2205).
+        using var output = new ExportScriptReproducibilityTests.ScratchFolder("ic2-t62-sidecar-out-");
+        var (exitCode, stdout, stderr) = RunExportScript(output.Path);
+        Assert.True(exitCode == 0, $"export-classical-world.cs exited {exitCode}.\nstdout:\n{stdout}\nstderr:\n{stderr}");
 
-            Assert.True(File.Exists(sidecarPath), "the export did not (re)write the terrain sidecar file.");
-            Assert.Equal(expectedHash, Sha256(sidecarPath));
-        }
-        finally
-        {
-            // Restored unconditionally, success or failure, so a failing run never leaves the
-            // worktree's tracked sidecar missing for the next command or test.
-            if (File.Exists(backupPath))
-            {
-                File.Move(backupPath, sidecarPath, overwrite: true);
-            }
-        }
+        Assert.True(File.Exists(output.Of(sidecarPath)), "the export did not write the terrain sidecar file.");
+        Assert.Equal(expectedHash, Sha256(output.Of(sidecarPath)));
     }
 
     /// <summary>
@@ -595,7 +578,7 @@ public class WorldTerrainExportReproducibilityTests
     /// the cold build once for the two of them rather than twice (see that class's own remark on
     /// <c>RunExportScript</c> for the measurement).
     /// </summary>
-    private (int ExitCode, string Stdout, string Stderr) RunExportScript()
+    private (int ExitCode, string Stdout, string Stderr) RunExportScript(string outputRoot)
     {
         var datPath = OriginalFilesAvailability.DatPath
                       ?? throw new InvalidOperationException("DatPath is null despite IsConfigured being true.");
@@ -611,7 +594,8 @@ public class WorldTerrainExportReproducibilityTests
                 ExportedDataPaths.ExportScript,
                 Path.Combine(_artifacts.ArtifactsPath, "export-classical-world"),
                 ExportedDataPaths.RepositoryRoot,
-                tempIni);
+                tempIni,
+                outputRoot);
             return (result.ExitCode, result.Stdout, result.Stderr);
         }
         finally
