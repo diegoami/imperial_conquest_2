@@ -67,47 +67,37 @@ public static class SupplyMoraleRule
     }
 
     /// <summary>
-    /// Applies the morale rule to an already-computed supply percentage, returning the clamped morale and
-    /// the moves penalty (0 or <see cref="SupplyMoraleRules.MovesPenaltyOnDecay"/>) it triggers. Pure with
-    /// respect to <paramref name="currentMorale"/> and <paramref name="supplyPercent"/> alone — this is
-    /// the function Done-when 12's clamp property test exercises directly.
+    /// Applies the morale rule to an already-computed supply percentage, returning the morale and the
+    /// moves penalty (0 or <see cref="SupplyMoraleRules.MovesPenaltyOnDecay"/>) it triggers. Pure with
+    /// respect to <paramref name="currentMorale"/> and <paramref name="supplyPercent"/> alone.
     /// </summary>
     /// <param name="currentMorale">The army's morale before this turn's rule runs. Not itself validated.</param>
     /// <param name="supplyPercent">The supply percentage, computed after this turn's consumption.</param>
-    /// <param name="ruleset">Supplies every constant of the rule — never a C# literal.</param>
-    /// <returns>The new morale (hard-clamped to <c>[MoraleFloor, MoraleCeiling]</c>) and the moves penalty.</returns>
+    /// <param name="ruleset">Supplies every constant of the rule - never a C# literal.</param>
+    /// <returns>The new morale and the moves penalty.</returns>
     /// <remarks>
-    /// The clamp applies on <em>every</em> branch, including the dead band and the regen branch's floor
-    /// side — not only the branch whose own arithmetic happens to push past a bound. <c>currentMorale</c>
-    /// is not itself validated (a save, scenario, or a future battle-entry write such as the confirmed
-    /// <c>+= 3</c> in <c>FUN_00437DE4</c> could hand this an out-of-range value), and this is the one
-    /// function every write path funnels through, so the clamp belongs here rather than at each caller.
+    /// Issue #2220 / OpenIC2 matched <c>SupplyArmy</c>: the original writes morale only on its two
+    /// active branches: <c>fed &lt; 10</c> applies <c>max(floor, morale - decay)</c>, and
+    /// <c>fed &gt; 15 &amp;&amp; morale &lt; ceiling</c> adds the regen amount. In the dead band, and
+    /// when regen is already at/above the ceiling, the stored morale is left untouched - including a
+    /// value outside <c>[floor, ceiling]</c> from an imported save or tactical battle.
     /// </remarks>
     public static (int Morale, int MovesPenalty) ApplyToMorale(int currentMorale, int supplyPercent, Ruleset ruleset)
     {
         ArgumentNullException.ThrowIfNull(ruleset);
         var rules = ruleset.Economy.SupplyMorale;
 
-        int unclamped;
-        int movesPenalty;
         if (supplyPercent < rules.DecayThresholdPercent)
         {
-            unclamped = currentMorale - rules.DecayAmount;
-            movesPenalty = rules.MovesPenaltyOnDecay;
-        }
-        else if (supplyPercent > rules.DeadBandUpperPercent)
-        {
-            unclamped = currentMorale + rules.RegenAmount;
-            movesPenalty = 0;
-        }
-        else
-        {
-            unclamped = currentMorale;
-            movesPenalty = 0;
+            return (Math.Max(rules.MoraleFloor, currentMorale - rules.DecayAmount), rules.MovesPenaltyOnDecay);
         }
 
-        var clamped = Math.Clamp(unclamped, rules.MoraleFloor, rules.MoraleCeiling);
-        return (clamped, movesPenalty);
+        if (supplyPercent > rules.DeadBandUpperPercent && currentMorale < rules.MoraleCeiling)
+        {
+            return (currentMorale + rules.RegenAmount, 0);
+        }
+
+        return (currentMorale, 0);
     }
 
     /// <summary>
