@@ -296,6 +296,9 @@ public sealed partial class Strategist
         }
 
         var stay = shores[route.From].RivalTowns == 0 ? 0 : Done(shores, route.From) ? Math.Min(2, stacks.Count / 4) : (stacks.Count + 2) / 3;
+        // Avoid evacuating the last expedition only to order a return crossing next turn.
+        if (Finishing && shores[route.From].RivalTowns > 0)
+            stay = Math.Max(stay, stacks.Count - Math.Max(0, shores[route.From].Stacks.Count - 2));
         return stacks.OrderBy(army => !_following.Contains(army.Id)).ThenBy(army => march[army.Tile]).ThenBy(army => army.Id, StringComparer.Ordinal)
             .Take(stacks.Count - stay).ToList();
     }
