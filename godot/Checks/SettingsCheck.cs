@@ -65,6 +65,11 @@ public partial class SettingsCheck : Control
             _game.MenuBar.PressItemForCheck("game.settings");
             Check(_game.ActiveOverlay is SettingsScreen { InGame: true }, "Game → Settings opens the Settings screen over the game");
             var settings = (SettingsScreen)_game.ActiveOverlay!;
+            var general = (OptionButton)settings.FindChild("DelegatedGeneral", owned: false);
+            Check(general.Selected == 0, "human delegation defaults to Original");
+            general.EmitSignal(OptionButton.SignalName.ItemSelected, 1);
+            Check(UserSettings.Load(_file).ImprovedDelegatedGeneral, "Improved delegation is saved");
+            general.EmitSignal(OptionButton.SignalName.ItemSelected, 0);
             var before = SettingsScreen.Current;
             var beforeColors = Appearance.AppliedColors;
             SettingsScreen.Commit(before with { SoundEnabled = false }, GetTree().Root);

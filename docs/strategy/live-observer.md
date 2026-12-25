@@ -10,9 +10,9 @@ The live player uses the validated Strategist v2 policy. It chooses its own orde
 
 ## How battles resolve
 
-Desktop observation and the web demo use tactical field battles by default. Strategist v2 recruits, moves, and decides when to attack on the campaign map. The existing Computer general plays each side of an eligible field battle on the tactical board. The outcome and losses carry back into the campaign. Sieges and naval battles use their campaign rules.
+Desktop observation and the web demo use tactical field battles by default. Strategist v2 recruits, moves, and decides when to attack on the campaign map. The Strategist uses **Improved Computer General** (Focus v2) by default when attacking or defending. Other AI seats always use Original Computer General. Pause and choose a general in the desktop battle menu or toggle **Improved Computer General** in the web demo. The choice applies to future battles, including unwatched ones. The outcome and losses carry back into the campaign. Sieges and naval battles use their campaign rules.
 
-Desktop observation plays back the watched field battles. Choose **Battles: quick results** while paused to use instant resolution instead. The tactical benchmark recorded 30 wins across 160 games, compared with 24 with quick battles. The improved general is tracked separately for v0.16. [Tactical comparison](tactical-campaign-comparison.md) · [Tactics track](https://github.com/diegoami/imperial_conquest_2/issues/2207)
+Desktop observation plays back the watched field battles. Choose **Battles: quick results** while paused to use instant resolution instead. The earlier tactical benchmark with two original generals recorded 30 wins across 160 games, compared with 24 with quick battles. [Tactical comparison](tactical-campaign-comparison.md) · [Tactics track](https://github.com/diegoami/imperial_conquest_2/issues/2207)
 
 In Classical Faithful, an army gets three extra morale points when it enters tactical combat as a computer-controlled side. Both sides receive this bonus in observer battles. A player-controlled army can delegate to the Computer general during a battle without receiving the computer-side bonus at battle setup. [Battle setup](../../src/IC2.Engine/Battle/Tactical/TacticalCopyIn.cs)
 
@@ -22,17 +22,23 @@ The browser game's `/play/` page automatically starts a live Classical Faithful 
 
 The map, city count, and tactical field battle count update as the demo plays. Select **Pause** to stop and inspect the map or **Play a campaign** to start or resume your own game. Adding `?play=1` opens the campaign picker directly. The demo leaves player save slots available.
 
+## Delegating a human battle
+
+On desktop, go to **Settings → Display & controls → Computer general** and choose the general to use when you delegate. On the web battle board, check **Improved Computer General** before delegating. Human delegation defaults to Original. The text commands are `battle general on` for Original, `battle general focus-v2` for Improved and `battle general off` to take control.
+
+The choice of policy extends the original manual §7.5.6. The desktop Computer general button still delegates, and clicking the information panel takes back control while the battle is open. A native save remembers an active delegation. Older saves use Original.
+
 ## Reproduce a live observer campaign
 
 Greece on seed 2006 won a live observer run with all 334 cities in round 324 (257 BC). Both computer generals played 131 field battles over the campaign.
 
-From the repository root, open the campaign in the Godot .NET build with the tactical observer preference:
+To reproduce that run, open the campaign from the repository root in Godot .NET and select **Original Computer General** before starting playback.
 
 ```bash
 godot --path godot -- --observe --observe-scenario=classical-mediterranean --observe-seed=2006 --observe-strategist=greece
 ```
 
-The headless runner takes the same observer turns and writes round-by-round city counts and the engine's final victory verdict. Choose a new output file for each run.
+The headless runner defaults to `--battles focus-v2`. Specify `--battles computer-generals` for the two original generals used in the example below. The runner takes the same observer turns and writes round-by-round city counts and the engine's final victory verdict. Choose a new output file for each run.
 
 ```bash
 dotnet run --project tools/Experiments -c Release -- observe-strategist --seat greece --seed 2006 --battles computer-generals --out /tmp/greece-2006.jsonl

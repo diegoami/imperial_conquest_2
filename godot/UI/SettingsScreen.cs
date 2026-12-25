@@ -336,6 +336,11 @@ public partial class SettingsScreen : Control
 
     private void BuildBattle(VBoxContainer column)
     {
+        Section(column, "Computer general");
+        string[] generals = ["Original Computer General", "Improved Computer General"];
+        Picker(Row(column, "When I delegate"), generals, name => name, Current.ImprovedDelegatedGeneral ? 1 : 0,
+            name => Commit(Current with { ImprovedDelegatedGeneral = name == generals[1] })).Name = "DelegatedGeneral";
+
         Section(column, "Battle speed");
         var speeds = BattleSpeeds.All.Append(new BattleSpeed("custom", "Custom", 0, 0)).ToList();
         _speedPicker = Picker(Row(column, "Speed"), speeds, s => s.Name,

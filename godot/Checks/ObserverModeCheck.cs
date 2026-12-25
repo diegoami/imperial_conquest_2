@@ -92,9 +92,13 @@ public partial class ObserverModeCheck : Control
             RemoveChild(_main); _main.QueueFree();
             SettingsScreen.Commit(new UserSettings());
             _main = MakeMain(session);
-            Check(session.IsObserverMode && session.ObserverTacticalBattles && _main.ObserverBattleChoice.Selected == 1,
+            Check(session.IsObserverMode && session.ObserverTacticalBattles && session.StrategistImprovedGeneral && _main.ObserverBattleChoice.Selected == 2,
                 "the selected strategist defaults to tactical observation");
             Check(!_main.ObserverBattleChoice.Disabled, "paused strategist observation can change battle mode");
+            _main.ObserverBattleChoice.EmitSignal(OptionButton.SignalName.ItemSelected, 1);
+            Check(session.ObserverTacticalBattles && !session.StrategistImprovedGeneral, "can switch to original general");
+            _main.ObserverBattleChoice.EmitSignal(OptionButton.SignalName.ItemSelected, 2);
+            Check(session.StrategistImprovedGeneral, "can restore improved general");
             _main.ObserverBattleChoice.EmitSignal(OptionButton.SignalName.ItemSelected, 0);
             Check(!session.ObserverTacticalBattles, "the observer can opt in to quick results");
             RemoveChild(_seats); _seats.QueueFree();

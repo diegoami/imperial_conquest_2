@@ -112,6 +112,7 @@ public sealed record FleetRallyOrder(string FleetId, string NationId, int X, int
 /// <param name="Selected">The selected slot, or <c>−1</c>.</param>
 /// <param name="DrawState">The raw state of the battle's draw stream.</param>
 /// <param name="AtHalfRoundStart">Whether no order of the current half-round had been given.</param>
+/// <param name="FocusV2Sides">Bit per delegated human side using Focus v2. Absent in original-general saves.</param>
 public sealed record SavedTacticalBattle(
     string AttackerArmyId,
     string DefenderArmyId,
@@ -125,7 +126,8 @@ public sealed record SavedTacticalBattle(
     ValueList<int> GeneralClaims,
     int Selected,
     ulong DrawState,
-    bool AtHalfRoundStart);
+    bool AtHalfRoundStart,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int FocusV2Sides = 0);
 
 /// <summary>One of a saved battle's unit slots: the report's 11 fields (§1, "Unit slot").</summary>
 /// <param name="X">Column.</param>

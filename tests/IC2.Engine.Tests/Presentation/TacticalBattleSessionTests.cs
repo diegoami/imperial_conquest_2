@@ -5,6 +5,7 @@ using IC2.Engine.Core;
 using IC2.Engine.Diplomacy.Commands;
 using IC2.Engine.Model;
 using IC2.Engine.News;
+using IC2.Engine.Persistence;
 using IC2.Engine.Presentation;
 using IC2.Engine.Serialization;
 using IC2.Engine.Strength;
@@ -22,6 +23,44 @@ namespace IC2.Engine.Tests.Presentation;
 public sealed class TacticalBattleSessionTests
 {
     public static TheoryData<string> Worlds => new() { "toy", "classical-faithful", "improved" };
+
+    [Theory]
+    [InlineData(true, 2)]
+    [InlineData(false, 0)]
+    public void Delegation_follows_the_human_side_across_save_and_takeover(bool improved, int mask)
+    {
+        var session = TacticalSessionTestbed.HotseatSession(HumanBattleMode.Tactical);
+        session.Submit("attack-army north-army-1 south-army-1");
+        session.BattleGeneral(true, improved);
+        Assert.True(session.TryBuildSaveGame(out var save, out var refusal), refusal);
+        Assert.Equal(mask, save!.Battle!.FocusV2Sides);
+        var json = SaveManager.Serialize(save);
+        Assert.Equal(improved, json.Contains("focusV2Sides", StringComparison.Ordinal));
+        var loaded = SaveManager.Load("delegation.json", json, session.World, session.Ruleset);
+        var resumed = new GameSession(session.World, session.Ruleset, session.Scenario, loaded);
+        resumed.BattleEnd();
+        resumed.BattleEnd();
+        Assert.True(resumed.OpenTacticalBattle!.ComputerGeneral[TacticalBattleState.DefenderSide]);
+        Assert.False(resumed.OpenTacticalBattle.ComputerGeneral[TacticalBattleState.AttackerSide]);
+        Assert.True(resumed.TryBuildSaveGame(out var continued, out refusal), refusal);
+        Assert.Equal(mask, continued!.Battle!.FocusV2Sides);
+        resumed.BattleGeneral(false);
+        Assert.False(resumed.OpenTacticalBattle.ComputerGeneral[TacticalBattleState.DefenderSide]);
+        Assert.True(resumed.TryBuildSaveGame(out var manual, out refusal), refusal);
+        Assert.Equal(0, manual!.Battle!.FocusV2Sides);
+    }
+
+    [Theory]
+    [MemberData(nameof(Worlds))]
+    public void Improved_delegation_completes_a_human_attack_against_the_original_opponent(string world)
+    {
+        var fixture = TacticalSessionTestbed.For(world, HumanBattleMode.Tactical);
+        var session = fixture.Session;
+        session.Submit($"attack-army {fixture.AttackerId} {fixture.DefenderId}");
+        var result = session.BattleGeneral(true, improved: true);
+        Assert.NotNull(result.EndedBattleReport);
+        Assert.Null(session.OpenTacticalBattle);
+    }
 
     // ---- Done-when 1: the branch ----
 
