@@ -57,8 +57,8 @@ public sealed record StrategistSettings
     /// <summary>Stacks go for a capital that ends its nation, across the sea too, whatever else there is to take; at least this many towns must come with it.</summary>
     public int PrizeTowns { get; init; } = 8;
 
-    /// <summary>The strongest wall such a stroke is meant for.</summary>
-    public int PrizeWall { get; init; } = 110_000;
+    /// <summary>Strikes at such capitals under way at the same time.</summary>
+    public int Strikes { get; init; } = 2;
 
     /// <summary>How many tiles of detour a crossing without a voyage is worth.</summary>
     public int Voyage { get; init; } = 40;
@@ -185,6 +185,7 @@ public sealed partial class Strategist(StrategistSettings settings) : IPlayer
         Merge();
         ChooseAims();
         Recruit();
+        Strikes();
         Recruiters();
         Ferry();
         Pay();

@@ -48,7 +48,7 @@ public sealed partial class Strategist
             return;
         }
 
-        foreach (var army in Mine.Where(army => !_recruiters.Contains(army.Id) && army.Units >= 5 && Pantry(army.Tile) > 0 && !Threatened(army.Tile, army))
+        foreach (var army in Mine.Where(army => !_recruiters.Contains(army.Id) && _missions.All(mission => mission.Stack != army.Id) && army.Units >= 5 && Pantry(army.Tile) > 0 && !Threatened(army.Tile, army))
                      .OrderBy(army => _map.Distance(army.Tile, BestOffers(1)[0].Tile)).ThenBy(army => army.Id, StringComparer.Ordinal).ToList())
         {
             // The smallest battalion of archers or light infantry goes; the stack hardly misses it.

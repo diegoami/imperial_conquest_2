@@ -10,21 +10,13 @@ public sealed partial class Strategist
     private string? _next;
     private CityFact? _prize;
 
-    /// <summary>The enemy capital whose fall would end a whole nation now, the most towns for the least wall.</summary>
-    private CityFact? Prize()
-    {
-        var best = _aims.Where(Hostile).Select(CapitalOf).Where(capital => capital is not null)
-            .Select(capital => (Capital: capital!, Held: _cities.Values.Where(city => city.Owner == capital!.Owner).ToList()))
-            .Where(entry => entry.Held.Count >= settings.PrizeTowns && Worn(entry.Capital) <= settings.PrizeWall && Ends(entry.Capital, _nations[entry.Capital.Owner].Unity, entry.Held))
-            .OrderByDescending(entry => entry.Held.Count / (40_000.0 + Worn(entry.Capital))).ThenBy(entry => entry.Capital.Id, StringComparer.Ordinal)
-            .Select(entry => entry.Capital).FirstOrDefault();
-        if (best is not null && best.Id != _prize?.Id)
-        {
-            Say($"  prize: {best.Id} ({best.Defence}) would end {best.Owner}, unity {_nations[best.Owner].Unity}, {_nations[best.Owner].Cities} towns");
-        }
+    /// <summary>The enemy capitals whose fall would end a whole nation now, the most towns for the least wall first.</summary>
+    private List<CityFact> Prizes() => [.. _aims.Where(Hostile).Select(CapitalOf).OfType<CityFact>()
+        .Select(capital => (Capital: capital, Held: _cities.Values.Where(city => city.Owner == capital.Owner).ToList()))
+        .Where(entry => entry.Held.Count >= settings.PrizeTowns && Ends(entry.Capital, _nations[entry.Capital.Owner].Unity, entry.Held))
+        .OrderByDescending(entry => entry.Held.Count / (40_000.0 + Worn(entry.Capital))).ThenBy(entry => entry.Capital.Id, StringComparer.Ordinal)
+        .Select(entry => entry.Capital)];
 
-        return best;
-    }
     private string? _opening;
     private readonly Dictionary<string, double> _weights = new(StringComparer.Ordinal); // this turn's; cleared when a relation may have changed
 
@@ -76,7 +68,8 @@ public sealed partial class Strategist
         _opening = null;
         _next = _aims.FirstOrDefault(aim => !Hostile(aim) && _cities.Values.Any(city => city.Owner == aim && _map.Shores(Tile(city)).Any(shores.Contains)));
         _busy = !Restless && _aims.Take(3).Any(aim => Hostile(aim) && _cities.Values.Count(city => city.Owner == aim && _map.Shores(Tile(city)).Any(shores.Contains)) > 2);
-        _prize = Prize();
+        var prizes = Prizes();
+        _prize = prizes.FirstOrDefault();
         _gather = LastWall();
         SendTrains();
     }
