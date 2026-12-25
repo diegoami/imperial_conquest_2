@@ -166,15 +166,16 @@ public static class TacticalMovement
 
             err += 2 * minor;
 
-            if (px == x && py == y && !board.IsEmptyCell(x, y))
-            {
-                break;
-            }
-
+            // FUN_00438A6C spends the last move in danger even if the destination is blocked.
             if (computer && board.Slots[slot].Moves == 1 && InDanger(board, slot, px, py))
             {
                 board.Slots[slot] = board.Slots[slot] with { Moves = 0 };
                 board.Log.Add(new TacticalMoveForfeitedEvent(slot));
+                break;
+            }
+
+            if (px == x && py == y && !board.IsEmptyCell(x, y))
+            {
                 break;
             }
 
