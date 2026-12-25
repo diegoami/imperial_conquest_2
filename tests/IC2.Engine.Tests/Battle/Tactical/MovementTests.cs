@@ -18,6 +18,24 @@ public class MovementTests
         TacticalMovement.MoveUnit(state, slot, x, y, Context, NoDraws.Instance);
 
     [Fact]
+    public void Danger_spends_the_last_move_even_when_the_destination_is_occupied()
+    {
+        var state = Arena(new[]
+        {
+            (0, Unit(LI, 4, 5, 1000, moves: 1)),
+            (1, Unit(LI, 5, 5, 1000)),
+            (D0, Unit(LI, 5, 6, 3000)),
+        }, attackerComputer: true);
+
+        var after = Walk(state, 0, 5, 5);
+
+        Assert.Empty(Path(after, 0));
+        Assert.Equal(0, after.Slots[0].Moves);
+        Assert.Single(after.Log.OfType<TacticalMoveForfeitedEvent>());
+        AssertGridMatchesSlots(after);
+    }
+
+    [Fact]
     public void An_x_major_line_is_the_Bresenham_walk()
     {
         // (0,0) -> (5,2): major 5, minor 2, err = 4 - 5 = -1. Steps: x (err 3); y+x (err -3); x (err 1);
