@@ -68,7 +68,7 @@ public class CopyInTests
     }
 
     [Fact]
-    public void A_computer_sides_army_gains_three_morale_and_is_sorted_by_the_designs_key_with_ties_kept_in_order()
+    public void A_computer_sides_army_gains_three_morale_and_is_sorted_by_weighted_strength()
     {
         var attacker = BattleTestbed.Army("a", "north", 1, 1, 58, 0, 0, U("light_infantry", 9000, 1, "a0"));
         // Keys troops x M[type][LI] div M[LI][type]: LI 4000 x 15 / 15 = 4000; archers 6000 x 10 / 20 = 3000;
@@ -94,6 +94,20 @@ public class CopyInTests
         Assert.Equal(attacker, start.Game.ArmyById("a"));
         Assert.Equal(new[] { true }, new[] { start.Battle.ComputerControlled[1] });
         Assert.False(start.Battle.ComputerControlled[0]);
+    }
+
+    [Fact]
+    public void Selection_swaps_once_per_pass_and_can_reverse_tied_units()
+    {
+        var units = ValueList.From(new[]
+        {
+            U("light_infantry", 1000, 1, "d0"), U("light_infantry", 1000, 1, "d1"),
+            U("light_infantry", 2000, 1, "d2"), U("light_infantry", 3000, 1, "d3"),
+        });
+
+        var sorted = TacticalCopyIn.SortForComputer(units, Context);
+
+        Assert.Equal(new[] { "d3", "d2", "d1", "d0" }, sorted.Select(u => u.Name));
     }
 
     [Fact]
