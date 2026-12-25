@@ -121,7 +121,7 @@ public partial class ScenarioSeatScreen : Control
         ObserverChoice.Toggled += _ => RefreshPlayers();
         settings.AddChild(ObserverChoice);
         ObserverStrategistChoice = new OptionButton { Name = "ObserverStrategist",
-            TooltipText = "Choose one civilization to play with the advanced computer player. Battles use quick results." };
+            TooltipText = "Choose one civilization to play with the advanced computer player." };
         ObserverStrategistChoice.AddItem("Standard computer players");
         foreach (var option in _seatOptions) ObserverStrategistChoice.AddItem($"Strategist: {option.DisplayName}");
         var strategistIndex = _seatOptions.ToList().FindIndex(option => option.NationId == Selection.ObserverStrategistNationId);

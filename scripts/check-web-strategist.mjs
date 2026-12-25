@@ -8,9 +8,9 @@ if (!url || !modulesRoot)
 
 const require = createRequire(resolve(modulesRoot, "package.json"));
 const { chromium } = require("playwright");
-const excludedFromDemo = ["dacia", "galatia", "gaul", "illyria"];
-const demoNations = ["armenia", "bithynia", "carthage", "celtiberia", "greece", "macedonia", "media",
-    "numidia", "ptolemaic", "rome", "seleucid", "thracia"];
+const excludedFromDemo = ["dacia", "gaul", "illyria", "numidia"];
+const demoNations = ["armenia", "bithynia", "carthage", "celtiberia", "galatia", "greece", "macedonia",
+    "media", "ptolemaic", "rome", "seleucid", "thracia"];
 const browser = await chromium.launch({
     channel: process.env.IC2_BROWSER_CHANNEL,
     executablePath: process.env.IC2_BROWSER_EXECUTABLE
@@ -43,6 +43,9 @@ try {
     assert.equal(await turn(), pausedAt);
     await button("Resume").click();
     await waitForLaterTurn(pausedAt);
+    await page.waitForFunction(
+        () => Number(document.querySelector("#demo-tactical-battles")?.textContent) > 0,
+        null, { timeout: 90000 });
     await button("Play a campaign").click();
     await button("Begin").waitFor();
     assert.equal(await autosave(), null, "leaving the demo does not autosave it");

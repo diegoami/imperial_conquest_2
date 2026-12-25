@@ -17,13 +17,12 @@ public sealed partial class GameSession
     {
         ArgumentNullException.ThrowIfNull(play);
         if (!IsObserverMode || ObserverStrategistNationId is not null || HumanBattles != HumanBattleMode.Instant)
-            throw new InvalidOperationException("An advanced computer player needs a fresh quick-battle observer session.");
+            throw new InvalidOperationException("An advanced computer player needs a fresh observer session with automatic battles.");
         if (Scenario.Seats.All(seat => seat.Nation != nationId) ||
             State.NationById(nationId) is not { Eliminated: false, IsBarbarian: false })
             throw new ArgumentException("Choose a playable strategist nation.", nameof(nationId));
         ObserverStrategistNationId = nationId;
         _observerStrategistTurn = play;
-        ObserverTacticalBattles = false;
         // The benchmark lets the strategy issue the same orders as a human seat.
         State = State with { Nations = ValueList.From(State.Nations.Select(n =>
             n.Id == nationId ? n with { Control = SeatControl.Human } : n)) };

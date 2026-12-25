@@ -48,7 +48,7 @@ public partial class MainGameScreen
         ObserverViewControls.AddChild(ObserverFollowChoice);
         ObserverBattleChoice = new OptionButton { Name = "ObserverBattlePolicy" };
         ObserverBattleChoice.AddItem("Battles: quick results");
-        ObserverBattleChoice.AddItem("Battles: tactical (experimental)");
+        ObserverBattleChoice.AddItem("Battles: tactical");
         ObserverBattleChoice.Select(SettingsScreen.Current.ObserverTacticalBattles ? 1 : 0);
         ObserverBattleChoice.TooltipText = "Full tactical uses both computer generals for watched and unwatched fights. Quick results uses instant resolution. Outcomes can differ between these policies.";
         ObserverBattleChoice.ItemSelected += index =>
@@ -77,7 +77,7 @@ public partial class MainGameScreen
         _observerConfigured = true;
         _observerManuallyPaused = true;
         ObserverPlayback.Pause();
-        Session.ObserverTacticalBattles = Session.ObserverStrategistNationId is null && SettingsScreen.Current.ObserverTacticalBattles;
+        Session.ObserverTacticalBattles = SettingsScreen.Current.ObserverTacticalBattles;
         Session.CaptureObserverBattle = (a, b) => ObserverWatches(a) || ObserverWatches(b);
     }
 
@@ -87,7 +87,7 @@ public partial class MainGameScreen
             && Session.State.Calendar.TurnIndex >= finished && !StrategicTravel.IsActive && ActiveOverlay is null)
             ObserverPlayback.Pause();
         ObserverWatchButton.Disabled = !CanEditObserverSelection || ObserverLoopActive;
-        ObserverBattleChoice.Disabled = !CanEditObserverSelection || Session.ObserverStrategistNationId is not null;
+        ObserverBattleChoice.Disabled = !CanEditObserverSelection;
         ObserverBattleChoice.Select(Session.ObserverTacticalBattles ? 1 : 0);
         ObserverFollowChoice.Disabled = ObserverLoopActive;
         ObserverFollowChoice.SetPressedNoSignal(ObserverLoopActive || SettingsScreen.Current.ObserverFollowMoves);

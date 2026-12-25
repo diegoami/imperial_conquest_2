@@ -12,25 +12,24 @@ public sealed record ObserverBattleReplay(string BattleId, GameState AtAttack, G
 
 public sealed partial class GameSession
 {
-    // Explicit session policy. Legacy headless/watch and normal human play stay Instant.
+    // Product observers set this preference explicitly. Legacy headless watch stays instant.
     public bool ObserverTacticalBattles { get; set; }
     public Func<string, string, bool>? CaptureObserverBattle { get; set; }
     /// <summary>A computation budget only: reaching it aborts the uncommitted seat, never decides a winner.</summary>
     public int ObserverAutomaticHalfRoundLimit { get; set; } = 1000;
     public ValueList<ObserverBattleReplay> LastObserverBattles { get; private set; } = ValueList<ObserverBattleReplay>.Empty;
     private readonly List<ObserverBattleReplay> _observerBattlesThisCall = new();
+    private bool UsesAutomaticFieldBattles => HumanBattles == HumanBattleMode.ComputerGenerals
+        || ObserverTacticalBattles && IsObserverMode;
 
     private sealed class ObserverBattleDispatch(GameSession owner, ICommandDispatch inner) : ICommandDispatch
     {
         public CommandResult Dispatch(GameState state, ICommand command) => Dispatch(state, command, NullEventSink.Instance);
         public CommandResult Dispatch(GameState state, ICommand command, IEventSink events)
         {
-            var bothComputerControlled = owner.HumanBattles == HumanBattleMode.ComputerGenerals;
             if (command is not AttackArmyCommand attack
                 || state.ArmyById(attack.AttackerArmyId) is not { } attacker
                 || state.ArmyById(attack.TargetArmyId) is not { } defender
-                || !bothComputerControlled && (state.NationById(attacker.Nation)?.Control != SeatControl.Ai
-                    || state.NationById(defender.Nation)?.Control != SeatControl.Ai)
                 || AttackLegality.Check(state, owner.Ruleset, attack) is not null
                 || !TacticalBattleSession.CanBeFought(state, attacker.Id, defender.Id, owner.Ruleset))
                 return inner.Dispatch(state, command, events);
@@ -41,7 +40,7 @@ public sealed partial class GameSession
             catch { /* A failed view filter cannot change the simulation. */ }
             var battle = TacticalBattleSession.Open(state, attacker.Id, defender.Id, owner.Ruleset, out var opened,
                 identity, captureTimeline: capture, automaticHalfRoundLimit: Math.Max(1, owner.ObserverAutomaticHalfRoundLimit),
-                bothComputerControlled: bothComputerControlled);
+                bothComputerControlled: true);
             var done = battle.Conclude(opened, owner.Ruleset, world: owner.World);
             if (done.State is null || done.Report is null)
                 throw new InvalidOperationException($"Observer battle could not conclude: {done.Rejection}");

@@ -2279,8 +2279,7 @@ public sealed partial class GameSession
                 return LapStep.Suspended;
             }
         }
-        else if (HumanBattles == HumanBattleMode.ComputerGenerals
-            || IsObserverMode && ObserverTacticalBattles && ObserverStrategistNationId is null)
+        else if (UsesAutomaticFieldBattles)
         {
             var automatic = new TurnCoordinator(_registry, Ruleset, World, NullEventSink.Instance,
                 new ObserverBattleDispatch(this, _dispatcher), Scenario) { StrategicObserver = _strategicTimeline };
