@@ -134,12 +134,18 @@ public static class TacticalCopyIn
         var records = units.ToArray();
         for (var i = 0; i < records.Length - 1; i++)
         {
+            var best = i;
             for (var j = i + 1; j < records.Length; j++)
             {
-                if (SortKey(records[j], context) > SortKey(records[i], context))
+                if (SortKey(records[j], context) > SortKey(records[best], context))
                 {
-                    (records[i], records[j]) = (records[j], records[i]);
+                    best = j;
                 }
+            }
+
+            if (best != i)
+            {
+                (records[i], records[best]) = (records[best], records[i]);
             }
         }
 
