@@ -62,12 +62,12 @@ public static partial class TacticalArena
         var split = options.Need("split");
         var evaluation = split switch
         {
-            "development" => false, "evaluation" => true,
-            _ => throw new ArgumentException("Choose development or evaluation."),
+            "development" => false, "evaluation" or "evaluation-v3" => true,
+            _ => throw new ArgumentException("Choose development, evaluation or evaluation-v3."),
         };
         var name = options.Need("general");
-        if (name is not ("focus" or "focus-v2"))
-            throw new ArgumentException("Choose focus or focus-v2.");
+        if (name is not ("computer" or "focus" or "focus-v2" or "focus-v3"))
+            throw new ArgumentException("Choose computer, focus, focus-v2 or focus-v3.");
         var make = GeneralFactory(name);
         var opening = Opening.Value;
         var rules = Source.Value.Ruleset;
@@ -78,6 +78,8 @@ public static partial class TacticalArena
             throw new ArgumentException("Choose a new field-study output file.");
         using var output = new StreamWriter(new FileStream(path, FileMode.CreateNew))
             { AutoFlush = true, NewLine = "\n" };
+        var seeds = split == "evaluation-v3" ? Enumerable.Range(2209301, 15)
+            : Enumerable.Range(evaluation ? 2208151 : 2208101, evaluation ? 6 : 3);
         foreach (var (a, left) in attackers)
         foreach (var (d, right) in defenders)
         foreach (var attack in new[] { true, false })
@@ -91,7 +93,7 @@ public static partial class TacticalArena
                 Fleets = ValueList<FleetState>.Empty,
                 Nations = ValueList.From(opening.Nations.Select(n => n.Id == human.Nation ? n with { Control = SeatControl.Human } : n)),
             };
-            foreach (var number in Enumerable.Range(evaluation ? 2208151 : 2208101, evaluation ? 6 : 3))
+            foreach (var number in seeds)
             {
                 var match = new Match(split, (ulong)number, a, d, 100 * Power(left) / Power(right));
                 var result = PlayTactical(match, game with { RandomSeed = match.Seed },
