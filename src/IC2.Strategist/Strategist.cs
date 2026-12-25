@@ -121,7 +121,7 @@ public sealed record StrategistSettings
 /// and the seat's reads what that plan had written down by hand: whom to break next, where to cross the sea, what it can afford.
 /// The parts: this file has the turn and the economy, Aims.cs the choice of enemies, March.cs what a stack does, Ferries.cs the sea.
 /// </summary>
-public sealed partial class Strategist(StrategistSettings settings, bool tactical = false, bool focusPlanning = false) : IPlayer
+public sealed partial class Strategist(StrategistSettings settings, bool tactical = false, bool focusPlanning = false, bool reinforcements = false) : IPlayer
 {
     private static readonly Dictionary<string, UnitFacts> Kinds = new(StringComparer.Ordinal)
     {
@@ -164,7 +164,9 @@ public sealed partial class Strategist(StrategistSettings settings, bool tactica
 
     internal bool FocusPlanning { get; set; } = focusPlanning;
 
-    public PlayerInfo Info => new("strategist", FocusPlanning ? "3-focus-v2" : tactical ? "2-focus" : "2", settings.ToString());
+    private bool Reinforcements => FocusPlanning && reinforcements;
+
+    public PlayerInfo Info => new("strategist", Reinforcements ? "4-focus-v2" : FocusPlanning ? "3-focus-v2" : tactical ? "2-focus" : "2", settings.ToString());
 
     /// <summary>Where the reasons go, if anywhere: one line a decision.</summary>
     public TextWriter? Trace { get; set; }
@@ -469,6 +471,14 @@ public sealed partial class Strategist(StrategistSettings settings, bool tactica
         {
             var ready = group.Where(slot => slot.Ready).OrderByDescending(slot => slot.SlotIndex).ToList();
             var tile = Tile(_cities[group.Key]);
+            // A ready recruit gets permanent quality 4 at week eight and 6 at week twelve.
+            // Train the reserve fully unless the town needs immediate relief.
+            if (Reinforcements && _turn < 468 && Mine.Any(a => a.Siege >= 12_000)
+                && !_armies.Values.Any(a => Hostile(a.Nation) && _map.Distance(a.Tile, tile) <= 8))
+            {
+                ready.RemoveAll(slot => slot.StateCode < 24);
+            }
+
             var soon = group.Count(slot => !slot.Ready && slot.StateCode >= slot.ReadyAtStateCode - 8);
             var field = ready.Sum(slot => (double)slot.Troops * Kinds[slot.UnitTypeId].Weight / 100 / 80 * 59);
             var company = Mine.Where(army => _map.Distance(army.Tile, tile) <= 2).Sum(army => army.Field);
@@ -496,6 +506,9 @@ public sealed partial class Strategist(StrategistSettings settings, bool tactica
     {
         var fit = Homes.Where(city => city.Walls >= 75 || city.Id == _own.CapitalCityId).ToList();
         var capital = fit.Where(city => city.Id == _own.CapitalCityId).ToList();
+        if (Reinforcements && _own.Nation.Cities >= 60 && capital.Count > 0 && Unity >= settings.HoldUnity)
+            return [ReinforcementTown(fit, capital[0])];
+
         return capital.Count > 0 ? capital : fit;
     }
 
@@ -522,6 +535,8 @@ public sealed partial class Strategist(StrategistSettings settings, bool tactica
 
         // From here on mobilization is the limit, and in a large nation every order takes the same share of it. Heavy infantry costs
         // most and is worth most: stacks are lost in the field.
+        // Keep enough archers in later waves to take walls after the first armies are gone.
+        if (Reinforcements) return number % 3 == 0 ? "heavy_infantry" : "archers";
         return Spare > 5_000 ? number % 3 < 2 ? "heavy_infantry" : "archers"
             : number % 2 == 0 ? "heavy_infantry" : _money > 0 ? "light_infantry" : "archers";
     }
