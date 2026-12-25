@@ -83,3 +83,13 @@ together. The last frame displays the verified hash. The HTML works offline.
 
 Implement `IPlayer` in `Player.cs` and add it to `Players.All`. It gets the seat's reads and orders and gives orders for one turn; the runner ends
 the turn, journals and scores.
+
+## Benchmark tactical field battles
+
+```bash
+dotnet run --project tools/Experiments -c Release --no-build -- arena --out rendered/arena-baseline
+```
+
+The arena pairs separate generals through the production tactical driver and measures the paired
+instant battle on the same initial armies. It writes one tactical and one instant record per case.
+See the [fixed match-ups and seed sets](../../docs/strategy/tactical-arena.md).
