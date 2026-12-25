@@ -35,7 +35,7 @@ public sealed partial class FocusGeneral
         int Depth(int y) => attacking ? y : height - 1 - y;
         if (placing)
         {
-            // Deploy a short front. Leave archers behind it and cavalry on the open wing.
+            // Deploy a short front. Keep archers behind it and cavalry in the middle row.
             foreach (var u in own.OrderByDescending(Armoured).ThenByDescending(Strength))
             {
                 var occupied = read();
@@ -133,7 +133,8 @@ public sealed partial class FocusGeneral
             var group = free.Where(a => Distance(a, enemy) == 1).OrderByDescending(Strength).Take(4).ToList();
             foreach (var u in group)
             {
-                if (group.Count == 1 && clock < 20 && ((Armoured(enemy) && !Armoured(u)) || Strength(u) * 2 < Strength(enemy) && !Armoured(u)))
+                if (group.Count == 1 && clock < 20 && !Armoured(u)
+                    && (Armoured(enemy) || Strength(u) * 2 < Strength(enemy)))
                     continue;
                 send(new("attack", u.Slot, enemy.Slot));
                 free.Remove(u);

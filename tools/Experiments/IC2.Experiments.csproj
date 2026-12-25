@@ -12,6 +12,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="IC2.Host.Tests" />
     <ProjectReference Include="../../src/IC2.Host/IC2.Host.csproj" />
     <ProjectReference Include="../../src/IC2.Strategist/IC2.Strategist.csproj" />
   </ItemGroup>

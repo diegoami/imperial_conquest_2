@@ -43,14 +43,16 @@ public sealed class StrategistTests : IDisposable
         Assert.Throws<ArgumentException>(() => settings.With("Nothing=1"));
     }
 
-    [Fact]
-    public void Tactical_attacks_and_interrupted_defences_replay_as_complete_rounds()
+    [Theory]
+    [InlineData("tactical", "270")]
+    [InlineData("focus-v2", "280")]
+    public void Tactical_attacks_and_interrupted_defences_replay_as_complete_rounds(string mode, string seed)
     {
         var folder = Path.Combine(_root, "focus");
         Assert.Equal(0, Cli.Main(["run", "--out", folder, "--player", "strategist", "--seat", "rome",
-            "--seed", "270", "--rounds", "18", "--battles", "tactical"]));
+            "--seed", seed, "--rounds", "18", "--battles", mode]));
         var run = Json.Read<Manifest>(File.ReadAllText(Path.Combine(folder, "manifest.json")));
-        Assert.Equal("tactical", run.Setup.Battles);
+        Assert.Equal(mode, run.Setup.Battles);
         var journal = File.ReadLines(Path.Combine(folder, "journal.jsonl"))
             .Select(Json.Read<IC2.Host.Persistence.JournalEntry>).ToArray();
         Assert.Contains(journal, e => e.Verb == "attack-army" && e.BattleOpen == true);

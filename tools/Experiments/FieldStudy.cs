@@ -45,6 +45,9 @@ public static partial class TacticalArena
             101, attacker ? 43 : 44, ValueList.From(units)) with { Morale = morale };
     }
 
+    internal static Dictionary<string, ArmyState> StudyArmies(bool attacker, bool evaluation) =>
+        Formations.ToDictionary(f => f.Name, f => Muster(f, attacker, evaluation));
+
     internal static int FieldStudy(Options options)
     {
         var split = options.Need("split");
@@ -59,14 +62,17 @@ public static partial class TacticalArena
         var make = GeneralFactory(name);
         var opening = Opening.Value;
         var rules = Source.Value.Ruleset;
-        using var output = new StreamWriter(new FileStream(options.Need("out"), FileMode.CreateNew))
+        var attackers = StudyArmies(true, evaluation);
+        var defenders = StudyArmies(false, evaluation);
+        var path = options.Need("out");
+        if (File.Exists(path))
+            throw new ArgumentException("Choose a new field-study output file.");
+        using var output = new StreamWriter(new FileStream(path, FileMode.CreateNew))
             { AutoFlush = true, NewLine = "\n" };
-        foreach (var a in Formations)
-        foreach (var d in Formations)
+        foreach (var (a, left) in attackers)
+        foreach (var (d, right) in defenders)
         foreach (var attack in new[] { true, false })
         {
-            var left = Muster(a, true, evaluation);
-            var right = Muster(d, false, evaluation);
             int Power(ArmyState army) => ArmyPower.Compute(army.Units, army.Morale, rules);
             var human = attack ? left : right;
             var game = opening with
@@ -78,7 +84,7 @@ public static partial class TacticalArena
             };
             foreach (var number in Enumerable.Range(evaluation ? 2208151 : 2208101, evaluation ? 6 : 3))
             {
-                var match = new Match(split, (ulong)number, a.Name, d.Name, 100 * Power(left) / Power(right));
+                var match = new Match(split, (ulong)number, a, d, 100 * Power(left) / Power(right));
                 var result = PlayTactical(match, game with { RandomSeed = match.Seed },
                     attack ? make() : new ComputerGeneral(), attack ? new ComputerGeneral() : make(), 400);
                 output.WriteLine(Json.Compact(new { General = name, Role = attack ? "attacker" : "defender",

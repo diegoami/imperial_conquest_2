@@ -72,7 +72,7 @@ namespace IC2.Experiments
             if (options.Get("tune") is { } tune)
                 settings = settings.With(tune);
             var player = name == Players.Production ? null
-                : name == "strategist" ? new Strategist(settings, (battles is "tactical" or "focus-v2"))
+                : name == "strategist" ? new Strategist(settings, battles is "tactical" or "focus-v2")
                 : Players.All.TryGetValue(name, out var make) ? make() : throw new ArgumentException($"There is no player '{name}'.");
             var setup = new Setup(
                 options.Get("scenario") ?? "classical-mediterranean", options.Get("seat") ?? "seleucid", ulong.Parse(options.Get("seed") ?? "270"),
