@@ -242,6 +242,7 @@ public static class TacticalArena
     private static Func<ITacticalGeneral> GeneralFactory(string name) => name switch
     {
         "computer" => () => new ComputerGeneral(),
+        "focus" => () => new FocusGeneral(),
         "pass" => () => NullTacticalGeneral.Instance,
         _ => throw new ArgumentException($"Unknown arena general '{name}'."),
     };
