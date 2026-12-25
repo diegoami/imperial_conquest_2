@@ -480,6 +480,30 @@ public sealed class TacticalBattleSessionTests
         Assert.False(unlucky.Conclusion.PeaceOffered);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_battle_peace_policy_settles_the_offer_at_write_back(bool accept)
+    {
+        var session = TacticalSessionTestbed.PeaceSession();
+        var calls = 0;
+        session.BattlePeaceDecision = (opponent, unity) =>
+        {
+            Assert.Equal("south", opponent);
+            Assert.Equal(session.State.NationById("north")!.Unity, unity);
+            calls++;
+            return accept;
+        };
+
+        var output = TacticalSessionTestbed.PlayUntilEnded(session, TacticalSessionTestbed.LostBattleScript);
+
+        Assert.Equal(1, calls);
+        Assert.False(session.HasPendingPeaceOffers);
+        var codes = session.Ruleset.Diplomacy.StateCodes;
+        Assert.Equal(accept ? session.Ruleset.Diplomacy.CooldownAfterEndedWar : codes.War, session.State.Relations.Get("north", "south"));
+        Assert.Contains(accept ? "Battle peace south yes" : "Battle peace south no", output.Lines);
+    }
+
     [Fact]
     public void The_peace_offer_is_pending_for_the_human_loser_after_the_session_ends_the_battle()
     {

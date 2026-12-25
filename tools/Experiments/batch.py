@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""batch.py <out folder> --seats rome,greece --seeds 281-286 [--rounds 480] [--battles instant|computer-generals|tactical|focus-v2] [--tune Name=value,...] [--jobs 4]: many strategist games at once.
+"""batch.py <out folder> --seats rome,greece --seeds 281-286 [--rounds 480] [--battles instant|computer-generals|tactical|focus-v2|human-seat-general] [--tune Name=value,...] [--jobs 4]: many strategist games at once.
 
 One record a game in <out>/<seat>-<seed>, with its trace beside it. A game that is there and finished is not played again, so a stopped
 batch goes on where it was. Prints a line a nation and a score: 334 and a fifth of the rounds left for a win, 0 for a lost seat, else the
@@ -33,7 +33,7 @@ def main():
     parser.add_argument("--seats", required=True)
     parser.add_argument("--seeds", required=True)
     parser.add_argument("--rounds", default="480")
-    parser.add_argument("--battles", choices=("instant", "computer-generals", "tactical", "focus-v2"), default="instant")
+    parser.add_argument("--battles", choices=("instant", "computer-generals", "tactical", "focus-v2", "human-seat-general"), default="instant")
     parser.add_argument("--tune")
     parser.add_argument("--jobs", type=int, default=4)
     args = parser.parse_args()

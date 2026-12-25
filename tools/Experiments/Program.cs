@@ -11,7 +11,7 @@ namespace IC2.Experiments
     public static class Cli
     {
         private const string Usage = """
-            run     --out <dir> [--player production|pass|strategist] [--battles instant|computer-generals|tactical|focus-v2] [--scenario classical-mediterranean] [--seat seleucid] [--seed 270] [--rounds 480] [--trace <file>] [--tune Name=value,...]
+            run     --out <dir> [--player production|pass|strategist] [--battles instant|computer-generals|tactical|focus-v2|human-seat-general] [--scenario classical-mediterranean] [--seat seleucid] [--seed 270] [--rounds 480] [--trace <file>] [--tune Name=value,...]
             adopt   <dir with campaign.json and journal.jsonl> --out <dir> --player <name> --version <v> [--settings <text>]
             verify  <run dir> [--alter <seq> | --visual-out <new HTML file>]
             compare <run dir>... [--json <file>]
@@ -66,8 +66,8 @@ namespace IC2.Experiments
         {
             var name = options.Get("player") ?? Players.Production;
             var battles = options.Get("battles") ?? "instant";
-            if ((battles is "tactical" or "focus-v2") && name != "strategist")
-                throw new ArgumentException("Only strategist supports Focus battles.");
+            if ((battles is "tactical" or "focus-v2" or Runner.HumanSeatGeneral) && name != "strategist")
+                throw new ArgumentException($"Only strategist supports --battles {battles}.");
             var settings = new StrategistSettings();
             if (options.Get("tune") is { } tune)
                 settings = settings.With(tune);
@@ -345,8 +345,8 @@ namespace IC2.Experiments
                 throw new ArgumentException("--rounds must be at least 1.");
             }
 
-            if (setup.Battles is not ("instant" or Runner.ComputerGenerals or "tactical" or "focus-v2"))
-                throw new ArgumentException("--battles requires instant, computer-generals, tactical or focus-v2.");
+            if (setup.Battles is not ("instant" or Runner.ComputerGenerals or "tactical" or "focus-v2" or Runner.HumanSeatGeneral))
+                throw new ArgumentException("--battles requires instant, computer-generals, tactical, focus-v2, or human-seat-general.");
             if (setup.Controller == Runner.AiController && setup.Battles != "instant")
                 throw new ArgumentException("Tactical experiments require a programmed strategic seat.");
         }

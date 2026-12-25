@@ -78,6 +78,7 @@ together. The last frame displays the verified hash. The HTML works offline.
 - `engine.sourceHash` is the same in every checkout of the same sources. `fingerprint` is the hash of the built file and is not.
 - Checkpoints: a production run has none, since a whole game takes about two minutes. A run through the host has the host's own.
 - Programmed campaigns use one external seat and default to instant battles. Pass `--battles computer-generals` to `run` or `observe-strategist` to play eligible field battles with two original Computer generals. Use `run --player strategist --battles tactical` to give the Strategist's side to Focus on the board. Both campaign modes support `verify`, and `compare` identifies the recorded mode. [Computer general comparison](../../docs/strategy/tactical-campaign-comparison.md) · [Focus evaluation](../../artifacts/experiments/focus/README.md)
+- Use `run --player strategist --battles human-seat-general` to delegate every human-seat attack and defence to the Computer general. Computer pairs use the instant resolver. The replay includes immediate peace decisions. See the [160-campaign comparison](../../docs/strategy/human-seat-general.md).
 
 ## Adding a player
 
