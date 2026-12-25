@@ -1,0 +1,970 @@
+  first refusal of propose-trade: diplomacy.target-trade-cap-reached You cannot trade with Seleucid.
+  aim: greece, then thracia dacia illyria
+  offers near: 10 with 35k men, sizes 6826 5163 5081 4982 4324 2333 2053 1922 1535 1312
+turn 0: 16 towns, treasury -2305 (limit -3500, -69 a quarter), tax 15, unity 838, 1 stacks with 29k men, field 17k, morale 70, hired 0k of 190k; aims greece thracia dacia illyria; war with 
+turn 1: 16 towns, treasury -2305 (limit -3500, -100 a quarter), tax 40, unity 838, 1 stacks with 29k men, field 17k, morale 70, hired 0k of 178k; aims greece thracia dacia illyria; war with 
+turn 2: 16 towns, treasury -2305 (limit -3500, -222 a quarter), tax 40, unity 838, 1 stacks with 29k men, field 17k, morale 70, hired 0k of 178k; aims greece thracia dacia illyria; war with 
+turn 3: 16 towns, treasury -2305 (limit -3500, -222 a quarter), tax 40, unity 838, 1 stacks with 29k men, field 17k, morale 70, hired 0k of 178k; aims greece thracia dacia illyria; war with 
+turn 4: 16 towns, treasury -2305 (limit -3500, -222 a quarter), tax 40, unity 838, 2 stacks with 34k men, field 17k, morale 64, hired 0k of 178k; aims greece thracia dacia illyria; war with 
+turn 5: 16 towns, treasury -2322 (limit -3500, -222 a quarter), tax 40, unity 838, 2 stacks with 38k men, field 20k, morale 65, hired 0k of 178k; aims greece thracia dacia illyria; war with 
+  army-8 (25296) took siscia (22700) from illyria
+  offers near: 10 with 37k men, sizes 6826 5163 5081 4982 4324 4039 2333 1922 1535 1312
+turn 6: 17 towns, treasury -2468 (limit -3600, -231 a quarter), tax 40, unity 842, 2 stacks with 36k men, field 19k, morale 64, hired 0k of 264k; aims greece thracia dacia illyria; war with illyria 8/692
+  aim: illyria, then greece thracia dacia
+turn 7: 17 towns, treasury -2468 (limit -3700, -189 a quarter), tax 40, unity 842, 2 stacks with 36k men, field 19k, morale 65, hired 0k of 264k; aims illyria greece thracia dacia; war with illyria 8/692
+turn 8: 17 towns, treasury -2468 (limit -3700, -189 a quarter), tax 40, unity 842, 2 stacks with 95k men, field 49k, morale 66, hired 0k of 264k; aims illyria greece thracia dacia; war with illyria 8/692
+turn 9: 17 towns, treasury -2468 (limit -3700, -189 a quarter), tax 40, unity 842, 2 stacks with 95k men, field 50k, morale 67, hired 0k of 264k; aims illyria greece thracia dacia; war with illyria 8/692
+  s1 (112125) took dimale (23350) from illyria
+turn 10: 18 towns, treasury -2464 (limit -3700, -189 a quarter), tax 40, unity 851, 2 stacks with 94k men, field 50k, morale 67, hired 0k of 254k; aims illyria greece thracia dacia; war with illyria 7/677
+  s1 (112794) took epidamnus (35850) from illyria
+turn 11: 19 towns, treasury -2503 (limit -3700, -184 a quarter), tax 40, unity 860, 2 stacks with 94k men, field 50k, morale 68, hired 0k of 245k; aims illyria greece thracia dacia; war with illyria 6/662
+  s1 (113498) took lissus (24750) from illyria
+  offers near: 13 with 56k men, sizes 11785 6826 6000 5163 5081 4982 4324 4039 2333 1922 1478 1312
+turn 12: 25 towns, treasury -2188 (limit -4000, -166 a quarter), tax 40, unity 914, 2 stacks with 93k men, field 50k, morale 68, hired 0k of 287k; aims illyria greece thracia dacia; war with 
+  aim: greece, then gaul thracia dacia
+  s1 (114172) took phoenice (26050) from greece
+turn 13: 26 towns, treasury -3712 (limit -4800, -44 a quarter), tax 40, unity 923, 2 stacks with 92k men, field 50k, morale 69, hired 0k of 287k; aims greece gaul thracia dacia; war with greece 20/556
+  s1 (114885) took ambracia (30900) from greece
+turn 14: 27 towns, treasury -3684 (limit -4900, -194 a quarter), tax 40, unity 932, 2 stacks with 92k men, field 51k, morale 69, hired 0k of 285k; aims greece gaul thracia dacia; war with greece 19/541
+turn 15: 27 towns, treasury -3684 (limit -5000, -237 a quarter), tax 40, unity 932, 2 stacks with 92k men, field 51k, morale 69, hired 0k of 281k; aims greece thracia gaul dacia; war with greece 19/541 thracia 12/739
+  s1 (115500) took naupactus (30650) from greece
+turn 16: 28 towns, treasury -3640 (limit -5000, -250 a quarter), tax 40, unity 941, 2 stacks with 91k men, field 50k, morale 68, hired 0k of 281k; aims greece thracia gaul dacia; war with greece 18/526 thracia 12/739
+turn 17: 28 towns, treasury -3711 (limit -5000, -231 a quarter), tax 40, unity 941, 2 stacks with 91k men, field 49k, morale 67, hired 0k of 277k; aims greece thracia gaul dacia; war with greece 18/526 thracia 12/739
+  towns lost to thracia: serdica
+  s1 (114520) took thebes (38550) from greece
+  offers near: 7 with 32k men, sizes 11785 6826 5163 4982 1478 1344 899
+turn 18: 28 towns, treasury -3783 (limit -5000, -235 a quarter), tax 40, unity 928, 2 stacks with 90k men, field 48k, morale 66, hired 0k of 276k; aims greece thracia gaul dacia; war with greece 17/514 thracia 13/745
+  towns lost to thracia: naissus
+  s1 (112490) took argos (42550) from greece
+turn 19: 28 towns, treasury -3639 (limit -5000, -178 a quarter), tax 40, unity 922, 2 stacks with 89k men, field 47k, morale 65, hired 0k of 276k; aims greece thracia gaul dacia; war with greece 16/499 thracia 14/754
+  recruiter s17 leaves s1 with 3198 archers
+  s1 (102130) took aegium (34600) from greece
+turn 20: 29 towns, treasury -4167 (limit -5500, 384 a quarter), tax 40, unity 931, 3 stacks with 95k men, field 53k, morale 62, hired 7k of 276k; aims greece thracia gaul dacia; war with greece 15/484 thracia 14/754
+  towns lost to thracia: maluesa
+  s1 (107310) took corinth (40250) from greece
+  army-8 (field 13216) struck army-14 of thracia (9310): destroyed
+turn 21: 29 towns, treasury -4035 (limit -5500, 167 a quarter), tax 40, unity 950, 4 stacks with 117k men, field 63k, morale 61, hired 0k of 269k; aims greece thracia gaul dacia; war with greece 14/469 thracia 15/738
+  aim: thracia, then greece gaul dacia
+  s1 (105490) took messene (29550) from greece
+turn 22: 30 towns, treasury -4206 (limit -5500, 291 a quarter), tax 40, unity 959, 4 stacks with 122k men, field 64k, morale 62, hired 5k of 269k; aims thracia greece gaul dacia; war with greece 13/454 thracia 15/738
+  s1 (104510) took sparta (45800) from greece
+turn 23: 31 towns, treasury -4333 (limit -5500, 252 a quarter), tax 40, unity 968, 4 stacks with 126k men, field 67k, morale 62, hired 4k of 263k; aims thracia greece gaul dacia; war with greece 12/439 thracia 15/738
+  offers near: 5 with 18k men, sizes 11785 2767 1478 1344 899
+turn 24: 31 towns, treasury -4415 (limit -6000, 245 a quarter), tax 40, unity 959, 4 stacks with 132k men, field 69k, morale 62, hired 6k of 270k; aims thracia greece gaul dacia; war with greece 12/437 thracia 15/731
+turn 25: 31 towns, treasury -4415 (limit -6000, 121 a quarter), tax 40, unity 959, 4 stacks with 132k men, field 69k, morale 63, hired 0k of 264k; aims thracia greece gaul dacia; war with greece 12/437 thracia 15/731
+turn 26: 31 towns, treasury -4415 (limit -6000, 633 a quarter), tax 40, unity 959, 4 stacks with 132k men, field 69k, morale 63, hired 0k of 264k; aims thracia greece gaul dacia; war with greece 12/437 thracia 15/731
+  lost: s1 62676 to 49644 men (field 37730, siege 102690) at (151, 62); nearest enemy thracia 11820 at 24 | it did: army; enemies in 11: 10266@1
+turn 27: 31 towns, treasury -4415 (limit -6000, 756 a quarter), tax 40, unity 984, 4 stacks with 119k men, field 60k, morale 62, hired 0k of 264k; aims thracia greece gaul dacia; war with greece 12/412 thracia 15/731
+  s1 (field 29890) struck army-2 of greece (13216): destroyed
+turn 28: 31 towns, treasury -4415 (limit -6000, 756 a quarter), tax 40, unity 990, 4 stacks with 129k men, field 60k, morale 61, hired 0k of 259k; aims thracia greece gaul dacia; war with greece 12/387 thracia 15/731
+  s1 (field 25410) struck army-14 of greece (8437): destroyed
+  acts: approach 14 army 5 blocked 1 forage 1 idle 8 join 1 shop 1 siege 13 spent 2 staging 4 strike 3
+turn 29: 31 towns, treasury -4453 (limit -6000, 819 a quarter), tax 40, unity 990, 4 stacks with 125k men, field 56k, morale 61, hired 0k of 233k; aims thracia greece gaul dacia; war with greece 12/362 thracia 15/731
+  s1 (field 21828) struck army-14 of greece (6136): destroyed
+  offers near: 8 with 33k men, sizes 11785 10708 2767 2500 2239 1478 1344 899
+turn 30: 31 towns, treasury -5166 (limit -6500, 899 a quarter), tax 40, unity 990, 4 stacks with 121k men, field 53k, morale 60, hired 0k of 255k; aims thracia greece gaul dacia; war with greece 12/333 thracia 15/719
+  first refusal of accept-offer: diplomacy.trade-cap-reached You can only trade with 3 nations.
+  s1 (field 19140) struck army-14 of greece (4661): destroyed
+turn 31: 31 towns, treasury -5166 (limit -6500, 722 a quarter), tax 40, unity 990, 4 stacks with 118k men, field 51k, morale 59, hired 0k of 231k; aims thracia greece gaul dacia; war with greece 12/308 thracia 15/719
+  strike: s18 goes for athens (96616) of greece, unity 308, 12 towns, on foot
+turn 32: 31 towns, treasury -5166 (limit -6500, 746 a quarter), tax 40, unity 990, 4 stacks with 118k men, field 51k, morale 59, hired 0k of 231k; aims thracia greece gaul dacia; war with greece 12/308 thracia 15/719
+  s1 (field 17355) struck army-14 of greece (3068): destroyed
+turn 33: 31 towns, treasury -5166 (limit -6500, 746 a quarter), tax 40, unity 990, 4 stacks with 116k men, field 51k, morale 60, hired 0k of 231k; aims thracia greece gaul dacia; war with greece 12/283 thracia 15/719
+  s1 (45144) assaulted athens: 93716 to 90133
+turn 34: 31 towns, treasury -5166 (limit -6500, 754 a quarter), tax 40, unity 990, 5 stacks with 123k men, field 55k, morale 60, hired 0k of 212k; aims thracia greece gaul dacia; war with greece 12/283 thracia 15/719
+  s18 (94674) took athens (90133) from greece
+turn 35: 43 towns, treasury -3352 (limit -6500, 791 a quarter), tax 40, unity 990, 5 stacks with 135k men, field 57k, morale 61, hired 14k of 211k; aims thracia rome greece gaul; war with rome 25/957 thracia 15/719
+  first refusal of recruit-standing: recruitment.mobilization-at-cap Your mobilisation rate is already 100%.
+  offers near: 16 with 79k men, sizes 11785 10708 10066 6000 6000 5156 5045 4995 4022 3513 3013 2767
+turn 36: 43 towns, treasury -6847 (limit -9500, 1502 a quarter), tax 40, unity 980, 5 stacks with 137k men, field 59k, morale 62, hired 2k of 237k; aims thracia rome gaul celtiberia; war with rome 25/967 thracia 15/705
+  lost: s30 9500 to 0 men (field 5612, siege 12566) at (144, 42); nearest enemy thracia 5335 at 1 | it did: staging; enemies in 11: 19968@11 7236@4
+turn 37: 43 towns, treasury -7225 (limit -9500, -106 a quarter), tax 10, unity 955, 4 stacks with 141k men, field 59k, morale 64, hired 13k of 235k; aims thracia rome gaul celtiberia; war with rome 25/967 thracia 15/730
+  s1 (field 16870) struck army-2 of thracia (5432): destroyed
+turn 38: 43 towns, treasury -7225 (limit -9500, -266 a quarter), tax 10, unity 980, 4 stacks with 138k men, field 58k, morale 64, hired 0k of 206k; aims thracia rome gaul celtiberia; war with rome 25/967 thracia 15/705
+turn 39: 43 towns, treasury -7225 (limit -9500, -233 a quarter), tax 10, unity 980, 4 stacks with 138k men, field 58k, morale 65, hired 0k of 206k; aims thracia rome gaul celtiberia; war with rome 25/967 thracia 15/705
+  army-8 (field 11424) struck army-7 of thracia (3150): destroyed
+turn 40: 43 towns, treasury -7225 (limit -9500, -234 a quarter), tax 10, unity 990, 5 stacks with 157k men, field 72k, morale 64, hired 0k of 179k; aims thracia rome gaul celtiberia; war with rome 25/967 thracia 15/680
+  towns lost to rome: genua
+  army-8 (20463) took naissus (17080) from thracia
+turn 41: 43 towns, treasury -7208 (limit -9000, -204 a quarter), tax 10, unity 984, 4 stacks with 155k men, field 75k, morale 66, hired 0k of 164k; aims thracia rome gaul celtiberia; war with rome 26/976 thracia 14/665
+  army-8 (19894) took serdica (16840) from thracia
+  offers near: 16 with 67k men, sizes 10066 6000 6000 6000 5797 5156 5045 4995 4022 3513 3013 2608
+turn 42: 44 towns, treasury -6848 (limit -9500, -184 a quarter), tax 10, unity 990, 4 stacks with 154k men, field 76k, morale 66, hired 0k of 232k; aims thracia rome gaul dacia; war with rome 26/978 thracia 13/636
+  towns lost to thracia: narona
+turn 43: 43 towns, treasury -7448 (limit -9500, 873 a quarter), tax 40, unity 975, 4 stacks with 154k men, field 76k, morale 67, hired 0k of 232k; aims thracia rome gaul dacia; war with rome 26/978 thracia 14/645
+  army-8 (19680) took maluesa (16840) from thracia
+turn 44: 44 towns, treasury -7416 (limit -9500, 813 a quarter), tax 40, unity 984, 5 stacks with 222k men, field 120k, morale 65, hired 0k of 232k; aims thracia rome gaul dacia; war with rome 26/978 thracia 13/630
+turn 45: 44 towns, treasury -7416 (limit -9500, 832 a quarter), tax 40, unity 984, 5 stacks with 222k men, field 119k, morale 65, hired 0k of 232k; aims thracia rome gaul dacia; war with rome 26/978 thracia 13/630
+  lost: s17 25714 to 0 men (field 8296, siege 27268) at (112, 24); nearest enemy rome 38352 at 1 | it did: -; enemies in 11: 42000@2 21012@4
+  s1 (74270) took aenus (37800) from thracia
+turn 46: 45 towns, treasury -7368 (limit -9500, 1054 a quarter), tax 40, unity 968, 4 stacks with 195k men, field 111k, morale 65, hired 0k of 232k; aims thracia rome gaul dacia; war with thracia 12/615
+  towns lost to thracia: siscia
+  s1 (72310) took maronea (33800) from thracia
+turn 47: 45 towns, treasury -7372 (limit -9500, 1089 a quarter), tax 40, unity 962, 4 stacks with 194k men, field 111k, morale 65, hired 0k of 232k; aims thracia gaul celtiberia dacia; war with thracia 12/609
+  recruiter s51 leaves s1 with 1503 light_infantry
+  offers near: 18 with 77k men, sizes 10066 6973 6000 6000 6000 6000 5797 5045 4995 4022 3513 3013
+turn 48: 45 towns, treasury -6714 (limit -10000, 1234 a quarter), tax 40, unity 948, 5 stacks with 196k men, field 111k, morale 63, hired 1k of 252k; aims thracia gaul celtiberia dacia; war with thracia 12/595
+  towns lost to thracia: vegia
+  s18 (139194) took narona (16880) from thracia
+  s1 (69720) took sestos (32500) from thracia
+turn 49: 46 towns, treasury -6654 (limit -10000, 1142 a quarter), tax 40, unity 951, 5 stacks with 194k men, field 109k, morale 62, hired 0k of 251k; aims thracia gaul celtiberia dacia; war with thracia 11/574
+  towns lost to thracia: salona
+turn 50: 45 towns, treasury -6654 (limit -10000, 1151 a quarter), tax 40, unity 936, 6 stacks with 200k men, field 110k, morale 61, hired 2k of 250k; aims thracia gaul celtiberia dacia; war with thracia 12/583
+  s18 (field 39122) struck army-5 of thracia (16688): destroyed
+  s1 (68460) took apollonia (35500) from thracia
+turn 51: 46 towns, treasury -6614 (limit -10000, 1089 a quarter), tax 40, unity 970, 6 stacks with 193k men, field 107k, morale 61, hired 0k of 248k; aims thracia gaul celtiberia dacia; war with thracia 11/543
+  s18 (106800) took salona (21840) from thracia
+  s1 (66640) took perinthus (32350) from thracia
+  s43 (49644) took buridava (28250) from thracia
+turn 52: 51 towns, treasury -6663 (limit -10000, 1201 a quarter), tax 40, unity 990, 6 stacks with 192k men, field 106k, morale 61, hired 1k of 248k; aims thracia gaul celtiberia dacia; war with thracia 6/458
+  s1 (67060) assaulted byzantium: 86000 to 83333
+turn 53: 51 towns, treasury -6771 (limit -11000, 1144 a quarter), tax 40, unity 990, 5 stacks with 190k men, field 103k, morale 62, hired 0k of 222k; aims thracia gaul celtiberia dacia; war with thracia 6/458
+  s1 (63000) assaulted byzantium: 83333 to 80666
+  offers near: 20 with 88k men, sizes 10066 6973 6000 6000 6000 6000 5797 5680 5045 4995 4177 4022
+turn 54: 51 towns, treasury -5829 (limit -11000, 1251 a quarter), tax 40, unity 976, 5 stacks with 187k men, field 100k, morale 61, hired 0k of 263k; aims thracia gaul celtiberia dacia; war with thracia 6/444
+  s1 (field 26880) struck army-7 of thracia (6780): destroyed
+turn 55: 51 towns, treasury -6034 (limit -11000, 45 a quarter), tax 10, unity 990, 5 stacks with 194k men, field 97k, morale 61, hired 10k of 262k; aims thracia gaul celtiberia dacia; war with thracia 6/419
+  s1 (53830) assaulted byzantium: 68016 to 65350
+turn 56: 51 towns, treasury -6034 (limit -11000, 11 a quarter), tax 10, unity 990, 5 stacks with 189k men, field 92k, morale 60, hired 0k of 252k; aims thracia gaul celtiberia dacia; war with thracia 6/419
+  s1 (47740) assaulted byzantium: 65350 to 40800
+turn 57: 51 towns, treasury -6014 (limit -11000, 115 a quarter), tax 10, unity 990, 5 stacks with 189k men, field 89k, morale 59, hired 3k of 242k; aims thracia gaul celtiberia dacia; war with thracia 6/419
+  s1 (43470) took byzantium (40800) from thracia
+turn 58: 57 towns, treasury -5656 (limit -11000, 126 a quarter), tax 10, unity 990, 5 stacks with 188k men, field 88k, morale 59, hired 0k of 239k; aims thracia gaul celtiberia dacia; war with 
+  aim: gaul, then celtiberia dacia bithynia
+  acts: approach 33 army 14 batter 6 blocked 1 forage 4 idle 1 join 1 rest 2 shop 6 siege 10 spent 4 staging 4 strike 7
+turn 59: 57 towns, treasury -5864 (limit -12000, 163 a quarter), tax 10, unity 990, 5 stacks with 188k men, field 89k, morale 59, hired 0k of 233k; aims gaul celtiberia dacia bithynia; war with 
+  s43 (46922) took ulpia-traiana (26700) from dacia
+  offers near: 18 with 85k men, sizes 11307 10066 6973 6623 6000 5797 5680 5045 4995 4712 4022 3513
+turn 60: 58 towns, treasury -6088 (limit -12000, 195 a quarter), tax 10, unity 990, 6 stacks with 196k men, field 95k, morale 60, hired 0k of 286k; aims gaul celtiberia bithynia dacia; war with dacia 7/822
+  aim: dacia, then gaul celtiberia bithynia
+turn 61: 58 towns, treasury -6088 (limit -12000, 1364 a quarter), tax 40, unity 990, 6 stacks with 196k men, field 95k, morale 60, hired 0k of 286k; aims dacia gaul celtiberia bithynia; war with dacia 7/822
+  s43 (47280) took singidunum (22600) from dacia
+turn 62: 59 towns, treasury -6084 (limit -12000, 1401 a quarter), tax 40, unity 990, 5 stacks with 202k men, field 97k, morale 60, hired 6k of 285k; aims dacia gaul celtiberia bithynia; war with dacia 6/807
+turn 63: 59 towns, treasury -6084 (limit -12000, 1305 a quarter), tax 40, unity 990, 5 stacks with 202k men, field 99k, morale 61, hired 0k of 279k; aims dacia gaul celtiberia bithynia; war with dacia 6/807
+  s43 (47988) assaulted sirmium: 69916 to 68000
+turn 64: 59 towns, treasury -6084 (limit -12000, 1305 a quarter), tax 40, unity 990, 6 stacks with 206k men, field 103k, morale 61, hired 0k of 279k; aims dacia gaul celtiberia bithynia; war with dacia 6/807
+  s18 (97075) took sirmium (68000) from dacia
+turn 65: 65 towns, treasury -6245 (limit -12000, 1356 a quarter), tax 40, unity 990, 5 stacks with 203k men, field 103k, morale 61, hired 0k of 279k; aims dacia gaul celtiberia bithynia; war with 
+  aim: gaul, then celtiberia bithynia seleucid
+  offers near: 19 with 81k men, sizes 11307 10066 6973 6000 5797 5045 4983 4712 4022 3657 3513 3358
+turn 66: 65 towns, treasury -6284 (limit -13000, 1400 a quarter), tax 40, unity 976, 5 stacks with 203k men, field 104k, morale 62, hired 0k of 268k; aims gaul celtiberia bithynia seleucid; war with 
+turn 67: 65 towns, treasury -6660 (limit -13000, -82 a quarter), tax 10, unity 976, 5 stacks with 222k men, field 112k, morale 63, hired 18k of 261k; aims gaul celtiberia bithynia seleucid; war with 
+turn 68: 65 towns, treasury -6660 (limit -13000, -279 a quarter), tax 10, unity 976, 5 stacks with 222k men, field 110k, morale 62, hired 0k of 242k; aims gaul celtiberia bithynia seleucid; war with 
+turn 69: 65 towns, treasury -6652 (limit -13000, -279 a quarter), tax 10, unity 976, 5 stacks with 222k men, field 107k, morale 61, hired 0k of 238k; aims gaul celtiberia bithynia seleucid; war with 
+turn 70: 65 towns, treasury -6652 (limit -13000, -279 a quarter), tax 10, unity 976, 6 stacks with 235k men, field 111k, morale 60, hired 0k of 232k; aims gaul celtiberia bithynia seleucid; war with 
+  first refusal of hire-mercenary: mercenary.too-few-supplies No mercenaries will join an army with so few supplies.
+turn 71: 65 towns, treasury -7018 (limit -13000, -279 a quarter), tax 10, unity 976, 6 stacks with 235k men, field 109k, morale 60, hired 0k of 225k; aims gaul celtiberia bithynia seleucid; war with 
+  offers near: 16 with 72k men, sizes 11307 10066 6000 6000 6000 5797 5045 4022 3513 3358 3356 3013
+turn 72: 65 towns, treasury -7469 (limit -13000, -273 a quarter), tax 10, unity 977, 6 stacks with 235k men, field 107k, morale 59, hired 0k of 272k; aims gaul celtiberia bithynia seleucid; war with 
+  s43 (49672) took virunum (29700) from gaul
+  s56 (18224) took vindobona (13550) from gaul
+turn 73: 68 towns, treasury -7409 (limit -13000, 942 a quarter), tax 40, unity 990, 6 stacks with 233k men, field 104k, morale 58, hired 0k of 272k; aims gaul celtiberia bithynia seleucid; war with gaul 25/506
+turn 74: 68 towns, treasury -7644 (limit -13000, 942 a quarter), tax 40, unity 990, 6 stacks with 239k men, field 106k, morale 58, hired 6k of 272k; aims gaul celtiberia bithynia seleucid; war with gaul 25/506
+turn 75: 68 towns, treasury -7675 (limit -13000, 846 a quarter), tax 40, unity 990, 6 stacks with 239k men, field 104k, morale 56, hired 0k of 266k; aims gaul celtiberia bithynia seleucid; war with gaul 25/506
+turn 76: 68 towns, treasury -7661 (limit -13000, 846 a quarter), tax 40, unity 990, 7 stacks with 257k men, field 116k, morale 56, hired 0k of 266k; aims gaul celtiberia bithynia seleucid; war with gaul 25/506
+turn 77: 68 towns, treasury -8228 (limit -13000, 846 a quarter), tax 40, unity 990, 7 stacks with 257k men, field 116k, morale 56, hired 0k of 266k; aims gaul celtiberia bithynia seleucid; war with gaul 25/506
+  s18 (86904) took veldidena (25950) from gaul
+  s43 (44064) took taurasia (16750) from gaul
+  offers near: 18 with 69k men, sizes 11307 6000 6000 6000 5797 5045 4022 3513 3358 3356 3015 3013
+turn 78: 71 towns, treasury -7924 (limit -13000, 861 a quarter), tax 40, unity 990, 7 stacks with 256k men, field 116k, morale 56, hired 0k of 265k; aims gaul celtiberia seleucid bithynia; war with gaul 22/442
+  army-8 (field 27144) struck army-10 of gaul (7599): destroyed
+turn 79: 71 towns, treasury -7973 (limit -14000, -598 a quarter), tax 10, unity 990, 7 stacks with 250k men, field 114k, morale 57, hired 0k of 265k; aims gaul celtiberia seleucid bithynia; war with gaul 22/417
+  army-8 (field 24544) struck army-6 of gaul (8640): destroyed
+turn 80: 71 towns, treasury -7971 (limit -14000, -548 a quarter), tax 10, unity 990, 7 stacks with 243k men, field 112k, morale 58, hired 0k of 265k; aims gaul celtiberia seleucid bithynia; war with gaul 22/392
+turn 81: 71 towns, treasury -8202 (limit -14000, -519 a quarter), tax 10, unity 990, 7 stacks with 254k men, field 114k, morale 58, hired 11k of 265k; aims gaul celtiberia seleucid bithynia; war with gaul 22/392
+  strike: s18 goes for nimes (104733) of gaul, unity 392, 22 towns, on foot
+  s43 (43299) assaulted nimes: 104733 to 102816
+turn 82: 71 towns, treasury -8328 (limit -14000, -610 a quarter), tax 10, unity 990, 8 stacks with 273k men, field 123k, morale 59, hired 12k of 254k; aims gaul celtiberia seleucid bithynia; war with gaul 22/392
+  s43 (37179) assaulted nimes: 102816 to 100900
+  army-8 (46461) assaulted nimes: 100900 to 98983
+turn 83: 71 towns, treasury -8577 (limit -14000, -695 a quarter), tax 10, unity 990, 8 stacks with 262k men, field 119k, morale 59, hired 0k of 242k; aims gaul celtiberia seleucid bithynia; war with gaul 22/392
+  s43 (32334) assaulted nimes: 98983 to 97066
+  army-8 (41208) assaulted nimes: 97066 to 76250
+  offers near: 16 with 55k men, sizes 6875 6000 6000 6000 5045 4022 3513 3431 3358 3015 1954 1396
+turn 84: 71 towns, treasury -9046 (limit -14000, -593 a quarter), tax 10, unity 990, 8 stacks with 252k men, field 115k, morale 60, hired 0k of 274k; aims gaul celtiberia seleucid bithynia; war with gaul 22/378
+  s43 (28050) assaulted nimes: 82600 to 81600
+  army-8 (36210) assaulted nimes: 81600 to 80600
+turn 85: 71 towns, treasury -9250 (limit -14000, 746 a quarter), tax 40, unity 990, 8 stacks with 247k men, field 112k, morale 60, hired 6k of 273k; aims gaul celtiberia seleucid bithynia; war with gaul 22/378
+  lost: army-8 31099 to 22802 men (field 13566, siege 29529) at (68, 32) | it did: batter; enemies in 11: 
+  s18 (87828) took nimes (72400) from gaul
+turn 86: 93 towns, treasury -8746 (limit -14000, 888 a quarter), tax 40, unity 990, 7 stacks with 248k men, field 107k, morale 60, hired 12k of 267k; aims gaul celtiberia seleucid bithynia; war with 
+  aim: celtiberia, then seleucid bithynia rome
+turn 87: 93 towns, treasury -8744 (limit -16000, 905 a quarter), tax 40, unity 990, 7 stacks with 248k men, field 108k, morale 60, hired 0k of 255k; aims celtiberia seleucid bithynia rome; war with 
+  first refusal of buy: supply.city-not-within-range City 'demetrias' is not within one tile of army 's64'.
+turn 88: 93 towns, treasury -8689 (limit -16000, 901 a quarter), tax 40, unity 990, 8 stacks with 270k men, field 125k, morale 61, hired 6k of 255k; aims celtiberia seleucid bithynia carthage; war with 
+  army-8 (36558) took bordeaux (19440) from celtiberia
+  acts: approach 86 batter 9 forage 4 idle 3 join 3 shop 11 siege 7 spent 3 strike 2
+turn 89: 94 towns, treasury -9429 (limit -16000, 793 a quarter), tax 40, unity 990, 8 stacks with 271k men, field 127k, morale 62, hired 1k of 248k; aims celtiberia seleucid bithynia carthage; war with celtiberia 18/625
+  offers near: 13 with 38k men, sizes 6000 5233 5045 4022 3513 3431 2695 2659 1396 1384 1344 1110
+turn 90: 94 towns, treasury -9084 (limit -16000, 814 a quarter), tax 40, unity 976, 8 stacks with 273k men, field 131k, morale 62, hired 2k of 243k; aims celtiberia seleucid carthage bithynia; war with celtiberia 18/611
+turn 91: 94 towns, treasury -9084 (limit -16000, 591 a quarter), tax 40, unity 976, 8 stacks with 273k men, field 133k, morale 63, hired 0k of 235k; aims celtiberia seleucid carthage bithynia; war with celtiberia 18/611
+turn 92: 94 towns, treasury -9068 (limit -16000, 591 a quarter), tax 40, unity 976, 7 stacks with 276k men, field 133k, morale 62, hired 2k of 234k; aims celtiberia seleucid carthage bithynia; war with celtiberia 18/611
+turn 93: 94 towns, treasury -9068 (limit -16000, 521 a quarter), tax 40, unity 976, 7 stacks with 276k men, field 131k, morale 62, hired 0k of 232k; aims celtiberia seleucid bithynia carthage; war with celtiberia 18/611
+turn 94: 94 towns, treasury -9019 (limit -16000, 521 a quarter), tax 40, unity 976, 7 stacks with 289k men, field 135k, morale 60, hired 0k of 232k; aims celtiberia seleucid bithynia carthage; war with celtiberia 18/611
+  lost: army-8 58725 to 29963 men (field 32383, siege 56763) at (50, 37) | it did: approach; enemies in 11: 25960@3 18600@4
+turn 95: 94 towns, treasury -9599 (limit -16000, 781 a quarter), tax 40, unity 990, 6 stacks with 260k men, field 116k, morale 58, hired 0k of 232k; aims celtiberia seleucid bithynia carthage; war with celtiberia 18/561
+  offers near: 15 with 48k men, sizes 6000 5238 5233 4705 4022 3617 3593 3513 3431 2659 1396 1384
+turn 96: 94 towns, treasury -7903 (limit -16000, 885 a quarter), tax 40, unity 976, 6 stacks with 260k men, field 114k, morale 58, hired 0k of 245k; aims celtiberia seleucid rome carthage; war with celtiberia 18/547
+  s18 (83130) took osca (18300) from celtiberia
+turn 97: 95 towns, treasury -7900 (limit -16000, -678 a quarter), tax 10, unity 985, 6 stacks with 260k men, field 114k, morale 59, hired 0k of 237k; aims celtiberia seleucid rome carthage; war with celtiberia 17/532
+  army-8 (28254) took gigia (25300) from celtiberia
+turn 98: 96 towns, treasury -8072 (limit -17000, -716 a quarter), tax 10, unity 990, 6 stacks with 263k men, field 116k, morale 58, hired 4k of 233k; aims celtiberia seleucid rome carthage; war with celtiberia 16/517
+turn 99: 96 towns, treasury -8051 (limit -17000, -780 a quarter), tax 10, unity 990, 6 stacks with 263k men, field 115k, morale 58, hired 0k of 227k; aims celtiberia seleucid rome carthage; war with celtiberia 16/517
+  s18 (82365) took numantia (59316) from celtiberia
+turn 100: 97 towns, treasury -7969 (limit -17000, -782 a quarter), tax 10, unity 990, 7 stacks with 276k men, field 123k, morale 57, hired 0k of 227k; aims celtiberia seleucid rome carthage; war with celtiberia 15/452
+turn 101: 97 towns, treasury -8978 (limit -17000, -769 a quarter), tax 10, unity 990, 7 stacks with 276k men, field 122k, morale 57, hired 0k of 206k; aims celtiberia seleucid rome carthage; war with celtiberia 15/452
+  s43 (53091) assaulted saguntum: 80666 to 77000
+  s18 (79458) took segontia (31050) from celtiberia
+  offers near: 15 with 59k men, sizes 9578 6566 6367 6000 5233 4022 3792 3617 3505 3431 2857 1344
+turn 102: 98 towns, treasury -8834 (limit -17000, -766 a quarter), tax 10, unity 990, 7 stacks with 268k men, field 119k, morale 57, hired 0k of 226k; aims celtiberia seleucid rome carthage; war with celtiberia 14/423
+  s43 (47073) assaulted saguntum: 82250 to 79166
+turn 103: 98 towns, treasury -8801 (limit -17000, 775 a quarter), tax 40, unity 990, 7 stacks with 267k men, field 117k, morale 57, hired 9k of 225k; aims celtiberia seleucid rome carthage; war with celtiberia 14/423
+  s43 (39321) assaulted saguntum: 79166 to 76500
+  s18 (78030) took saguntum (76500) from celtiberia
+  s64 (47795) took genua (19880) from rome
+turn 104: 100 towns, treasury -8943 (limit -17000, 782 a quarter), tax 40, unity 990, 7 stacks with 279k men, field 117k, morale 57, hired 20k of 216k; aims celtiberia seleucid rome carthage; war with celtiberia 13/358 rome 26/924
+  s64 (field 25816) struck army-12 of rome (12100): destroyed
+turn 105: 100 towns, treasury -8928 (limit -17000, 744 a quarter), tax 40, unity 990, 7 stacks with 270k men, field 114k, morale 58, hired 0k of 193k; aims celtiberia rome seleucid carthage; war with celtiberia 13/358 rome 26/899
+  s64 (field 22116) struck army-6 of rome (16013): destroyed
+turn 106: 100 towns, treasury -8928 (limit -17000, 839 a quarter), tax 40, unity 990, 8 stacks with 265k men, field 112k, morale 59, hired 0k of 178k; aims celtiberia rome seleucid carthage; war with celtiberia 13/358 rome 26/874
+  lost: s64 30450 to 0 men (field 16188, siege 30951) at (92, 31); nearest enemy rome 12354 at 1 | it did: strike; enemies in 11: 17898@2
+  s18 (79002) took castulo (21900) from celtiberia
+  s43 (35088) took iliturgi (24750) from celtiberia
+turn 107: 102 towns, treasury -9513 (limit -17000, 1368 a quarter), tax 40, unity 983, 7 stacks with 232k men, field 96k, morale 59, hired 0k of 165k; aims celtiberia rome seleucid carthage; war with celtiberia 11/328 rome 26/899
+  towns lost to rome: brixia
+  offers near: 11 with 33k men, sizes 6000 6000 5233 4022 3505 2450 1636 1344 1269 1132 1110
+turn 108: 101 towns, treasury -7492 (limit -18000, 1369 a quarter), tax 40, unity 954, 7 stacks with 235k men, field 99k, morale 60, hired 2k of 202k; aims celtiberia rome seleucid carthage; war with celtiberia 11/314 rome 27/894
+  s43 (35139) took taletum (30700) from celtiberia
+turn 109: 102 towns, treasury -7480 (limit -18000, 1314 a quarter), tax 40, unity 963, 7 stacks with 233k men, field 100k, morale 61, hired 0k of 199k; aims celtiberia rome seleucid carthage; war with celtiberia 10/299 rome 27/894
+  s43 (34236) took salmantica (29100) from celtiberia
+  army-8 (29998) took cissa (13240) from rome
+turn 110: 104 towns, treasury -7841 (limit -18000, 1325 a quarter), tax 40, unity 981, 7 stacks with 242k men, field 108k, morale 62, hired 10k of 198k; aims celtiberia rome seleucid carthage; war with celtiberia 9/284 rome 26/879
+  s43 (35035) took segovia (31250) from celtiberia
+turn 111: 105 towns, treasury -7832 (limit -18000, 1114 a quarter), tax 40, unity 990, 7 stacks with 238k men, field 109k, morale 63, hired 0k of 182k; aims celtiberia rome seleucid carthage; war with celtiberia 8/269 rome 26/879
+turn 112: 105 towns, treasury -7832 (limit -18000, 1147 a quarter), tax 40, unity 990, 8 stacks with 250k men, field 115k, morale 63, hired 1k of 181k; aims celtiberia rome seleucid carthage; war with celtiberia 8/269 rome 26/879
+  s43 (32547) took igaeditani (28700) from celtiberia
+turn 113: 106 towns, treasury -8516 (limit -18000, 1091 a quarter), tax 40, unity 990, 8 stacks with 252k men, field 116k, morale 63, hired 3k of 180k; aims celtiberia rome seleucid carthage; war with celtiberia 7/254 rome 26/879
+  recruiter s51 is a stack: 8 units, 47659 men
+  s18 (88450) took orangis (36000) from celtiberia
+  s51 (41650) took ariminum (28450) from rome
+  offers near: 11 with 38k men, sizes 6963 6000 5608 5242 5233 3530 1437 1269 1132 1110 787
+turn 114: 108 towns, treasury -6470 (limit -18000, 1083 a quarter), tax 40, unity 990, 8 stacks with 251k men, field 117k, morale 64, hired 2k of 226k; aims celtiberia rome seleucid carthage; war with celtiberia 6/285 rome 25/850
+  s43 (32214) took olisipo (25450) from celtiberia
+turn 115: 114 towns, treasury -6234 (limit -18000, -617 a quarter), tax 10, unity 990, 8 stacks with 250k men, field 118k, morale 64, hired 0k of 223k; aims celtiberia rome seleucid carthage; war with rome 25/850
+  aim: rome, then carthage seleucid ptolemaic
+  recruiter s82 leaves army-8 with 1755 archers
+  s70 (35088) took brixia (15200) from rome
+turn 116: 115 towns, treasury -6207 (limit -19000, -605 a quarter), tax 10, unity 990, 8 stacks with 252k men, field 119k, morale 64, hired 2k of 223k; aims rome carthage seleucid ptolemaic; war with rome 24/835
+  lost: s73 38933 to 28300 men (field 17640, siege 58520) at (120, 36); nearest enemy rome 2950 at 12 | it did: spent; enemies in 11: 13860@7
+  s18 (91200) took malaca (34250) from carthage
+turn 117: 116 towns, treasury -6678 (limit -19000, -544 a quarter), tax 10, unity 990, 8 stacks with 253k men, field 121k, morale 64, hired 13k of 219k; aims rome carthage seleucid ptolemaic; war with carthage 32/847 rome 24/810
+  s43 (field 18104) struck army-2-overflow of carthage (4071): destroyed
+  army-8 (30798) took sexi (25700) from carthage
+turn 118: 117 towns, treasury -6633 (limit -19000, -684 a quarter), tax 10, unity 990, 9 stacks with 258k men, field 121k, morale 63, hired 0k of 206k; aims rome carthage seleucid ptolemaic; war with carthage 31/807 rome 24/810
+  acts: approach 88 army 11 batter 5 blocked 11 forage 8 idle 2 join 3 shop 29 siege 17 spent 7 strike 3
+turn 119: 117 towns, treasury -7237 (limit -20000, -629 a quarter), tax 10, unity 990, 9 stacks with 258k men, field 121k, morale 63, hired 0k of 206k; aims rome carthage seleucid ptolemaic; war with carthage 31/807 rome 24/810
+  towns lost to rome: brixia
+  offers near: 12 with 39k men, sizes 6963 6000 5233 5158 4118 3530 1879 1757 1269 1164 1132 1110
+turn 120: 116 towns, treasury -6714 (limit -20000, -605 a quarter), tax 10, unity 975, 9 stacks with 258k men, field 119k, morale 62, hired 0k of 217k; aims rome carthage seleucid ptolemaic; war with carthage 31/793 rome 25/805
+  towns lost to rome: modena ariminum
+turn 121: 114 towns, treasury -6873 (limit -19000, -644 a quarter), tax 10, unity 945, 8 stacks with 260k men, field 119k, morale 62, hired 1k of 216k; aims rome carthage seleucid ptolemaic; war with carthage 31/793 rome 27/823
+  towns lost to rome: verona
+  s43 (59640) took akra-leuke (48050) from carthage
+turn 122: 114 towns, treasury -7031 (limit -19000, -663 a quarter), tax 10, unity 939, 7 stacks with 262k men, field 115k, morale 61, hired 4k of 215k; aims rome carthage seleucid bithynia; war with carthage 30/778 rome 28/832
+  towns lost to rome: altinum genua
+  s51 (69890) took altinum (12760) from rome
+  s43 (55622) took helice (16480) from carthage
+turn 123: 114 towns, treasury -7023 (limit -19000, -676 a quarter), tax 10, unity 927, 7 stacks with 271k men, field 116k, morale 60, hired 0k of 211k; aims rome carthage bithynia seleucid; war with carthage 29/763 rome 29/835
+  towns lost to rome: altinum
+  s51 (field 20664) struck army-2 of rome (14235): destroyed
+turn 124: 113 towns, treasury -7022 (limit -19000, -674 a quarter), tax 10, unity 937, 7 stacks with 250k men, field 108k, morale 59, hired 0k of 211k; aims rome carthage bithynia seleucid; war with carthage 29/763 rome 30/819
+  s51 (47412) took altinum (10120) from rome
+turn 125: 114 towns, treasury -7259 (limit -19000, -517 a quarter), tax 10, unity 946, 6 stacks with 257k men, field 106k, morale 57, hired 6k of 210k; aims rome carthage bithynia seleucid; war with carthage 29/763 rome 29/804
+  offers near: 11 with 37k men, sizes 11101 6000 5817 3530 2972 2521 1269 1164 1132 1110 788
+turn 126: 114 towns, treasury -6720 (limit -19000, -503 a quarter), tax 10, unity 947, 6 stacks with 257k men, field 103k, morale 56, hired 0k of 254k; aims rome carthage bithynia seleucid; war with carthage 29/752 rome 29/790
+  towns lost to rome: taurasia
+turn 127: 113 towns, treasury -6718 (limit -19000, -552 a quarter), tax 10, unity 932, 6 stacks with 257k men, field 104k, morale 57, hired 0k of 254k; aims rome carthage bithynia seleucid; war with carthage 29/752 rome 30/799
+  s51 (field 14248) struck army-2 of rome (5760): destroyed
+turn 128: 113 towns, treasury -6718 (limit -19000, -552 a quarter), tax 10, unity 957, 6 stacks with 261k men, field 106k, morale 57, hired 13k of 253k; aims rome carthage bithynia seleucid; war with carthage 29/777 rome 30/774
+  towns lost to carthage: helice
+turn 129: 112 towns, treasury -6908 (limit -19000, -593 a quarter), tax 10, unity 942, 6 stacks with 267k men, field 108k, morale 58, hired 5k of 235k; aims rome carthage bithynia seleucid; war with carthage 30/786 rome 30/774
+  s18 (field 23688) struck army-15 of carthage (2860): destroyed
+  s70 (37296) took taurasia (11280) from rome
+turn 130: 113 towns, treasury -6896 (limit -19000, -642 a quarter), tax 10, unity 976, 7 stacks with 276k men, field 112k, morale 59, hired 0k of 230k; aims rome carthage bithynia seleucid; war with carthage 30/761 rome 29/759
+  s51 (49775) took antium (37500) from rome
+turn 131: 114 towns, treasury -7282 (limit -19000, -634 a quarter), tax 10, unity 985, 7 stacks with 270k men, field 113k, morale 60, hired 0k of 230k; aims rome carthage bithynia seleucid; war with carthage 30/761 rome 28/744
+  s51 (46816) took capua (28950) from rome
+  offers near: 11 with 32k men, sizes 8985 6000 3530 3456 2972 2500 1269 1164 1132 1110 788
+turn 132: 115 towns, treasury -7798 (limit -19000, -576 a quarter), tax 10, unity 990, 7 stacks with 266k men, field 114k, morale 61, hired 0k of 226k; aims rome carthage bithynia ptolemaic; war with carthage 30/753 rome 27/715
+  s76 (101290) took brixia (12360) from rome
+  s51 (44289) took neapolis (26850) from rome
+turn 133: 117 towns, treasury -7750 (limit -20000, 1113 a quarter), tax 40, unity 990, 7 stacks with 273k men, field 116k, morale 62, hired 8k of 225k; aims rome carthage bithynia ptolemaic; war with carthage 30/753 rome 25/685
+turn 134: 117 towns, treasury -7750 (limit -20000, 1093 a quarter), tax 40, unity 990, 7 stacks with 277k men, field 118k, morale 63, hired 3k of 216k; aims rome carthage bithynia ptolemaic; war with carthage 30/753 rome 25/685
+  s76 (100450) took genua (15560) from rome
+  s51 (44604) took paestum (31250) from rome
+turn 135: 119 towns, treasury -7702 (limit -20000, 1063 a quarter), tax 40, unity 990, 7 stacks with 275k men, field 119k, morale 63, hired 0k of 213k; aims rome carthage bithynia ptolemaic; war with carthage 30/753 rome 23/655
+  crossing: board at (161, 45), land at (161, 45), for 177 rival towns
+  crossing: board at (162, 45), land at (162, 45), for 177 rival towns
+  crossing: board at (160, 46), land at (160, 46), for 177 rival towns
+  100 ships at sestos
+  first refusal of order-fleet: naval.city-not-free City 'sestos' is already building a fleet.
+  100 ships at perinthus
+  100 ships at aenus
+  s51 (43740) took thurii (25800) from rome
+turn 136: 125 towns, treasury -10002 (limit -20000, 1090 a quarter), tax 40, unity 990, 8 stacks with 286k men, field 125k, morale 63, hired 1k of 213k; aims rome carthage bithynia ptolemaic; war with carthage 30/753 rome 17/540
+turn 137: 125 towns, treasury -10884 (limit -20000, 389 a quarter), tax 40, unity 990, 8 stacks with 289k men, field 127k, morale 64, hired 2k of 211k; aims rome carthage bithynia ptolemaic; war with carthage 30/753 rome 17/540
+  offers near: 14 with 50k men, sizes 9573 6469 6331 6000 6000 3735 3530 2500 1269 1164 1132 1110
+turn 138: 125 towns, treasury -9454 (limit -20000, 483 a quarter), tax 40, unity 976, 8 stacks with 289k men, field 128k, morale 65, hired 0k of 233k; aims rome carthage bithynia ptolemaic; war with carthage 30/748 rome 17/526
+turn 139: 125 towns, treasury -9577 (limit -20000, 346 a quarter), tax 40, unity 976, 8 stacks with 295k men, field 130k, morale 65, hired 6k of 232k; aims rome carthage bithynia ptolemaic; war with carthage 30/748 rome 17/526
+  s51 (46784) took alba-fucens (33050) from rome
+turn 140: 128 towns, treasury -9553 (limit -20000, 302 a quarter), tax 40, unity 990, 8 stacks with 300k men, field 131k, morale 66, hired 6k of 226k; aims rome carthage bithynia ptolemaic; war with carthage 30/748 rome 14/471
+turn 141: 128 towns, treasury -9553 (limit -20000, 328 a quarter), tax 40, unity 990, 8 stacks with 300k men, field 129k, morale 65, hired 0k of 220k; aims rome carthage bithynia ptolemaic; war with carthage 30/748 rome 14/471
+turn 142: 128 towns, treasury -9553 (limit -20000, 328 a quarter), tax 40, unity 990, 9 stacks with 315k men, field 136k, morale 64, hired 0k of 220k; aims rome carthage bithynia ptolemaic; war with carthage 30/748 rome 14/471
+  s51 (47302) assaulted rome: 118233 to 113233
+turn 143: 128 towns, treasury -10346 (limit -20000, 328 a quarter), tax 40, unity 990, 9 stacks with 310k men, field 131k, morale 63, hired 0k of 220k; aims rome carthage bithynia ptolemaic; war with carthage 30/748 rome 14/471
+  lost: s51 39649 to 28153 men (field 14003, siege 41540) at (101, 44); nearest enemy rome 36180 at 7 | it did: batter; enemies in 11: 
+  offers near: 16 with 67k men, sizes 12094 10650 6000 6000 6000 6000 4617 3735 3036 2500 1269 1164
+turn 144: 128 towns, treasury -9117 (limit -20000, 475 a quarter), tax 40, unity 990, 9 stacks with 308k men, field 127k, morale 62, hired 9k of 240k; aims rome carthage bithynia ptolemaic; war with carthage 30/746 rome 14/432
+turn 145: 128 towns, treasury -9117 (limit -20000, 282 a quarter), tax 40, unity 990, 9 stacks with 308k men, field 123k, morale 62, hired 0k of 231k; aims rome carthage bithynia ptolemaic; war with carthage 30/746 rome 14/432
+turn 146: 128 towns, treasury -9363 (limit -20000, 282 a quarter), tax 40, unity 990, 8 stacks with 316k men, field 126k, morale 59, hired 8k of 230k; aims rome carthage bithynia ptolemaic; war with carthage 30/746 rome 14/432
+  s51 (27199) assaulted rome: 111383 to 106716
+turn 147: 128 towns, treasury -9363 (limit -20000, 151 a quarter), tax 40, unity 990, 8 stacks with 311k men, field 121k, morale 58, hired 0k of 222k; aims rome carthage bithynia ptolemaic; war with carthage 30/746 rome 14/432
+  s51 (22002) assaulted rome: 106716 to 102050
+turn 148: 128 towns, treasury -9363 (limit -20000, 197 a quarter), tax 40, unity 990, 9 stacks with 324k men, field 130k, morale 58, hired 0k of 222k; aims rome carthage bithynia ptolemaic; war with carthage 30/746 rome 14/432
+  acts: approach 98 army 9 batter 3 blocked 22 forage 6 shop 30 siege 13 spent 6 strike 3
+turn 149: 128 towns, treasury -10079 (limit -20000, 226 a quarter), tax 40, unity 990, 9 stacks with 324k men, field 129k, morale 58, hired 0k of 222k; aims rome carthage bithynia ptolemaic; war with carthage 30/746 rome 14/432
+  offers near: 17 with 60k men, sizes 10650 6129 6000 6000 4617 4035 3735 3451 3078 3036 2336 2159
+turn 150: 128 towns, treasury -9913 (limit -20000, 249 a quarter), tax 40, unity 976, 9 stacks with 343k men, field 132k, morale 58, hired 19k of 223k; aims rome carthage bithynia ptolemaic; war with carthage 30/747 rome 14/418
+  recruiter s82 is a stack: 7 units, 45300 men
+turn 151: 128 towns, treasury -10227 (limit -20000, -2087 a quarter), tax 10, unity 976, 9 stacks with 350k men, field 136k, morale 58, hired 6k of 203k; aims rome carthage bithynia ptolemaic; war with carthage 30/747 rome 14/418
+  s51 (17085) assaulted rome: 110433 to 106100
+  s18 (field 20808) struck army-0 of carthage (11151): destroyed
+turn 152: 128 towns, treasury -10227 (limit -20000, -2166 a quarter), tax 10, unity 990, 9 stacks with 332k men, field 132k, morale 58, hired 0k of 197k; aims rome carthage bithynia ptolemaic; war with carthage 30/722 rome 14/418
+  lost: s18 39714 to 0 men (field 16626, siege 54672) at (88, 25); nearest enemy rome 24837 at 1 | it did: strike; enemies in 11: 30753@4
+  s51 (13005) assaulted rome: 106100 to 101766
+turn 153: 128 towns, treasury -10227 (limit -20000, -1754 a quarter), tax 10, unity 965, 8 stacks with 293k men, field 115k, morale 59, hired 6k of 197k; aims rome carthage bithynia ptolemaic; war with carthage 30/722 rome 14/443
+  lost: s43 68540 to 44656 men (field 30090, siege 56406) at (84, 31); nearest enemy carthage 1764 at 38 | it did: approach; enemies in 11: 24837@5
+  s51 (8823) assaulted rome: 101766 to 63000
+  s70 (57783) took verona (16800) from rome
+turn 154: 130 towns, treasury -10203 (limit -20000, -1482 a quarter), tax 10, unity 990, 9 stacks with 283k men, field 115k, morale 59, hired 0k of 191k; aims rome carthage bithynia ptolemaic; war with carthage 30/722 rome 12/383
+  s51 (7701) assaulted rome: 63000 to 61000
+turn 155: 130 towns, treasury -11076 (limit -20000, -1484 a quarter), tax 10, unity 990, 9 stacks with 279k men, field 115k, morale 60, hired 0k of 191k; aims rome carthage bithynia ptolemaic; war with carthage 30/722 rome 12/383
+  strike: s70 goes for rome (60000) of rome, unity 369, 12 towns, on foot
+  s51 (5049) assaulted rome: 60000 to 58000
+  offers near: 13 with 51k men, sizes 8922 6179 6129 6000 6000 4617 3735 3451 2159 1164 1132 1051
+turn 156: 130 towns, treasury -11909 (limit -20000, -1445 a quarter), tax 10, unity 990, 8 stacks with 278k men, field 117k, morale 59, hired 0k of 230k; aims rome carthage bithynia ptolemaic; war with carthage 30/726 rome 12/369
+  s70 (60642) took rome (58000) from rome
+  recruiter s109 leaves s100 with 3500 archers
+  crossing: board at (161, 45), land at (161, 45), for 177 rival towns
+  crossing: board at (162, 45), land at (162, 45), for 177 rival towns
+  crossing: board at (160, 46), land at (160, 46), for 177 rival towns
+turn 157: 142 towns, treasury -10387 (limit -20000, 625 a quarter), tax 40, unity 990, 8 stacks with 272k men, field 115k, morale 60, hired 0k of 226k; aims rome carthage bithynia ptolemaic; war with carthage 30/726
+  aim: carthage, then bithynia ptolemaic seleucid
+turn 158: 142 towns, treasury -10387 (limit -20000, 1332 a quarter), tax 40, unity 990, 8 stacks with 272k men, field 116k, morale 61, hired 0k of 226k; aims carthage bithynia ptolemaic seleucid; war with carthage 30/726
+turn 159: 142 towns, treasury -10387 (limit -20000, 1332 a quarter), tax 40, unity 990, 9 stacks with 288k men, field 128k, morale 62, hired 0k of 226k; aims carthage bithynia ptolemaic seleucid; war with carthage 30/726
+turn 160: 142 towns, treasury -10387 (limit -20000, 1332 a quarter), tax 40, unity 990, 9 stacks with 290k men, field 129k, morale 62, hired 2k of 219k; aims carthage bithynia ptolemaic seleucid; war with carthage 30/726
+turn 161: 142 towns, treasury -11481 (limit -20000, 1278 a quarter), tax 40, unity 990, 9 stacks with 290k men, field 131k, morale 63, hired 0k of 217k; aims carthage bithynia ptolemaic seleucid; war with carthage 30/726
+  recruiter s113 leaves s100 with 3500 archers
+  offers near: 12 with 47k men, sizes 6496 6179 6129 6000 6000 4617 3735 3451 1952 1051 933 788
+turn 162: 142 towns, treasury -10100 (limit -20000, 1343 a quarter), tax 40, unity 951, 9 stacks with 287k men, field 131k, morale 63, hired 0k of 232k; aims carthage bithynia ptolemaic seleucid; war with carthage 30/755
+turn 163: 142 towns, treasury -10100 (limit -20000, -1277 a quarter), tax 10, unity 951, 7 stacks with 287k men, field 133k, morale 64, hired 0k of 232k; aims carthage bithynia ptolemaic seleucid; war with carthage 30/755
+turn 164: 142 towns, treasury -10100 (limit -20000, -1277 a quarter), tax 10, unity 951, 7 stacks with 287k men, field 135k, morale 64, hired 0k of 232k; aims carthage bithynia ptolemaic seleucid; war with carthage 30/755
+turn 165: 142 towns, treasury -10100 (limit -20000, -1204 a quarter), tax 10, unity 951, 7 stacks with 300k men, field 141k, morale 64, hired 0k of 232k; aims carthage bithynia ptolemaic seleucid; war with carthage 30/755
+turn 166: 142 towns, treasury -10292 (limit -20000, -1067 a quarter), tax 10, unity 951, 6 stacks with 306k men, field 140k, morale 63, hired 6k of 231k; aims carthage bithynia ptolemaic seleucid; war with carthage 30/755
+turn 167: 142 towns, treasury -11535 (limit -20000, -1034 a quarter), tax 10, unity 951, 6 stacks with 306k men, field 138k, morale 62, hired 0k of 225k; aims carthage bithynia ptolemaic seleucid; war with carthage 30/755
+  100 ships at sestos
+  offers near: 11 with 41k men, sizes 6547 6179 6129 6000 4617 3735 3451 1952 1051 933 788
+turn 168: 142 towns, treasury -12904 (limit -20000, -846 a quarter), tax 10, unity 952, 6 stacks with 306k men, field 135k, morale 61, hired 0k of 227k; aims carthage bithynia ptolemaic seleucid; war with carthage 30/759
+  towns lost to carthage: dimale
+turn 169: 141 towns, treasury -12904 (limit -20000, 1324 a quarter), tax 40, unity 937, 6 stacks with 310k men, field 135k, morale 61, hired 3k of 226k; aims carthage bithynia ptolemaic seleucid; war with carthage 31/768
+turn 170: 141 towns, treasury -12904 (limit -20000, 1233 a quarter), tax 40, unity 937, 6 stacks with 310k men, field 132k, morale 60, hired 0k of 222k; aims carthage bithynia ptolemaic seleucid; war with carthage 31/768
+  s76 landed at (162, 46)
+  s100 landed at (163, 46)
+turn 171: 141 towns, treasury -12904 (limit -20000, 1233 a quarter), tax 40, unity 937, 9 stacks with 310k men, field 129k, morale 59, hired 0k of 222k; aims carthage bithynia ptolemaic seleucid; war with carthage 31/768
+  s76 (84474) took assos (32300) from seleucid
+turn 172: 142 towns, treasury -13034 (limit -20000, 1216 a quarter), tax 40, unity 946, 9 stacks with 330k men, field 136k, morale 57, hired 6k of 222k; aims carthage bithynia ptolemaic seleucid; war with carthage 31/768 media 14/874 seleucid 83/975
+  s43 landed at (162, 46)
+  s70 landed at (163, 46)
+  s100 (field 32340) struck army-1 of seleucid (3068): destroyed
+turn 173: 142 towns, treasury -14365 (limit -20000, 424 a quarter), tax 40, unity 971, 10 stacks with 329k men, field 134k, morale 57, hired 0k of 216k; aims carthage seleucid bithynia ptolemaic; war with carthage 31/768 media 14/874 seleucid 83/950
+  s76 (81536) took sardis (55800) from seleucid
+  s43 (59592) took cyzicus (30250) from seleucid
+  s70 (55660) took lampsacus (44250) from seleucid
+  s100 (46640) took smyrna (31000) from seleucid
+  offers near: 10 with 38k men, sizes 6547 6285 6129 6000 4617 3735 1952 1116 933 788
+turn 174: 146 towns, treasury -13083 (limit -20000, 473 a quarter), tax 40, unity 990, 9 stacks with 323k men, field 129k, morale 56, hired 0k of 229k; aims carthage seleucid bithynia ptolemaic; war with carthage 31/767 media 14/882 seleucid 79/912
+  s125 landed at (162, 46)
+  s76 (80085) took ephesus (65500) from seleucid
+turn 175: 147 towns, treasury -13849 (limit -20000, 497 a quarter), tax 40, unity 990, 9 stacks with 333k men, field 138k, morale 57, hired 12k of 229k; aims carthage seleucid bithynia ptolemaic; war with carthage 31/767 media 14/882 seleucid 78/897
+  s76 (82998) took thyatira (50600) from seleucid
+  s70 (55689) took celaenae (34800) from seleucid
+  s100 (47025) took myra (30900) from seleucid
+turn 176: 150 towns, treasury -13717 (limit -20000, 339 a quarter), tax 40, unity 990, 8 stacks with 326k men, field 137k, morale 57, hired 0k of 217k; aims carthage seleucid bithynia ptolemaic; war with carthage 31/767 media 14/882 seleucid 75/852
+  s121 landed at (163, 46)
+  s82 landed at (162, 46)
+  s70 (53012) took sagalassus (41850) from seleucid
+turn 177: 151 towns, treasury -13673 (limit -20000, 443 a quarter), tax 40, unity 990, 9 stacks with 325k men, field 139k, morale 58, hired 0k of 217k; aims carthage seleucid bithynia ptolemaic; war with carthage 31/767 media 14/882 seleucid 74/837
+  s127 landed at (163, 46)
+  s76 (83580) took telmessus (40100) from seleucid
+  s43 (66696) took phaselis (36450) from seleucid
+turn 178: 153 towns, treasury -13805 (limit -20000, 471 a quarter), tax 40, unity 990, 9 stacks with 342k men, field 149k, morale 58, hired 6k of 217k; aims carthage seleucid bithynia ptolemaic; war with carthage 31/767 media 14/882 seleucid 72/807
+  s100 (field 32580) struck army-3 of seleucid (11310): destroyed
+  acts: approach 35 army 2 blocked 7 boar 81 forage 2 shop 15 siege 14 spent 3 strike 3
+turn 179: 153 towns, treasury -14712 (limit -20000, 561 a quarter), tax 40, unity 990, 8 stacks with 336k men, field 147k, morale 59, hired 0k of 211k; aims carthage seleucid bithynia ptolemaic; war with carthage 31/767 media 14/882 seleucid 72/782
+  s76 (84878) took syedra (36950) from seleucid
+  s70 (53741) took laranda (39800) from seleucid
+  s125 (24282) took acroinon (15280) from seleucid
+  offers near: 10 with 29k men, sizes 6285 6129 4082 3518 3216 1952 1300 1116 933 788
+turn 180: 156 towns, treasury -13062 (limit -20000, 633 a quarter), tax 40, unity 990, 8 stacks with 331k men, field 148k, morale 60, hired 0k of 223k; aims carthage seleucid bithynia ptolemaic; war with carthage 31/762 media 14/886 seleucid 69/754
+  s128 landed at (162, 46)
+  s43 (68440) took aremurium (32450) from seleucid
+turn 181: 157 towns, treasury -13042 (limit -20000, 552 a quarter), tax 40, unity 990, 8 stacks with 330k men, field 150k, morale 61, hired 0k of 215k; aims carthage seleucid bithynia ptolemaic; war with carthage 31/762 media 14/886 seleucid 68/739
+  s76 (86016) took seleucia (52100) from seleucid
+  s70 (53613) took gordium (17200) from seleucid
+  s100 (44919) took iconium (20280) from seleucid
+  s125 (22833) took gangra (18360) from seleucid
+turn 182: 161 towns, treasury -12930 (limit -20000, 559 a quarter), tax 40, unity 990, 8 stacks with 326k men, field 150k, morale 62, hired 0k of 215k; aims carthage seleucid bithynia ptolemaic; war with carthage 31/762 media 14/886 seleucid 64/679
+  s76 (85085) took soli-2 (57150) from seleucid
+  s70 (53952) took nyssa (21520) from seleucid
+turn 183: 165 towns, treasury -12720 (limit -20000, 608 a quarter), tax 40, unity 990, 8 stacks with 324k men, field 151k, morale 63, hired 0k of 215k; aims carthage seleucid bithynia ptolemaic; war with carthage 31/762 media 14/886 seleucid 60/609
+  s76 (83358) took adana (48500) from seleucid
+  s43 (70680) took tarsus (63050) from seleucid
+  s82 (69601) took synnada (22000) from seleucid
+turn 184: 168 towns, treasury -12598 (limit -20000, 678 a quarter), tax 40, unity 990, 9 stacks with 338k men, field 162k, morale 63, hired 6k of 210k; aims carthage seleucid bithynia ptolemaic; war with carthage 31/762 media 14/886 seleucid 57/564
+  aim: seleucid, then carthage bithynia ptolemaic
+  s76 (field 21105) struck army-4 of seleucid (16116): destroyed
+  s43 (68607) took tyana (41600) from seleucid
+turn 185: 169 towns, treasury -13807 (limit -20000, 878 a quarter), tax 40, unity 990, 9 stacks with 327k men, field 159k, morale 64, hired 1k of 203k; aims seleucid carthage bithynia ptolemaic; war with carthage 31/762 media 14/886 seleucid 56/524
+  towns lost to seleucid: smyrna
+  s43 (67904) took mazaca (56700) from seleucid
+  offers near: 11 with 29k men, sizes 6129 4082 4016 3518 3216 2404 1567 1300 1116 933 788
+turn 186: 169 towns, treasury -12287 (limit -20000, 1032 a quarter), tax 40, unity 970, 8 stacks with 325k men, field 162k, morale 65, hired 0k of 216k; aims seleucid carthage bithynia ptolemaic; war with carthage 31/752 media 14/890 seleucid 56/534
+  s82 (field 24512) struck army-6 of seleucid (21045): destroyed
+  s76 (62169) took issus (45850) from seleucid
+turn 187: 170 towns, treasury -12207 (limit -20000, -2040 a quarter), tax 10, unity 990, 8 stacks with 292k men, field 154k, morale 66, hired 0k of 216k; aims seleucid carthage bithynia ptolemaic; war with carthage 31/752 media 14/890 seleucid 55/494
+  s131 landed at (162, 46)
+  s100 (field 55062) struck army-4 of seleucid (13054): destroyed
+  s82 (field 15925) struck army-8 of seleucid (7375): destroyed
+turn 188: 170 towns, treasury -12207 (limit -20000, -1892 a quarter), tax 10, unity 990, 8 stacks with 278k men, field 149k, morale 66, hired 0k of 216k; aims seleucid carthage bithynia ptolemaic; war with carthage 31/752 media 14/890 seleucid 55/444
+  s82 (field 13662) struck army-8 of seleucid (885): destroyed
+turn 189: 170 towns, treasury -12340 (limit -20000, -1773 a quarter), tax 10, unity 990, 8 stacks with 281k men, field 150k, morale 66, hired 3k of 216k; aims seleucid carthage bithynia ptolemaic; war with carthage 31/752 media 14/890 seleucid 55/419
+  lost: s100 68666 to 63802 men (field 51310, siege 69090) at (226, 53); nearest enemy media 24156 at 14 | it did: approach; enemies in 11: 9263@6
+  s100 (62288) assaulted antioch: 116583 to 113333
+  s82 (field 13601) struck army-8 of seleucid (2183): destroyed
+turn 190: 170 towns, treasury -12340 (limit -20000, -1751 a quarter), tax 10, unity 990, 9 stacks with 275k men, field 146k, morale 66, hired 0k of 210k; aims seleucid carthage bithynia ptolemaic; war with carthage 31/752 media 14/890 seleucid 55/369
+  s100 (52272) assaulted antioch: 113333 to 110416
+  s76 (58310) assaulted antioch: 110416 to 107500
+  s43 (63882) assaulted antioch: 107500 to 104583
+turn 191: 170 towns, treasury -12723 (limit -20000, -1611 a quarter), tax 10, unity 990, 9 stacks with 261k men, field 135k, morale 65, hired 0k of 210k; aims seleucid carthage bithynia ptolemaic; war with carthage 31/752 media 14/890 seleucid 55/369
+  s100 (43840) assaulted antioch: 104833 to 101916
+  s76 (52850) assaulted antioch: 101916 to 99000
+  s43 (56364) assaulted antioch: 99000 to 74300
+  offers near: 15 with 51k men, sizes 8880 6129 6000 6000 4082 4016 3216 2833 2271 2057 1567 1300
+turn 192: 170 towns, treasury -12971 (limit -20000, -1426 a quarter), tax 10, unity 990, 9 stacks with 248k men, field 126k, morale 65, hired 0k of 241k; aims seleucid carthage bithynia ptolemaic; war with carthage 31/738 media 14/894 seleucid 55/380
+  s100 (field 27962) struck army-13 of media (20100): destroyed
+  s76 (47740) assaulted antioch: 74300 to 73150
+  s43 (49737) assaulted antioch: 73150 to 72000
+  s70 (field 17360) struck army-12 of seleucid (7852): destroyed
+turn 193: 170 towns, treasury -12971 (limit -20000, -1306 a quarter), tax 10, unity 990, 9 stacks with 225k men, field 112k, morale 65, hired 1k of 240k; aims seleucid carthage bithynia ptolemaic; war with carthage 31/738 media 14/869 seleucid 55/355
+  s128 (23253) assaulted antioch: 72000 to 70850
+  s100 (field 20040) struck army-0 of media (15904): destroyed
+  s76 (42840) assaulted antioch: 70850 to 69700
+  s43 (43890) assaulted antioch: 69700 to 68550
+turn 194: 170 towns, treasury -13959 (limit -20000, -1076 a quarter), tax 10, unity 990, 9 stacks with 211k men, field 101k, morale 64, hired 0k of 232k; aims seleucid carthage bithynia ptolemaic; war with carthage 31/738 media 14/844 seleucid 55/355
+  s134 landed at (162, 46)
+  s76 (38280) assaulted antioch: 68550 to 67400
+  s70 (46134) assaulted antioch: 67400 to 66450
+turn 195: 170 towns, treasury -13959 (limit -20000, -986 a quarter), tax 10, unity 990, 8 stacks with 207k men, field 96k, morale 63, hired 0k of 228k; aims seleucid carthage bithynia ptolemaic; war with carthage 31/738 media 14/844 seleucid 55/355
+  strike: s70 goes for antioch (66450) of seleucid, unity 355, 55 towns, on foot
+  s100 (field 12824) struck army-10 of carthage (6790): destroyed
+  s43 (53212) assaulted antioch: 66450 to 65500
+turn 196: 170 towns, treasury -13959 (limit -20000, -955 a quarter), tax 10, unity 990, 7 stacks with 200k men, field 91k, morale 62, hired 0k of 228k; aims seleucid carthage bithynia ptolemaic; war with carthage 31/713 media 14/844 seleucid 55/355
+  s70 (73160) took antioch (68250) from seleucid
+turn 197: 225 towns, treasury -8394 (limit -20000, -892 a quarter), tax 10, unity 990, 7 stacks with 203k men, field 93k, morale 62, hired 6k of 223k; aims seleucid carthage bithynia ptolemaic; war with carthage 31/713 media 14/844
+  aim: carthage, then media bithynia ptolemaic
+  offers near: 29 with 106k men, sizes 11965 8880 7000 7000 6448 6225 6129 4123 4082 4016 3608 3216
+turn 198: 225 towns, treasury -9119 (limit -20000, -480 a quarter), tax 10, unity 990, 7 stacks with 218k men, field 104k, morale 61, hired 0k of 222k; aims carthage media bithynia ptolemaic; war with carthage 31/700 media 14/848
+  towns lost to media: erivan
+turn 199: 224 towns, treasury -9119 (limit -20000, -625 a quarter), tax 10, unity 975, 7 stacks with 224k men, field 106k, morale 62, hired 5k of 209k; aims carthage media bithynia ptolemaic; war with carthage 31/700 media 15/857
+  s100 (field 12060) struck army-4 of media (5723): destroyed
+turn 200: 224 towns, treasury -9119 (limit -20000, -609 a quarter), tax 10, unity 990, 7 stacks with 219k men, field 104k, morale 62, hired 0k of 204k; aims carthage media bithynia ptolemaic; war with carthage 31/700 media 15/832
+turn 201: 224 towns, treasury -9304 (limit -20000, -548 a quarter), tax 10, unity 990, 7 stacks with 228k men, field 107k, morale 63, hired 8k of 200k; aims carthage media bithynia ptolemaic; war with carthage 31/700 media 15/832
+  s137 landed at (162, 46)
+  s70 (field 19456) struck army-3 of media (14040): destroyed
+turn 202: 224 towns, treasury -9295 (limit -20000, -609 a quarter), tax 10, unity 990, 8 stacks with 254k men, field 114k, morale 63, hired 28k of 192k; aims carthage media bithynia ptolemaic; war with carthage 31/700 media 15/807
+  s82 (64960) took pessinus (12960) from bithynia
+turn 203: 226 towns, treasury -9520 (limit -20000, -753 a quarter), tax 10, unity 990, 8 stacks with 255k men, field 116k, morale 63, hired 2k of 164k; aims carthage media bithynia ptolemaic; war with bithynia 11/570 carthage 31/675 media 15/807
+  recruiter s113 is a stack: 10 units, 45519 men
+  s137 (17422) took astacus (14320) from bithynia
+  offers near: 29 with 109k men, sizes 8970 8413 7126 7000 7000 6448 6129 5918 5779 4790 4082 4016
+turn 204: 227 towns, treasury -9755 (limit -20000, -814 a quarter), tax 10, unity 990, 8 stacks with 255k men, field 117k, morale 64, hired 0k of 222k; aims carthage bithynia media ptolemaic; war with bithynia 10/546 carthage 31/661 media 15/811
+  s43 (field 24418) struck army-7 of media (18655): destroyed
+  s82 (64400) took calpe (28600) from bithynia
+turn 205: 229 towns, treasury -9624 (limit -20000, 3497 a quarter), tax 40, unity 990, 8 stacks with 242k men, field 114k, morale 65, hired 7k of 222k; aims carthage bithynia media ptolemaic; war with bithynia 8/511 carthage 31/661 media 15/786
+  recruiter s143 leaves s82 with 2771 archers
+  s140 landed at (162, 46)
+turn 206: 229 towns, treasury -9624 (limit -20000, 3501 a quarter), tax 40, unity 990, 8 stacks with 242k men, field 115k, morale 65, hired 0k of 215k; aims carthage bithynia media ptolemaic; war with bithynia 8/511 carthage 31/661 media 15/786
+  towns lost to media: bezabde
+turn 207: 228 towns, treasury -9624 (limit -20000, 3486 a quarter), tax 40, unity 975, 8 stacks with 249k men, field 117k, morale 65, hired 7k of 215k; aims carthage bithynia media ptolemaic; war with bithynia 8/511 carthage 31/661 media 16/795
+turn 208: 228 towns, treasury -9624 (limit -20000, 3446 a quarter), tax 40, unity 975, 9 stacks with 272k men, field 131k, morale 65, hired 7k of 208k; aims carthage bithynia media ptolemaic; war with bithynia 8/511 carthage 31/661 media 16/795
+  100 ships at sestos
+  s82 (74970) took sesamus (24150) from bithynia
+  acts: approach 71 army 19 batter 15 blocked 2 boar 6 forage 4 idle 1 join 1 shop 16 siege 20 spent 4 strike 12
+turn 209: 236 towns, treasury -10559 (limit -20000, 3578 a quarter), tax 40, unity 990, 9 stacks with 271k men, field 131k, morale 65, hired 0k of 201k; aims carthage bithynia media ptolemaic; war with carthage 31/661 media 16/795
+  offers near: 30 with 115k men, sizes 14829 9466 8970 8413 6129 5918 5779 5576 4790 4082 4016 3678
+turn 210: 236 towns, treasury -6704 (limit -20000, 3475 a quarter), tax 40, unity 976, 9 stacks with 277k men, field 137k, morale 66, hired 6k of 243k; aims carthage media ptolemaic numidia; war with carthage 31/647 media 16/794
+turn 211: 236 towns, treasury -6704 (limit -20000, -1323 a quarter), tax 10, unity 976, 9 stacks with 277k men, field 138k, morale 66, hired 0k of 237k; aims carthage media ptolemaic numidia; war with carthage 31/647 media 16/794
+  s70 (field 15400) struck army-2 of media (9455): destroyed
+  s43 (59410) took erivan (24560) from media
+turn 212: 237 towns, treasury -6996 (limit -20000, -1323 a quarter), tax 10, unity 990, 9 stacks with 268k men, field 134k, morale 67, hired 0k of 237k; aims carthage media ptolemaic numidia; war with carthage 31/647 media 15/754
+  s144 landed at (162, 46)
+turn 213: 237 towns, treasury -6996 (limit -20000, -1234 a quarter), tax 10, unity 990, 9 stacks with 268k men, field 133k, morale 67, hired 0k of 237k; aims carthage media ptolemaic numidia; war with carthage 31/647 media 15/754
+turn 214: 237 towns, treasury -6996 (limit -20000, -1235 a quarter), tax 10, unity 990, 10 stacks with 281k men, field 138k, morale 65, hired 0k of 237k; aims carthage media ptolemaic numidia; war with carthage 31/647 media 15/754
+  s43 (field 22555) struck army-3 of media (6222): destroyed
+turn 215: 237 towns, treasury -7571 (limit -20000, -1235 a quarter), tax 10, unity 990, 10 stacks with 279k men, field 136k, morale 64, hired 3k of 237k; aims carthage media ptolemaic numidia; war with carthage 31/647 media 15/729
+  s100 (field 16575) struck army-1 of media (2832): destroyed
+  offers near: 28 with 108k men, sizes 14829 9593 9466 8970 8413 5918 5779 4790 4016 3678 3141 3091
+turn 216: 237 towns, treasury -8089 (limit -20000, -1224 a quarter), tax 10, unity 990, 10 stacks with 283k men, field 134k, morale 64, hired 5k of 243k; aims carthage media ptolemaic numidia; war with carthage 31/636 media 15/699
+turn 217: 237 towns, treasury -8089 (limit -20000, 3222 a quarter), tax 40, unity 990, 10 stacks with 303k men, field 138k, morale 64, hired 19k of 226k; aims carthage media ptolemaic numidia; war with carthage 31/636 media 15/699
+  s113 landed at (162, 46)
+turn 218: 237 towns, treasury -8089 (limit -20000, 3034 a quarter), tax 40, unity 990, 10 stacks with 303k men, field 138k, morale 64, hired 0k of 207k; aims carthage media ptolemaic numidia; war with carthage 31/636 media 15/699
+  towns lost to carthage: hemeroscopium
+turn 219: 236 towns, treasury -8089 (limit -20000, 3116 a quarter), tax 40, unity 975, 10 stacks with 303k men, field 137k, morale 64, hired 0k of 207k; aims carthage media ptolemaic numidia; war with carthage 32/645 media 15/699
+  crossing: board at (159, 47), land at (159, 47), for 81 rival towns
+turn 220: 236 towns, treasury -8089 (limit -20000, 3116 a quarter), tax 40, unity 975, 11 stacks with 336k men, field 147k, morale 63, hired 18k of 207k; aims carthage media ptolemaic numidia; war with carthage 32/645 media 15/699
+  s43 (44679) took kars (34000) from media
+  s100 (30552) took bezabde (27760) from media
+  s152 (field 9519) struck army-10-overflow of carthage (1326): destroyed
+turn 221: 238 towns, treasury -8594 (limit -20000, 2989 a quarter), tax 40, unity 990, 11 stacks with 333k men, field 145k, morale 63, hired 0k of 189k; aims carthage media ptolemaic numidia; war with carthage 32/620 media 13/669
+  towns lost to carthage: cissa
+  offers near: 24 with 81k men, sizes 14829 9466 8441 5918 5779 4016 3933 3271 3141 2534 2500 2500
+turn 222: 237 towns, treasury -5320 (limit -20000, 3078 a quarter), tax 40, unity 961, 11 stacks with 336k men, field 147k, morale 63, hired 2k of 211k; aims carthage media ptolemaic numidia; war with carthage 33/621 media 13/659
+turn 223: 237 towns, treasury -5320 (limit -20000, -1701 a quarter), tax 10, unity 961, 11 stacks with 336k men, field 147k, morale 63, hired 0k of 209k; aims carthage media ptolemaic numidia; war with carthage 33/621 media 13/659
+  towns lost to carthage: osca
+turn 224: 236 towns, treasury -5320 (limit -20000, -1693 a quarter), tax 10, unity 946, 11 stacks with 341k men, field 149k, morale 63, hired 5k of 208k; aims carthage media ptolemaic numidia; war with carthage 34/630 media 13/659
+turn 225: 236 towns, treasury -5336 (limit -20000, -1737 a quarter), tax 10, unity 946, 11 stacks with 341k men, field 150k, morale 63, hired 0k of 203k; aims carthage media ptolemaic numidia; war with carthage 34/630 media 13/659
+  s100 (field 16170) struck army-2 of media (3528): destroyed
+turn 226: 236 towns, treasury -5696 (limit -20000, -1737 a quarter), tax 10, unity 971, 12 stacks with 396k men, field 167k, morale 63, hired 41k of 203k; aims carthage media ptolemaic numidia; war with carthage 34/630 media 13/634
+  s140 (field 12950) struck army-1 of media (5504): destroyed
+turn 227: 236 towns, treasury -6249 (limit -20000, -2005 a quarter), tax 10, unity 990, 12 stacks with 405k men, field 171k, morale 64, hired 11k of 161k; aims carthage media ptolemaic numidia; war with carthage 34/630 media 13/609
+  lost: s134 58745 to 49374 men (field 17608, siege 56358) at (192, 122); nearest enemy carthage 31059 at 23 | it did: shop; enemies in 11: 
+  s82 (70112) took damascus (39040) from ptolemaic
+  s134 (49896) took hermopolis (41100) from ptolemaic
+  offers near: 24 with 97k men, sizes 14829 9466 9421 9286 7846 6000 6000 4016 3919 3732 3141 2500
+turn 228: 238 towns, treasury -6985 (limit -20000, -2016 a quarter), tax 10, unity 990, 12 stacks with 407k men, field 174k, morale 64, hired 14k of 212k; aims carthage media ptolemaic numidia; war with carthage 34/625 media 13/598 ptolemaic 41/701
+  s82 (field 30153) struck army-10 of carthage (21210): destroyed
+turn 229: 238 towns, treasury -7449 (limit -20000, 1957 a quarter), tax 40, unity 990, 12 stacks with 402k men, field 174k, morale 65, hired 21k of 175k; aims carthage ptolemaic media numidia; war with carthage 34/600 media 13/598 ptolemaic 41/701
+  s134 (49595) took moeris (38500) from ptolemaic
+  s82 (field 21866) struck army-2 of ptolemaic (3172): destroyed
+  s100 (28420) took bardaa (21700) from media
+turn 230: 240 towns, treasury -7265 (limit -20000, 1982 a quarter), tax 40, unity 990, 12 stacks with 397k men, field 173k, morale 65, hired 0k of 154k; aims carthage ptolemaic media numidia; war with carthage 34/600 media 12/583 ptolemaic 40/661
+  crossing: board at (160, 47), land at (160, 47), for 75 rival towns
+  s134 (48576) took oxyrhynchus (38500) from ptolemaic
+turn 231: 241 towns, treasury -7354 (limit -20000, 2105 a quarter), tax 40, unity 990, 13 stacks with 417k men, field 188k, morale 65, hired 6k of 154k; aims carthage ptolemaic media numidia; war with carthage 34/600 media 12/583 ptolemaic 39/646
+  towns lost to carthage: tinurtium
+  s151 landed at (160, 48)
+  s82 (46920) took gaza (26150) from ptolemaic
+turn 232: 244 towns, treasury -6968 (limit -20000, 2047 a quarter), tax 40, unity 990, 13 stacks with 418k men, field 190k, morale 65, hired 2k of 148k; aims carthage ptolemaic media numidia; war with carthage 35/609 media 12/583 ptolemaic 35/571
+  s70 (80780) took kangavar (36100) from media
+turn 233: 245 towns, treasury -7738 (limit -20000, 2211 a quarter), tax 40, unity 990, 13 stacks with 435k men, field 195k, morale 66, hired 18k of 145k; aims carthage ptolemaic media numidia; war with carthage 35/609 media 11/568 ptolemaic 35/571
+  s155 landed at (160, 48)
+  s70 (79380) took laodicea (26880) from media
+  s82 (field 21762) struck army-3 of ptolemaic (7930): destroyed
+  offers near: 22 with 81k men, sizes 13578 7846 7000 6000 6000 5001 4016 3758 3732 3500 3341 3141
+turn 234: 246 towns, treasury -4563 (limit -20000, 2151 a quarter), tax 40, unity 990, 13 stacks with 446k men, field 201k, morale 66, hired 17k of 191k; aims carthage ptolemaic media numidia; war with carthage 35/603 media 10/540 ptolemaic 35/549
+  towns lost to carthage: bibracte
+  s82 (42084) took aila (26450) from ptolemaic
+turn 235: 246 towns, treasury -4471 (limit -20000, 1968 a quarter), tax 40, unity 984, 12 stacks with 446k men, field 201k, morale 67, hired 3k of 173k; aims carthage ptolemaic media numidia; war with carthage 36/612 media 10/540 ptolemaic 34/534
+  towns lost to carthage: alesia
+  s70 (77560) took adhur (28400) from media
+turn 236: 246 towns, treasury -4443 (limit -20000, 2010 a quarter), tax 40, unity 978, 12 stacks with 445k men, field 201k, morale 67, hired 0k of 170k; aims carthage ptolemaic media numidia; war with carthage 37/621 media 9/525 ptolemaic 34/534
+turn 237: 246 towns, treasury -4591 (limit -20000, 2077 a quarter), tax 40, unity 978, 12 stacks with 448k men, field 201k, morale 67, hired 3k of 169k; aims carthage ptolemaic media numidia; war with carthage 37/621 media 9/525 ptolemaic 34/534
+  s70 (76230) assaulted ecbatana: 88583 to 85250
+  first refusal of besiege-city: battle.siege-no-moves-left Army 's158' has no moves left this turn.
+turn 238: 246 towns, treasury -4591 (limit -20000, 2192 a quarter), tax 40, unity 978, 13 stacks with 475k men, field 213k, morale 66, hired 18k of 166k; aims carthage ptolemaic media numidia; war with carthage 37/621 media 9/525 ptolemaic 34/534
+  s70 (68530) assaulted ecbatana: 85250 to 81916
+  s158 (23808) took dimale (13280) from carthage
+  acts: approach 109 army 26 batter 2 boar 8 forage 5 shop 68 siege 14 spent 1 strike 8
+turn 239: 247 towns, treasury -6159 (limit -20000, 2071 a quarter), tax 40, unity 987, 13 stacks with 471k men, field 211k, morale 66, hired 0k of 148k; aims carthage ptolemaic media numidia; war with carthage 36/606 media 9/525 ptolemaic 34/534
+  towns lost to carthage: lutetia
+  s70 (62424) assaulted ecbatana: 81916 to 78583
+  s100 (30660) took ani (26900) from media
+  offers near: 23 with 80k men, sizes 8312 7846 7000 6000 6000 6000 5535 4306 4016 3097 2987 2614
+turn 240: 247 towns, treasury -2387 (limit -20000, 2139 a quarter), tax 40, unity 967, 13 stacks with 468k men, field 208k, morale 65, hired 3k of 198k; aims carthage ptolemaic media numidia; war with carthage 37/607 media 8/496 ptolemaic 34/533
+  s70 (field 13794) struck army-6 of media (2460): destroyed
+turn 241: 247 towns, treasury -2573 (limit -20000, -3030 a quarter), tax 10, unity 990, 13 stacks with 473k men, field 206k, morale 65, hired 7k of 194k; aims carthage ptolemaic media numidia; war with carthage 37/607 media 8/471 ptolemaic 34/533
+  towns lost to ptolemaic: gaza
+  s70 (49664) assaulted ecbatana: 75933 to 73016
+  s152 (69020) took bibracte (10840) from carthage
+turn 242: 248 towns, treasury -2932 (limit -20000, -3087 a quarter), tax 10, unity 987, 13 stacks with 476k men, field 207k, morale 64, hired 8k of 179k; aims carthage ptolemaic media numidia; war with carthage 35/572 media 8/471 ptolemaic 35/542
+  crossing: board at (114, 63), land at (114, 63), for 4 rival towns
+  crossing: board at (154, 64), land at (190, 72), for 4 rival towns
+  s70 (43400) assaulted ecbatana: 73016 to 70433
+turn 243: 248 towns, treasury -2932 (limit -20000, -3222 a quarter), tax 10, unity 987, 13 stacks with 476k men, field 208k, morale 64, hired 6k of 163k; aims carthage ptolemaic media numidia; war with carthage 35/572 media 8/471 ptolemaic 35/542
+  towns lost to ptolemaic: samaria
+  s70 (36060) assaulted ecbatana: 70433 to 67850
+  s82 (46784) took tyre (37600) from ptolemaic
+turn 244: 248 towns, treasury -2836 (limit -20000, -3258 a quarter), tax 10, unity 981, 14 stacks with 487k men, field 214k, morale 63, hired 0k of 157k; aims carthage ptolemaic media numidia; war with carthage 35/572 media 8/471 ptolemaic 35/536
+  towns lost to carthage: bibracte
+  s100 (26816) assaulted ecbatana: 67850 to 41600
+  s70 (31552) assaulted ecbatana: 41600 to 40200
+  s82 (field 24357) struck army-3 of ptolemaic (14404): destroyed
+turn 245: 247 towns, treasury -4738 (limit -20000, -3197 a quarter), tax 10, unity 990, 14 stacks with 464k men, field 202k, morale 62, hired 0k of 157k; aims carthage ptolemaic media numidia; war with carthage 36/581 media 8/471 ptolemaic 35/511
+  towns lost to carthage: alesia
+  s82 (field 17780) struck army-2 of ptolemaic (8195): destroyed
+  offers near: 28 with 87k men, sizes 8312 8160 7000 6516 6000 6000 4306 4016 3574 3250 3097 2987
+turn 246: 246 towns, treasury -5792 (limit -20000, -2873 a quarter), tax 10, unity 990, 13 stacks with 458k men, field 196k, morale 62, hired 0k of 198k; aims carthage ptolemaic media numidia; war with carthage 37/581 media 8/432 ptolemaic 35/481
+  towns lost to carthage: aila
+  s144 (22050) assaulted ecbatana: 41450 to 40050
+  s70 (45198) took ecbatana (40050) from media
+turn 247: 246 towns, treasury -5688 (limit -20000, -2981 a quarter), tax 10, unity 984, 13 stacks with 455k men, field 193k, morale 62, hired 0k of 196k; aims carthage ptolemaic media numidia; war with carthage 38/590 media 7/367 ptolemaic 35/481
+  100 ships at athens
+  s82 (field 14770) struck army-1 of carthage (6164): destroyed
+turn 248: 246 towns, treasury -6986 (limit -20000, -2621 a quarter), tax 10, unity 990, 13 stacks with 459k men, field 194k, morale 62, hired 7k of 196k; aims carthage ptolemaic media numidia; war with carthage 38/565 media 7/367 ptolemaic 35/481
+  lost: s82 18678 to 0 men (field 12670, siege 21350) at (225, 88); nearest enemy ptolemaic 24254 at 1 | it did: strike; enemies in 11: 28182@4
+  s70 (44856) assaulted rhagae: 67833 to 65000
+turn 249: 246 towns, treasury -7162 (limit -20000, -2978 a quarter), tax 10, unity 965, 11 stacks with 443k men, field 182k, morale 61, hired 6k of 189k; aims carthage ptolemaic media numidia; war with carthage 38/565 media 7/367 ptolemaic 35/506
+  s70 (42066) assaulted rhagae: 65000 to 62500
+  s140 (54600) assaulted rhagae: 62500 to 60000
+  s152 (60129) took bibracte (9280) from carthage
+turn 250: 248 towns, treasury -7150 (limit -20000, -2992 a quarter), tax 10, unity 977, 12 stacks with 451k men, field 189k, morale 61, hired 0k of 178k; aims carthage ptolemaic media numidia; war with carthage 36/530 media 7/367 ptolemaic 35/506
+  s70 (38686) assaulted rhagae: 60000 to 57750
+  s140 (51660) assaulted rhagae: 57750 to 55500
+turn 251: 248 towns, treasury -9484 (limit -20000, -2937 a quarter), tax 10, unity 977, 12 stacks with 446k men, field 189k, morale 62, hired 0k of 178k; aims carthage ptolemaic media numidia; war with carthage 36/530 media 7/367 ptolemaic 35/506
+  towns lost to ptolemaic: sidon
+  s70 (36285) assaulted rhagae: 56250 to 54000
+  s140 (48930) assaulted rhagae: 54000 to 51750
+  offers near: 31 with 88k men, sizes 8312 8160 7000 6000 4306 4016 3623 3330 3250 3097 2987 2951
+turn 252: 247 towns, treasury -9836 (limit -20000, -2783 a quarter), tax 10, unity 963, 12 stacks with 442k men, field 190k, morale 62, hired 2k of 170k; aims carthage ptolemaic media numidia; war with carthage 36/519 media 7/373 ptolemaic 36/507
+  towns lost to ptolemaic: tyre
+  s70 (31800) assaulted rhagae: 53500 to 51250
+  s140 (46340) assaulted rhagae: 51250 to 49000
+turn 253: 246 towns, treasury -10034 (limit -20000, 2167 a quarter), tax 40, unity 948, 12 stacks with 443k men, field 190k, morale 63, hired 8k of 168k; aims carthage ptolemaic media numidia; war with carthage 36/519 media 7/373 ptolemaic 37/516
+  towns lost to carthage: bibracte
+  towns lost to ptolemaic: aradus
+  s70 (27389) assaulted rhagae: 49000 to 28750
+  s140 (43890) took rhagae (28750) from media
+  s152 (field 22185) struck army-0 of carthage (6555): destroyed
+turn 254: 251 towns, treasury -9257 (limit -20000, 2189 a quarter), tax 40, unity 990, 12 stacks with 447k men, field 193k, morale 63, hired 19k of 155k; aims carthage ptolemaic media numidia; war with carthage 37/503 ptolemaic 38/525
+  towns lost to carthage: castulo
+  s158 landed at (113, 64)
+turn 255: 250 towns, treasury -9257 (limit -20000, 2080 a quarter), tax 40, unity 975, 12 stacks with 447k men, field 194k, morale 64, hired 0k of 136k; aims carthage ptolemaic numidia; war with carthage 38/512 ptolemaic 38/525
+  towns lost to carthage: iliturgi
+  s152 (53703) took bibracte (7800) from carthage
+  s151 (field 20650) struck army-8 of ptolemaic (8190): destroyed
+  s158 (28350) took mylae (17680) from carthage
+turn 256: 251 towns, treasury -9487 (limit -20000, 2082 a quarter), tax 40, unity 990, 13 stacks with 465k men, field 208k, morale 64, hired 9k of 135k; aims carthage ptolemaic numidia; war with carthage 37/491 ptolemaic 38/500
+  lost: s151 34613 to 0 men (field 17920, siege 35560) at (227, 52); nearest enemy ptolemaic 23240 at 1 | it did: strike; enemies in 11: 31150@9 29470@1
+  s161 landed at (113, 64)
+  s158 (35840) took agrigentum (27960) from carthage
+turn 257: 252 towns, treasury -11154 (limit -20000, 2360 a quarter), tax 40, unity 974, 12 stacks with 429k men, field 191k, morale 64, hired 0k of 126k; aims carthage ptolemaic numidia; war with carthage 36/476
+  crossing: board at (159, 47), land at (159, 47), for 62 rival towns
+  crossing: board at (104, 69), land at (96, 77), for 62 rival towns
+  100 ships at syracusae
+  s158 (34510) took panormus (19800) from carthage
+  offers near: 37 with 123k men, sizes 11176 9560 8486 8160 7941 5766 4306 4016 3876 3623 3500 3330
+turn 258: 253 towns, treasury -7877 (limit -20000, 2527 a quarter), tax 40, unity 969, 12 stacks with 439k men, field 197k, morale 65, hired 11k of 171k; aims carthage ptolemaic numidia; war with carthage 35/467
+turn 259: 253 towns, treasury -8083 (limit -20000, 1842 a quarter), tax 40, unity 969, 11 stacks with 447k men, field 199k, morale 64, hired 7k of 159k; aims carthage ptolemaic numidia; war with carthage 35/467
+  s158 (53270) took lilybaeum (24300) from carthage
+turn 260: 254 towns, treasury -8522 (limit -20000, 1917 a quarter), tax 40, unity 978, 11 stacks with 462k men, field 205k, morale 65, hired 18k of 152k; aims carthage ptolemaic numidia; war with carthage 34/452
+turn 261: 254 towns, treasury -8437 (limit -20000, 1697 a quarter), tax 40, unity 978, 11 stacks with 462k men, field 206k, morale 65, hired 0k of 134k; aims carthage ptolemaic numidia; war with carthage 34/452
+  s134 (field 16947) struck army-4 of carthage (12064): destroyed
+turn 262: 254 towns, treasury -8437 (limit -20000, 1697 a quarter), tax 40, unity 990, 12 stacks with 467k men, field 213k, morale 65, hired 4k of 133k; aims carthage ptolemaic numidia; war with carthage 34/427
+turn 263: 254 towns, treasury -10612 (limit -20000, 1685 a quarter), tax 40, unity 990, 12 stacks with 467k men, field 211k, morale 64, hired 0k of 129k; aims carthage ptolemaic numidia; war with carthage 34/427
+  s113 (93660) took aradus (20040) from ptolemaic
+  s134 (42893) took paraetonium (37400) from ptolemaic
+  offers near: 37 with 138k men, sizes 15000 11176 10475 8486 8160 6637 6258 5766 4306 4016 3876 3623
+turn 264: 257 towns, treasury -6519 (limit -20000, 1806 a quarter), tax 40, unity 990, 12 stacks with 470k men, field 214k, morale 64, hired 7k of 173k; aims carthage ptolemaic numidia; war with carthage 34/426 ptolemaic 35/453
+  towns lost to ptolemaic: sidon
+turn 265: 256 towns, treasury -6519 (limit -20000, 1519 a quarter), tax 40, unity 975, 12 stacks with 470k men, field 214k, morale 64, hired 0k of 166k; aims carthage ptolemaic numidia; war with carthage 34/426 ptolemaic 36/462
+  s113 (field 27720) struck army-6-overflow of ptolemaic (11016): destroyed
+turn 266: 256 towns, treasury -6749 (limit -20000, 1519 a quarter), tax 40, unity 990, 11 stacks with 456k men, field 200k, morale 63, hired 19k of 165k; aims carthage ptolemaic numidia; war with carthage 34/426 ptolemaic 36/437
+  lost: s113 58169 to 0 men (field 24156, siege 74118) at (223, 63); nearest enemy ptolemaic 19968 at 1 | it did: strike; enemies in 11: 29370@5
+  s134 (43028) took ammonium (31200) from ptolemaic
+turn 267: 257 towns, treasury -6669 (limit -20000, 2044 a quarter), tax 40, unity 974, 10 stacks with 399k men, field 178k, morale 63, hired 2k of 146k; aims carthage ptolemaic numidia; war with carthage 34/426 ptolemaic 35/447
+  towns lost to carthage: bibracte
+  towns lost to ptolemaic: aradus
+  s164 landed at (191, 73)
+turn 268: 255 towns, treasury -6669 (limit -20000, 2040 a quarter), tax 40, unity 944, 12 stacks with 452k men, field 204k, morale 63, hired 13k of 144k; aims carthage ptolemaic numidia; war with carthage 35/435 ptolemaic 36/456
+  towns lost to carthage: alesia
+  s43 (field 31842) struck army-0 of ptolemaic (24850): destroyed
+  s134 (42880) took darnis (35950) from ptolemaic
+  s164 (24640) took citium (20240) from ptolemaic
+  acts: approach 89 army 28 batter 19 blocked 2 boar 37 forage 17 idle 8 shop 63 siege 14 spent 4 strike 9
+turn 269: 257 towns, treasury -8555 (limit -20000, 1921 a quarter), tax 40, unity 975, 12 stacks with 438k men, field 196k, morale 63, hired 10k of 130k; aims carthage ptolemaic numidia; war with carthage 36/444 ptolemaic 33/381
+  crossing: board at (160, 47), land at (160, 47), for 59 rival towns
+  crossing: board at (194, 79), land at (189, 93), for 59 rival towns
+  100 ships at paphos
+  offers near: 38 with 134k men, sizes 15000 10338 8486 8160 6000 6000 5766 4935 4483 4425 4306 3876
+turn 270: 257 towns, treasury -5608 (limit -20000, 2259 a quarter), tax 40, unity 961, 12 stacks with 453k men, field 198k, morale 63, hired 15k of 180k; aims carthage ptolemaic numidia; war with carthage 36/442 ptolemaic 33/367
+turn 271: 257 towns, treasury -5830 (limit -20000, -3594 a quarter), tax 10, unity 961, 12 stacks with 469k men, field 203k, morale 63, hired 15k of 165k; aims carthage ptolemaic numidia; war with carthage 36/442 ptolemaic 33/367
+  s43 (field 23680) struck army-9 of ptolemaic (16686): destroyed
+turn 272: 257 towns, treasury -5830 (limit -20000, -3799 a quarter), tax 10, unity 986, 12 stacks with 455k men, field 197k, morale 64, hired 0k of 150k; aims carthage ptolemaic numidia; war with carthage 36/442 ptolemaic 33/342
+  towns lost to ptolemaic: synnada
+turn 273: 256 towns, treasury -5830 (limit -20000, -3613 a quarter), tax 10, unity 971, 11 stacks with 405k men, field 166k, morale 65, hired 0k of 150k; aims carthage ptolemaic numidia; war with carthage 36/442 ptolemaic 34/351
+  s158 landed at (95, 78)
+turn 274: 256 towns, treasury -6030 (limit -20000, -3615 a quarter), tax 10, unity 971, 13 stacks with 476k men, field 213k, morale 64, hired 6k of 150k; aims carthage ptolemaic numidia; war with carthage 36/442 ptolemaic 34/351
+  towns lost to carthage: rufiana
+  s168 landed at (160, 48)
+  s152 (71720) took tinurtium (16680) from carthage
+turn 275: 256 towns, treasury -7913 (limit -20000, -3702 a quarter), tax 10, unity 965, 13 stacks with 487k men, field 224k, morale 64, hired 12k of 144k; aims carthage ptolemaic numidia; war with carthage 36/436 ptolemaic 34/351
+  s158 (40086) took clupea (33050) from carthage
+  s168 (field 14210) struck army-6 of ptolemaic (5775): destroyed
+  offers near: 34 with 118k men, sizes 15000 8160 6861 6772 5978 5766 4935 4483 4306 4243 4164 3975
+turn 276: 257 towns, treasury -8463 (limit -20000, -3899 a quarter), tax 10, unity 990, 13 stacks with 483k men, field 222k, morale 65, hired 0k of 155k; aims carthage ptolemaic numidia; war with carthage 35/417 ptolemaic 34/312
+  s158 (field 28028) struck army-4 of carthage (2220): destroyed
+turn 277: 257 towns, treasury -9663 (limit -20000, 1532 a quarter), tax 40, unity 990, 13 stacks with 486k men, field 226k, morale 65, hired 3k of 154k; aims carthage ptolemaic numidia; war with carthage 35/392 ptolemaic 34/312
+  s70 (field 20079) struck army-3 of ptolemaic (13983): destroyed
+turn 278: 257 towns, treasury -10273 (limit -20000, 1371 a quarter), tax 40, unity 990, 13 stacks with 497k men, field 229k, morale 66, hired 24k of 151k; aims carthage ptolemaic numidia; war with carthage 35/392 ptolemaic 34/287
+  towns lost to carthage: clupea
+  lost: s134 33723 to 22140 men (field 12460, siege 44800) at (166, 108); nearest enemy ptolemaic 32028 at 10 | it did: blocked; enemies in 11: 12160@7
+  lost: s158 46858 to 0 men (field 27825, siege 39167) at (87, 86); nearest enemy carthage 30996 at 1 | it did: blocked; enemies in 11: 40015@4 32966@8 31005@7
+turn 279: 256 towns, treasury -10273 (limit -20000, 1878 a quarter), tax 40, unity 975, 12 stacks with 442k men, field 199k, morale 67, hired 2k of 126k; aims carthage ptolemaic numidia; war with carthage 36/401 ptolemaic 34/287
+  towns lost to carthage: sexi
+turn 280: 255 towns, treasury -10273 (limit -20000, 1816 a quarter), tax 40, unity 960, 12 stacks with 450k men, field 202k, morale 68, hired 8k of 123k; aims carthage ptolemaic numidia; war with carthage 37/410 ptolemaic 34/287
+  crossing: board at (163, 44), land at (163, 44), for 60 rival towns
+turn 281: 255 towns, treasury -12095 (limit -20000, 1758 a quarter), tax 40, unity 960, 13 stacks with 466k men, field 213k, morale 67, hired 0k of 115k; aims carthage ptolemaic numidia; war with carthage 37/410 ptolemaic 34/287
+  s152 (80104) took bibracte (8880) from carthage
+  s175 (field 10790) struck army-2 of carthage (6272): destroyed
+  offers near: 32 with 120k men, sizes 15000 8160 6987 6772 6353 6000 5978 5766 5196 4935 4243 4164
+turn 282: 257 towns, treasury -8178 (limit -20000, 1759 a quarter), tax 40, unity 983, 13 stacks with 461k men, field 212k, morale 68, hired 2k of 165k; aims carthage ptolemaic numidia; war with carthage 35/345 ptolemaic 34/300
+  towns lost to ptolemaic: paraetonium
+turn 283: 256 towns, treasury -8178 (limit -20000, 1580 a quarter), tax 40, unity 968, 12 stacks with 438k men, field 199k, morale 67, hired 0k of 163k; aims carthage ptolemaic numidia; war with carthage 35/345 ptolemaic 35/309
+  s164 landed at (189, 94)
+  s140 (95812) took samaria (31400) from ptolemaic
+turn 284: 259 towns, treasury -8262 (limit -20000, 1580 a quarter), tax 40, unity 983, 13 stacks with 468k men, field 211k, morale 67, hired 6k of 162k; aims carthage ptolemaic numidia; war with carthage 35/345 ptolemaic 32/254
+  towns lost to ptolemaic: ammonium
+  s175 (28084) took rufiana (11000) from carthage
+turn 285: 259 towns, treasury -8262 (limit -20000, 1512 a quarter), tax 40, unity 977, 13 stacks with 471k men, field 209k, morale 67, hired 3k of 155k; aims carthage ptolemaic numidia; war with carthage 34/330 ptolemaic 33/263
+  s171 (field 24024) struck army-0 of carthage (4002): destroyed
+turn 286: 259 towns, treasury -8262 (limit -20000, 1478 a quarter), tax 40, unity 990, 14 stacks with 484k men, field 216k, morale 66, hired 0k of 152k; aims carthage ptolemaic numidia; war with carthage 34/305 ptolemaic 33/263
+  s140 (field 30095) struck army-3 of ptolemaic (2240): destroyed
+turn 287: 259 towns, treasury -10827 (limit -20000, 1506 a quarter), tax 40, unity 990, 14 stacks with 488k men, field 213k, morale 65, hired 6k of 152k; aims carthage ptolemaic numidia; war with carthage 34/305 ptolemaic 33/238
+  offers near: 30 with 112k men, sizes 15000 11771 8160 5978 5766 5523 5267 4935 4687 4164 3975 3864
+turn 288: 259 towns, treasury -7593 (limit -20000, 1452 a quarter), tax 40, unity 976, 14 stacks with 511k men, field 216k, morale 64, hired 22k of 172k; aims carthage ptolemaic numidia; war with carthage 34/450 ptolemaic 33/300
+  s140 (83692) took casium (28450) from ptolemaic
+  s152 (65331) took lutetia (14960) from carthage
+turn 289: 262 towns, treasury -7295 (limit -20000, -4187 a quarter), tax 10, unity 990, 14 stacks with 508k men, field 213k, morale 63, hired 0k of 150k; aims carthage ptolemaic numidia; war with carthage 33/435 ptolemaic 31/265
+turn 290: 262 towns, treasury -7295 (limit -20000, -4140 a quarter), tax 10, unity 990, 14 stacks with 514k men, field 211k, morale 63, hired 5k of 149k; aims carthage ptolemaic numidia; war with carthage 33/435 ptolemaic 31/265
+turn 291: 262 towns, treasury -7295 (limit -20000, -4171 a quarter), tax 10, unity 990, 14 stacks with 517k men, field 210k, morale 62, hired 3k of 144k; aims carthage ptolemaic numidia; war with carthage 33/435 ptolemaic 31/265
+  s140 (74140) took clysma (41650) from ptolemaic
+turn 292: 263 towns, treasury -7123 (limit -20000, -4246 a quarter), tax 10, unity 990, 15 stacks with 530k men, field 217k, morale 61, hired 0k of 141k; aims carthage ptolemaic numidia; war with carthage 33/435 ptolemaic 30/250
+turn 293: 263 towns, treasury -10225 (limit -20000, -4103 a quarter), tax 10, unity 990, 15 stacks with 542k men, field 219k, morale 61, hired 11k of 140k; aims carthage ptolemaic numidia; war with carthage 33/435 ptolemaic 30/250
+  s185 (19670) took cissa (10840) from carthage
+  offers near: 36 with 138k men, sizes 15000 8539 8160 6049 6000 5978 5766 5523 5289 5196 4935 4878
+turn 294: 265 towns, treasury -10188 (limit -20000, -3946 a quarter), tax 10, unity 990, 15 stacks with 542k men, field 218k, morale 61, hired 0k of 174k; aims carthage ptolemaic numidia; war with carthage 31/406 ptolemaic 30/300
+turn 295: 265 towns, treasury -10188 (limit -20000, -3954 a quarter), tax 10, unity 990, 15 stacks with 542k men, field 219k, morale 62, hired 0k of 174k; aims carthage ptolemaic numidia; war with carthage 31/406 ptolemaic 30/300
+  s171 (41004) took iliturgi (15880) from carthage
+  s70 (field 12712) struck army-4 of ptolemaic (8112): destroyed
+turn 296: 267 towns, treasury -10162 (limit -20000, -3954 a quarter), tax 10, unity 990, 15 stacks with 532k men, field 216k, morale 62, hired 0k of 168k; aims carthage ptolemaic numidia; war with carthage 29/371 ptolemaic 30/275
+turn 297: 267 towns, treasury -10162 (limit -20000, -3840 a quarter), tax 10, unity 990, 16 stacks with 548k men, field 228k, morale 62, hired 0k of 168k; aims carthage ptolemaic numidia; war with carthage 29/371 ptolemaic 30/275
+turn 298: 267 towns, treasury -10162 (limit -20000, -3840 a quarter), tax 10, unity 990, 16 stacks with 548k men, field 230k, morale 63, hired 0k of 168k; aims carthage ptolemaic numidia; war with carthage 29/371 ptolemaic 30/275
+  acts: approach 170 army 16 blocked 8 boar 22 forage 21 idle 11 shop 39 siege 9 spent 3 strike 8
+turn 299: 267 towns, treasury -13520 (limit -20000, -3840 a quarter), tax 10, unity 990, 15 stacks with 548k men, field 229k, morale 63, hired 0k of 168k; aims carthage ptolemaic numidia; war with carthage 29/371 ptolemaic 30/275
+  s191 landed at (160, 48)
+  s171 (65725) took helice (12840) from carthage
+  offers near: 37 with 149k men, sizes 15000 13583 8539 8160 6049 6000 5978 5766 5523 5289 5196 4935
+turn 300: 270 towns, treasury -13666 (limit -20000, -3745 a quarter), tax 10, unity 990, 15 stacks with 547k men, field 231k, morale 63, hired 0k of 183k; aims carthage ptolemaic numidia; war with carthage 27/335 ptolemaic 29/300
+turn 301: 270 towns, treasury -15670 (limit -20000, 1735 a quarter), tax 40, unity 990, 14 stacks with 547k men, field 232k, morale 63, hired 0k of 180k; aims carthage ptolemaic numidia; war with carthage 27/335 ptolemaic 29/300
+  towns lost to ptolemaic: sidon
+  s194 landed at (160, 48)
+turn 302: 269 towns, treasury -15905 (limit -20000, 1569 a quarter), tax 40, unity 975, 13 stacks with 562k men, field 238k, morale 65, hired 15k of 180k; aims carthage ptolemaic numidia; war with carthage 27/335 ptolemaic 30/309
+  recruiter s143 is a stack: 8 units, 49526 men
+  s171 (68730) took sexi (24750) from carthage
+turn 303: 270 towns, treasury -15877 (limit -20000, 1786 a quarter), tax 40, unity 984, 13 stacks with 560k men, field 240k, morale 65, hired 0k of 165k; aims carthage ptolemaic numidia; war with carthage 26/320 ptolemaic 30/309
+  s188 landed at (160, 48)
+  s70 (56768) took paraetonium (33550) from ptolemaic
+  s164 (25599) took aila (17560) from carthage
+turn 304: 272 towns, treasury -15693 (limit -20000, 1774 a quarter), tax 40, unity 990, 13 stacks with 558k men, field 241k, morale 66, hired 0k of 165k; aims carthage ptolemaic numidia; war with carthage 25/305 ptolemaic 29/294
+  towns lost to ptolemaic: casium
+  recruiter s197 leaves s178 with 3500 archers
+turn 305: 271 towns, treasury -19148 (limit -20000, 1891 a quarter), tax 40, unity 975, 14 stacks with 558k men, field 242k, morale 66, hired 0k of 165k; aims carthage ptolemaic numidia; war with carthage 25/305 ptolemaic 30/303
+  s152 (76140) took carthago-novo (55750) from carthage
+  s140 (76096) took gaza (23250) from ptolemaic
+  s171 (71004) took gades (47200) from carthage
+  offers near: 36 with 137k men, sizes 13583 11434 8160 7776 6049 5978 5766 5523 5396 5289 5196 4878
+turn 306: 274 towns, treasury -12964 (limit -20000, 1914 a quarter), tax 40, unity 988, 14 stacks with 564k men, field 246k, morale 66, hired 11k of 187k; aims carthage ptolemaic numidia; war with carthage 23/423 ptolemaic 29/285
+turn 307: 274 towns, treasury -13665 (limit -20000, 3148 a quarter), tax 40, unity 988, 14 stacks with 594k men, field 258k, morale 66, hired 30k of 176k; aims carthage ptolemaic numidia; war with carthage 23/423 ptolemaic 29/285
+  crossing: board at (163, 44), land at (163, 44), for 54 rival towns
+  crossing: board at (161, 45), land at (161, 45), for 54 rival towns
+turn 308: 274 towns, treasury -13665 (limit -20000, 2752 a quarter), tax 40, unity 988, 13 stacks with 594k men, field 259k, morale 66, hired 0k of 146k; aims carthage ptolemaic numidia; war with carthage 23/423 ptolemaic 29/285
+  lost: s70 47133 to 39968 men (field 18768, siege 58684) at (182, 111); nearest enemy carthage 31293 at 7 | it did: blocked; enemies in 11: 32319@11 31936@11 4712@8
+turn 309: 274 towns, treasury -13665 (limit -20000, 2949 a quarter), tax 40, unity 990, 13 stacks with 615k men, field 276k, morale 66, hired 0k of 146k; aims carthage ptolemaic numidia; war with carthage 23/423 ptolemaic 29/260
+  towns lost to carthage: paraetonium
+  s43 (75624) took casium (27050) from ptolemaic
+turn 310: 274 towns, treasury -13657 (limit -20000, 3067 a quarter), tax 40, unity 984, 13 stacks with 614k men, field 275k, morale 66, hired 0k of 146k; aims carthage ptolemaic numidia; war with carthage 24/432 ptolemaic 28/245
+  towns lost to ptolemaic: samaria
+turn 311: 273 towns, treasury -16960 (limit -20000, 3077 a quarter), tax 40, unity 969, 13 stacks with 614k men, field 272k, morale 66, hired 0k of 146k; aims carthage ptolemaic numidia; war with carthage 24/432 ptolemaic 29/254
+  strike: s140 goes for alexandria (128500) of ptolemaic, unity 300, 29 towns, on foot
+  s43 (field 32550) struck army-7-overflow-2 of ptolemaic (25340): destroyed
+  offers near: 35 with 127k men, sizes 11434 8160 7776 6686 6069 5978 5523 5396 5289 5196 4878 4736
+turn 312: 273 towns, treasury -11147 (limit -20000, 3222 a quarter), tax 40, unity 980, 13 stacks with 592k men, field 257k, morale 65, hired 0k of 179k; aims carthage ptolemaic numidia; war with carthage 24/428 ptolemaic 29/275
+  towns lost to ptolemaic: gaza
+turn 313: 272 towns, treasury -11147 (limit -20000, -2973 a quarter), tax 10, unity 965, 13 stacks with 592k men, field 253k, morale 64, hired 0k of 179k; aims carthage ptolemaic numidia; war with carthage 24/428 ptolemaic 30/284
+  s182 landed at (164, 45)
+turn 314: 272 towns, treasury -11147 (limit -20000, -2973 a quarter), tax 10, unity 965, 12 stacks with 608k men, field 260k, morale 64, hired 0k of 179k; aims carthage ptolemaic numidia; war with carthage 24/428 ptolemaic 30/284
+  s43 (field 22470) struck army-1 of ptolemaic (18972): destroyed
+turn 315: 272 towns, treasury -11147 (limit -20000, -2930 a quarter), tax 10, unity 990, 12 stacks with 588k men, field 248k, morale 63, hired 0k of 179k; aims carthage ptolemaic numidia; war with carthage 24/428 ptolemaic 30/259
+  s70 (field 16592) struck army-0 of carthage (8748): destroyed
+turn 316: 272 towns, treasury -11147 (limit -20000, -2438 a quarter), tax 10, unity 990, 12 stacks with 574k men, field 240k, morale 62, hired 0k of 179k; aims carthage ptolemaic numidia; war with carthage 24/403 ptolemaic 30/259
+  lost: s70 25924 to 0 men (field 12036, siege 35904) at (178, 102); nearest enemy ptolemaic 38290 at 1 | it did: strike; enemies in 11: 42350@5
+  73 ships at lampsacus
+  s143 (60544) took aradus (17280) from ptolemaic
+  s182 (53900) took synnada (11480) from ptolemaic
+  s191 (48020) took gaza (19950) from ptolemaic
+turn 317: 276 towns, treasury -15071 (limit -20000, -1985 a quarter), tax 10, unity 990, 11 stacks with 547k men, field 226k, morale 62, hired 0k of 179k; aims carthage ptolemaic numidia; war with carthage 24/403 ptolemaic 26/220
+  offers near: 38 with 150k men, sizes 11434 9190 8160 7776 7560 6686 6069 5978 5523 5396 5289 5196
+turn 318: 277 towns, treasury -13611 (limit -20000, -2110 a quarter), tax 10, unity 990, 10 stacks with 547k men, field 224k, morale 61, hired 0k of 201k; aims carthage ptolemaic numidia; war with carthage 24/398 ptolemaic 25/300
+  s178 landed at (164, 45)
+turn 319: 277 towns, treasury -13611 (limit -20000, -2035 a quarter), tax 10, unity 990, 11 stacks with 547k men, field 226k, morale 61, hired 0k of 201k; aims carthage ptolemaic numidia; war with carthage 24/398 ptolemaic 25/300
+  s43 (field 38150) struck army-2-overflow-overflow of carthage (27702): destroyed
+  s143 (62846) took samaria (25350) from ptolemaic
+turn 320: 278 towns, treasury -13599 (limit -20000, -2035 a quarter), tax 10, unity 990, 11 stacks with 525k men, field 214k, morale 60, hired 0k of 201k; aims carthage ptolemaic numidia; war with carthage 24/373 ptolemaic 24/285
+  towns lost to ptolemaic: tanis
+  s208 landed at (164, 45)
+  s143 (field 22304) struck army-5 of ptolemaic (9310): destroyed
+  s43 (field 26390) struck army-5-overflow of ptolemaic (21181): destroyed
+turn 321: 277 towns, treasury -13599 (limit -20000, -1893 a quarter), tax 10, unity 990, 11 stacks with 504k men, field 204k, morale 61, hired 0k of 201k; aims carthage ptolemaic numidia; war with carthage 24/373 ptolemaic 25/244
+turn 322: 277 towns, treasury -13599 (limit -20000, -1684 a quarter), tax 10, unity 990, 11 stacks with 504k men, field 205k, morale 61, hired 0k of 201k; aims carthage ptolemaic numidia; war with carthage 24/373 ptolemaic 25/244
+  s188 (field 15960) struck army-1 of ptolemaic (8320): destroyed
+turn 323: 277 towns, treasury -16688 (limit -20000, -1684 a quarter), tax 10, unity 990, 11 stacks with 499k men, field 205k, morale 62, hired 0k of 201k; aims carthage ptolemaic numidia; war with carthage 24/373 ptolemaic 25/219
+  offers near: 35 with 162k men, sizes 11685 11434 11163 9190 8160 7776 7560 6686 6000 5978 5523 5396
+turn 324: 277 towns, treasury -15222 (limit -20000, -1659 a quarter), tax 10, unity 990, 11 stacks with 499k men, field 206k, morale 62, hired 0k of 223k; aims carthage ptolemaic numidia; war with carthage 24/366 ptolemaic 25/300
+turn 325: 277 towns, treasury -15890 (limit -20000, 4690 a quarter), tax 40, unity 990, 10 stacks with 499k men, field 210k, morale 63, hired 0k of 223k; aims carthage ptolemaic numidia; war with carthage 24/366 ptolemaic 25/300
+turn 326: 277 towns, treasury -15890 (limit -20000, 4678 a quarter), tax 40, unity 990, 10 stacks with 499k men, field 211k, morale 63, hired 0k of 223k; aims carthage ptolemaic numidia; war with carthage 24/366 ptolemaic 25/300
+turn 327: 277 towns, treasury -15890 (limit -20000, 4678 a quarter), tax 40, unity 990, 10 stacks with 499k men, field 213k, morale 63, hired 0k of 223k; aims carthage ptolemaic numidia; war with carthage 24/366 ptolemaic 25/300
+turn 328: 277 towns, treasury -15890 (limit -20000, 4678 a quarter), tax 40, unity 990, 10 stacks with 499k men, field 215k, morale 64, hired 0k of 223k; aims carthage ptolemaic numidia; war with carthage 24/366 ptolemaic 25/300
+  s143 (field 31780) struck army-2 of carthage (4550): destroyed
+  acts: approach 150 army 2 blocked 4 boar 50 forage 11 idle 21 join 4 shop 2 siege 12 spent 6 staging 8 strike 8
+turn 329: 277 towns, treasury -18750 (limit -20000, 4678 a quarter), tax 40, unity 990, 11 stacks with 511k men, field 225k, morale 64, hired 0k of 223k; aims carthage ptolemaic numidia; war with carthage 24/341 ptolemaic 25/300
+  offers near: 36 with 168k men, sizes 11685 11434 11142 9190 8160 7560 6833 6686 6008 6000 5792 5522
+turn 330: 277 towns, treasury -14132 (limit -20000, 4823 a quarter), tax 40, unity 977, 11 stacks with 526k men, field 233k, morale 64, hired 14k of 220k; aims carthage ptolemaic numidia; war with carthage 24/333 ptolemaic 25/300
+turn 331: 277 towns, treasury -14452 (limit -20000, 4356 a quarter), tax 40, unity 977, 11 stacks with 536k men, field 237k, morale 65, hired 9k of 205k; aims carthage ptolemaic numidia; war with carthage 24/333 ptolemaic 25/300
+  lost: s43 25167 to 18758 men (field 17780, siege 35910) at (187, 97); nearest enemy carthage 8636 at 7 | it did: approach; enemies in 11: 9780@3
+  s43 (field 13230) struck army-0 of carthage (8636): destroyed
+turn 332: 277 towns, treasury -14452 (limit -20000, 4234 a quarter), tax 40, unity 990, 10 stacks with 530k men, field 232k, morale 65, hired 5k of 195k; aims carthage ptolemaic numidia; war with carthage 24/308 ptolemaic 25/275
+  s209 landed at (164, 45)
+  s43 (21000) assaulted alexandria: 130050 to 125050
+turn 333: 277 towns, treasury -14792 (limit -20000, 4231 a quarter), tax 40, unity 990, 10 stacks with 536k men, field 231k, morale 65, hired 7k of 190k; aims carthage ptolemaic numidia; war with carthage 24/308 ptolemaic 25/275
+  s43 (18270) assaulted alexandria: 125050 to 78800
+turn 334: 277 towns, treasury -15041 (limit -20000, 4181 a quarter), tax 40, unity 990, 11 stacks with 549k men, field 240k, morale 64, hired 5k of 182k; aims carthage ptolemaic numidia; war with carthage 24/308 ptolemaic 25/275
+  s43 (15504) assaulted alexandria: 78800 to 76150
+turn 335: 277 towns, treasury -17786 (limit -20000, 4098 a quarter), tax 40, unity 990, 11 stacks with 548k men, field 237k, morale 64, hired 0k of 177k; aims carthage ptolemaic numidia; war with carthage 24/308 ptolemaic 25/275
+  s43 (13068) assaulted alexandria: 73150 to 70500
+  offers near: 36 with 167k men, sizes 11685 11434 11142 9190 9062 8914 8160 6686 6008 6000 6000 5792
+turn 336: 277 towns, treasury -11548 (limit -20000, 4241 a quarter), tax 40, unity 976, 11 stacks with 550k men, field 232k, morale 63, hired 4k of 201k; aims carthage ptolemaic numidia; war with carthage 24/450 ptolemaic 25/300
+  lost: s43 7749 to 0 men (field 5280, siege 9900) at (189, 94); nearest enemy ptolemaic 42000 at 1 | it did: siege; enemies in 11: 43540@3
+  s152 landed at (164, 45)
+turn 337: 277 towns, treasury -11548 (limit -20000, -2280 a quarter), tax 10, unity 951, 11 stacks with 543k men, field 223k, morale 61, hired 0k of 197k; aims carthage ptolemaic numidia; war with carthage 24/450 ptolemaic 25/325
+  s178 (56404) took tebtunis (43150) from ptolemaic
+turn 338: 282 towns, treasury -10206 (limit -20000, -2280 a quarter), tax 10, unity 972, 11 stacks with 575k men, field 240k, morale 61, hired 0k of 197k; aims carthage ptolemaic numidia; war with carthage 24/450 ptolemaic 20/250
+  s214 landed at (164, 45)
+turn 339: 282 towns, treasury -10360 (limit -20000, -2047 a quarter), tax 10, unity 972, 11 stacks with 579k men, field 239k, morale 60, hired 3k of 197k; aims carthage ptolemaic numidia; war with carthage 24/450 ptolemaic 20/250
+  s143 (field 25172) struck army-0 of ptolemaic (2772): destroyed
+turn 340: 282 towns, treasury -10782 (limit -20000, -2144 a quarter), tax 10, unity 990, 11 stacks with 590k men, field 243k, morale 60, hired 15k of 194k; aims carthage ptolemaic numidia; war with carthage 24/450 ptolemaic 20/225
+  s212 landed at (164, 45)
+turn 341: 282 towns, treasury -13851 (limit -20000, -2305 a quarter), tax 10, unity 990, 11 stacks with 590k men, field 242k, morale 60, hired 0k of 179k; aims carthage ptolemaic numidia; war with carthage 24/450 ptolemaic 20/225
+  s182 (field 37820) struck army-3-overflow of carthage (28713): destroyed
+  offers near: 38 with 174k men, sizes 11685 11434 11142 9062 8914 8160 6058 6029 6008 6000 6000 5792
+turn 342: 282 towns, treasury -12561 (limit -20000, -2261 a quarter), tax 10, unity 990, 11 stacks with 566k men, field 228k, morale 60, hired 0k of 214k; aims carthage ptolemaic numidia; war with carthage 24/414 ptolemaic 20/300
+  s182 (50209) assaulted alexandria: 82500 to 79850
+turn 343: 282 towns, treasury -14427 (limit -20000, 4642 a quarter), tax 40, unity 990, 11 stacks with 580k men, field 232k, morale 60, hired 19k of 213k; aims carthage ptolemaic numidia; war with carthage 24/414 ptolemaic 20/300
+  s182 (43719) assaulted alexandria: 79850 to 77400
+  s178 (60494) assaulted alexandria: 77400 to 75200
+turn 344: 282 towns, treasury -14427 (limit -20000, 4380 a quarter), tax 40, unity 990, 11 stacks with 579k men, field 230k, morale 60, hired 5k of 194k; aims carthage ptolemaic numidia; war with carthage 24/414 ptolemaic 20/300
+  s182 (38500) assaulted alexandria: 75200 to 73000
+  s178 (54824) assaulted alexandria: 73000 to 71000
+turn 345: 282 towns, treasury -14427 (limit -20000, 4410 a quarter), tax 40, unity 990, 11 stacks with 570k men, field 226k, morale 60, hired 0k of 182k; aims carthage ptolemaic numidia; war with carthage 24/414 ptolemaic 20/300
+  s182 (field 17013) struck army-2 of ptolemaic (1200): destroyed
+  s178 (49572) assaulted alexandria: 67000 to 65000
+turn 346: 282 towns, treasury -14645 (limit -20000, 4517 a quarter), tax 40, unity 990, 11 stacks with 578k men, field 225k, morale 60, hired 11k of 181k; aims carthage ptolemaic numidia; war with carthage 24/414 ptolemaic 20/275
+  s182 (field 16695) struck army-2 of ptolemaic (1440): destroyed
+  s178 (44408) assaulted alexandria: 60050 to 58050
+turn 347: 282 towns, treasury -17585 (limit -20000, 4468 a quarter), tax 40, unity 990, 12 stacks with 590k men, field 233k, morale 60, hired 0k of 170k; aims carthage ptolemaic numidia; war with carthage 24/414 ptolemaic 20/250
+  s182 (field 16578) struck army-1 of carthage (11570): destroyed
+  s178 (40443) assaulted alexandria: 58050 to 56200
+  offers near: 39 with 154k men, sizes 11142 9062 8914 8859 8160 7690 6058 6029 6000 5792 5510 5396
+turn 348: 283 towns, treasury -10779 (limit -20000, 4554 a quarter), tax 40, unity 990, 12 stacks with 577k men, field 229k, morale 60, hired 7k of 193k; aims carthage ptolemaic numidia; war with carthage 24/376 ptolemaic 19/300
+  lost: s178 35381 to 0 men (field 15249, siege 37587) at (189, 94); nearest enemy ptolemaic 36820 at 1 | it did: siege; enemies in 11: 42000@3
+  crossing: board at (20, 78), land at (19, 80), for 46 rival towns
+  crossing: board at (21, 78), land at (19, 80), for 46 rival towns
+  s182 (field 11165) struck army-1 of ptolemaic (5700): destroyed
+turn 349: 283 towns, treasury -10779 (limit -20000, 4858 a quarter), tax 40, unity 990, 11 stacks with 537k men, field 212k, morale 61, hired 0k of 186k; aims carthage ptolemaic numidia; war with carthage 24/376 ptolemaic 19/300
+  lost: s182 14334 to 0 men (field 8470, siege 14300) at (189, 97); nearest enemy ptolemaic 33880 at 1 | it did: strike; enemies in 11: 36820@2
+turn 350: 283 towns, treasury -10779 (limit -20000, 5026 a quarter), tax 40, unity 965, 10 stacks with 531k men, field 207k, morale 62, hired 8k of 185k; aims carthage ptolemaic numidia; war with carthage 24/376 ptolemaic 19/325
+  recruiter s197 is a stack: 10 units, 47792 men
+turn 351: 283 towns, treasury -10768 (limit -20000, 4966 a quarter), tax 40, unity 965, 10 stacks with 531k men, field 208k, morale 62, hired 0k of 177k; aims carthage ptolemaic numidia; war with carthage 24/376
+  recruiter s228 leaves s197 with 3500 archers
+turn 352: 283 towns, treasury -10757 (limit -20000, 4966 a quarter), tax 40, unity 965, 12 stacks with 547k men, field 219k, morale 62, hired 0k of 177k; aims carthage ptolemaic numidia; war with carthage 24/376
+turn 353: 283 towns, treasury -14349 (limit -20000, 4966 a quarter), tax 40, unity 965, 12 stacks with 553k men, field 225k, morale 63, hired 6k of 177k; aims carthage ptolemaic numidia; war with carthage 24/376
+  offers near: 42 with 177k men, sizes 11142 10552 9062 8914 8859 8160 7690 7067 6058 6029 6000 5812
+turn 354: 283 towns, treasury -7365 (limit -20000, 4886 a quarter), tax 40, unity 951, 11 stacks with 559k men, field 233k, morale 64, hired 6k of 201k; aims carthage ptolemaic numidia; war with carthage 24/382
+  s212 (82320) took tyre (33000) from ptolemaic
+  s140 (74250) took alexandria (57400) from ptolemaic
+  s209 (field 18060) struck army-0 of carthage (7980): destroyed
+turn 355: 302 towns, treasury -3796 (limit -20000, 4778 a quarter), tax 40, unity 990, 11 stacks with 551k men, field 231k, morale 64, hired 0k of 195k; aims carthage ptolemaic numidia; war with carthage 24/357
+  crossing: board at (136, 97), land at (90, 59), for 2 rival towns
+  crossing: board at (143, 92), land at (91, 43), for 1 rival towns
+turn 356: 302 towns, treasury -4248 (limit -20000, 6184 a quarter), tax 40, unity 990, 11 stacks with 570k men, field 239k, morale 65, hired 19k of 195k; aims carthage numidia; war with carthage 24/357
+turn 357: 302 towns, treasury -4248 (limit -20000, 5991 a quarter), tax 40, unity 990, 11 stacks with 570k men, field 236k, morale 64, hired 0k of 176k; aims carthage numidia; war with carthage 24/357
+turn 358: 302 towns, treasury -4248 (limit -20000, 5991 a quarter), tax 40, unity 990, 12 stacks with 585k men, field 244k, morale 63, hired 0k of 176k; aims carthage numidia; war with carthage 24/357
+  s140 (72985) took paraetonium (22080) from carthage
+  acts: approach 156 army 2 blocked 4 boar 34 forage 15 idle 12 join 1 shop 23 siege 13 spent 1 strike 7
+turn 359: 303 towns, treasury -7420 (limit -20000, 5991 a quarter), tax 40, unity 990, 12 stacks with 585k men, field 240k, morale 63, hired 0k of 176k; aims carthage numidia; war with carthage 23/342
+  offers near: 41 with 168k men, sizes 11142 10552 9062 8914 8859 8160 7493 7067 6058 6029 5812 5792
+turn 360: 303 towns, treasury 1125 (limit -20000, 6122 a quarter), tax 40, unity 976, 12 stacks with 590k men, field 239k, morale 63, hired 5k of 190k; aims carthage numidia; war with carthage 23/341
+turn 361: 303 towns, treasury 903 (limit -20000, -1651 a quarter), tax 10, unity 976, 12 stacks with 593k men, field 241k, morale 63, hired 3k of 185k; aims carthage numidia; war with carthage 23/341
+turn 362: 303 towns, treasury 903 (limit -20000, -1723 a quarter), tax 10, unity 976, 12 stacks with 593k men, field 241k, morale 63, hired 0k of 182k; aims carthage numidia; war with carthage 23/341
+turn 363: 303 towns, treasury 731 (limit -20000, -1723 a quarter), tax 10, unity 976, 12 stacks with 600k men, field 241k, morale 63, hired 7k of 182k; aims carthage numidia; war with carthage 23/341
+turn 364: 303 towns, treasury 731 (limit -20000, -1767 a quarter), tax 10, unity 976, 13 stacks with 616k men, field 249k, morale 62, hired 0k of 175k; aims carthage numidia; war with carthage 23/341
+turn 365: 303 towns, treasury -2814 (limit -20000, -1767 a quarter), tax 10, unity 976, 13 stacks with 616k men, field 248k, morale 62, hired 0k of 175k; aims carthage numidia; war with carthage 23/341
+  offers near: 42 with 179k men, sizes 11142 10552 9062 8914 8859 8160 7154 7067 6554 6435 6029 6000
+turn 366: 303 towns, treasury -2217 (limit -20000, -1739 a quarter), tax 10, unity 977, 13 stacks with 622k men, field 247k, morale 61, hired 6k of 204k; aims carthage numidia; war with carthage 23/339
+turn 367: 303 towns, treasury -2217 (limit -20000, 5525 a quarter), tax 40, unity 977, 13 stacks with 622k men, field 248k, morale 61, hired 0k of 198k; aims carthage numidia; war with carthage 23/339
+  s209 (field 12760) struck army-2 of carthage (5768): destroyed
+turn 368: 303 towns, treasury -2419 (limit -20000, 5525 a quarter), tax 40, unity 990, 12 stacks with 627k men, field 248k, morale 61, hired 9k of 198k; aims carthage numidia; war with carthage 23/314
+turn 369: 303 towns, treasury -2563 (limit -20000, 5489 a quarter), tax 40, unity 990, 12 stacks with 634k men, field 249k, morale 61, hired 6k of 189k; aims carthage numidia; war with carthage 23/314
+  s140 (67116) took charax (27800) from carthage
+turn 370: 304 towns, treasury -2515 (limit -20000, 5438 a quarter), tax 40, unity 990, 13 stacks with 648k men, field 260k, morale 61, hired 0k of 183k; aims carthage numidia; war with carthage 22/299
+turn 371: 304 towns, treasury -6058 (limit -20000, 5468 a quarter), tax 40, unity 990, 13 stacks with 648k men, field 260k, morale 61, hired 0k of 183k; aims carthage numidia; war with carthage 22/299
+  offers near: 45 with 195k men, sizes 11032 9410 9400 8914 8859 8160 7314 7154 7067 6437 6435 6029
+turn 372: 304 towns, treasury 2342 (limit -20000, 5623 a quarter), tax 40, unity 976, 12 stacks with 648k men, field 255k, morale 61, hired 0k of 212k; aims carthage numidia; war with carthage 22/300
+turn 373: 304 towns, treasury 2079 (limit -20000, -2038 a quarter), tax 10, unity 976, 12 stacks with 654k men, field 259k, morale 61, hired 6k of 211k; aims carthage numidia; war with carthage 22/300
+turn 374: 304 towns, treasury 2079 (limit -20000, -2172 a quarter), tax 10, unity 976, 12 stacks with 657k men, field 260k, morale 61, hired 2k of 205k; aims carthage numidia; war with carthage 22/300
+turn 375: 304 towns, treasury 2079 (limit -20000, -2234 a quarter), tax 10, unity 976, 12 stacks with 657k men, field 259k, morale 60, hired 0k of 203k; aims carthage numidia; war with carthage 22/300
+  s140 (73644) took leptis-magna (49300) from carthage
+turn 376: 306 towns, treasury 3271 (limit -20000, -2234 a quarter), tax 10, unity 988, 12 stacks with 669k men, field 269k, morale 60, hired 0k of 203k; aims carthage numidia; war with carthage 20/265
+  lost: s152 55984 to 47728 men (field 27020, siege 53830) at (100, 93); nearest enemy carthage 40380 at 13 | it did: approach; enemies in 11: 9765@6
+turn 377: 306 towns, treasury -654 (limit -20000, -1736 a quarter), tax 10, unity 990, 12 stacks with 661k men, field 265k, morale 60, hired 0k of 203k; aims carthage numidia; war with carthage 20/240
+  offers near: 45 with 221k men, sizes 15000 12136 11032 9410 9400 8914 8859 8445 8160 7679 7314 7154
+turn 378: 306 towns, treasury 387 (limit -20000, -1557 a quarter), tax 10, unity 990, 12 stacks with 661k men, field 267k, morale 60, hired 0k of 237k; aims carthage numidia; war with carthage 20/300
+turn 379: 306 towns, treasury 387 (limit -20000, -1694 a quarter), tax 10, unity 990, 12 stacks with 661k men, field 264k, morale 60, hired 0k of 237k; aims carthage numidia; war with carthage 20/300
+  s143 (53716) took leptis-minor (19500) from carthage
+  s140 (76067) took thenae (53850) from carthage
+turn 380: 308 towns, treasury 149 (limit -20000, -1694 a quarter), tax 10, unity 990, 12 stacks with 675k men, field 260k, morale 59, hired 18k of 237k; aims carthage numidia; war with carthage 18/270
+  s143 (51765) assaulted carthago: 121383 to 116300
+turn 381: 308 towns, treasury -21 (limit -20000, -1745 a quarter), tax 10, unity 990, 12 stacks with 672k men, field 254k, morale 58, hired 5k of 218k; aims carthage numidia; war with carthage 18/270
+  towns lost to carthage: sabratha
+  s143 (45492) assaulted carthago: 116300 to 111550
+  s140 (75852) assaulted carthago: 111550 to 107216
+turn 382: 307 towns, treasury -21 (limit -20000, -1700 a quarter), tax 10, unity 975, 13 stacks with 673k men, field 255k, morale 58, hired 0k of 213k; aims carthage numidia; war with carthage 19/279
+  s143 (38556) assaulted carthago: 107216 to 67050
+  s152 (48180) took thugga (39400) from carthage
+  s140 (68320) took carthago (67050) from carthage
+turn 383: 326 towns, treasury -64 (limit -20000, -1527 a quarter), tax 10, unity 990, 13 stacks with 662k men, field 249k, morale 57, hired 4k of 213k; aims carthage numidia; war with 
+  aim: numidia, then 
+  s208 (43299) took capsa (27300) from numidia
+  offers near: 47 with 216k men, sizes 15000 15000 10602 9410 9400 8859 8445 7679 7432 7314 7154 7000
+turn 384: 327 towns, treasury 1731 (limit -20000, -736 a quarter), tax 10, unity 990, 13 stacks with 660k men, field 248k, morale 57, hired 0k of 223k; aims numidia; war with numidia 7/975
+turn 385: 327 towns, treasury 1425 (limit -20000, 8098 a quarter), tax 40, unity 990, 13 stacks with 666k men, field 249k, morale 56, hired 5k of 222k; aims numidia; war with numidia 7/975
+  s140 (field 25728) struck army-14 of numidia (20150): destroyed
+  s212 (63699) took ghirza (21650) from numidia
+turn 386: 328 towns, treasury 1245 (limit -20000, 7896 a quarter), tax 40, unity 990, 13 stacks with 654k men, field 241k, morale 56, hired 11k of 215k; aims numidia; war with numidia 6/935
+  s209 (19085) assaulted gemellae: 88616 to 86700
+turn 387: 328 towns, treasury 1039 (limit -20000, 8028 a quarter), tax 40, unity 990, 13 stacks with 659k men, field 242k, morale 56, hired 9k of 203k; aims numidia; war with numidia 6/935
+  s209 (15008) assaulted gemellae: 86700 to 84783
+  s214 (27030) assaulted gemellae: 84783 to 82866
+  s143 (32084) assaulted gemellae: 82866 to 81366
+  s152 (41595) assaulted gemellae: 81366 to 79866
+  s208 (42126) took cirta (37300) from numidia
+turn 388: 334 towns, treasury 58231 (limit -20000, 7980 a quarter), tax 40, unity 990, 14 stacks with 653k men, field 243k, morale 56, hired 0k of 194k; aims numidia; war with 
