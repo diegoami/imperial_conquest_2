@@ -48,3 +48,5 @@ each mode, and a summary with separate tables. The completed rows contain a stat
 Use `--split development` or `--split evaluation` for one seed set; `all` is the default.
 The driver selects a separate `ITacticalGeneral` per side. The CLI's `computer` and `pass`
 selectors support the production baseline and a no-order control for checking the watchdog.
+
+The frozen measurements and individual records are in the [baseline report](../../artifacts/experiments/tactical-arena-baseline/README.md).
