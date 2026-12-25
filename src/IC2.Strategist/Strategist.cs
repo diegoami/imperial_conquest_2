@@ -121,7 +121,7 @@ public sealed record StrategistSettings
 /// and the seat's reads what that plan had written down by hand: whom to break next, where to cross the sea, what it can afford.
 /// The parts: this file has the turn and the economy, Aims.cs the choice of enemies, March.cs what a stack does, Ferries.cs the sea.
 /// </summary>
-public sealed partial class Strategist(StrategistSettings settings, bool tactical = false) : IPlayer
+public sealed partial class Strategist(StrategistSettings settings, bool tactical = false, bool focusPlanning = false) : IPlayer
 {
     private static readonly Dictionary<string, UnitFacts> Kinds = new(StringComparer.Ordinal)
     {
@@ -162,7 +162,7 @@ public sealed partial class Strategist(StrategistSettings settings, bool tactica
 
     private sealed record UnitFacts(int Size, int Price, int Pay, double Worth, int Weight);
 
-    public PlayerInfo Info { get; } = new("strategist", tactical ? "2-focus" : "2", settings.ToString());
+    public PlayerInfo Info { get; } = new("strategist", focusPlanning ? "3-focus-v2" : tactical ? "2-focus" : "2", settings.ToString());
 
     /// <summary>Where the reasons go, if anywhere: one line a decision.</summary>
     public TextWriter? Trace { get; set; }
@@ -298,8 +298,12 @@ public sealed partial class Strategist(StrategistSettings settings, bool tactica
         _weights.Clear();
     }
 
-    private void ReadArmies() => _armies = _seat.Reads.Armies(_seat.Token, null).Where(army => !army.Aboard)
-        .ToDictionary(army => army.Id, army => new Stack(army, _map.At(army.X, army.Y)), StringComparer.Ordinal);
+    private void ReadArmies()
+    {
+        ForgetFormations();
+        _armies = _seat.Reads.Armies(_seat.Token, null).Where(army => !army.Aboard)
+            .ToDictionary(army => army.Id, army => new Stack(army, _map.At(army.X, army.Y)), StringComparer.Ordinal);
+    }
 
     private int Tile(CityFact city) => _map.At(city.X, city.Y);
 
@@ -318,6 +322,8 @@ public sealed partial class Strategist(StrategistSettings settings, bool tactica
         }
 
         var outcome = _seat.Order(verb, json);
+        if (focusPlanning && outcome.Accepted && verb is "join-units" or "hire-mercenary" or "join-armies" or "disband-unit")
+            ForgetFormations();
         if (!outcome.Accepted && _refusedOnce.Add($"{verb} {outcome.Code}"))
         {
             Say($"  first refusal of {verb}: {outcome.Code} {outcome.Message}");

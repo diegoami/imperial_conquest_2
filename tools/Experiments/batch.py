@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""batch.py <out folder> --seats rome,greece --seeds 281-286 [--rounds 480] [--battles instant|computer-generals|tactical|focus-v2] [--tune Name=value,...] [--jobs 4]: many strategist games at once.
+"""batch.py <out folder> --seats rome,greece --seeds 281-286 [--rounds 480] [--battles instant|computer-generals|tactical|focus-v2] [--player strategist|strategist-v3] [--tune Name=value,...] [--jobs 4]: many strategist games at once.
 
 One record a game in <out>/<seat>-<seed>, with its trace beside it. A game that is there and finished is not played again, so a stopped
 batch goes on where it was. Prints a line a nation and a score: 334 and a fifth of the rounds left for a win, 0 for a lost seat, else the
@@ -17,13 +17,15 @@ def seeds(text):
         yield from range(int(low), int(high or low) + 1)
 
 
-def result(folder, battles):
+def result(folder, battles, player):
     manifest = folder / "manifest.json"
     if not manifest.exists():
         return None
     record = json.loads(manifest.read_text())
     if record["setup"]["battles"] != battles:
         raise ValueError(f"{folder} was recorded with {record['setup']['battles']} battles")
+    if (record["player"]["version"] == "3-focus-v2") != (player == "strategist-v3"):
+        raise ValueError(f"{folder} was recorded with a different strategist")
     return record.get("result")
 
 
@@ -34,6 +36,7 @@ def main():
     parser.add_argument("--seeds", required=True)
     parser.add_argument("--rounds", default="480")
     parser.add_argument("--battles", choices=("instant", "computer-generals", "tactical", "focus-v2"), default="instant")
+    parser.add_argument("--player", choices=("strategist", "strategist-v3"), default="strategist")
     parser.add_argument("--tune")
     parser.add_argument("--jobs", type=int, default=4)
     args = parser.parse_args()
@@ -46,14 +49,14 @@ def main():
     def play(game):
         seat, seed = game
         folder = args.out / f"{seat}-{seed}"
-        if result(folder, args.battles) is None:
+        if result(folder, args.battles, args.player) is None:
             shutil.rmtree(folder, ignore_errors=True)
-            command = ["dotnet", str(program / "IC2.Experiments.dll"), "run", "--out", str(folder), "--player", "strategist", "--seat", seat,
+            command = ["dotnet", str(program / "IC2.Experiments.dll"), "run", "--out", str(folder), "--player", args.player, "--seat", seat,
                        "--seed", str(seed), "--rounds", args.rounds, "--battles", args.battles, "--trace", str(folder) + ".log"]
             done = subprocess.run(command + (["--tune", args.tune] if args.tune else []), capture_output=True, text=True)
             if done.returncode:
                 print(f"{seat}-{seed} FAILED: {done.stderr[-400:]}", flush=True)
-        return game, result(folder, args.battles)
+        return game, result(folder, args.battles, args.player)
 
     games = [(seat, seed) for seed in seeds(args.seeds) for seat in args.seats.split(",")]
     with concurrent.futures.ThreadPoolExecutor(args.jobs) as pool:

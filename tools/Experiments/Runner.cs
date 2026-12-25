@@ -78,7 +78,10 @@ public static class Runner
     /// <summary>The designated seat is external: a programmed player gives its orders through the host, which journals them.</summary>
     public static Result Play(Setup setup, IPlayer player, string dataDirectory, Action<RoundRow> onRound)
     {
-        var campaign = new Campaign(setup, dataDirectory, onRound);
+        var campaign = new Campaign(setup, dataDirectory, onRound)
+        {
+            FieldTrace = setup.Battles == "focus-v2" ? (player as Strategist)?.Trace : null,
+        };
         var seat = new Seat(campaign.Host, Campaign.Token, setup.Seat, (verb, arguments) =>
             verb == "end" ? throw new InvalidOperationException("The runner ends the turn.") : campaign.Order(verb, arguments));
         if (setup.Battles is "tactical" or "focus-v2")
@@ -178,6 +181,8 @@ public static class Runner
         }
 
         public GameHost Host { get; }
+
+        public TextWriter? FieldTrace { get; init; }
 
         public Ledger Ledger { get; }
 
@@ -297,6 +302,19 @@ public static class Runner
                 }
                 var winner = Won(attacker) ? attacker : Won(defender) ? defender : throw new InvalidOperationException(report);
                 fights.Add(new Fight(attacker, defender, winner, false));
+                if (FieldTrace != null)
+                {
+                    // Tactical copies change on the board. The army rows still hold
+                    // the opening roster and include the Computer copy-in bonus.
+                    var attack = attacker == _setup.Seat;
+                    var left = ReadViews.Force(before, board.AttackerArmyId)!;
+                    var right = ReadViews.Force(before, board.DefenderArmyId)!;
+                    FieldTrace.WriteLine("field " + Json.Compact(new
+                    {
+                        outcome.Seq, Attack = attack, Won = winner == _setup.Seat,
+                        Own = attack ? left : right, Enemy = attack ? right : left,
+                    }));
+                }
             }
             Ledger.Step(after.State, fights, turns);
             if (ended)
