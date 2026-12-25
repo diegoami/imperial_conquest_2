@@ -16,6 +16,9 @@ internal static class ObserverStrategistRun
         var battles = options.Get("battles") ?? "focus-v2";
         if (battles is not ("instant" or Runner.ComputerGenerals or "focus-v2" or "focus-v3"))
             throw new ArgumentException("--battles requires instant, computer-generals, focus-v2 or focus-v3.");
+        var player = options.Get("player") ?? "strategist";
+        if (player != "strategist" && !(player == "strategist-v4" && battles == "focus-v2"))
+            throw new ArgumentException("observe-strategist accepts strategist, or strategist-v4 with Focus v2.");
         var resolved = Runner.Resolve(options.Get("scenario") ?? "classical-mediterranean");
         var scenario = resolved.Scenario with
         {
@@ -27,10 +30,11 @@ internal static class ObserverStrategistRun
             StrategistImprovedGeneral = battles is "focus-v2" or "focus-v3",
             StrategistTacticalPolicy = battles == "focus-v3" ? new FocusV3() : null,
         };
-        ObserverStrategist.Attach(session, nation);
+        var candidate = player == "strategist-v4";
+        ObserverStrategist.Attach(session, nation, reinforcements: candidate);
         var path = options.Need("out");
         using var output = new StreamWriter(new FileStream(path, FileMode.CreateNew));
-        output.WriteLine(Json.Compact(new { scenario = scenario.Id, nation, seed, strategist = ObserverStrategist.UsesV3(session) ? "3" : "2", battles, engine = Identity.Engine() }));
+        output.WriteLine(Json.Compact(new { scenario = scenario.Id, nation, seed, strategist = candidate ? "4" : ObserverStrategist.UsesV3(session) ? "3" : "2", battles, engine = Identity.Engine() }));
         var round = -1;
         var orders = 0;
         var fieldBattles = 0;

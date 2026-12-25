@@ -50,12 +50,27 @@ public sealed class FocusPlanningTests
     [InlineData("instant")]
     [InlineData("computer-generals")]
     [InlineData("tactical")]
-    public void Require_Focus_v2(string battles) =>
-        Assert.Equal(2, Cli.Main(["run", "--player", "strategist-v3", "--battles", battles, "--out", "unused"]));
+    public void Require_Focus_v2(string battles)
+    {
+        foreach (var player in new[] { "strategist-v3", "strategist-v4" })
+            Assert.Equal(2, Cli.Main(["run", "--player", player, "--battles", battles, "--out", "unused"]));
+    }
+
+    [Fact]
+    public void Capital_expeditions_count_only_the_units_that_fit_and_truncate_before_morale()
+    {
+        var archers = new UnitView("archers", 3500, 6, null, false);
+        var infantry = new UnitView("heavy_infantry", 6000, 6, null, false);
+        // Archers get priority. 13 battalions leave room for the small unit only.
+        UnitView[] army = [infantry, .. Enumerable.Repeat(archers, 13), infantry with { Troops = 4100 }];
+        Assert.Equal((13 * 3500 * 3 + 4100) / 80 * 65, Strategist.LandingStrength(army, 65));
+        Assert.Equal(0, Strategist.LandingStrength([], 65));
+    }
 
     [Theory]
     [InlineData("strategist", "3-focus-v2")]
     [InlineData("strategist-v3", "3-focus-v2")]
+    [InlineData("strategist-v4", "4-focus-v2")]
     [InlineData("strategist-v2", "2-focus-v2")]
     public void Human_seat_focus_v2_game_has_board_orders_and_replays(string player, string version)
     {
