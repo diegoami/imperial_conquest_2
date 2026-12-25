@@ -8,5 +8,10 @@
   <ItemGroup>
     <ProjectReference Include="../src/IC2.Data/IC2.Data.csproj" />
     <ProjectReference Include="../src/IC2.Engine/IC2.Engine.csproj" />
+    <ProjectReference Include="../src/IC2.Strategist/IC2.Strategist.csproj" />
+  </ItemGroup>
+  <!-- These Godot-free models are compiled by IC2.Host, which the strategist references. -->
+  <ItemGroup>
+    <Compile Remove="UI/Dialogs/StrategyDialogModels.cs;UI/Dialogs/FleetCityDialogModels.cs;UI/Dialogs/ArmyDialogModels.cs;UI/RecruitmentPanelViewModel.cs;UI/RecruitTroopBounds.cs;UI/Dialogs/TaxationDialogModel.cs;UI/HowToPlay.cs" />
   </ItemGroup>
 </Project>

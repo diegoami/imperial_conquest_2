@@ -41,7 +41,7 @@ public sealed class ObserverRunController
         if (output.ShouldExit || (before.ActiveSeatIndex == after.ActiveSeatIndex && before.Calendar == after.Calendar))
         {
             Pause();
-            StopReason = "Observation stopped: no further nation turn is available.";
+            StopReason = session.ObserverStrategistEnding ?? "Observation stopped: no further nation turn is available.";
         }
         else if (StopAtTurn is { } turn && after.Calendar.TurnIndex >= turn) Suspend();
         return output;

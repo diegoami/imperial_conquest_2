@@ -10,7 +10,8 @@ For the next agent or session, whatever its tool. Written 2026-12-25. Read `AGEN
 | #2188 | The [strategist](strategist.md), a programmed player for any nation, version 1 | Merged |
 | #2206 | Version 2: smaller nations | Done with this handoff |
 | #2189 | [All sixteen nations and the verified Macedonia replay](../../artifacts/experiments/strategist-v2/classical-evaluation.md) | Evaluation and replay complete |
-| #2207 | Tactics on the battle board, a separate track | [Focus and the paired campaign openings](../../artifacts/experiments/focus/README.md) |
+| #2175 | [Live Strategist in observer mode](live-observer.md) | v0.15 |
+| #2207 | Tactical arena and Focus | [Focus results](../../artifacts/experiments/focus/README.md), [Measured baseline](../../artifacts/experiments/tactical-arena-baseline/README.md), v0.16 |
 
 Version 2 on ten seeds it had never seen: Ptolemaic 9 wins of 10, Seleucid 5, Carthage 3, Macedonia 3, Rome 2, Greece 0. The production AI won none of its measured games.
 
@@ -22,7 +23,7 @@ Version 2 on ten seeds it had never seen: Ptolemaic 9 wins of 10, Seleucid 5, Ca
 
 ## How to work on the player
 
-- Code: `tools/Experiments/Strategist/`. It may use only `Seat.Reads` and `Seat.Order`, which is what an MCP seat can do.
+- Code: `src/IC2.Strategist/`. The policy uses `Seat.Reads` and `Seat.Order`, the same interface used by the experimental host.
 - Compare on the same games, at least 24, with `batch.py`. Single games mean nothing: the same version gives 0 and 330 towns on two seeds. Differences under about 15 towns in the mean are noise.
 - Most plausible ideas did not help. The lists of what was tried are in `strategist.md`; read them before trying one again.
 - `--trace` says why the player did what it did. `lost:` lines name what a lost stack had done last and which enemies it could see; `acts:` counts what stacks spend their turns on. Every large gain came from reading traces, none from turning numbers.

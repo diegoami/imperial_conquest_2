@@ -1,0 +1,75 @@
+using System.Text.Json.Nodes;
+using IC2.Engine.Model;
+using IC2.Engine.Presentation;
+using IC2.Host;
+using IC2.Host.Abstractions;
+using IC2.Host.Campaigns;
+using IC2.Host.Observation;
+using IC2.Host.Orders;
+
+namespace IC2.Experiments;
+
+/// <summary>Connects the benchmark player to the observer's live session without exposing game internals to it.</summary>
+public sealed class ObserverStrategist(GameSession session, string nationId) : IStrategistReads
+{
+    private readonly Strategist _player = new(new StrategistSettings());
+    private int _seq;
+    private CampaignSnapshot? _snapshot;
+
+    public static void Attach(GameSession session, string nationId)
+    {
+        var driver = new ObserverStrategist(session, nationId);
+        session.SetObserverStrategist(nationId, driver.Turn);
+    }
+
+    private void Turn(Func<string, GameSession.StrategistOrderResult> submit)
+    {
+        _seq++;
+        _player.Turn(new Seat(this, "", nationId, (verb, arguments) => Order(submit, verb, arguments)));
+    }
+
+    private OrderOutcome Order(Func<string, GameSession.StrategistOrderResult> submit, string verb, JsonObject? arguments)
+    {
+        if (verb == "end")
+            return new(false, verb, "verb_not_allowed", "The observer ends the seat's turn.", [], [], _seq, null, null);
+        if (OrderGateway.TryBuild(verb, arguments, out var line) is { } refusal)
+            return new(false, verb, refusal.Code, refusal.Message, [], [], _seq, null, null);
+
+        var outcome = submit(line);
+        _seq++;
+        if (outcome.Command is { } command)
+            return new(command.IsAccepted, verb, command.Code?.Value, command.Rejection?.Message, outcome.Lines, [], _seq, null, null);
+        return new(false, verb, OrderCodes.SessionRefused,
+            outcome.Lines.FirstOrDefault(line => !line.StartsWith("> ", StringComparison.Ordinal) && line.Length > 0),
+            outcome.Lines, [], _seq, null, null);
+    }
+
+    private CampaignSnapshot Snapshot()
+    {
+        var state = session.State;
+        if (_snapshot is { } cached && ReferenceEquals(cached.State, state) && cached.Seq == _seq) return cached;
+        var seats = state.Nations.ToDictionary(n => n.Id,
+            n => new SeatState(n.Id, n.Id == nationId ? SeatKind.Llm : SeatKind.Computer, n.Control == SeatControl.Human,
+                n.Eliminated, n.Id == state.ActiveNationId), StringComparer.Ordinal);
+        var peace = new Dictionary<string, PendingPeaceOffer>();
+        if (session.PendingPeaceOfferFor(nationId) is { } offer)
+            peace.Add(nationId, offer);
+        return _snapshot = new("observer", _seq, state, session.World, session.Ruleset, state.ActiveNationId,
+            session.IsGameOver, null, peace, state.PendingOffer, seats);
+    }
+
+    public CampaignStatusView Status(string seatToken) => ReadViews.Status(Snapshot(), nationId);
+    public MapView Map(string seatToken, int x, int y, int width, int height) => ReadViews.Map(Snapshot(), x, y, width, height);
+    public IReadOnlyList<NationRow> Nations(string seatToken) => ReadViews.Nations(Snapshot(), nationId);
+    public IReadOnlyList<ArmyRow> Armies(string seatToken, string? nationId) => ReadViews.Armies(Snapshot(), nationId);
+    public IReadOnlyList<FleetRow> Fleets(string seatToken, string? nationId) => ReadViews.Fleets(Snapshot(), nationId);
+    public NationView? Nation(string seatToken, string nationId) => ReadViews.Nation(Snapshot(), nationId);
+    public CityTable CityTable(string seatToken, CityQuery query) => ReadViews.Cities(Snapshot(), nationId, query, _ => _seq);
+    public ForceView? Force(string seatToken, string unitId) => ReadViews.Force(Snapshot(), unitId);
+
+    public PlanResult<MovesView> Moves(string seatToken, string unitId, bool compact = false)
+    {
+        var plan = PlanViews.Moves(Snapshot(), nationId, unitId);
+        return compact && plan.Value is { } moves ? plan with { Value = PlanViews.Compact(moves) } : plan;
+    }
+}

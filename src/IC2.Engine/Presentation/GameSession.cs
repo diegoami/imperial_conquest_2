@@ -1035,6 +1035,9 @@ public sealed partial class GameSession
     [System.Diagnostics.CodeAnalysis.MemberNotNull(nameof(State))]
     private void ResumeFrom(SaveGame save)
     {
+        ObserverStrategistNationId = null;
+        ObserverStrategistEnding = null;
+        _observerStrategistTurn = null;
         ArgumentNullException.ThrowIfNull(save);
         ClearStrategicUndo();
 
@@ -1563,13 +1566,13 @@ public sealed partial class GameSession
         return output with { StrategicTimeline = batch, ObserverBattles = LastObserverBattles };
     }
 
-    private SessionOutput SubmitCore(string rawLine)
+    private SessionOutput SubmitCore(string rawLine, bool strategistOrder = false)
     {
         ArgumentNullException.ThrowIfNull(rawLine);
 
         // The prelude and suspended lap together mark the first chance to publish opening AI events.
         // Consuming the prelude below prevents later submissions from carrying forward any stale events.
-        if (_pendingPrelude is null || _lap is null)
+        if (!strategistOrder && (_pendingPrelude is null || _lap is null))
             _eventsThisCall.Clear();
 
         var lines = new List<string>();
@@ -1756,7 +1759,7 @@ public sealed partial class GameSession
                 lines.AddRange(HandleFleetTransfer(tokens));
                 break;
             case "end":
-                lines.AddRange(HandleEnd());
+                lines.AddRange(ObserverStrategistNationId is not null ? HandleObserverStep() : HandleEnd());
                 break;
             case "observe":
                 lines.AddRange(HandleObserve());
@@ -1805,6 +1808,8 @@ public sealed partial class GameSession
         }
 
         lines.Add(string.Empty);
+
+        if (strategistOrder) return new SessionOutput(lines, _gameOver);
 
         // T87, DoD 3: whichever command's own processing first found no human seat left (an "end" that
         // played the last human seat's fall, or a human-issued capture that eliminated the last other
@@ -2075,7 +2080,7 @@ public sealed partial class GameSession
     /// switch's own "Unknown command" case instead of being misreported as a watch-mode rejection (review
     /// round 1, N5).
     /// </summary>
-    private bool IsWatchModeActive => _isWatchMode || _seatLost;
+    private bool IsWatchModeActive => (_isWatchMode && !_issuingStrategistOrder) || _seatLost;
 
     /// <summary>
     /// The message every gated mutating command returns instead of dispatching, naming <c>--seat</c> as
@@ -2226,7 +2231,7 @@ public sealed partial class GameSession
     /// army/fleet pass without advancing the seat; battle completion starts a fresh pass on that state.
     /// Other presets retain T126's pre-turn replay with completed battle results injected at their attacks.
     /// </summary>
-    private LapStep PlaySeatTurn(List<string> lines, AiLap lap)
+    private LapStep PlaySeatTurn(List<string> lines, AiLap lap, int? strategistOrders = null)
     {
         var seat = lap.Seat;
         var nationsBeforeThisSeatsTurn = State.Nations;
@@ -2272,7 +2277,7 @@ public sealed partial class GameSession
                 return LapStep.Suspended;
             }
         }
-        else if (IsObserverMode && ObserverTacticalBattles)
+        else if (IsObserverMode && ObserverTacticalBattles && ObserverStrategistNationId is null)
         {
             var automatic = new TurnCoordinator(_registry, Ruleset, World, NullEventSink.Instance,
                 new ObserverBattleDispatch(this, _dispatcher), Scenario) { StrategicObserver = _strategicTimeline };
@@ -2289,7 +2294,7 @@ public sealed partial class GameSession
         // the AI plays on its own turn still reaches the human.
         AccumulateEvents(result.Events);
 
-        AppendPerSeatLine(lines, seat, result.Events);
+        AppendPerSeatLine(lines, seat, result.Events, strategistOrders);
 
         // T88 (DoD 3, Hazard 1): an AI seat's own turn can resolve a battle that raises a
         // post-battle treaty for the human, who is not "at the prompt" here -- see
@@ -2517,13 +2522,9 @@ public sealed partial class GameSession
         lap.Tail?.Invoke(lines);
     }
 
-    private void AppendPerSeatLine(List<string> lines, string seatId, IEnumerable<DomainEvent> events)
+    private void AppendPerSeatLine(List<string> lines, string seatId, IEnumerable<DomainEvent> events, int? strategistOrders = null)
     {
-        var ordersIssued = events.OfType<Ai.AiTurnDecided>().Sum(e => e.CommandsIssued);
-        // Every seat played this way is AI-controlled: watch mode's whole lap is (by definition of
-        // _isWatchMode), and HandleEndSeated's own loop only ever reaches a seat PausesHere() has not
-        // already stopped it on -- which, since round 1's N8, means every OTHER seat, human-in-the-
-        // scenario or not (--seat now hands every seat but its own to the AI).
+        var ordersIssued = strategistOrders ?? events.OfType<Ai.AiTurnDecided>().Sum(e => e.CommandsIssued);
         lines.Add(
             $"{NationDisplay(seatId)} takes its turn: "
             + $"{ordersIssued} order{(ordersIssued == 1 ? string.Empty : "s")} issued.");

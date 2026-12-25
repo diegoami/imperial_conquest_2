@@ -79,6 +79,16 @@ html, body { height: 100%; margin: 0; }
 .treasury-change.loss { color: var(--bad); }
 .spacer { flex: 1; }
 .stage { display: grid; grid-template-columns: minmax(0, 1fr) var(--dock); min-height: 0; }
+.demo-stage { grid-template-columns: minmax(0, 1fr); }
+.demo-stage .map-viewport { cursor: grab; }
+.demo-stage .map-viewport.panning { cursor: grabbing; }
+.demo-progress {
+    position: absolute; top: 16px; left: 16px; max-width: calc(100% - 32px);
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px;
+    padding: 8px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 3px;
+    pointer-events: none;
+}
+.demo-progress [role="status"] { flex-basis: 100%; }
 .map { position: relative; min-width: 0; min-height: 0; background: var(--sea); }
 .map-viewport { display: block; width: 100%; height: 100%; cursor: crosshair; touch-action: none; }
 .map-viewport:focus-visible { outline-offset: -2px; }
@@ -179,7 +189,7 @@ dl.inspection-facts > div { display: grid; grid-template-columns: minmax(90px, 1
 .campaign-card small { color: var(--muted); }
 .new-game-actions { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; }
 .new-game-actions select { margin: 0; }
-.new-game-actions .start-load { grid-column: 1 / -1; justify-self: start; }
+.new-game-actions :is(.start-load, .start-demo) { grid-column: 1 / -1; justify-self: start; }
 .realm-list { list-style: none; margin: 10px 0; padding: 0; }
 .realm-list li { display: flex; gap: 4px; margin: 4px 0; }
 .realm-list li button:first-child { flex: 1; height: auto; min-height: 36px; text-align: left; }
@@ -393,6 +403,9 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; color: var(
 @media (max-width: 559px) {
     :root { --statusbar: 100px; }
     .statusbar { flex-direction: column; gap: 4px; }
+    .demo-frame { --topbar: 54px; --statusbar: 54px; }
+    .demo-frame .campaign { flex: 1 1 auto; }
+    .demo-frame .topbar button { flex-shrink: 0; }
 }
 
 @media (max-width: 379px) {
