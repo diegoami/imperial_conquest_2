@@ -77,9 +77,19 @@ together. The last frame displays the verified hash. The HTML works offline.
   reference for an external player, not the same task. `compare` says when controllers differ.
 - `engine.sourceHash` is the same in every checkout of the same sources. `fingerprint` is the hash of the built file and is not.
 - Checkpoints: a production run has none, since a whole game takes about two minutes. A run through the host has the host's own.
-- Instant battles and one external seat only.
+- Programmed campaigns use one external seat. Pass `--battles computer-generals` to `run` or `observe-strategist` to play eligible field battles with the original computer generals. The experiment commands default to instant battles. [Campaign comparison](../../docs/strategy/tactical-campaign-comparison.md)
 
 ## Adding a player
 
 Implement `IPlayer` in `Player.cs` and add it to `Players.All`. It gets the seat's reads and orders and gives orders for one turn; the runner ends
 the turn, journals and scores.
+
+## Benchmark tactical field battles
+
+```bash
+dotnet run --project tools/Experiments -c Release --no-build -- arena --out rendered/arena-baseline
+```
+
+The arena pairs separate generals through the production tactical driver and measures the paired
+instant battle on the same initial armies. It writes one tactical and one instant record per case.
+See the [fixed match-ups and seed sets](../../docs/strategy/tactical-arena.md).

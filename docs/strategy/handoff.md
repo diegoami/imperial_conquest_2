@@ -11,7 +11,7 @@ For the next agent or session, whatever its tool. Written 2026-12-25. Read `AGEN
 | #2206 | Version 2: smaller nations | Done with this handoff |
 | #2189 | [All sixteen nations and the verified Macedonia replay](../../artifacts/experiments/strategist-v2/classical-evaluation.md) | Evaluation and replay complete |
 | #2175 | [Live Strategist in observer mode](live-observer.md) | v0.15 |
-| #2207 | Tactical arena and baseline | [PR #2210](https://github.com/diegoami/imperial_conquest_2/pull/2210), v0.16 |
+| #2207 | Tactical arena and baseline | [Measured baseline](../../artifacts/experiments/tactical-arena-baseline/README.md), v0.16 |
 
 Version 2 on ten seeds it had never seen: Ptolemaic 9 wins of 10, Seleucid 5, Carthage 3, Macedonia 3, Rome 2, Greece 0. The production AI won none of its measured games.
 
