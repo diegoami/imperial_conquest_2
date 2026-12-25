@@ -59,17 +59,6 @@ public sealed class EmbarkArmyCommandHandler : ICommandHandler<EmbarkArmyCommand
                 EmbarkArmyRejections.FleetAlreadyCarrying, $"Fleet '{fleet.Id}' is already carrying an army.");
         }
 
-        // The original's rule (the user's statement of 2026-09-27, bug #453): an army embarks from a tile
-        // adjacent to its fleet and then moves onto the fleet's tile. "Adjacent" is the same radius
-        // disembark already uses -- Economy.CommandAdjacencyRadiusTiles (T70, bug #345) -- measured with
-        // the same LandingTile.ChebyshevDistance. A Wine run of the original confirms the shape
-        // [Wine candidate: 2026-10-02-fleet-orders-live.md]: army 0 at (101,45) boarded fleet 2 at
-        // (101,46) and took the fleet's tile. The decompile's own embark check (TUnitMap_SelectUnit,
-        // 0x004466CC, decompiled-unit-map-orders-and-record-fields.md) records the capacity test and the
-        // FUN_0044B79C call with no distance test -- it is a click on a friendly fleet -- while
-        // FUN_0044B79C itself "snaps the army's coordinates to the fleet's", the move the check below
-        // admits. Searched the decompile for a distance constant on the embark path and found none: the
-        // radius is the user's rule, not a reported field.
         var distance = LandingTile.ChebyshevDistance(new GridPoint(army.X, army.Y), new GridPoint(fleet.X, fleet.Y));
         if (distance > context.Ruleset.Economy.CommandAdjacencyRadiusTiles)
         {
@@ -77,6 +66,14 @@ public sealed class EmbarkArmyCommandHandler : ICommandHandler<EmbarkArmyCommand
                 EmbarkArmyRejections.NotAdjacent,
                 $"Army '{army.Id}' at ({army.X}, {army.Y}) is not adjacent to fleet '{fleet.Id}' "
                 + $"at ({fleet.X}, {fleet.Y}).");
+        }
+
+        // Original map click (0x4466CC) requires a ready army. Computer transport bypasses the click.
+        if (context.Ruleset.Flags.SeatAsymmetry == SeatAsymmetryModel.Faithful
+            && context.IssuingNation.Control == SeatControl.Human && army.Moves < 1)
+        {
+            return CommandOutcome.Reject(
+                EmbarkArmyRejections.NoMovesLeft, $"Army '{army.Id}' has no moves left this turn.");
         }
 
         var capacity = fleet.Ships * context.Ruleset.Naval.TransportTroopsPerShip;
