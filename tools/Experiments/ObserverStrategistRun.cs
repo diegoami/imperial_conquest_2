@@ -30,7 +30,7 @@ internal static class ObserverStrategistRun
         ObserverStrategist.Attach(session, nation);
         var path = options.Need("out");
         using var output = new StreamWriter(new FileStream(path, FileMode.CreateNew));
-        output.WriteLine(Json.Compact(new { scenario = scenario.Id, nation, seed, strategist = "2", battles, engine = Identity.Engine() }));
+        output.WriteLine(Json.Compact(new { scenario = scenario.Id, nation, seed, strategist = ObserverStrategist.UsesV3(session) ? "3" : "2", battles, engine = Identity.Engine() }));
         var round = -1;
         var orders = 0;
         var fieldBattles = 0;

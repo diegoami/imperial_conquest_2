@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""batch.py <out folder> --seats rome,greece --seeds 281-286 [--rounds 480] [--battles instant|computer-generals|tactical|focus-v2|human-seat-general] [--player strategist|strategist-v3] [--tune Name=value,...] [--jobs 4]: many strategist games at once.
+"""batch.py <out folder> --seats rome,greece --seeds 281-286 [--rounds 480] [--battles instant|computer-generals|tactical|focus-v2|human-seat-general] [--player strategist|strategist-v2|strategist-v3] [--tune Name=value,...] [--jobs 4]: many strategist games at once.
 
 One record a game in <out>/<seat>-<seed>, with its trace beside it. A game that is there and finished is not played again, so a stopped
 batch goes on where it was. Prints a line a nation and a score: 334 and a fifth of the rounds left for a win, 0 for a lost seat, else the
@@ -24,7 +24,8 @@ def result(folder, battles, player):
     record = json.loads(manifest.read_text())
     if record["setup"]["battles"] != battles:
         raise ValueError(f"{folder} was recorded with {record['setup']['battles']} battles")
-    if (record["player"]["version"] == "3-focus-v2") != (player == "strategist-v3"):
+    v3 = player == "strategist-v3" or (player == "strategist" and battles == "focus-v2")
+    if (record["player"]["version"] == "3-focus-v2") != v3:
         raise ValueError(f"{folder} was recorded with a different strategist")
     return record.get("result")
 
@@ -36,7 +37,7 @@ def main():
     parser.add_argument("--seeds", required=True)
     parser.add_argument("--rounds", default="480")
     parser.add_argument("--battles", choices=("instant", "computer-generals", "tactical", "focus-v2", "human-seat-general"), default="instant")
-    parser.add_argument("--player", choices=("strategist", "strategist-v3"), default="strategist")
+    parser.add_argument("--player", choices=("strategist", "strategist-v2", "strategist-v3"), default="strategist")
     parser.add_argument("--tune")
     parser.add_argument("--jobs", type=int, default=4)
     args = parser.parse_args()

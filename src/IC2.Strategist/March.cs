@@ -70,7 +70,7 @@ public sealed partial class Strategist
             return;
         }
 
-        if (focusPlanning && Regroup(army, reach))
+        if (FocusPlanning && Regroup(army, reach))
         {
             Tally(army, "regroup");
             return;
@@ -269,7 +269,7 @@ public sealed partial class Strategist
     private bool CanStrike(Stack army, Stack other)
     {
         var raider = settings.RaidTurns > 6 && _raids.Any(raid => _map.Distance(raid.Tile, other.Tile) <= 9);
-        if (focusPlanning)
+        if (FocusPlanning)
         {
             var odds = Forecast(army, other, true);
             var capital = CapitalDanger(other);
@@ -513,7 +513,7 @@ public sealed partial class Strategist
 
             var distance = Beside(other.Tile);
             var turns = distance >= Geography.Far ? 99 : Turns(distance);
-            if (focusPlanning && CapitalDanger(other) && turns <= 6)
+            if (FocusPlanning && CapitalDanger(other) && turns <= 6)
             {
                 found.Add(new Target(80 / turns, "army:" + other.Id, turns));
             }

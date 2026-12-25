@@ -8,9 +8,17 @@ and the reserved field test uses 5713001. Keep the final samples closed
 until the policy and predictions are frozen. Report wins, seat losses,
 cities, field results, attrition and probability calibration.
 
+## Default after #2251
+
+After the embarkation fix landed in `62b249ee`, the live observer and
+`run --player strategist --battles focus-v2` use Strategist v3 with
+human-seat Focus v2. Select `--player strategist-v2` for current controls.
+The historical commands below use the aliases at their pinned revisions.
+Quick battles still use v2. Focus v3 remains a separate tactical experiment.
+
 ## Paired results before #2250 and #2251
 
-**Keep Strategist v2 as the default.** Strategist v3 preserved more troops
+Strategist v3 preserved more troops
 and took fewer risks but won 7/160 campaigns against 11/160. Of 12 pairs
 with a different winner for the seat, four favored v3 and eight favored
 v2. With only 12 discordant pairs the result is inconclusive about a

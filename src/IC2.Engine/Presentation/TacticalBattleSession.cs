@@ -311,12 +311,12 @@ public sealed class TacticalBattleSession
                 string.Equals(a.Id, attacker.Id, StringComparison.Ordinal) ? a with { Moves = 0 } : a)),
         };
 
+        // Focus submits human orders. Only the opponent gets Computer morale, sorting and slow advance.
+        int? humanSide = improvedObserverNation == attacker.Nation ? 0 : improvedObserverNation == defender.Nation ? 1 : null;
         var start = TacticalCopyIn.Start(spent, attackerArmyId, defenderArmyId, context, draws, bothComputerControlled);
-        // Observer copy-in, morale and movement budgets stay identical under either policy.
-        var mask = !bothComputerControlled ? 0 : improvedObserverNation == attacker.Nation ? 1
-            : improvedObserverNation == defender.Nation ? 2 : 0;
+        var mask = humanSide is int side ? 1 << side : 0;
         var generals = Generals(mask, observerPolicy);
-        var battle = TacticalDriver.Run(start.Battle, context, draws, generals, automaticHalfRoundLimit);
+        var battle = TacticalDriver.Run(start.Battle, context, draws, generals, automaticHalfRoundLimit, humanSide);
 
         if (captureTimeline) timeline.Observe(battle, null, new TacticalCaptureBoundary(TacticalFrameKind.Reconciliation));
         opened = start.Game;

@@ -162,7 +162,9 @@ public sealed partial class Strategist(StrategistSettings settings, bool tactica
 
     private sealed record UnitFacts(int Size, int Price, int Pay, double Worth, int Weight);
 
-    public PlayerInfo Info { get; } = new("strategist", focusPlanning ? "3-focus-v2" : tactical ? "2-focus" : "2", settings.ToString());
+    internal bool FocusPlanning { get; set; } = focusPlanning;
+
+    public PlayerInfo Info => new("strategist", FocusPlanning ? "3-focus-v2" : tactical ? "2-focus" : "2", settings.ToString());
 
     /// <summary>Where the reasons go, if anywhere: one line a decision.</summary>
     public TextWriter? Trace { get; set; }
@@ -322,7 +324,7 @@ public sealed partial class Strategist(StrategistSettings settings, bool tactica
         }
 
         var outcome = _seat.Order(verb, json);
-        if (focusPlanning && outcome.Accepted && verb is "join-units" or "hire-mercenary" or "join-armies" or "disband-unit")
+        if (FocusPlanning && outcome.Accepted && verb is "join-units" or "hire-mercenary" or "join-armies" or "disband-unit")
             ForgetFormations();
         if (!outcome.Accepted && _refusedOnce.Add($"{verb} {outcome.Code}"))
         {

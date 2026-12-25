@@ -38,14 +38,14 @@ public sealed partial class Strategist
 
     private bool Dangerous(Stack army, Stack other)
     {
-        if (!focusPlanning) return other.Field > army.Field * settings.AvoidRatio;
+        if (!FocusPlanning) return other.Field > army.Field * settings.AvoidRatio;
         var defence = Forecast(army, other, false);
         return defence.DestructionRisk > 0.45 || defence.OwnRetained < 0.25;
     }
 
     private double StrikeValue(Stack army, Stack other)
     {
-        if (!focusPlanning) return other.Field;
+        if (!FocusPlanning) return other.Field;
         var odds = Forecast(army, other, true);
         return other.Troops * (1 - odds.EnemyRetained) - army.Troops * (1 - odds.OwnRetained)
             + (CapitalDanger(other) ? 50000 : 0);

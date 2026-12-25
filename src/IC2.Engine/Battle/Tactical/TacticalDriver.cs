@@ -59,7 +59,7 @@ public static class TacticalDriver
     /// <summary>Runs the computer-driven half-rounds until a human must act or the battle is over.</summary>
     public static TacticalBattleState Run(
         TacticalBattleState state, TacticalContext context, IBattleDraws draws, ITacticalGeneral general,
-        int? automaticHalfRoundLimit = null)
+        int? automaticHalfRoundLimit = null, int? automatedHumanSide = null)
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(context);
@@ -67,7 +67,8 @@ public static class TacticalDriver
         ArgumentNullException.ThrowIfNull(general);
 
         var played = 0;
-        while (!state.IsOver && state.IsComputerDriven(state.SideToMove))
+        // An observer can supply human orders without changing setup or movement rules.
+        while (!state.IsOver && (state.IsComputerDriven(state.SideToMove) || state.SideToMove == automatedHumanSide))
         {
             // Optional presentation resource budget, never a combat cap or forced outcome.
             // Normal human/general callers retain the original unbounded behavior.

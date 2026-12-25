@@ -22,9 +22,14 @@ public sealed class ObserverStrategist(GameSession session, string nationId) : I
         session.SetObserverStrategist(nationId, driver.Turn);
     }
 
+    public static bool UsesV3(GameSession session) =>
+        session.ObserverTacticalBattles && session.StrategistImprovedGeneral && session.StrategistTacticalPolicy is null;
+
     private void Turn(Func<string, GameSession.StrategistOrderResult> submit)
     {
         _seq++;
+        // A paused observer can change generals. Keep campaign memory across switches.
+        _player.FocusPlanning = UsesV3(session);
         _player.Turn(new Seat(this, "", nationId, (verb, arguments) => Order(submit, verb, arguments)));
     }
 

@@ -8,6 +8,21 @@ namespace IC2.Host.Tests.Experiments;
 public sealed class ObserverStrategistTests
 {
     [Fact]
+    public void Live_planning_follows_the_selected_battle_mode()
+    {
+        var resolved = Runner.Resolve("classical-mediterranean");
+        var session = new GameSession(resolved.World, resolved.Ruleset, resolved.Scenario);
+        Assert.False(ObserverStrategist.UsesV3(session));
+        session.ObserverTacticalBattles = true;
+        Assert.True(ObserverStrategist.UsesV3(session));
+        session.StrategistImprovedGeneral = false;
+        Assert.False(ObserverStrategist.UsesV3(session));
+        session.StrategistImprovedGeneral = true;
+        session.StrategistTacticalPolicy = new IC2.Engine.Battle.Tactical.General.FocusV3();
+        Assert.False(ObserverStrategist.UsesV3(session));
+    }
+
+    [Fact]
     public void The_selected_strategist_plays_an_observer_turn_and_manual_orders_stay_disabled()
     {
         var resolved = Runner.Resolve("classical-mediterranean");
