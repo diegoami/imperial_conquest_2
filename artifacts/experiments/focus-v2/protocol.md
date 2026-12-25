@@ -21,3 +21,10 @@ Do not tune on evaluation results. Retain every trial, including timeouts.
   seeds 280–287, through 24 rounds. Report field wins by role, troop
   retention and towns. Check Greece 277 separately as a known failure.
   These short runs do not establish conquest odds.
+
+## Freeze
+
+Select trial E before playing evaluation seeds. It retained the most troops
+over all development starts (28.3%) and won 9/45 weaker defences. Predict
+improved retention overall and on shared wins, with more defensive wins.
+The campaign effect is uncertain because the armies and match-ups change.

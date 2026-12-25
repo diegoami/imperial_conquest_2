@@ -56,6 +56,7 @@ public sealed partial class FocusGeneral
         var opposition = start.Where(v => v.Side != side).ToArray();
         var superior = own.Sum(a => a.Troops) > opposition.Sum(v => v.Troops);
         var press = superior && own.Length >= opposition.Length;
+        var hold = !press && !attacking;
         foreach (var unit in own.OrderByDescending(Bow).ThenBy(u => u.Moves).ThenByDescending(Strength))
         {
             while (true)
@@ -93,9 +94,12 @@ public sealed partial class FocusGeneral
                     continue;
                 }
 
+                // On defence let the enemy enter the screen before committing reserves.
+                if (hold && clock < 14 && foes.Min(v => Distance(u, v)) > 3)
+                    break;
                 var target = foes.OrderByDescending(v => Distance(u, v) < u.Moves + range)
                     .ThenByDescending(v => Allies(v) is > 0 and < 4)
-                    .ThenByDescending(v => Mounted(u) && (press ? !Armoured(v) : Bow(v) && Support(v) >= 2))
+                    .ThenByDescending(v => Mounted(u) && !Armoured(v) && (press || Support(v) >= 2))
                     .ThenByDescending(v => Math.Min(4, Support(v)))
                     .ThenBy(v => Distance(u, v)).ThenByDescending(Fragility).First();
                 var gap = Distance(u, target);
@@ -129,7 +133,7 @@ public sealed partial class FocusGeneral
             var group = free.Where(a => Distance(a, enemy) == 1).OrderByDescending(Strength).Take(4).ToList();
             foreach (var u in group)
             {
-                if (group.Count == 1 && Armoured(enemy) && !Armoured(u) && clock < 20)
+                if (group.Count == 1 && clock < 20 && ((Armoured(enemy) && !Armoured(u)) || Strength(u) * 2 < Strength(enemy) && !Armoured(u)))
                     continue;
                 send(new("attack", u.Slot, enemy.Slot));
                 free.Remove(u);
