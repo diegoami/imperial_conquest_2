@@ -82,8 +82,11 @@ public sealed partial class Strategist
 
         if (Staging(army))
         {
-            Tally(army, "staging");
-            ObserveStaging?.Invoke(new(army.Id, army.Units, army.Tile, army.Tile, Threatened(army.Tile, army), RecruitingSites(army)));
+            var from = army.Tile;
+            var danger = Threatened(from, army);
+            Tally(army, danger ? "staging, retreats" : "staging");
+            if (danger) Idle(army, reach);
+            ObserveStaging?.Invoke(new(army.Id, army.Units, from, army.Tile, danger, RecruitingSites(from)));
             return;
         }
 
@@ -336,9 +339,9 @@ public sealed partial class Strategist
             && _map.Distance(Tile(town), army.Tile) <= 2) >= Math.Min(4, settings.MarchUnits - army.Units);
     }
 
-    private string[] RecruitingSites(Stack army) => _own.Training
+    private string[] RecruitingSites(int from) => _own.Training
         .Where(slot => !slot.Ready && slot.StateCode >= slot.ReadyAtStateCode - 8
-            && _cities.TryGetValue(slot.CityId, out var town) && _map.Distance(Tile(town), army.Tile) <= 2)
+            && _cities.TryGetValue(slot.CityId, out var town) && _map.Distance(Tile(town), from) <= 2)
         .Select(slot => slot.CityId).Distinct(StringComparer.Ordinal).ToArray();
 
     /// <summary>Everybody near a capital that must fall assaults it, sure of failing or not.</summary>
