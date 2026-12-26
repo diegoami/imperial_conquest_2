@@ -77,6 +77,7 @@ public partial class MainGameScreen
 
     public void ObserverTakeControl(string nationId)
     {
+        if (Demo is not null) return;
         if (ObserverPlayback.IsRunning || StrategicTravel.IsActive || ActiveOverlay is not null || !Session.IsObserverMode) return;
         Session.ComputerBattles = SettingsScreen.Current.ComputerBattlesOnMap ? ComputerBattleMode.Map : ComputerBattleMode.Formula;
         Session.RepeatInterruptedTurn = SettingsScreen.Current.RepeatInterruptedTurn;
@@ -115,6 +116,8 @@ public partial class MainGameScreen
         RefreshObserverControls();
     }
 
+    private string? _demoResult;
+
     private void RefreshObserverControls()
     {
         if (ObserverControls is null) return;
@@ -130,6 +133,16 @@ public partial class MainGameScreen
         if (Session.ObserverStrategistNationId is { } strategist && Session.State.NationById(strategist) is { } advanced)
             _observerStatus.Text = ObserverAtBoundary && Session.ObserverStrategistEnding is { } ending
                 ? ending : $"{_observerStatus.Text} · Strategist: {advanced.Name}";
+        if (Demo is not null && Session.IsGameOver && ObserverAtBoundary)
+        {
+            if (_demoResult is null)
+            {
+                var verified = Demo.Matches(Session, out var summary);
+                _demoResult = verified ? "Verified conquest" : "Showcase result differs";
+                GD.Print($"{_demoResult} {summary}");
+            }
+            _observerStatus.Text = _demoResult;
+        }
         _observerStatus.TooltipText = ObserverPlayback.StopReason ?? "Space pauses or resumes playback. Finish or skip current activity before changing watched nations or taking control.";
         ObserverPlayButton.Disabled = running;
         ObserverPauseButton.Disabled = !running;
@@ -146,7 +159,7 @@ public partial class MainGameScreen
             if (selected >= 0) ObserverNationChoice.Select(selected);
         }
         ObserverNationChoice.Disabled = running;
-        ObserverLoopChoice.Disabled = !ObserverAtBoundary;
+        ObserverLoopChoice.Disabled = Demo is not null || !ObserverAtBoundary;
         ObserverTakeControlButton.Disabled = running || StrategicTravel.IsActive || _observerNationIds.Count == 0;
         RefreshObserverPlaybackControls();
     }

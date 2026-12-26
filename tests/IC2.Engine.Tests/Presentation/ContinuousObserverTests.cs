@@ -7,6 +7,18 @@ namespace IC2.Engine.Tests.Presentation;
 
 public sealed class ContinuousObserverTests
 {
+    [Fact]
+    public void Showcase_is_a_single_campaign_with_fixed_parameters()
+    {
+        Assert.Equal(new ObserverLaunchOptions(Observe: true, DemoNation: "macedonia", VerifyDemo: true),
+            ObserverLaunchOptions.Parse(["--observe-demo=macedonia", "--observe-verify"]));
+        Assert.Throws<ArgumentException>(() => ObserverLaunchOptions.Parse(["--observe-verify"]));
+        Assert.Throws<ArgumentException>(() => ObserverLaunchOptions.Parse(["--observe-demo="]));
+        foreach (var other in new[] { "--observe-loop", "--observe-demo=rome", "--observe-seed=1",
+            "--observe-follow=rome", "--observe-scenario=toy", "--observe-strategist=rome" })
+            Assert.Throws<ArgumentException>(() => ObserverLaunchOptions.Parse(["--observe-demo=macedonia", other]));
+    }
+
     [Theory]
     [InlineData("", false, false)]
     [InlineData("--observe", true, false)]

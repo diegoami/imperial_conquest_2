@@ -1,6 +1,6 @@
 # Producing and finding observer videos
 
-For real-time Strategist v3 browser sessions see [Recording a winning campaign](strategy/recording.md). The Godot pilot below uses a different workflow.
+For real-time Strategist v3 desktop and browser sessions see [Recording a winning campaign](strategy/recording.md). The Godot pilot below uses a different workflow.
 
 ## Where the videos are
 

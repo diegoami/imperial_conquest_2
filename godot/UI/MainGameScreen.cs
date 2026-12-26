@@ -572,7 +572,7 @@ public partial class MainGameScreen : Control
 
         // T110 [designed]: a new game starts with the active seat's nation viewed, and a turn's start
         // follows the new active seat (OnCommandIssued). This also paints the panel's first contents.
-        var watched = SettingsScreen.Current.WatchedNationsFor(Session.World.Id);
+        var watched = Demo is null ? SettingsScreen.Current.WatchedNationsFor(Session.World.Id) : null;
         SetViewedNation(Session.IsObserverMode
             ? watched is { Count: 1 } && Session.State.NationById(watched[0]) is not null
                 ? watched[0] : ObserverFollowNationId ?? Session.ObserverStrategistNationId ?? Session.State.ActiveNationId
@@ -2160,6 +2160,7 @@ public partial class MainGameScreen : Control
 
     private void RefreshHumanSupportSettings()
     {
+        if (Demo is not null) return;
         var settings = SettingsScreen.Current.Normalized();
         if (ObserverRecordingDirectory is null)
         {

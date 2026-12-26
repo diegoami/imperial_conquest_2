@@ -29,7 +29,7 @@ public partial class MainGameScreen
 
     public void SetObserverLoop(bool enabled)
     {
-        if (!Session.IsObserverMode || !ObserverAtBoundary) return;
+        if (Demo is not null || !Session.IsObserverMode || !ObserverAtBoundary) return;
         _observerLoop = enabled ? new ContinuousObserverPolicy(ObserverViewpointSeed is { } seed ? new Random(seed).Next : null, ObserverFollowNationId) : null;
         _observerSeatDelay = 0;
         _observerEndingHold = 0;

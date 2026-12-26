@@ -2,13 +2,29 @@
 
 [Choose a civilization](README.md) · [Recorder](../../scripts/record-strategist.mjs) · [Existing Godot observer pilot](../observer-recordings.md)
 
+## Which recording shows the battles?
+
+| Capture | Eligible field battles | What appears in the video |
+| --- | --- | --- |
+| [Godot desktop showcase](live-observer.md#reproduce-a-browser-win-in-godot) with OBS | Tactical simulation for all nations | Campaign map and animated tactical boards for the chosen nation |
+| Browser demo with the script below | Same tactical simulation with showcase settings | Campaign map and cumulative field battle count |
+| Headless desktop verification | Same tactical simulation and watched timelines | Console result only, no video |
+
+The browser resolves each battle before updating the campaign map. Its counter includes battles between other nations. Desktop replays the watched encounters from the moves the generals just made. **Skip** only shortens the presentation. **Quick results** in a custom game changes how the battle is resolved and can change the campaign. Sieges and naval combat use separate rules.
+
+## Record the desktop game in real time
+
+Use the [Godot .NET setup](../../README.md#quick-start) from a checkout that includes the showcase launcher. From the repository root in PowerShell, run `& $godot --path godot -- --observe-demo=macedonia`. The game waits on the opening map. Add its window to OBS, check audio levels, set the observer speed and choose **Start Recording** before pressing **Play**. Leave battles running to record the full tactics. Stop after **Verified conquest** and keep the console summary with the video. The [desktop instructions](live-observer.md#reproduce-a-browser-win-in-godot) include a fast verification command. The older [movie writer pilot](../observer-recordings.md) uses a separate workflow.
+
+## Record the browser game in real time
+
 [Player reports](player-reports.md) are the default. To specify them explicitly, pass the URL `http://127.0.0.1:8781/?information=player` in quotes. The recorder uses the [restricted results](../../artifacts/experiments/staging/player-victories.json), checks the checkbox and winning hash, and adds `-player-focus` to filenames. To reproduce the earlier campaign-only recordings with exact Focus values, use `?information=campaign` and the historical `-player` suffix. In this mode `all` includes only verified restricted wins. Label the information setting in the video description. The original nine openings use full information.
 
 Use a separate computer for unattended recording. The recorder opens a fresh Chromium session, captures the actual web app at 1920 × 1080 and 25 fps, and waits for the live campaign to finish. It leaves the game clock and delays alone. It records the strategic map and field battle counter. Individual tactical moves resolve offscreen. The browser recording is silent.
 
 Use the shortest campaign, Rome, as a pilot. Let the computer stay awake. Avoid heavy competing work. The default pause between rounds is now 1.5 seconds. Earlier recordings used 0.35 seconds. Wall-clock time depends on CPU performance and the battles. A full batch takes the sum of the nine sessions plus encoding. Separate computers can take disjoint lists of civilizations.
 
-## Set up the recording computer
+### Set up the browser recording computer
 
 Install Git, Node 22 or 24, .NET 10 SDK, Python 3 and FFmpeg with libx264 and ffprobe. Use a clean checkout of the same revision for the site, catalog and recorder. From the repository root run the following.
 
@@ -32,9 +48,9 @@ Use a new folder for the batch. Supply `all` for all nine, or pass just the rema
 node scripts/record-strategist.mjs http://127.0.0.1:8781/ rendered/record-tools rendered/batch carthage ptolemaic seleucid greece media armenia bithynia macedonia
 ```
 
-## Verify and publish
+### Verify and publish the browser capture
 
 - The recorder checks the selected nation and seed, round progress, 334 cities, winning round and terminal state hash against the [catalog](../../web/IC2.Web/wwwroot/data/strategist-demos.json). It compares the WebM duration with elapsed wall time and the H.264 MP4 duration with the WebM. It leaves the victory visible for five seconds.
 - Keep the raw WebM, MP4 and JSON receipt together. A failed check stops the batch. Investigate before retrying in a new directory. A partial MP4 or a raw capture alone does not establish a win.
-- Before uploading, review the opening, a middle battle and the ending. A suitable title is **Open Imperial Conquest | Carthage conquers 334 cities | Strategist v3 + Focus v3**. Include the demo link, seed, revision, victory turn and [public report](https://github.com/diegoami/imperial_conquest_2/tree/main/docs/strategy) in the description.
+- Before uploading, review the opening, a change in the battle counter and the ending. A suitable title is **Open Imperial Conquest | Carthage conquers 334 cities | Strategist v3 + Focus v3**. Include the demo link, seed, revision, victory turn and [public report](https://github.com/diegoami/imperial_conquest_2/tree/main/docs/strategy) in the description.
 - The script performs no uploads. Keep channel access and publication decisions separate from the recording computer.
