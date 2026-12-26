@@ -47,6 +47,13 @@
     }
 
     window.ic2 = {
+        demoNation: () => new URLSearchParams(location.search).get("demo"),
+        openDemo(nation) {
+            const url = new URL(location.href);
+            url.searchParams.delete("play");
+            url.searchParams.set("demo", nation);
+            location.assign(url.href);
+        },
         autoStartDemo: () => new URLSearchParams(location.search).get("play") !== "1",
         nextPaint: () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))),
         battleMode: {

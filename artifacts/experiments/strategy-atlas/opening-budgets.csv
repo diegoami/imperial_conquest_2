@@ -1,0 +1,147 @@
+seat,seed,policy,start,treasury,limit,troops,outcome,round,cities,peak,reason,verified,hash
+illyria,60601,budget,9,580,1254,0,loss,22,0,9,Your nation has been conquerred by Macedonia.,0,9fecc9e280f78e4ccc8e38141c795ef27ac0bab93a1cdf518d4db7371603afe2
+illyria,60601,opening,9,580,1254,0,loss,29,0,9,Your nation has been conquerred by Greece.,0,cb53f44aaaebb93cbf5a2d83ec119821a4282e1a68e1c984098b942cdac2e7ff
+illyria,60601,saving,9,580,1254,0,loss,22,0,9,Your nation has been conquerred by Macedonia.,0,9fecc9e280f78e4ccc8e38141c795ef27ac0bab93a1cdf518d4db7371603afe2
+illyria,60601,standard,9,580,1254,0,loss,26,0,9,Your nation has been conquerred by Macedonia.,0,8097ed0019449c284723e53c3e146dae0e80a5190229faab97c5eceb1fdc3110
+illyria,60602,budget,9,580,1254,0,loss,70,0,9,Your nation has been conquerred by Greece.,0,bf8c32b2a50f86f1d8cbf95f721e21dc47c41e1e53521cc97e5d3377d927d877
+illyria,60602,opening,9,580,1254,0,loss,148,0,11,Your nation has been conquerred by Dacia.,0,aa80bd5a8048d739c4dfa0e39c18cb200bf888d88276917999269f8afc24bc53
+illyria,60602,saving,9,580,1254,0,loss,70,0,9,Your nation has been conquerred by Greece.,0,bf8c32b2a50f86f1d8cbf95f721e21dc47c41e1e53521cc97e5d3377d927d877
+illyria,60602,standard,9,580,1254,0,loss,54,0,10,Your nation has been conquerred by Macedonia.,0,197fc253b83d72ded834f34e131fb28640e6f291dd4c9cab2febb3f9ff4eb9df
+illyria,60603,budget,9,580,1254,0,loss,58,0,10,Your nation has been conquerred by Macedonia.,0,7a4ed5c876db08ded526ac1766e40aa49e3af6a236ef6f23f6aaf4ac03894428
+illyria,60603,opening,9,580,1254,0,loss,46,0,15,Your nation has been conquerred by Thracia.,0,b669af29bd15cad95afa7c462a92e945ef1ee6286648f60908ddc312be4ac500
+illyria,60603,saving,9,580,1254,0,loss,58,0,10,Your nation has been conquerred by Macedonia.,0,7a4ed5c876db08ded526ac1766e40aa49e3af6a236ef6f23f6aaf4ac03894428
+illyria,60603,standard,9,580,1254,0,loss,37,0,9,Your nation has been conquerred by Macedonia.,0,1558f7809392e41584a4377a6a36868cd2e27dad0d3817c96de9228492242d62
+illyria,60604,archers,9,580,1254,0,loss,62,0,16,Your nation has been conquerred by Thracia.,0,eebe95c3c17a64c99eee3c8b78cdc806250912b26c00d662c33290e43f7da190
+illyria,60604,budget,9,580,1254,0,loss,46,0,9,Your nation has been conquerred by Greece.,0,db16439ec2383c10941f00ea2772d844f74e38218ce132fc8c157d5cf445c056
+illyria,60604,opening,9,580,1254,0,loss,93,0,16,Your nation has been conquerred by Thracia.,0,00de4a41c0f5edfe370196564ebd31545b6814c8da6a42bea06c883f66219562
+illyria,60604,saving,9,580,1254,0,loss,46,0,9,Your nation has been conquerred by Greece.,0,db16439ec2383c10941f00ea2772d844f74e38218ce132fc8c157d5cf445c056
+illyria,60604,standard,9,580,1254,0,loss,61,0,9,Your nation has been conquerred by Macedonia.,0,7e5da10af59405036ade2fec34fe51e97f4907f3a7e03f4734b7b8434c30a8de
+illyria,60605,budget,9,580,1254,0,loss,177,0,12,Your nation has been conquerred by Greece.,0,e17e14f7ae8185ccadbb5dc5ee4b812ea02e891d7da4bc6f551d5ccb0fcfa1ae
+illyria,60605,opening,9,580,1254,0,loss,38,0,9,Your nation has been conquerred by Greece.,0,5685da572148f5e7f9e889a6afca4ee2b5ea161d2621ffc7c03880e0e5444ef4
+illyria,60605,saving,9,580,1254,0,loss,177,0,12,Your nation has been conquerred by Greece.,0,e17e14f7ae8185ccadbb5dc5ee4b812ea02e891d7da4bc6f551d5ccb0fcfa1ae
+illyria,60605,standard,9,580,1254,0,loss,46,0,12,Your nation has been conquerred by Greece.,0,a6ffdf7f078dafa05b1660937510df426ed7a04acf61cace0aad3f112cd7fd28
+illyria,60606,budget,9,580,1254,0,loss,100,0,12,Your nation has been conquerred by Greece.,0,025a5330043cc06b28ab1a0e8b1966076971c254aacd795abdacda10b2bb4527
+illyria,60606,opening,9,580,1254,0,loss,44,0,9,Your nation has been conquerred by Macedonia.,0,f080d86e8c091f4e1b9dde0a690903a3bafc2a49e539a37fe4721c9a9a336518
+illyria,60606,saving,9,580,1254,0,loss,100,0,12,Your nation has been conquerred by Greece.,0,025a5330043cc06b28ab1a0e8b1966076971c254aacd795abdacda10b2bb4527
+illyria,60606,standard,9,580,1254,0,loss,55,0,9,Your nation has been conquerred by Greece.,0,4ca91362db3ee37406c4fc4d7d7efd33d703f2f67a9b759161b83c39e7b55966
+illyria,60607,budget,9,580,1254,0,loss,72,0,9,Your nation has been conquerred by Macedonia.,0,67c4c33e4b26cabc714a0071075be7abfa4ed423d7c46821642cfa9a87f63acb
+illyria,60607,opening,9,580,1254,0,loss,36,0,15,Your nation has been conquerred by Macedonia.,0,a295988c5a1e8efd454b9e4878f71bd0d511a89bc8933adecb163b9329ab3c41
+illyria,60607,saving,9,580,1254,0,loss,72,0,9,Your nation has been conquerred by Macedonia.,0,67c4c33e4b26cabc714a0071075be7abfa4ed423d7c46821642cfa9a87f63acb
+illyria,60607,standard,9,580,1254,0,loss,44,0,9,Your nation has been conquerred by Greece.,0,93fac11c71b841430626be7d17325848fc850fe8f571bd2227a25ec34648c2d5
+illyria,60608,budget,9,580,1254,0,loss,49,0,10,Your nation has been conquerred by Greece.,0,ca824c14006c7888b7fc2b4105a5661f26aefde88e3f6d2754a7424d1817971e
+illyria,60608,opening,9,580,1254,0,loss,40,0,12,Your nation has been conquerred by Greece.,0,819f8e1f3d29bc2557ec29c044a4bd7ebef7e1c382aeef75dfbb14ac3edf3cf6
+illyria,60608,saving,9,580,1254,0,loss,49,0,10,Your nation has been conquerred by Greece.,0,ca824c14006c7888b7fc2b4105a5661f26aefde88e3f6d2754a7424d1817971e
+illyria,60608,standard,9,580,1254,0,loss,28,0,9,Your nation has been conquerred by Greece.,0,ca5f96f9e4a2b772260e42761f2548449f4cb33b1b20b9fa36b836608c9a1469
+illyria,60609,budget,9,580,1254,0,loss,39,0,9,Your nation has been conquerred by Macedonia.,0,27566d20c21ccd4df35a2bb131a601c617de4db83c797b147472033e6cbc2b9e
+illyria,60609,opening,9,580,1254,0,loss,41,0,9,Your nation has been conquerred by Greece.,0,d58bc35bedeb7fb9dcf160cfdd220b03cbe5b6960a308db6a6c1cfe1674349ef
+illyria,60609,saving,9,580,1254,0,loss,39,0,9,Your nation has been conquerred by Macedonia.,0,27566d20c21ccd4df35a2bb131a601c617de4db83c797b147472033e6cbc2b9e
+illyria,60609,standard,9,580,1254,0,loss,83,0,9,Your nation has been conquerred by Greece.,0,4900d2bb04d0cffffa2b91f96ec5cdf60b533ba5abe3a0431899147ac35a0d19
+illyria,60610,budget,9,580,1254,0,loss,33,0,9,Your nation has been conquerred by Greece.,0,ef887a357a1913632e14ba78a40d9333d435bd63620922053b7e1d0941c16710
+illyria,60610,opening,9,580,1254,0,loss,35,0,10,Your nation has been conquerred by Greece.,0,1d56a38b1883b075e3d892fcefae26faf49f87300055b56bfd0ac178c06f3716
+illyria,60610,saving,9,580,1254,0,loss,33,0,9,Your nation has been conquerred by Greece.,0,ef887a357a1913632e14ba78a40d9333d435bd63620922053b7e1d0941c16710
+illyria,60610,standard,9,580,1254,0,loss,36,0,9,Your nation has been conquerred by Greece.,0,daeaae42a8a53e8982a7bfb28185d1c2de1590a4e1f86baa1d1778b43c3bd896
+illyria,60611,budget,9,580,1254,0,loss,37,0,9,Your nation has been conquerred by Macedonia.,0,21cc811eb932ea442bf9d3995b3d0dd4b58b2e6adc2f6534660fca38cc085e65
+illyria,60611,opening,9,580,1254,0,loss,44,0,10,Your nation has been conquerred by Macedonia.,0,467e107f0f887d3a2853100a396cad2764b37110f20c2ba1480ea6731e6e16bd
+illyria,60611,saving,9,580,1254,0,loss,37,0,9,Your nation has been conquerred by Macedonia.,0,21cc811eb932ea442bf9d3995b3d0dd4b58b2e6adc2f6534660fca38cc085e65
+illyria,60611,standard,9,580,1254,0,loss,42,0,9,Your nation has been conquerred by Greece.,0,15bf72d36172ecbe11eaa48b49aabd7b5affe08079ba5461c94cf23903687a6d
+illyria,60612,budget,9,580,1254,0,loss,37,0,9,Your nation has been conquerred by Greece.,0,76b4d9edb58f2bbf4aa1509f053624d8e913bc6ec7337e43a86df81041419faf
+illyria,60612,opening,9,580,1254,0,loss,58,0,15,Your nation has been conquerred by Greece.,0,1795f4bfd4a94b0bff3d4cffb33ddd729cccf9842c5af611989e27dac5541c98
+illyria,60612,saving,9,580,1254,0,loss,37,0,9,Your nation has been conquerred by Greece.,0,76b4d9edb58f2bbf4aa1509f053624d8e913bc6ec7337e43a86df81041419faf
+illyria,60612,standard,9,580,1254,0,loss,75,16,21,Your army have deposed you because they have not been paid.,0,67e1ca645a38e64e84e88f42dab714a0a9ee1c84e25e7bff0ea088669c38847b
+illyria,60701,archers,9,580,1254,0,loss,45,0,15,Your nation has been conquerred by Greece.,0,1fb01ce57ffb66a45cb38ab3e34349e62d14d67a998bbc67226374bb253d21c1
+illyria,60701,opening,9,580,1254,0,loss,51,0,13,Your nation has been conquerred by Macedonia.,0,91f921f41ff0e63d1b029b6ac017ddcfef99f8f97643fdc556b86a79c57a9ce1
+illyria,60701,standard,9,580,1254,0,loss,75,0,12,Your nation has been conquerred by Greece.,0,afcd08d2ae07daa47e19bad8f16e57bcd40d79566398b63ca6e2fe1e8829878f
+illyria,60702,archers,9,580,1254,0,loss,29,6,10,Your army have deposed you because they have not been paid.,0,5a24fe5cd4a07f5010aff14f5ccf386d2c5aabe318f2c44148bbf1528098e498
+illyria,60702,opening,9,580,1254,0,loss,41,0,9,Your nation has been conquerred by Greece.,0,aa84d007792c465973602015781d8bc52806bff1da27049a9b484b7c64f067ad
+illyria,60702,standard,9,580,1254,0,loss,25,0,9,Your nation has been conquerred by Macedonia.,0,d6d7c42d9811806d727c9a3658c7eef9ad0cb984e49fdd58d126f5ad934f45ec
+illyria,60703,archers,9,580,1254,0,loss,36,0,10,Your nation has been conquerred by Macedonia.,0,b090e09651b49a4d2ea62a62753e92dbb79f24b2af8079fca79411f8b6499866
+illyria,60703,opening,9,580,1254,0,loss,40,0,14,Your nation has been conquerred by Macedonia.,0,2af4f5af8714415a83f68de8414a7bb9504da06c45526d0122926d27a62a5bc0
+illyria,60703,standard,9,580,1254,0,loss,51,0,9,Your nation has been conquerred by Macedonia.,0,2c5dc5a38a8bd9a3a24d9c1e17f27930b50006bc3351a52d7268d38025016dd1
+illyria,60704,archers,9,580,1254,0,loss,44,0,9,Your nation has been conquerred by Greece.,0,dd6322c48a48920041dedfdf0a912cb61651824f1eacad78cc76b64697622417
+illyria,60704,opening,9,580,1254,0,loss,39,0,9,Your nation has been conquerred by Greece.,0,ea2cc87fec18894a59d58e8e36285f9bff8135285b4951e2aa36a219b7e56871
+illyria,60704,standard,9,580,1254,0,loss,56,0,9,Your nation has been conquerred by Macedonia.,0,3a710696902a2a5bfe98952724727beb164996d72f89d06ba170acb268fda3fe
+illyria,60705,archers,9,580,1254,0,loss,38,0,10,Your nation has been conquerred by Macedonia.,0,a4e60bcd7c716a64edc09fa27e5549b31a259c24b90a21b913afe36ca1a0925e
+illyria,60705,opening,9,580,1254,0,loss,34,0,12,Your nation has been conquerred by Greece.,0,0eec9cb21f12899e0467a1c21068a054d537ad8455d9a556c113e2bb3c5e03c4
+illyria,60705,standard,9,580,1254,0,loss,37,0,9,Your nation has been conquerred by Greece.,0,d16c4ef1ec1d7315455023eccb82e8d2f49cfc2aa001c15730afbd6aad35ba87
+illyria,60706,archers,9,580,1254,0,loss,34,8,16,Your army have deposed you because they have not been paid.,0,08ce758cf2cbd070b823fd40be00b0ccb412e6c5b5be7ee969acf7b244133e01
+illyria,60706,opening,9,580,1254,0,loss,33,0,9,Your nation has been conquerred by Greece.,0,64e111ec95e7eef743ac33a841b87a4408d05884770423e87c1edd5de78d1dd8
+illyria,60706,standard,9,580,1254,0,loss,72,0,9,Your nation has been conquerred by Macedonia.,0,5d879c5f3bb5586a287230f5382d7867e0f9d337c9ff551f9b472b7f6b40d93f
+illyria,60707,archers,9,580,1254,0,loss,27,0,9,Your nation has been conquerred by Greece.,0,3046299f8bd2c2ee939d4caf10f3e318dc6d66fbd418b13c42b5b90e54bb79a5
+illyria,60707,opening,9,580,1254,0,loss,27,0,9,Your nation has been conquerred by Greece.,0,bc63fd8de259f9ef386a646f9015f2c45e114cb8413a6b69b81faa0884fb9b68
+illyria,60707,standard,9,580,1254,0,loss,52,0,9,Your nation has been conquerred by Dacia.,0,8a6822e13e0c5e34cceda4280ca5503d3af517227998eee9c1dd19488cc628ce
+illyria,60708,archers,9,580,1254,0,loss,32,0,9,Your nation has been conquerred by Macedonia.,0,7ea5773756b0daabfd85b84c100f23bf0a1480923fe620cbc81a30f7d850a6c6
+illyria,60708,opening,9,580,1254,0,loss,30,0,9,Your nation has been conquerred by Macedonia.,0,a440b5847868e7821f15bde86ae75e55ab563b1bc1c84f80fe93700da76c2ac9
+illyria,60708,standard,9,580,1254,0,loss,31,8,13,Your army have deposed you because they have not been paid.,0,240a045ba30915a97edc6bae1b362dd7b6072dfb034293bd2f6378dac3c307dd
+numidia,60601,budget,8,410,1350,0,loss,107,0,14,Your nation has been conquerred by Carthage.,0,d3e96c7b3768d98914a8f6718fd1d6c06357a972f3502e3da7dad20584dfb823
+numidia,60601,opening,8,410,1350,0,loss,56,0,9,Your nation has been conquerred by Carthage.,0,e2fc74ae6a14e1360f82016a37d88237cfb797268dba942af8c90f27d21ff800
+numidia,60601,saving,8,410,1350,0,loss,107,0,14,Your nation has been conquerred by Carthage.,0,d3e96c7b3768d98914a8f6718fd1d6c06357a972f3502e3da7dad20584dfb823
+numidia,60601,standard,8,410,1350,0,loss,40,9,15,Your army have deposed you because they have not been paid.,0,fdfd945d63b9702acc2efccc7bd3b29b20d4b91aa9e5258560c271d48487beb6
+numidia,60602,budget,8,410,1350,0,loss,79,0,9,Your nation has been conquerred by Carthage.,0,f81189cd938cd8002a238f0656966fa80c2094381f486473f093114d9b76e802
+numidia,60602,opening,8,410,1350,0,loss,56,0,9,Your nation has been conquerred by Carthage.,0,ec93d3c67527042a3e00bb1c7c80cdc16b2597b4f6bccf30ce60e7641876598c
+numidia,60602,saving,8,410,1350,0,loss,70,0,9,Your nation has been conquerred by Carthage.,0,77a9530970fd6c3bb84723ee948f1acc60538ac4129a21de4e1b6007cee6047c
+numidia,60602,standard,8,410,1350,0,loss,42,8,16,Your army have deposed you because they have not been paid.,0,b2f54c9f8b396582958eeba70e717fdd816e848487f4b0647f72867c78af4cf7
+numidia,60603,budget,8,410,1350,0,loss,140,0,20,Your nation has been conquerred by Carthage.,0,d7b3660f1b52c5740b5e6d437c44e87d27b821c2d5adb0e4c18381fcf23be7fe
+numidia,60603,opening,8,410,1350,0,loss,116,0,10,Your nation has been conquerred by Carthage.,0,d676a0b45cf293acc70d8e542031bcf7d4ff65de362d41528d2573573564548a
+numidia,60603,saving,8,410,1350,0,loss,140,0,20,Your nation has been conquerred by Carthage.,0,d7b3660f1b52c5740b5e6d437c44e87d27b821c2d5adb0e4c18381fcf23be7fe
+numidia,60603,standard,8,410,1350,0,loss,104,7,20,Your unpopularity has forced the army to overthrow you.,0,3963f2295a17e3b0ec0a7919e853c169c68902f67f26985ad72cd8a17066f43a
+numidia,60604,archers,8,410,1350,0,loss,29,7,16,Your army have deposed you because they have not been paid.,0,0f51867802e421a871ee3935f516c1f46e7950a10e9636398b1cf1516d98d7bc
+numidia,60604,budget,8,410,1350,0,deadline,480,167,168,,0,e373af72d9a1093bac4cf9bd1992527a19688a1332faa1db8904fba799bec4e2
+numidia,60604,opening,8,410,1350,0,near,480,320,320,,5631,191e1cc954e10e89efe5004c3770ffd1f68c5202072a4bc87eeb657dcc3e3d72
+numidia,60604,saving,8,410,1350,0,loss,343,0,17,Your nation has been conquerred by Carthage.,0,f9b4f5002c071a2f7bfbff187f3ac13d5e869c404d5fa9b12a95dbe6f6a43073
+numidia,60604,standard,8,410,1350,0,loss,44,7,15,Your army have deposed you because they have not been paid.,0,8255c5c8bede34e2e9b31038bf353f52f797763d4e276407c3b54e711341c812
+numidia,60605,budget,8,410,1350,0,deadline,480,28,28,,0,7e8d36fcd42226524a547f34ca00ec5be34bcfb9799eeae31f152f02a46bf6e7
+numidia,60605,opening,8,410,1350,0,loss,147,0,21,Your nation has been conquerred by Carthage.,0,0426d878e1a2d814c1102838accd7f0778aeda0e792b3abd4885f9e767d62d57
+numidia,60605,saving,8,410,1350,0,deadline,480,10,19,,0,24938e3f7f62cb6ffcfddda80482cbb23daa129c9cbf768c3dc38a5c50a7fef5
+numidia,60605,standard,8,410,1350,0,loss,115,15,19,Your army have deposed you because they have not been paid.,0,d2b26e961186a5cc9be293a84994b1e1ae625283d5763de1e27b616ab7fb27b0
+numidia,60606,budget,8,410,1350,0,loss,126,0,9,Your nation has been conquerred by Carthage.,0,030cd2d04322c181f108fc4fa536980de469fadff1a0b9d269cfa87c626daa38
+numidia,60606,opening,8,410,1350,0,deadline,480,36,36,,0,46feb888071f420852ed4aa58b96e845ff13ef6ce3842d1f0d768a8f85281fdc
+numidia,60606,saving,8,410,1350,0,loss,126,0,9,Your nation has been conquerred by Carthage.,0,030cd2d04322c181f108fc4fa536980de469fadff1a0b9d269cfa87c626daa38
+numidia,60606,standard,8,410,1350,0,deadline,480,28,35,,0,0560d411108c6660f88599b9482f526297d3b3b6404d81e63b8fd41e5d7e8030
+numidia,60607,budget,8,410,1350,0,loss,121,0,16,Your nation has been conquerred by Carthage.,0,85476b43f48ae1bcae6c7f32fd95318f269b8507bc58ceddf992d5919fdb32eb
+numidia,60607,opening,8,410,1350,0,deadline,480,201,201,,0,13d2864fdc0a28547f22daeeb576e6d5b40bf2bf2eb611b8a4463181251d13a9
+numidia,60607,saving,8,410,1350,0,loss,121,0,16,Your nation has been conquerred by Carthage.,0,85476b43f48ae1bcae6c7f32fd95318f269b8507bc58ceddf992d5919fdb32eb
+numidia,60607,standard,8,410,1350,0,loss,83,6,13,Your army have deposed you because they have not been paid.,0,a0db9893455a1814fcf77def606b69a572f7f92b27c257dbfcda4152a4b0a61f
+numidia,60608,budget,8,410,1350,0,loss,39,0,10,Your nation has been conquerred by Carthage.,0,dca1a96b5f460073804d5da5ebceaf3f755ba5150385a3c0a6ad4fef19e60641
+numidia,60608,opening,8,410,1350,0,loss,148,7,19,Your unpopularity has forced the army to overthrow you.,0,9ae6fac19d29727064b4f733b6d5e9e55d17b2f2bbf38d97b19b655c08f95c6f
+numidia,60608,saving,8,410,1350,0,loss,39,0,10,Your nation has been conquerred by Carthage.,0,dca1a96b5f460073804d5da5ebceaf3f755ba5150385a3c0a6ad4fef19e60641
+numidia,60608,standard,8,410,1350,0,loss,40,13,19,Your army have deposed you because they have not been paid.,0,63643b8d6f8bf2cdfd6de1277ef7f2d2b5dea0d6d84542c40cda1fc74e0c7794
+numidia,60609,budget,8,410,1350,0,loss,143,0,19,Your nation has been conquerred by Carthage.,0,0a6be7e29eed481b085a0528dc47b0c290daa2237c4ffd9037cdfca980519327
+numidia,60609,opening,8,410,1350,0,loss,71,0,19,Your nation has been conquerred by Carthage.,0,d9d7e04b91059eed785033d28ee1343899fdb93a193f54e52feab96389aa10dc
+numidia,60609,saving,8,410,1350,0,loss,205,0,19,Your nation has been conquerred by Carthage.,0,8d1c04192512379f451e6e13644131135036e5fffd298312d6ebbdb5da7403dd
+numidia,60609,standard,8,410,1350,0,loss,51,0,13,Your nation has been conquerred by Carthage.,0,b32beb57debe62f2776ad83e9ada5f5050dc93153cab6897000436cbcd8b5906
+numidia,60610,budget,8,410,1350,0,deadline,480,157,157,,0,2ec5986564b0f3cc2525b6eddf2a24ef3ebc98082670125882ce92fb80001b8e
+numidia,60610,opening,8,410,1350,0,deadline,480,14,19,,0,dd3c0185116485219ee6d48c7634bca9c8519a30ab47f6b3e0f65292774baf93
+numidia,60610,saving,8,410,1350,0,deadline,480,68,71,,0,1bb166f02bd0c7ea6ffdd5ca3693342131849b29d9b77e36d3eb92d0579d9562
+numidia,60610,standard,8,410,1350,0,loss,59,8,17,Your army have deposed you because they have not been paid.,0,3d3da15a6fe35f469d625e99866ec620e45bfa70ce136cc41188b1b20caedbff
+numidia,60611,budget,8,410,1350,0,loss,179,0,15,Your nation has been conquerred by Carthage.,0,7e48a5706302c102836fa11529875cbe93ddf6993c14b53d514deaf50204bec6
+numidia,60611,opening,8,410,1350,0,loss,36,0,9,Your nation has been conquerred by Carthage.,0,937a343426606d95c8c3f53d359f75bfb16e4576df53d86ba9c58a25c6721108
+numidia,60611,saving,8,410,1350,0,loss,179,0,15,Your nation has been conquerred by Carthage.,0,7e48a5706302c102836fa11529875cbe93ddf6993c14b53d514deaf50204bec6
+numidia,60611,standard,8,410,1350,0,loss,41,12,17,Your army have deposed you because they have not been paid.,0,71ee2d5ef1400a2e07c13f24829a77a1d6a9652960e4af6843d739cd743cc335
+numidia,60612,budget,8,410,1350,0,loss,364,0,18,Your nation has been conquerred by Carthage.,0,712ba627f65a71606eb8aa23d98e0a0889dc9d977b9ad6fef2b5276d238778b9
+numidia,60612,opening,8,410,1350,0,loss,91,0,11,Your nation has been conquerred by Carthage.,0,dee61f50781aa2c8f29c817b99c4e8720ed2416c86cd29492a4687dc10b0bf6d
+numidia,60612,saving,8,410,1350,0,loss,390,0,18,Your nation has been conquerred by Carthage.,0,d748b2657a4d36f43e919a40c4decb40abad394e7d6285c38371a85f36c831b7
+numidia,60612,standard,8,410,1350,0,loss,76,12,20,Your army have deposed you because they have not been paid.,0,8442be63e7c2678afb45b55b25662d45f42532c95d7f8cb648bff33b879987cd
+numidia,60701,archers,8,410,1350,0,loss,66,0,10,Your nation has been conquerred by Carthage.,0,ee4c68379c74dcf69ca8817ef8c161a282c905b806012471ca150bb8d84d3cdb
+numidia,60701,opening,8,410,1350,0,loss,40,0,9,Your nation has been conquerred by Carthage.,0,6591f2f163b7140b8d332518365e1ef448432d780b27f244625465b40bbee866
+numidia,60701,standard,8,410,1350,0,loss,76,11,19,Your army have deposed you because they have not been paid.,0,991b3cb5e9f26ac90f8a0905f220717c71c94534d73d014466928836a6f1724a
+numidia,60702,archers,8,410,1350,0,loss,103,9,19,Your army have deposed you because they have not been paid.,0,e03b130c58fa2ba4f7c4a4372cef276e789cd811338643281d102a103dac8d4b
+numidia,60702,opening,8,410,1350,0,loss,154,0,12,Your nation has been conquerred by Carthage.,0,005f43dfaeec3d9e21ac427c6044c9712b12b5278d11214b26dec356faf9f9b9
+numidia,60702,standard,8,410,1350,0,loss,117,13,20,Your army have deposed you because they have not been paid.,0,10d02540ede40f9ae77660873d0317846a44133004772033151baea3fc79047e
+numidia,60703,archers,8,410,1350,0,loss,49,7,20,Your unpopularity has forced the army to overthrow you.,0,794324f748cec65d26b95c053415b86aa6abe245bae60e0ed191757aa0c38bfb
+numidia,60703,opening,8,410,1350,0,loss,102,9,19,Your unpopularity has forced the army to overthrow you.,0,613dba688bbc28a4ce3159fd0ee440b8cdb41c246eeb8e34d3f4067b9b0d3088
+numidia,60703,standard,8,410,1350,0,near,480,305,305,,5624,118740c2835e9299a15100a12522d51eb66756de2be0e136886d3502aa1ef69f
+numidia,60704,archers,8,410,1350,0,loss,49,12,20,Your unpopularity has forced the army to overthrow you.,0,291252873e68059de4cb27f6e30e40aff13e07f4426afe9dd1e5fb4610a1e666
+numidia,60704,opening,8,410,1350,0,deadline,480,187,187,,0,c7e8c0370d57ae18ab0d1d596d3821de82af2ed814b2632c7dcb29105a38ae03
+numidia,60704,standard,8,410,1350,0,loss,90,7,17,Your army have deposed you because they have not been paid.,0,cbac76f900657e38611be8c7379a14acdd928d91d0545ab5026ffbfb38ef5df1
+numidia,60705,archers,8,410,1350,0,deadline,480,228,234,,0,5bd446e74f7592a5a7806b98b1a381a533a6f9594779e6c82554c50c75d00e16
+numidia,60705,opening,8,410,1350,0,loss,124,0,16,Your nation has been conquerred by Carthage.,0,b2dba24305f30dd5ba818752b08d9224ac115254e03624beba3e301389d02891
+numidia,60705,standard,8,410,1350,0,loss,76,0,12,Your nation has been conquerred by Carthage.,0,b3a8260ce0c1c9bcae419b7f253bfbe959f404a571bea00991c0112defcdd759
+numidia,60706,archers,8,410,1350,0,loss,169,0,13,Your nation has been conquerred by Carthage.,0,d5fc30892203d9fb8652d460f2e84290ab6a8fb0b55d9e2d88231d033e585264
+numidia,60706,opening,8,410,1350,0,loss,54,0,10,Your nation has been conquerred by Carthage.,0,a2d8560c19f84959e03d38eb3c528d4d6b96cd6ffd517a2be210543d84eb69ff
+numidia,60706,standard,8,410,1350,0,loss,72,0,16,Your nation has been conquerred by Carthage.,0,804edd1121756fb87ddb1b8ae408b5aa4b7b94819183e31c32de8f6b0a3d6ef1
+numidia,60707,archers,8,410,1350,0,loss,33,6,10,Your army have deposed you because they have not been paid.,0,d15c0335b9981f8f72503fa040409a5b07aaf2329b0141be47abe2884e6183cb
+numidia,60707,opening,8,410,1350,0,loss,40,0,9,Your nation has been conquerred by Carthage.,0,98690256601539c520c5a974b4aefbf527bb21265ba726ab061f9ae6f4fca8d9
+numidia,60707,standard,8,410,1350,0,loss,366,0,17,Your nation has been conquerred by Carthage.,0,20640feed49c468a5286bb06ea36fe54314b72438aa47be3ca1586b4c569a1b9
+numidia,60708,archers,8,410,1350,0,loss,31,0,11,Your nation has been conquerred by Carthage.,0,e6dea1e42538275f5ba1c5606b64f130a2b39a26f6784631e1b3a5cd55634751
+numidia,60708,opening,8,410,1350,0,loss,105,11,19,Your unpopularity has forced the army to overthrow you.,0,45f591fe0021731b741dcc7e9b1b4d61c680dfd2ecd6b1b8603baab57da3ea76
+numidia,60708,standard,8,410,1350,0,loss,53,11,17,Your army have deposed you because they have not been paid.,0,0b7e965194a868700359f6fc95f12a79e15fc395749250f9d1025a2cf051b4c9

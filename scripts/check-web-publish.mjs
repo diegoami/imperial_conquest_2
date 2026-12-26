@@ -16,7 +16,7 @@ const catalogSource = `web/IC2.Web/wwwroot/${campaignCatalog}`;
 const { files: campaignFiles } = JSON.parse(readFileSync(join(repo, catalogSource), "utf8"));
 const campaignSources = new Set(campaignFiles);
 const appSources = new Set([
-    "index.html", "app.css", "app.js", "map.js", "nation-marks.js", "battle-art.js", "sound.js", campaignCatalog,
+    "index.html", "app.css", "app.js", "map.js", "nation-marks.js", "battle-art.js", "sound.js", campaignCatalog, "data/strategist-demos.json",
     // The desktop interface fonts, shipped with their licence and provenance (#2040, AC-25).
     "fonts/Cinzel.ttf", "fonts/SourceSans3.ttf", "fonts/OFL.txt"
 ]);
@@ -121,7 +121,8 @@ function scanGame(directory) {
         const known = appSources.has(base) || campaignSources.has(base) || battleSources.has(base) || soundSources.has(base) ||
             wasm.test(base) || runtimeScripts.test(base) || runtimeIcu.test(base);
         assert.ok(known, `unexpected game file in the published payload: ${file}`);
-        const source = base === campaignCatalog ? catalogSource
+        const source = base === "data/strategist-demos.json" ? `web/IC2.Web/wwwroot/${base}`
+            : base === campaignCatalog ? catalogSource
             : campaignSources.has(base) ? base
             : battleSources.has(base) || soundSources.has(base) ? `assets/packs/authored/${base}` : null;
         if (source !== null) {

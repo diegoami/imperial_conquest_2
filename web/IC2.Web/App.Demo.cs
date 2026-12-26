@@ -1,3 +1,7 @@
+using Microsoft.AspNetCore.Components;
+using System.Net.Http.Json;
+using IC2.Engine.Core;
+using Microsoft.JSInterop;
 using IC2.Engine.Model;
 using IC2.Engine.Presentation;
 using IC2.Experiments;
@@ -7,13 +11,17 @@ namespace IC2.Web;
 public partial class App
 {
     private const string DemoScenario = "classical-mediterranean";
-    // The four excluded nations peaked below 50 cities in the tactical benchmark.
-    private static readonly (string Nation, ulong Seed)[] DemoOpenings =
-    [
-        ("armenia", 2002), ("bithynia", 2002), ("carthage", 2009), ("celtiberia", 2009),
-        ("galatia", 2008), ("greece", 2006), ("macedonia", 2009), ("media", 2010),
-        ("ptolemaic", 2003), ("rome", 2010), ("seleucid", 2002), ("thracia", 2001),
-    ];
+    private sealed record DemoOpening(string Nation, ulong Seed, int Round, string FinalStateHash);
+    private DemoOpening[] _demoOpenings = [];
+    private DemoOpening _demo = default!;
+    private string? _demoFinalHash;
+
+    private async Task ChangeDemo(ChangeEventArgs args)
+    {
+        PauseDemo();
+        await JS.InvokeVoidAsync("ic2.openDemo", args.Value);
+    }
+
     private CancellationTokenSource? _demoPlayback;
     private bool _startDemoOnDraw;
     private int _demoTacticalBattles;
@@ -29,12 +37,17 @@ public partial class App
         {
             var campaign = Campaigns.Single(entry => entry.Id == DemoScenario);
             var opening = await LoadOpening(campaign);
-            var (nation, seed) = DemoOpenings[Random.Shared.Next(DemoOpenings.Length)];
+            _demoOpenings = await Http.GetFromJsonAsync<DemoOpening[]>("data/strategist-demos.json")
+                ?? throw new InvalidOperationException("The demo catalog is unavailable.");
+            var requested = await JS.InvokeAsync<string?>("ic2.demoNation");
+            _demo = _demoOpenings.FirstOrDefault(d => d.Nation == requested) ?? _demoOpenings.First();
+            _demoFinalHash = null;
+            var nation = _demo.Nation;
             var scenario = opening.Scenario with
             {
                 Seats = ValueList.From(opening.Scenario.Seats.Select(seat => seat with { Control = SeatControl.Ai })),
             };
-            var session = new GameSession(opening.World, opening.Ruleset, scenario, seedOverride: seed)
+            var session = new GameSession(opening.World, opening.Ruleset, scenario, seedOverride: _demo.Seed)
             {
                 ObserverTacticalBattles = true,
             };
@@ -95,6 +108,8 @@ public partial class App
                     await Task.Delay(1, playback.Token);
                 }
                 while (!session.IsGameOver && session.State.Calendar.TurnIndex == round);
+                if (session.IsGameOver)
+                    _demoFinalHash = GameStateHash.Compute(session.State);
                 _message = session.ObserverStrategistEnding ?? string.Empty;
                 StateHasChanged();
             }

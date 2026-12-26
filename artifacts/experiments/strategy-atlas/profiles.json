@@ -1,0 +1,18 @@
+{
+  "default": "standard",
+  "countries": {
+    "numidia": {"trial": "opening", "reference": "standard", "reason": "Try archers first and limit borrowing after the opening. The 320-city result needs more replication."},
+    "illyria": {"trial": "standard", "reference": "standard", "reason": "No proven opening. Saving did not solve conquest by nearby rivals."},
+    "thracia": {"trial": "conservative", "reference": "standard", "reason": "Prior search on seeds 60401–60412 reached 323 cities."},
+    "celtiberia": {"trial": "conservative", "reference": "standard", "reason": "Prior search on seeds 60401–60412 reached 270 cities."},
+    "gaul": {"trial": "budget", "reference": "standard", "reason": "Exploratory only. Reached 222 in the prior search, with limited replication."}
+  },
+  "profiles": {
+    "standard": ["strategist-v3", "0", "0"],
+    "conservative": ["strategist-conservative", "0", "0"],
+    "saving": ["strategist-v3", "1", "0"],
+    "budget": ["strategist-guarded", "1", "0"],
+    "opening": ["strategist-v3", "1", "1"],
+    "archers": ["strategist-v3", "0", "1"]
+  }
+}
