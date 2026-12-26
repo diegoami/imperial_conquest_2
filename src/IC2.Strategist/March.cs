@@ -275,11 +275,13 @@ public sealed partial class Strategist
             var capital = CapitalDanger(other);
             var precious = Precious(army);
             var urgent = capital || raider || _turn >= 450;
-            if (!odds.CanAttack(urgent, precious)) return false;
+            // Protect the field force while the seat has little strategic depth.
+            var exposed = Conservative && _own.Nation.Cities < 40 && !capital && _turn < 450;
+            if (!odds.CanAttack(urgent && !exposed, precious || exposed)) return false;
             if (capital || _turn >= 450 || _map.Distance(army.Tile, other.Tile) > 12) return true;
             // A second opponent may strike before we move again. Don't expose
             // the last effective siege force just to win a cheap field battle.
-            var minimum = precious || odds.ExpectedStrength(army.Siege) < 12000 ? 0.60 : 0.35;
+            var minimum = precious || exposed || odds.ExpectedStrength(army.Siege) < 12000 ? 0.60 : 0.35;
             return !_armies.Values.Any(a => a != other && Hostile(a.Nation)
                 && _map.Distance(a.Tile, other.Tile) <= 8
                 && Forecast(army, a, false).DefenceAfterWin(odds) < minimum);

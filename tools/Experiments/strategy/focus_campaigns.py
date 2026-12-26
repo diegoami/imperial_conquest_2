@@ -29,8 +29,10 @@ def evaluate(path):
               'own/enemy loss MAE', np.abs(error[:, 1:]).mean(axis=0))
 
 
-def campaign(root, dll, arm, seat, seed):
-    folder = root / arm
+def campaign(root, dll, arm, seat, seed, *, conservative=False):
+    version = '3-conservative' if conservative else '3'
+    player = 'strategist-conservative' if conservative else 'strategist-v3'
+    folder = root / ('conservative' if conservative else arm)
     folder.mkdir(parents=True, exist_ok=True)
     name = f'{seat}-{seed}'
     orders = folder / f'{name}-orders.jsonl'
@@ -40,14 +42,14 @@ def campaign(root, dll, arm, seat, seed):
             rows = list(map(json.loads, stream))
         header = rows[0]
         if (header['scenario'], header['strategist'], header['battles'], header['nation'], header['seed']) != (
-                'classical-mediterranean', '3', 'focus-' + arm, seat, seed):
+                'classical-mediterranean', version, 'focus-' + arm, seat, seed):
             raise ValueError(f'Unexpected header in {path}')
         return header['engine']['sourceHash'], rows[1:]
 
     def run(repeat=False):
         path = folder / (name + ('-repeat' if repeat else '') + '.jsonl')
         if not path.exists() and dll:
-            subprocess.run(['dotnet', dll, 'observe-strategist', '--player', 'strategist-v3',
+            subprocess.run(['dotnet', dll, 'observe-strategist', '--player', player,
                             '--battles', 'focus-' + arm, '--seat', seat, '--seed', str(seed),
                             '--out', path, *(['--verify-orders', orders] if repeat else [])], check=True)
         return read(path)

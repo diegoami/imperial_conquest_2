@@ -1,6 +1,7 @@
 using IC2.Engine.Battle;
 using IC2.Engine.Battle.Commands;
 using IC2.Engine.Battle.Tactical;
+using IC2.Engine.Battle.Tactical.General;
 using IC2.Engine.Core;
 using IC2.Engine.Model;
 
@@ -12,10 +13,10 @@ public sealed record ObserverBattleReplay(string BattleId, GameState AtAttack, G
 
 public sealed partial class GameSession
 {
-    /// <summary>Only the Strategist uses Focus v2. Standard AI seats always use the original general.</summary>
+    /// <summary>Only the Strategist uses Focus v3 by default. Standard AI seats always use the original general.</summary>
     public bool StrategistImprovedGeneral { get; set; } = true;
-    /// <summary>Optional experimental policy for the improved Strategist seat only.</summary>
-    public ITacticalGeneral? StrategistTacticalPolicy { get; set; }
+    /// <summary>Policy for the improved Strategist seat only. Null selects legacy Focus v2.</summary>
+    public ITacticalGeneral? StrategistTacticalPolicy { get; set; } = new FocusV3();
     // Product observers set this preference explicitly. Legacy headless watch stays instant.
     public bool ObserverTacticalBattles { get; set; }
     public Func<string, string, bool>? CaptureObserverBattle { get; set; }

@@ -13,13 +13,14 @@ internal static class ObserverStrategistRun
     {
         var nation = options.Need("seat");
         var seed = ulong.Parse(options.Need("seed"), System.Globalization.CultureInfo.InvariantCulture);
-        var battles = options.Get("battles") ?? "focus-v2";
+        var battles = options.Get("battles") ?? "focus-v3";
         if (battles is not ("instant" or Runner.ComputerGenerals or "focus-v2" or "focus-v3"))
             throw new ArgumentException("--battles requires instant, computer-generals, focus-v2 or focus-v3.");
         var player = options.Get("player") ?? "strategist";
-        if (player != "strategist" && !(player == "strategist-v3" && battles is "focus-v2" or "focus-v3")
+        var conservative = player == "strategist-conservative";
+        if (!(conservative && battles == "focus-v3") && player != "strategist" && !(player == "strategist-v3" && battles is "focus-v2" or "focus-v3")
             && !(player == "strategist-v4" && battles == "focus-v2"))
-            throw new ArgumentException("observe-strategist accepts strategist, strategist-v3 with either Focus general, or strategist-v4 with Focus v2.");
+            throw new ArgumentException("observe-strategist accepts strategist, strategist-v3 with either Focus general, strategist-conservative with Focus v3, or strategist-v4 with Focus v2.");
         var resolved = Runner.Resolve(options.Get("scenario") ?? "classical-mediterranean");
         var scenario = resolved.Scenario with
         {
@@ -42,10 +43,10 @@ internal static class ObserverStrategistRun
             foreach (var line in pending) submit(line);
         });
         ObserverStrategist.Attach(session, nation, reinforcements: candidate,
-            recordOrder: replay is null ? null : pending.Add);
+            recordOrder: replay is null ? null : pending.Add, conservative: conservative);
         var path = options.Need("out");
         using var output = new StreamWriter(new FileStream(path, FileMode.CreateNew));
-        var strategist = candidate ? "4" : ObserverStrategist.UsesV3(session) ? "3" : "2";
+        var strategist = conservative ? "3-conservative" : candidate ? "4" : ObserverStrategist.UsesV3(session) ? "3" : "2";
         var header = Json.Compact(new { scenario = scenario.Id, nation, seed, strategist, battles, engine = Identity.Engine() });
         output.WriteLine(header);
         journal?.WriteLine(header);
