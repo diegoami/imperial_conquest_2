@@ -114,7 +114,7 @@ See [study results and reproduction](../../artifacts/experiments/focus-v2/README
 With `--battles focus-v2`, both `run` and `batch.py` select v3 for
 `--player strategist`. Use `--player strategist-v2` for a control with the
 same human-seat general. These external runs require Focus v2 with explicit `--player strategist-v3`.
-The live observer also accepts `observe-strategist --player strategist-v3 --battles focus-v3`
+The live observer defaults to `observe-strategist --player strategist-v3 --battles focus-v3`
 with [separate odds and loss estimates](../../docs/strategy/focus-v3-campaigns.md).
 Quick battles keep the v2 strategy. The [v3 comparison](../../docs/strategy/strategist-v3.md)
 explains training, the development trials, the paired runs and replay checks.
@@ -124,7 +124,7 @@ explains training, the development trials, the paired runs and replay checks.
 Use `run --player strategist-v4 --battles focus-v2` to record a human-seat
 campaign or `observe-strategist --player strategist-v4` for the live observer
 path. The latter also resolves battles between other nations tactically.
-V3 remains the default with Focus v2. See the [five-civilization comparison](../../docs/strategy/multi-civ.md)
+Use `--player strategist-conservative` with the live Focus v3 observer for the [army preservation study](../../docs/strategy/conservative-campaigns.md). V4 still defaults to Focus v2. See the [five-civilization comparison](../../docs/strategy/multi-civ.md)
 for paired runs and replay checks.
 
 Add `--verify-orders <new-file.jsonl>` to `observe-strategist` to check a

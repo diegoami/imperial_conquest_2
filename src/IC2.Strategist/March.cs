@@ -276,7 +276,7 @@ public sealed partial class Strategist
             var precious = Precious(army);
             var urgent = capital || raider || _turn >= 450;
             // Protect the field force while the seat has little strategic depth.
-            var exposed = Conservative && _own.Nation.Cities < 40 && !capital && _turn < 450;
+            var exposed = Preservation != ArmyPreservation.Standard && _own.Nation.Cities < 40 && !capital && _turn < 450;
             if (!odds.CanAttack(urgent && !exposed, precious || exposed)) return false;
             if (capital || _turn >= 450 || _map.Distance(army.Tile, other.Tile) > 12) return true;
             // A second opponent may strike before we move again. Don't expose

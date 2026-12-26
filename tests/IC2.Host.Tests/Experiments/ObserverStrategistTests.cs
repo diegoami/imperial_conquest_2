@@ -24,9 +24,10 @@ public sealed class ObserverStrategistTests
     }
 
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void A_second_observer_can_replay_the_orders_without_running_the_strategy(bool conservative)
+    [InlineData(ArmyPreservation.Standard)]
+    [InlineData(ArmyPreservation.Conservative)]
+    [InlineData(ArmyPreservation.Guarded)]
+    public void A_second_observer_can_replay_the_orders_without_running_the_strategy(ArmyPreservation preservation)
     {
         var resolved = Runner.Resolve("classical-mediterranean");
         var scenario = resolved.Scenario with
@@ -36,14 +37,14 @@ public sealed class ObserverStrategistTests
         GameSession Create() => new(resolved.World, resolved.Ruleset, scenario, seedOverride: 58101)
         {
             ObserverTacticalBattles = true,
-            StrategistTacticalPolicy = conservative ? new IC2.Engine.Battle.Tactical.General.FocusV3() : null,
+            StrategistTacticalPolicy = preservation != ArmyPreservation.Standard ? new IC2.Engine.Battle.Tactical.General.FocusV3() : null,
         };
         var original = Create();
         var replay = Create();
         var nation = original.State.ActiveNationId;
         var commands = new List<string>();
-        ObserverStrategist.Attach(original, nation, reinforcements: !conservative,
-            recordOrder: commands.Add, conservative: conservative);
+        ObserverStrategist.Attach(original, nation, reinforcements: preservation == ArmyPreservation.Standard,
+            recordOrder: commands.Add, preservation: preservation);
         replay.SetObserverStrategist(nation, submit =>
         {
             foreach (var line in commands) submit(line);

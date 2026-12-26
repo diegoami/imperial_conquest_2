@@ -6,11 +6,11 @@ Start a **New Game**, choose a scenario, enable **Observer mode** on the seat sc
 
 The campaign stops when the Strategist wins, loses its seat, or reaches the scenario's limit. The result appears in the observer controls. Saving and resuming a Strategist observation is unavailable in v0.15.
 
-The default pairing is [Strategist v3](strategist-v3.md) for campaign decisions and Focus v2 for tactical battles. Quick battles and the Original Computer General use Strategist v2. Switching modes updates planning on the next Strategist turn and preserves campaign memory. The [sixteen-civilization evaluation](../../artifacts/experiments/strategist-v2/classical-evaluation.md) measured v2 with quick battles through the experimental host and verified 24 wins. The same report links the recorded Macedonia win, which is available to replay.
+The default pairing is [Strategist v3](strategist-v3.md) for campaign decisions and [Focus v3](focus-v3-campaigns.md) for tactical battles. Quick battles and the Original Computer General use Strategist v2. Switching modes updates planning on the next Strategist turn and preserves campaign memory. The [sixteen-civilization evaluation](../../artifacts/experiments/strategist-v2/classical-evaluation.md) measured v2 with quick battles through the experimental host and verified 24 wins. The same report links the recorded Macedonia win, which is available to replay.
 
 ## How battles resolve
 
-Desktop observation and the web demo use tactical field battles by default. The Strategist recruits, moves, and decides when to attack on the campaign map. The Strategist uses **Improved Computer General** (Focus v2) by default when attacking or defending. Other AI seats always use Original Computer General. Pause and choose a general in the desktop battle menu or toggle **Improved Computer General** in the web demo. The choice applies to future battles, including unwatched ones. The outcome and losses carry back into the campaign. Sieges and naval battles use their campaign rules.
+Desktop observation and the web demo use tactical field battles by default. The Strategist recruits, moves, and decides when to attack on the campaign map. The Strategist uses **Improved Computer General** (Focus v3) by default when attacking or defending. Other AI seats always use Original Computer General. Pause and choose a general in the desktop battle menu or toggle **Improved Computer General** in the web demo. The choice applies to future battles, including unwatched ones. The outcome and losses carry back into the campaign. Sieges and naval battles use their campaign rules.
 
 Desktop observation plays back the watched field battles. Choose **Battles: quick results** while paused to use instant resolution instead. The earlier tactical benchmark with two original generals recorded 30 wins across 160 games, compared with 24 with quick battles. [Tactical comparison](tactical-campaign-comparison.md) · [Tactics track](https://github.com/diegoami/imperial_conquest_2/issues/2207)
 
@@ -38,7 +38,7 @@ To reproduce that run, open the campaign from the repository root in Godot .NET 
 godot --path godot -- --observe --observe-scenario=classical-mediterranean --observe-seed=2006 --observe-strategist=greece
 ```
 
-The headless runner defaults to `--battles focus-v2`. Select [Focus v3 with recalibrated forecasts](focus-v3-campaigns.md) with `--player strategist-v3 --battles focus-v3`. Specify `--battles computer-generals` for the two original generals used in the example below. The runner takes the same observer turns and writes round-by-round city counts and the engine's final victory verdict. Choose a new output file for each run.
+The headless observer defaults to `--battles focus-v3`. Select `--battles focus-v2` for the previous general and forecasts or `--player strategist-conservative` for the [army preservation experiment](conservative-campaigns.md). Specify `--battles computer-generals` for the two original generals used in the example below. The runner takes the same observer turns and writes round-by-round city counts and the engine's final victory verdict. Choose a new output file for each run.
 
 ```bash
 dotnet run --project tools/Experiments -c Release -- observe-strategist --seat greece --seed 2006 --battles computer-generals --out /tmp/greece-2006.jsonl

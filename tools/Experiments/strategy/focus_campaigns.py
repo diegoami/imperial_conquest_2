@@ -29,10 +29,10 @@ def evaluate(path):
               'own/enemy loss MAE', np.abs(error[:, 1:]).mean(axis=0))
 
 
-def campaign(root, dll, arm, seat, seed, *, conservative=False):
-    version = '3-conservative' if conservative else '3'
-    player = 'strategist-conservative' if conservative else 'strategist-v3'
-    folder = root / ('conservative' if conservative else arm)
+def campaign(root, dll, arm, seat, seed, *, policy=None):
+    version = '3-' + policy if policy else '3'
+    player = 'strategist-' + policy if policy else 'strategist-v3'
+    folder = root / (policy or arm)
     folder.mkdir(parents=True, exist_ok=True)
     name = f'{seat}-{seed}'
     orders = folder / f'{name}-orders.jsonl'

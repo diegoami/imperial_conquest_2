@@ -13,21 +13,23 @@ SCREEN = 'galatia armenia bithynia thracia celtiberia gaul illyria dacia numidia
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('root', type=Path)
-    parser.add_argument('split', choices=['development', 'holdout', 'screen'])
+    parser.add_argument('split', choices=['development', 'holdout', 'screen', 'guarded'])
     parser.add_argument('--dll', type=Path)
     parser.add_argument('--workers', type=int, default=4)
     args = parser.parse_args()
     seats, seeds = {
         'development': (CORE, [60171, 60172]),
         'holdout': (CORE, range(60181, 60185)),
+        'guarded': (CORE, range(60211, 60215)),
         'screen': (SCREEN, [60181, 60182]),
     }[args.split]
+    policy = 'guarded' if args.split == 'guarded' else 'conservative'
     pairs = [(seat, seed) for seed in seeds for seat in seats]
 
     def run(job):
-        seat, seed, conservative = job
-        r = campaign(args.root, args.dll, 'v3', seat, seed, conservative=conservative)
-        print(seat, seed, 'conservative' if conservative else 'standard', r['outcome'], r['cities'], flush=True)
+        seat, seed, candidate = job
+        r = campaign(args.root, args.dll, 'v3', seat, seed, policy=policy if candidate else None)
+        print(seat, seed, policy if candidate else 'standard', r['outcome'], r['cities'], flush=True)
         return r
 
     with ThreadPoolExecutor(args.workers) as pool:
@@ -39,7 +41,7 @@ def main():
             a, b = results[2*i:2*i+2]
             if a['start'] != b['start']:
                 raise ValueError(seat)
-            print(json.dumps(dict(seat=seat, seed=seed, standard=a, conservative=b)), file=stream)
+            print(json.dumps({'seat': seat, 'seed': seed, 'standard': a, policy: b}), file=stream)
 
 
 if __name__ == '__main__':
