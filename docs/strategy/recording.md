@@ -10,6 +10,8 @@
 | Browser demo with the script below | Same tactical simulation with showcase settings | Campaign map and cumulative field battle count |
 | Headless desktop verification | Same tactical simulation and watched timelines | Console result only, no video |
 
+In the Macedonia showcase on seed 60182 the browser counted **178** field battles. Godot captured **106** tactical timelines involving Macedonia. The other **72** were between other nations. Both verification runs ended with the same hash, 334 cities on round 444. The headless command prints `fieldBattles=178 watched=106`.
+
 The browser resolves each battle before updating the campaign map. Its counter includes battles between other nations. Desktop replays the watched encounters from the moves the generals just made. **Skip** only shortens the presentation. **Quick results** in a custom game changes how the battle is resolved and can change the campaign. Sieges and naval combat use separate rules.
 
 ## Record the desktop game in real time
