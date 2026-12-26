@@ -7,3 +7,11 @@ on 60181 and 60182. Compare standard and conservative planning on identical
 seeds with live tactical Focus v3, human setup on both attack and defence,
 and production opponents. Verify all wins by order replay. Count 300–333
 cities at the deadline as near, and report a lost seat separately.
+
+## Follow-up reservation
+
+The first comparison mixed attack restraint with tighter borrowing and
+higher unity requirements. Reserve 60211–60214 for an independent paired
+test in Rome and Macedonia. Compare standard planning with the same early
+army protection alone. Use the original credit and unity settings for both.
+Keep these results separate from the first study.
