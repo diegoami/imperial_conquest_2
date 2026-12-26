@@ -19,9 +19,10 @@ public partial class App
     private int _demoDelay = 1500;
     private string? _demoArmyNation;
     private bool _playerReports;
+    private bool _campaignOnly;
     private string _demoComputers = "showcase";
     private bool _demoRepeat;
-    private string DemoReplayLink => $"?demo={HumanNation}&information={(_playerReports ? "player" : "full")}" +
+    private string DemoReplayLink => $"?demo={HumanNation}&information={(_campaignOnly ? "campaign" : _playerReports ? "player" : "full")}" +
         $"&computer-battles={_demoComputers}&repeat-turn={(_demoRepeat ? "on" : "off")}";
     private async Task ChangeRules(string mode, bool repeat)
     {
@@ -85,7 +86,8 @@ public partial class App
                 LegacyMapPeace = _demoComputers == "showcase",
             };
             _playerReports = await JS.InvokeAsync<bool>("ic2.playerReports");
-            ObserverStrategist.Attach(session, nation, playerReports: _playerReports);
+            _campaignOnly = await JS.InvokeAsync<bool>("ic2.campaignOnly");
+            ObserverStrategist.Attach(session, nation, playerReports: _playerReports, campaignOnly: _campaignOnly);
             HumanNation = nation;
             AttachSession(session);
             session.StrategicUndoEnabled = false;

@@ -2,7 +2,7 @@
 
 [Choose a civilization](README.md) · [Recorder](../../scripts/record-strategist.mjs) · [Existing Godot observer pilot](../observer-recordings.md)
 
-For a [player reports](player-reports.md) recording, pass the URL `http://127.0.0.1:8781/?information=player` in quotes. The recorder uses the [restricted results](../../artifacts/experiments/strategy-atlas/player-reports.json), checks the checkbox and winning hash, and adds `-player` to filenames. In this mode `all` includes only verified restricted wins. Label the information setting in the video description. The original nine openings use full information.
+For a [player reports](player-reports.md) recording, pass the URL `http://127.0.0.1:8781/?information=player` in quotes. The recorder uses the [restricted results](../../artifacts/experiments/computer-battles/player-demos.json), checks the checkbox and winning hash, and adds `-player-focus` to filenames. To reproduce the earlier campaign-only recordings with exact Focus values, use `?information=campaign` and the historical `-player` suffix. In this mode `all` includes only verified restricted wins. Label the information setting in the video description. The original nine openings use full information.
 
 Use a separate computer for unattended recording. The recorder opens a fresh Chromium session, captures the actual web app at 1920 × 1080 and 25 fps, and waits for the live campaign to finish. It leaves the game clock and delays alone. It records the strategic map and field battle counter. Individual tactical moves resolve offscreen. The browser recording is silent.
 

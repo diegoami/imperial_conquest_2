@@ -43,6 +43,9 @@ internal static class ObserverStrategistRun
         var repeatTurn = options.RepeatTurn ?? false;
         var legacyPeace = options.LegacyPeace;
         if (legacyPeace && computerBattles != "map") throw new ArgumentException("Legacy peace requires map battles.");
+        var campaignOnly = options.Get("information") == "campaign";
+        var playerReports = campaignOnly || options.PlayerReports;
+        var battleReports = playerReports && !campaignOnly;
         GameSession Create() => new(resolved.World, resolved.Ruleset, scenario, seedOverride: seed)
         {
             ComputerBattles = computerBattles == "map" ? ComputerBattleMode.Map : ComputerBattleMode.Formula,
@@ -50,7 +53,8 @@ internal static class ObserverStrategistRun
             LegacyMapPeace = legacyPeace,
             ObserverTacticalBattles = battles != "instant",
             StrategistImprovedGeneral = battles is "focus-v2" or "focus-v3",
-            StrategistTacticalPolicy = battles == "focus-v3" ? new FocusV3() : null,
+            StrategistTacticalPolicy = battles == "focus-v3" ? new FocusV3(battleReports)
+                : battleReports && battles == "focus-v2" ? new ImprovedComputerGeneral(true) : null,
         };
         var candidate = player == "strategist-v4";
         var session = Create();
@@ -63,7 +67,8 @@ internal static class ObserverStrategistRun
             foreach (var line in pending) submit(line);
         });
         ObserverStrategist.Attach(session, nation, reinforcements: candidate,
-            recordOrder: replay is null ? null : pending.Add, preservation: preservation, playerReports: options.PlayerReports);
+            recordOrder: replay is null ? null : pending.Add, preservation: preservation, playerReports: playerReports,
+            campaignOnly: campaignOnly);
         var path = options.Need("out");
         using var output = new StreamWriter(new FileStream(path, FileMode.CreateNew));
         var strategist = preservation switch
@@ -75,7 +80,8 @@ internal static class ObserverStrategistRun
         var header = Json.Compact(new
         {
             scenario = scenario.Id, nation, seed, strategist, battles, computerBattles, repeatTurn,
-            mapPeace = legacyPeace ? "legacy" : "auto", information = options.PlayerReports ? "player" : "full",
+            mapPeace = legacyPeace ? "legacy" : "auto", information = playerReports ? "player" : "full",
+            battleInformation = battleReports ? "player" : "full",
             engine = Identity.Engine(),
         });
         output.WriteLine(header);

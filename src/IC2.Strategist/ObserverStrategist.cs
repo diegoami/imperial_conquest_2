@@ -21,8 +21,16 @@ public sealed class ObserverStrategist(GameSession session, string nationId, boo
     private CampaignSnapshot? _snapshot;
 
     public static void Attach(GameSession session, string nationId, bool reinforcements = false,
-        Action<string>? recordOrder = null, ArmyPreservation preservation = ArmyPreservation.Standard, bool playerReports = false)
+        Action<string>? recordOrder = null, ArmyPreservation preservation = ArmyPreservation.Standard, bool playerReports = false,
+        bool campaignOnly = false)
     {
+        if (playerReports && !campaignOnly)
+            session.StrategistTacticalPolicy = session.StrategistTacticalPolicy switch
+            {
+                FocusV3 => new FocusV3(playerReports: true),
+                null or ImprovedComputerGeneral => new ImprovedComputerGeneral(playerReports: true),
+                var other => other,
+            };
         var driver = new ObserverStrategist(session, nationId, reinforcements, preservation, playerReports);
         session.SetObserverStrategist(nationId, submit => driver.Turn(line =>
         {
@@ -32,7 +40,7 @@ public sealed class ObserverStrategist(GameSession session, string nationId, boo
     }
 
     public static bool UsesV3(GameSession session) =>
-        session.ObserverTacticalBattles && session.StrategistImprovedGeneral && session.StrategistTacticalPolicy is null or FocusV3;
+        session.ObserverTacticalBattles && session.StrategistImprovedGeneral && session.StrategistTacticalPolicy is null or ImprovedComputerGeneral or FocusV3;
 
     private void Turn(Func<string, GameSession.StrategistOrderResult> submit)
     {

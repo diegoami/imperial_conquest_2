@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using IC2.Engine.Ai;
 using IC2.Engine.Battle;
 using IC2.Engine.Battle.Tactical;
+using IC2.Engine.Battle.Tactical.General;
 using IC2.Engine.Model;
 using IC2.Engine.Presentation;
 using IC2.Engine.Serialization;
@@ -253,7 +254,11 @@ public static class Runner
                 IReadOnlyList<BattleUnitView> ReadUnits()
                 {
                     var next = Read();
-                    return SameBoard(next) ? next.Units : [];
+                    if (!SameBoard(next)) return [];
+                    if (_setup.Information != "player") return next.Units;
+                    return next.Units.Select(u => u.Nation == _setup.Seat
+                        ? u with { Morale = BattleSight.OwnMorale(u.Morale) }
+                        : u with { Quality = BattleSight.EnemyQuality, Morale = BattleSight.EnemyMorale, Moves = 0 }).ToArray();
                 }
 
                 new FocusGeneral(_setup.Battles == "focus-v2").Play(board.Placement != null, board.AttackerNationId == _setup.Seat,

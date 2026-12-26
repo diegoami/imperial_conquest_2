@@ -11,8 +11,12 @@ if (!output || !nations.length)
 const params = new URL(base).searchParams;
 assert.ok([null, "showcase"].includes(params.get("computer-battles")) && params.get("repeat-turn") !== "on",
     "The verified catalog requires historical map rules with no repeat.");
-const player = new URL(base).searchParams.get("information") === "player";
-const catalog = player
+const information = params.get("information") ?? "full";
+assert.ok(["full", "player", "campaign"].includes(information));
+const player = information !== "full";
+const catalog = information === "player"
+    ? JSON.parse(readFileSync(new URL("../artifacts/experiments/computer-battles/player-demos.json", import.meta.url))).filter(r => r.won)
+    : player
     ? JSON.parse(readFileSync(new URL("../artifacts/experiments/strategy-atlas/player-reports.json", import.meta.url))).filter(r => r.won)
     : JSON.parse(readFileSync(new URL("../web/IC2.Web/wwwroot/data/strategist-demos.json", import.meta.url)));
 const require = createRequire(resolve(modules, "package.json"));
@@ -30,7 +34,7 @@ mkdirSync(output, { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.IC2_BROWSER_EXECUTABLE });
 try {
     for (const run of jobs) {
-        const stem = join(output, run.nation + "-" + run.seed + (player ? "-player" : ""));
+        const stem = join(output, run.nation + "-" + run.seed + (information === "player" ? "-player-focus" : player ? "-player" : ""));
         for (const suffix of [".webm", ".mp4", ".partial.mp4", ".json"])
             if (existsSync(stem + suffix)) throw new Error("Already recorded " + stem);
         const context = await browser.newContext({ viewport: size, recordVideo: { dir: output, size } });
@@ -72,7 +76,7 @@ try {
             "-crf", "16", "-pix_fmt", "yuv420p", "-movflags", "+faststart", stem + ".partial.mp4"]);
         assert.ok(Math.abs(probe(stem + ".partial.mp4") - duration) < 0.2);
         renameSync(stem + ".partial.mp4", stem + ".mp4");
-        writeFileSync(stem + ".json", JSON.stringify({ ...run, computerBattles: "map", mapPeace: "legacy", repeatTurn: false, information: player ? "player" : "full", seconds, duration, ...size }, null, 2) + "\n");
+        writeFileSync(stem + ".json", JSON.stringify({ ...run, computerBattles: "map", mapPeace: "legacy", repeatTurn: false, information: player ? "player" : "full", battleInformation: information === "player" ? "player" : "full", seconds, duration, ...size }, null, 2) + "\n");
         console.log("Verified", stem + ".mp4");
     }
 } finally {
