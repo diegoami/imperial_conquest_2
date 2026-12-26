@@ -39,7 +39,7 @@ def campaign(args, job):
         out = folder / f'{name}{suffix}.jsonl'
         if not args.check:
             cmd = ['dotnet', str(DLL), 'observe-strategist', '--seat', nation, '--seed', str(seed),
-                   '--information', info, '--computer-battles', mode, '--repeat-turn', repeat,
+                   '--information', 'campaign' if args.reference and info == 'player' else info, '--computer-battles', mode, '--repeat-turn', repeat,
                    '--map-peace', peace, '--out', str(out)]
             if verify:
                 cmd.extend(['--verify-orders', str(orders)])
@@ -48,6 +48,7 @@ def campaign(args, job):
         require((header['nation'], header['seed'], header['scenario'], header['battles'], header['strategist'],
                  header['computerBattles'], header['mapPeace'], header['repeatTurn'], header['information']) ==
                 (nation, seed, 'classical-mediterranean', 'focus-v3', '3', mode, peace, repeat == 'on', info), out)
+        require(header.get('battleInformation', 'full') == ('full' if args.reference else 'player'), out)
         require(result['totalCities'] == 334 and [r['round'] for r in rounds] == list(range(result['round'] + 1)), out)
         steps = 0
         if verify:
@@ -64,6 +65,9 @@ def campaign(args, job):
         require(end == result and replay['engine']['fingerprint'] == header['engine']['fingerprint'], orders)
     return dict(nation=nation, seed=seed, computerBattles=mode, mapPeace=peace, repeatTurn=repeat, information=info,
                 round=result['round'], cities=result['cities'], ending=result['ending'], won=int(won),
+                battleInformation=header.get('battleInformation', 'full'),
+                seatLost=int(result['ending'].startswith('The Strategist lost control')),
+                near=int(result['round'] == 480 and 'time limit' in result['ending'] and 300 <= result['cities'] <= 333),
                 verifiedSeatSteps=steps, finalStateHash=result['finalStateHash'])
 
 

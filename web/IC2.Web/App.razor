@@ -152,7 +152,7 @@
                                 <button aria-label="Increase turn delay" disabled="@(_demoDelay >= 30000)" @onclick="() => AdjustDelay(1)">+</button>
                             </div>
                             <details class="demo-settings">
-                                <summary>Settings · @(_playerReports ? "Player reports" : "Full information")</summary>
+                                <summary>Settings · @(_campaignOnly ? "Historical campaign reports · exact Focus" : _playerReports ? "Player reports" : "Full information")</summary>
                                 <label>Computer vs computer (restart)
                                     <select id="demo-computers" value="@_demoComputers" @onchange="e => ChangeRules(e.Value!.ToString()!, _demoRepeat)">
                                         <option value="formula">Formula (original)</option>

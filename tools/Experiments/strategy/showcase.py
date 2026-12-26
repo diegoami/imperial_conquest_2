@@ -35,11 +35,14 @@ def verify(entry, folder, dll, information):
           (seat, entry['seed'], 'classical-mediterranean', '3', 'focus-v3'), result)
     check(header.get('computerBattles', 'map') == 'map' and header.get('mapPeace', 'legacy') == 'legacy'
           and not header.get('repeatTurn', False), result)
-    check(header.get('information', 'full') == information, result)
+    campaign = 'full' if information == 'full' else 'player'
+    focus = 'player' if information == 'player' else 'full'
+    check(header.get('information', 'full') == campaign and header.get('battleInformation', 'full') == focus, result)
     check(steps[-1]['hash'] == end['finalStateHash'], orders)
     check(all(not s['commands'] or s['seat'] == seat for s in steps), orders)
-    if information == 'player':
-        return dict(nation=seat, seed=entry['seed'], information=information, fullRound=entry['round'],
+    if information != 'full':
+        metadata = {'battleInformation': focus} if information == 'player' else {}
+        return dict(nation=seat, seed=entry['seed'], information=campaign, **metadata, fullRound=entry['round'],
                     round=end['round'], cities=end['cities'], peak=max(r['cities'] for r in rounds + [end]),
                     ending=end['ending'], won=end['winner'] == seat and end['victoryStatus'] == 'Won' and end['cities'] == 334,
                     fieldBattles=end['fieldBattles'], verifiedSeatSteps=len(steps), finalStateHash=end['finalStateHash'],
@@ -59,9 +62,11 @@ def main():
     parser.add_argument('folder', type=Path)
     parser.add_argument('--dll', type=Path, help='Run all sessions into a fresh folder before checking')
     parser.add_argument('--write', action='store_true', help='Refresh the report after checking every hash')
-    parser.add_argument('--information', choices=['full', 'player'], default='full')
+    parser.add_argument('--information', choices=['full', 'campaign', 'player'], default='full')
     args = parser.parse_args()
     report = REPORT if args.information == 'full' else REPORT.with_name('player-reports.json')
+    if args.information == 'player':
+        report = REPORT.parent.parent / 'computer-battles/player-demos.json'
     args.folder.mkdir(parents=True, exist_ok=True)
     entries = json.loads(CATALOG.read_text())
     check(len({d['nation'] for d in entries}) == len(entries) and entries, CATALOG)

@@ -1,0 +1,541 @@
+nation,seed,computerBattles,mapPeace,repeatTurn,information,round,cities,ending,won,battleInformation,seatLost,near,verifiedSeatSteps,finalStateHash
+ptolemaic,102039693,formula,auto,on,player,470,334,Ptolemaic (ptolemaic) wins as the Strategist.,1,player,0,0,3534,f7b40a7be65ee9f235de4a3922d23e5dfe5f678328d3283fb74dc82cdc43db3c
+ptolemaic,102039693,formula,auto,off,player,399,334,Ptolemaic (ptolemaic) wins as the Strategist.,1,player,0,0,3111,cdac3182879dda0bd03ca8e89eba87e5db4cf10a9b66ed0766ad313ecede22d5
+ptolemaic,102039693,map,auto,on,player,407,334,Ptolemaic (ptolemaic) wins as the Strategist.,1,player,0,0,2993,86ce87dd0937df5edfa4f5b21f66bcee3aa8c078d09b3401186dc6fee85655e2
+ptolemaic,102039693,map,auto,off,player,444,279,The Strategist lost control of Ptolemaic (ptolemaic).,0,player,1,0,0,fc83ed1bf76f0c5438bff3567a7af4dbce87c59b5ecac7b161b8478f745eb08a
+ptolemaic,102039693,map,legacy,on,player,347,334,Ptolemaic (ptolemaic) wins as the Strategist.,1,player,0,0,2368,5d14fbc0aabb5663a173377339c5ff82bdc277c73ec0d9908add3b80c1b4666b
+ptolemaic,102039693,map,legacy,off,player,351,334,Ptolemaic (ptolemaic) wins as the Strategist.,1,player,0,0,2677,b3c4b168493df5b98a51bb3b9a940211cac188c8832f49f4f7fab34c7361daf2
+ptolemaic,255123690,formula,auto,on,player,455,334,Ptolemaic (ptolemaic) wins as the Strategist.,1,player,0,0,3613,dabea332b7307bdb39d2848fdb499dee6561ec840108143ac00e82902bd1d721
+ptolemaic,255123690,formula,auto,off,player,389,334,Ptolemaic (ptolemaic) wins as the Strategist.,1,player,0,0,3007,626d5025258d6cf9618489b583b1122e2f8144be2f9e69bc8966054a80505b6c
+ptolemaic,255123690,map,auto,on,player,354,334,Ptolemaic (ptolemaic) wins as the Strategist.,1,player,0,0,2762,0a620946356598882c6fa8085da1f8aa18c58e233f6753085e77450d869a1959
+ptolemaic,255123690,map,auto,off,player,407,334,Ptolemaic (ptolemaic) wins as the Strategist.,1,player,0,0,3030,6fa7a4b77a0a97a35bec710d1f51d7911119bdddb88d36f3378c799dc2399913
+ptolemaic,255123690,map,legacy,on,player,306,334,Ptolemaic (ptolemaic) wins as the Strategist.,1,player,0,0,2447,03d534bb733be48b034a0cbc7d0e1497b19494f091d543ff6530a41e0d9b55de
+ptolemaic,255123690,map,legacy,off,player,311,334,Ptolemaic (ptolemaic) wins as the Strategist.,1,player,0,0,2670,938644d3d0057048782f7dbfe37efaa1c8b93d648429e8a193987f8f2e478de3
+ptolemaic,273473779,formula,auto,on,player,397,334,Ptolemaic (ptolemaic) wins as the Strategist.,1,player,0,0,3035,3781efa7302e88901805da229d268aecbbab4c7069816be1e883c9c241cbd4b9
+ptolemaic,273473779,formula,auto,off,player,372,334,Ptolemaic (ptolemaic) wins as the Strategist.,1,player,0,0,2987,8b6fc314a39bd9262281a15bfa9215f86a0a3bc3ef5e12be6b3558336727d871
+ptolemaic,273473779,map,auto,on,player,473,334,Ptolemaic (ptolemaic) wins as the Strategist.,1,player,0,0,3561,bd98797beec8b42cd48899242d0cff3f462aaa18d4951dc8ab4b4d70b244d7e2
+ptolemaic,273473779,map,auto,off,player,480,328,The campaign reached its time limit.,0,player,0,1,0,86b73d642533db2e2e09117decf27d8f6566291fe35e8b21195a1511d7d2df55
+ptolemaic,273473779,map,legacy,on,player,376,334,Ptolemaic (ptolemaic) wins as the Strategist.,1,player,0,0,3166,7475578709a64a967c411ddb35e48fe01294868b75e293669ec1335b31f1067b
+ptolemaic,273473779,map,legacy,off,player,382,334,Ptolemaic (ptolemaic) wins as the Strategist.,1,player,0,0,3221,3bf506b5c00da0fd3e1a0a6f0a3d7ee6fffeb3abb2f06260726a332b573d1d1f
+ptolemaic,308837099,formula,auto,on,player,355,334,Ptolemaic (ptolemaic) wins as the Strategist.,1,player,0,0,3039,16ab4fbb2362d543740288282aab143b7025be7d0d96d1618502fac1645884dc
+ptolemaic,308837099,formula,auto,off,player,480,299,The campaign reached its time limit.,0,player,0,0,0,1570a111e08ce341c61352bad84c546ea8028ce4541372e8a4c0bca7c3084e61
+ptolemaic,308837099,map,auto,on,player,431,334,Ptolemaic (ptolemaic) wins as the Strategist.,1,player,0,0,3692,6beb94b6afb5c02aa7f5a40f006867ef3c49e06c82f92a28e43cce7f6b97df8d
+ptolemaic,308837099,map,auto,off,player,439,334,Ptolemaic (ptolemaic) wins as the Strategist.,1,player,0,0,3226,35e00ec5471654febbc5087ee7cb8197bad48ad8a6fc33e09cab361f36fb34c3
+ptolemaic,308837099,map,legacy,on,player,342,334,Ptolemaic (ptolemaic) wins as the Strategist.,1,player,0,0,2968,18bbccb0d090389ba7bcaba6f80a16c33f0360813204c8830fa02cd9b556c946
+ptolemaic,308837099,map,legacy,off,player,323,334,Ptolemaic (ptolemaic) wins as the Strategist.,1,player,0,0,2836,ef6aff7ac0fa618c994a4f32e3f103bfb2ece88ebe66e8a32026b42a3f4d2f42
+ptolemaic,562456842,formula,auto,on,player,480,314,The campaign reached its time limit.,0,player,0,1,0,8bab4a001ede27a5da002022e1877dbe33e15f465ccfb7a11c649aeb371413e9
+ptolemaic,562456842,formula,auto,off,player,386,334,Ptolemaic (ptolemaic) wins as the Strategist.,1,player,0,0,2977,bd94a8644c052b03ab8824a865ffef5f7f2b4adfc10463d085e31988941ea6c6
+ptolemaic,562456842,map,auto,on,player,369,334,Ptolemaic (ptolemaic) wins as the Strategist.,1,player,0,0,3045,68e5a0f30b505f4c3eda23b7f331b40b4d6329bf603f9a2683656d7d9a39b2bd
+ptolemaic,562456842,map,auto,off,player,480,323,The campaign reached its time limit.,0,player,0,1,0,1406188afb57e0835b697e70db5952a516be284f344eee812a36f7bc666c7ad8
+ptolemaic,562456842,map,legacy,on,player,337,334,Ptolemaic (ptolemaic) wins as the Strategist.,1,player,0,0,2787,667324d6379bb95f2dad9c49d0983f3ac84bd8ba706b7b6c62b808db3b5701d9
+ptolemaic,562456842,map,legacy,off,player,344,334,Ptolemaic (ptolemaic) wins as the Strategist.,1,player,0,0,2909,9c3eafc6aac81e7ef165fd03193620f9544ce09490df0cf8acb0f70a327a98de
+ptolemaic,663124146,formula,auto,on,player,473,334,Ptolemaic (ptolemaic) wins as the Strategist.,1,player,0,0,3417,fc07b0eae86b5be407d75253643f08ef6a1b1bc74fec42de2ef4f7e61e9f7c8d
+ptolemaic,663124146,formula,auto,off,player,459,334,Ptolemaic (ptolemaic) wins as the Strategist.,1,player,0,0,3656,890711472588f4ef751d6ffd45edfcdd59ac934d2d1345a404e988dc1116f195
+ptolemaic,663124146,map,auto,on,player,365,334,Ptolemaic (ptolemaic) wins as the Strategist.,1,player,0,0,3280,b2671eef3c6b69a54e6a7304af3b9543aa1f7b60655d7ecf22f61015764f952a
+ptolemaic,663124146,map,auto,off,player,451,334,Ptolemaic (ptolemaic) wins as the Strategist.,1,player,0,0,3688,1d9c1dc2a7c1eee45715a67f5d4d63b9c107318e90a3a749832a3e4ff6b9bf4d
+ptolemaic,663124146,map,legacy,on,player,382,334,Ptolemaic (ptolemaic) wins as the Strategist.,1,player,0,0,3238,686a7d2acc888d286c9648240d3fca75b6ccaaf02bb94ed2e0799d4e7defba2a
+ptolemaic,663124146,map,legacy,off,player,358,334,Ptolemaic (ptolemaic) wins as the Strategist.,1,player,0,0,2790,45318e803a498e6e51fdc9ee368c5cb8fd0a7a945bd6c2b00f502a0f7bf1a6eb
+ptolemaic,810306132,formula,auto,on,player,480,326,The campaign reached its time limit.,0,player,0,1,0,91e6b4e101c85cccb704e109e3ab31139f879f3c6bd54a85ad87f25bc9d341b2
+ptolemaic,810306132,formula,auto,off,player,480,328,The campaign reached its time limit.,0,player,0,1,0,dd1f845733d42ed2dc2eaef404a669f613106a46e16d50db906dc775de4c1adf
+ptolemaic,810306132,map,auto,on,player,383,334,Ptolemaic (ptolemaic) wins as the Strategist.,1,player,0,0,2814,09e1238cc547ffbf1e069b2a04c3f93b10db821ce44f2812a6a938e0647dbd51
+ptolemaic,810306132,map,auto,off,player,403,334,Ptolemaic (ptolemaic) wins as the Strategist.,1,player,0,0,3240,4d6b2669531f50aef6dd007c58c83408aca71746138f9d124f3609277919f8eb
+ptolemaic,810306132,map,legacy,on,player,360,334,Ptolemaic (ptolemaic) wins as the Strategist.,1,player,0,0,2510,1a92393173ebcb3625e234cfc17d47c084f6a3f735044c035c63c57149fc24d2
+ptolemaic,810306132,map,legacy,off,player,306,334,Ptolemaic (ptolemaic) wins as the Strategist.,1,player,0,0,2476,22a6df062f2440319ec35421d174ef99f6ebb9fb860dab119fda320a1a275417
+ptolemaic,863810626,formula,auto,on,player,440,334,Ptolemaic (ptolemaic) wins as the Strategist.,1,player,0,0,3171,a2f508a2d523a61869899ec5929640c79b3e8ecbc6ac7b4d7f6d0e66ebc3e7e0
+ptolemaic,863810626,formula,auto,off,player,399,334,Ptolemaic (ptolemaic) wins as the Strategist.,1,player,0,0,3451,662f23cc249878b77a6af342b9ebf4c7b0425bd3c841297a90359a486365f818
+ptolemaic,863810626,map,auto,on,player,472,334,Ptolemaic (ptolemaic) wins as the Strategist.,1,player,0,0,2892,26b18e61c2125f6c5eb08e5659e7b63f15d0c918747d9be9542af758b41c59b7
+ptolemaic,863810626,map,auto,off,player,457,334,Ptolemaic (ptolemaic) wins as the Strategist.,1,player,0,0,3664,026a56ffacb322eb0cb895fda31375c82c99cbdad210335b5a618e1cd32628e9
+ptolemaic,863810626,map,legacy,on,player,408,334,Ptolemaic (ptolemaic) wins as the Strategist.,1,player,0,0,3033,efabf1856b965271b159b1c75a8e5d82aff167f8e80e388911285d31119c0c5e
+ptolemaic,863810626,map,legacy,off,player,321,334,Ptolemaic (ptolemaic) wins as the Strategist.,1,player,0,0,2645,bfd17d1fe520a5e883ed7f3624c150ae57f3e7363aba756388f138986e85b4cb
+ptolemaic,875077343,formula,auto,on,player,404,334,Ptolemaic (ptolemaic) wins as the Strategist.,1,player,0,0,3270,65538b182e7505f452b5ae70dce0b37a53a01d201800c860e19fe34f972ec1ef
+ptolemaic,875077343,formula,auto,off,player,353,334,Ptolemaic (ptolemaic) wins as the Strategist.,1,player,0,0,3016,fc5aa48d0eedd108816b3c3c0a75e472f330178a31a607e25fc9a7e414e8282a
+ptolemaic,875077343,map,auto,on,player,396,334,Ptolemaic (ptolemaic) wins as the Strategist.,1,player,0,0,2822,148498201a87707047bd0917faa51255197ca61e8a9e31980b5bc25f826ab562
+ptolemaic,875077343,map,auto,off,player,299,334,Ptolemaic (ptolemaic) wins as the Strategist.,1,player,0,0,2352,ff5b01504b40955e4043b4e112e2caaf5c43923cfd79042f994ca47e766592fc
+ptolemaic,875077343,map,legacy,on,player,333,334,Ptolemaic (ptolemaic) wins as the Strategist.,1,player,0,0,2462,0597541d4260f05c74ce67753bb558d8db931d0aba78bbb2be4d3552e54560ce
+ptolemaic,875077343,map,legacy,off,player,402,334,Ptolemaic (ptolemaic) wins as the Strategist.,1,player,0,0,2667,1c6309a80ba5344818f45cb9398b19d69f8ed926b0a44dc69b0041429bc8b53c
+ptolemaic,937054015,formula,auto,on,player,480,316,The campaign reached its time limit.,0,player,0,1,0,62ed800d5f9d7383f73208dfccbc47b3423d6df0ecf6c4f89d31668c8bc3f88d
+ptolemaic,937054015,formula,auto,off,player,480,319,The campaign reached its time limit.,0,player,0,1,0,339fae3c23c590a71635ce87c16595afcc91c5b505cb846c0b4ab294a8d9ad11
+ptolemaic,937054015,map,auto,on,player,480,324,The campaign reached its time limit.,0,player,0,1,0,3813b95dc47f190535b1d1532b1168acec2d5e371b50051c0722b5de235db6d6
+ptolemaic,937054015,map,auto,off,player,480,307,The campaign reached its time limit.,0,player,0,1,0,e821470057d01baaa7a061069e0785eaac2f1740d8f7614590effc4a40643ebf
+ptolemaic,937054015,map,legacy,on,player,299,334,Ptolemaic (ptolemaic) wins as the Strategist.,1,player,0,0,2441,4f9ff86a8f5fbfe01d38117a9131e9b4d9a394ce2c9d7a072b2a3268a5b8503e
+ptolemaic,937054015,map,legacy,off,player,417,334,Ptolemaic (ptolemaic) wins as the Strategist.,1,player,0,0,3017,9f58c795d2928bcacf0c1d5f9cdeaf945503247a688a7896c76a01d790243e24
+seleucid,102039693,formula,auto,on,player,416,334,Seleucid (seleucid) wins as the Strategist.,1,player,0,0,3344,0f04e7247561d2f25c0bb4d69b23165d5e9327f73ec3eed3dd643605d5781b82
+seleucid,102039693,formula,auto,off,player,480,328,The campaign reached its time limit.,0,player,0,1,0,21a593da4b65384345dfe1f0332d67a18a6adc0fc2957e831582c310bf48503f
+seleucid,102039693,map,auto,on,player,444,334,Seleucid (seleucid) wins as the Strategist.,1,player,0,0,3582,01c42c37ab1313d752f77f20ff0e5d583226e2629c29022ee10c9de6db7f8a51
+seleucid,102039693,map,auto,off,player,480,327,The campaign reached its time limit.,0,player,0,1,0,787211fc5ff1d06de64edf956728190a05a3846a8f16c785d1e0279f6c1bd650
+seleucid,102039693,map,legacy,on,player,365,334,Seleucid (seleucid) wins as the Strategist.,1,player,0,0,2872,c3fc058debb892a33407064e4a8a0c01158da725c026e398eded7493d6be5305
+seleucid,102039693,map,legacy,off,player,279,334,Seleucid (seleucid) wins as the Strategist.,1,player,0,0,2465,19cbbbb977a7a6f59459503efbd66ab36cc984c9ed07588fd9c44ce27e91e622
+seleucid,255123690,formula,auto,on,player,286,334,Seleucid (seleucid) wins as the Strategist.,1,player,0,0,2554,ea41c82e47e668bf0df3625e2e34d7906a14dc6b8807b03dee2ab2db36539759
+seleucid,255123690,formula,auto,off,player,401,334,Seleucid (seleucid) wins as the Strategist.,1,player,0,0,3532,6d9ff5b827c56d01c2f602f118716ab352014e628b42424d49387b08b46c188c
+seleucid,255123690,map,auto,on,player,459,334,Seleucid (seleucid) wins as the Strategist.,1,player,0,0,3770,fb710b69361e2c5ba0fc3d153a761a9a5c667f3500a3012f2073f7508897f4b5
+seleucid,255123690,map,auto,off,player,376,334,Seleucid (seleucid) wins as the Strategist.,1,player,0,0,3258,498e8aca956b2798f148d3a74bfc086d6d60f9df91950710a5e524f12987b0c2
+seleucid,255123690,map,legacy,on,player,365,334,Seleucid (seleucid) wins as the Strategist.,1,player,0,0,3161,2476d0220557282602bbdeb0214ec559fd8f2bdc7da7da5fae6869d354bb1198
+seleucid,255123690,map,legacy,off,player,333,334,Seleucid (seleucid) wins as the Strategist.,1,player,0,0,2430,773df2bdef1bc6abda91aaece63e1ebbd0c78d8c0db71a776b6fc044a987bfd6
+seleucid,273473779,formula,auto,on,player,407,334,Seleucid (seleucid) wins as the Strategist.,1,player,0,0,3114,e4af3c27ce56df5706e47b93e44140028023c27cde7bef14906da467fb32e12c
+seleucid,273473779,formula,auto,off,player,480,278,The campaign reached its time limit.,0,player,0,0,0,2f905341f610c77959d10d2d0de43e0e45a2a1f0b144b24489723a7392660d18
+seleucid,273473779,map,auto,on,player,404,334,Seleucid (seleucid) wins as the Strategist.,1,player,0,0,3611,1d6e2b600214e1f5dd2c515a885f2a1846832307a26004df9d92d322520372c1
+seleucid,273473779,map,auto,off,player,369,334,Seleucid (seleucid) wins as the Strategist.,1,player,0,0,3131,7b7d6e38175e0f752fca47fe1c0650e8b31f1debc5d7ba7b1953c904a87469ca
+seleucid,273473779,map,legacy,on,player,466,190,The Strategist lost control of Seleucid (seleucid).,0,player,1,0,0,7bcf13e9a21938c80ad5f2bdb275f09062d669729c9d0c27b968cee6c166800c
+seleucid,273473779,map,legacy,off,player,394,334,Seleucid (seleucid) wins as the Strategist.,1,player,0,0,3207,1d6694bb3f2e53fdd8e15071a69651fd8b420ecfce836af75f1de6bce1dfe652
+seleucid,308837099,formula,auto,on,player,430,334,Seleucid (seleucid) wins as the Strategist.,1,player,0,0,3305,8f7b51b89c919ffacc5a10835e1d0263ed36267e44ae1e75c257c1109b233548
+seleucid,308837099,formula,auto,off,player,409,334,Seleucid (seleucid) wins as the Strategist.,1,player,0,0,3028,590c70bb3a8b8095a8fa4ef65fc0e5aa6dad908ed1d2f7cd10d0a0ab0ad0c0be
+seleucid,308837099,map,auto,on,player,480,323,The campaign reached its time limit.,0,player,0,1,0,a3ff2b8149a849a2ef55a89a74d5bb79d8d5885df770cf97853847b639f168c3
+seleucid,308837099,map,auto,off,player,405,334,Seleucid (seleucid) wins as the Strategist.,1,player,0,0,3228,fa45bfcff363bdbd3a8120abafa17b7a50580beb4b3a357955fdd7193fc47b8d
+seleucid,308837099,map,legacy,on,player,446,334,Seleucid (seleucid) wins as the Strategist.,1,player,0,0,3456,35fe934ab6f0554c139077244925c9993d63166c0d034910c3f1ef5ddab3f2f6
+seleucid,308837099,map,legacy,off,player,480,317,The campaign reached its time limit.,0,player,0,1,0,4dc5de2d1e2fc200f24273ddb00215eb6b74e42cbd0d877a65366d1f55036579
+seleucid,562456842,formula,auto,on,player,392,334,Seleucid (seleucid) wins as the Strategist.,1,player,0,0,2986,80c37c5c575a00311104a5a86e4cba68044cc0e02571c7b4d491cea133dd21e7
+seleucid,562456842,formula,auto,off,player,405,334,Seleucid (seleucid) wins as the Strategist.,1,player,0,0,3037,f98db036acbd5a9f10a5b25bbbd6ea26ea57b2cd9a23ea0ecad94da1ff864ff9
+seleucid,562456842,map,auto,on,player,274,213,The Strategist lost control of Seleucid (seleucid).,0,player,1,0,0,747248acac480f64ac7c9b2a1280355b5d9bdf9ba7b022ee75ea2d6a9d4f7999
+seleucid,562456842,map,auto,off,player,377,334,Seleucid (seleucid) wins as the Strategist.,1,player,0,0,2575,5a83c0b65fd72e2b6f6244fd3e2a1237412f6401fba5f6bf30cf4caf7414c41d
+seleucid,562456842,map,legacy,on,player,343,334,Seleucid (seleucid) wins as the Strategist.,1,player,0,0,3103,bc2f90171f6cf49c8713508b71e7f53325e4944b390d18337ff2055dab254220
+seleucid,562456842,map,legacy,off,player,314,334,Seleucid (seleucid) wins as the Strategist.,1,player,0,0,2437,32dbbaa4e349d49729c1994feff819818c609e6ec1ed44b3f13fe2cfab5315d0
+seleucid,663124146,formula,auto,on,player,477,334,Seleucid (seleucid) wins as the Strategist.,1,player,0,0,4065,57fad55c59475233049abee0017acaa0ac8241224c9b40fb6ff36438773bedc3
+seleucid,663124146,formula,auto,off,player,480,326,The campaign reached its time limit.,0,player,0,1,0,1a116a5d773ef53d6df455a197aedcda282824b044ee85fe39091c0c0f2c316b
+seleucid,663124146,map,auto,on,player,387,334,Seleucid (seleucid) wins as the Strategist.,1,player,0,0,3068,473e48579d16ee844bae9d08a8cff34dbd968d6af3e1f55dd2fb39aa7a313b3b
+seleucid,663124146,map,auto,off,player,480,322,The campaign reached its time limit.,0,player,0,1,0,9264c816e23f18ef5b22543f9d25133c0dc0d51ac31b516bf0a7cbd573b0920e
+seleucid,663124146,map,legacy,on,player,370,334,Seleucid (seleucid) wins as the Strategist.,1,player,0,0,2670,f88601f3df24ad77cb976f799b2966f497cbcfa930451167ab1759afbc40059d
+seleucid,663124146,map,legacy,off,player,372,334,Seleucid (seleucid) wins as the Strategist.,1,player,0,0,3015,7119b2badf7013ab4b625164a9c7e7d46167b2728c1fd819422221a617d5c90d
+seleucid,810306132,formula,auto,on,player,354,334,Seleucid (seleucid) wins as the Strategist.,1,player,0,0,2603,50d843259da9b10d65b82a5d8518222c7c4f11c71857d839b26fca1ec1f37a5d
+seleucid,810306132,formula,auto,off,player,434,334,Seleucid (seleucid) wins as the Strategist.,1,player,0,0,3339,c4dfe4b0c9a9bba65b9cb76133b672e1e1ed08a3800d0dbbbbbfa5de0b71aaf9
+seleucid,810306132,map,auto,on,player,383,334,Seleucid (seleucid) wins as the Strategist.,1,player,0,0,2978,89dd13b8e4bd469ea7a2add153491e28c24fd675600ec9d1fed5b8cca15a4e3c
+seleucid,810306132,map,auto,off,player,419,334,Seleucid (seleucid) wins as the Strategist.,1,player,0,0,3199,2171556d26a4aa9d39007b5fc13824c0ec0b60da68a6fed6c0bd1d92688324df
+seleucid,810306132,map,legacy,on,player,480,326,The campaign reached its time limit.,0,player,0,1,0,b766e0fc136b4b6f44747fe66b8ebad647c5a282ea03bf9a86141238e8e4050c
+seleucid,810306132,map,legacy,off,player,327,334,Seleucid (seleucid) wins as the Strategist.,1,player,0,0,2285,6f15d378a99382f303d5b2450bc9c0c6c386a13b430697ff597138008618d783
+seleucid,863810626,formula,auto,on,player,480,261,The campaign reached its time limit.,0,player,0,0,0,a801110c7b31b0a2eb604fd494ca2d8af9635b556d43bf0ed004448c27fa6132
+seleucid,863810626,formula,auto,off,player,340,334,Seleucid (seleucid) wins as the Strategist.,1,player,0,0,2918,68740e1eefb260e865282074726a8fc47af114144b4c85858ac9437a4da668a0
+seleucid,863810626,map,auto,on,player,122,79,The Strategist lost control of Seleucid (seleucid).,0,player,1,0,0,af0938dbaec82d2920e73d0bafa44b9fe5565951c0f388cc11b9721b7cd8d8ec
+seleucid,863810626,map,auto,off,player,476,334,Seleucid (seleucid) wins as the Strategist.,1,player,0,0,3581,b85186d5dfa19c15306184efd76d8b1e40f4da9f8bfe11446a88c203063d85c9
+seleucid,863810626,map,legacy,on,player,400,334,Seleucid (seleucid) wins as the Strategist.,1,player,0,0,3381,7ac107f5e7d80a1fa5e7d0647f032d27f9290f2cd0dbaf96ae718bcef0946081
+seleucid,863810626,map,legacy,off,player,364,334,Seleucid (seleucid) wins as the Strategist.,1,player,0,0,2896,55c00b2bbad43215970b4f17bcf33b721bb814a8db8911660340cb166e6c1b45
+seleucid,875077343,formula,auto,on,player,393,334,Seleucid (seleucid) wins as the Strategist.,1,player,0,0,2948,c1511adee4c32270dfb22c90e49daa27a38d42b1fc16ff125623cbf3ba5867f8
+seleucid,875077343,formula,auto,off,player,480,326,The campaign reached its time limit.,0,player,0,1,0,7096eaa2948b0b043cd70e3010a1aeb87fc5a2ee00e418dde75901f83b7cfbbe
+seleucid,875077343,map,auto,on,player,480,324,The campaign reached its time limit.,0,player,0,1,0,cb45bfac918aea6bea6d8c515e9df7ea58a7b457c77bb7f5d9e3d227c8ec76c9
+seleucid,875077343,map,auto,off,player,413,334,Seleucid (seleucid) wins as the Strategist.,1,player,0,0,3577,878253281db539f5aa15e24140187bb2a20a7e5ee234f558fe52e67a5932d8be
+seleucid,875077343,map,legacy,on,player,430,312,The Strategist lost control of Seleucid (seleucid).,0,player,1,0,0,0db283d88084c05db57fdd53eeb27c4b12c47ae92d26776856d4f7bccf4e9203
+seleucid,875077343,map,legacy,off,player,397,334,Seleucid (seleucid) wins as the Strategist.,1,player,0,0,2998,fd7162082cdd8fb1944b91c30d93aba8323ae123991563d24fc61b6cfb4c0b47
+seleucid,937054015,formula,auto,on,player,480,323,The campaign reached its time limit.,0,player,0,1,0,1e61a09965134abeca390ea26bbb6ca561f6050cf1780dea32924396e47ba304
+seleucid,937054015,formula,auto,off,player,341,334,Seleucid (seleucid) wins as the Strategist.,1,player,0,0,2818,ebe27c30b2624707350845d2c0ba5473730fa5aba49ef51b828f4a9c79ca91e6
+seleucid,937054015,map,auto,on,player,395,334,Seleucid (seleucid) wins as the Strategist.,1,player,0,0,2738,dc41496dd83b583a0e82101968e39332829813fdaddf712e5949894b807707d7
+seleucid,937054015,map,auto,off,player,480,327,The campaign reached its time limit.,0,player,0,1,0,b6f0420c01fac86088cf8ff6b1dd2de5c769c323e02205c2a7eb3a64d90bb335
+seleucid,937054015,map,legacy,on,player,375,334,Seleucid (seleucid) wins as the Strategist.,1,player,0,0,2297,15a4cdf9e2b87597c75346614d67cd87a691227acec2d936d8320704c8b7c9df
+seleucid,937054015,map,legacy,off,player,480,327,The campaign reached its time limit.,0,player,0,1,0,314ecced6ad2a036b5a9a149cbce18ec87e0d48a1d9de9d28a13682258a64de9
+carthage,102039693,formula,auto,on,player,393,334,Carthage (carthage) wins as the Strategist.,1,player,0,0,3151,5bfc4b23d86b9b5a162e764b2c3f013d6bea22e13e5e451c7eaa7d3310a4d2d2
+carthage,102039693,formula,auto,off,player,289,166,The Strategist lost control of Carthage (carthage).,0,player,1,0,0,97a555da91431b3caf6ba78bb4b46dbd2010e9615c78c1b0955ca0eadea0fbaa
+carthage,102039693,map,auto,on,player,472,334,Carthage (carthage) wins as the Strategist.,1,player,0,0,4344,9dbac274d558292ab8e00d6bafa99c126d5f7dc4110abe354efe8a36ea9bb31e
+carthage,102039693,map,auto,off,player,369,334,Carthage (carthage) wins as the Strategist.,1,player,0,0,3206,99502eb4be9bdd18da22c2b389c3e7395231cfefcd67b93e8ba31d4daa3c461a
+carthage,102039693,map,legacy,on,player,373,334,Carthage (carthage) wins as the Strategist.,1,player,0,0,3606,6102751cf723cfbc13ec6b0a072377009e0630165cb7eb1c84e2491774ff32bd
+carthage,102039693,map,legacy,off,player,474,334,Carthage (carthage) wins as the Strategist.,1,player,0,0,4434,7a39ec5d1dc03647844fb60f6f1636ef681401ec4c77fa8a51b6e5cac3f90e75
+carthage,255123690,formula,auto,on,player,319,334,Carthage (carthage) wins as the Strategist.,1,player,0,0,2764,db76bfba19401a50f0be5f1e05f79740b48f3bbff044043428c1d0f3c2112ef5
+carthage,255123690,formula,auto,off,player,328,334,Carthage (carthage) wins as the Strategist.,1,player,0,0,3072,831f61e0c0e06380e4a487722a3a67687654939bafc80a9f104a0a19624a56e4
+carthage,255123690,map,auto,on,player,480,322,The campaign reached its time limit.,0,player,0,1,0,a1a0d1bcd20de7af5f91dab5f62f9ebe54d8ecfc24c3b920b3fcbb5b4c5c228e
+carthage,255123690,map,auto,off,player,480,190,The campaign reached its time limit.,0,player,0,0,0,431d8a024e0ae29d8524ab8c2afdb014f52c306d2c60242af812bdb928ee3a73
+carthage,255123690,map,legacy,on,player,480,320,The campaign reached its time limit.,0,player,0,1,0,61a575853f62dfaaa12b1b062ccd28a7d908ffe8c2e0c17e63d87254852be933
+carthage,255123690,map,legacy,off,player,331,334,Carthage (carthage) wins as the Strategist.,1,player,0,0,2689,bdc9ecc78cbac10c54633fcf9307461124f42c939eb04de189449291df67d39e
+carthage,273473779,formula,auto,on,player,480,278,The campaign reached its time limit.,0,player,0,0,0,bdbe6c5b0a54a9349d2bb321f106a91833ff83d926b5ac985824289545d5c3e8
+carthage,273473779,formula,auto,off,player,480,325,The campaign reached its time limit.,0,player,0,1,0,cc141d05f33b57bbf279b10ee737e3c4a1d9704a22cc02df819f4bc75e7ef456
+carthage,273473779,map,auto,on,player,480,177,The campaign reached its time limit.,0,player,0,0,0,bd06b28d731af45746750b6e93d8284ab86278fe7501d440a6e39247dd08c9e6
+carthage,273473779,map,auto,off,player,480,229,The campaign reached its time limit.,0,player,0,0,0,6e7e7172c80e733f13fb50679da665bd5b02d3de3483f44961917e1054252872
+carthage,273473779,map,legacy,on,player,469,334,Carthage (carthage) wins as the Strategist.,1,player,0,0,3788,2144ab2120917e98ff334652df18213d4b488ff7e8b149bce3aecdbd25de443c
+carthage,273473779,map,legacy,off,player,480,294,The campaign reached its time limit.,0,player,0,0,0,2572ee88c12444f7b4b2bcd64ba43e97d574a2a26a43cb0aaa9f4823c8fef3ad
+carthage,308837099,formula,auto,on,player,359,334,Carthage (carthage) wins as the Strategist.,1,player,0,0,3250,66d87851b14b78e2e487ac63908d3cab6797571924aa7b96d2bbd07a51ac82e8
+carthage,308837099,formula,auto,off,player,399,334,Carthage (carthage) wins as the Strategist.,1,player,0,0,3434,2e756580fdc18de6da7f71bee182a2e2a039e42bf91b1f6ab2e35bac0a0ad0f9
+carthage,308837099,map,auto,on,player,470,334,Carthage (carthage) wins as the Strategist.,1,player,0,0,4066,255b2de9469649284f74f396fbd9b6d111909c91cf8754b38bce6ee620e4bf85
+carthage,308837099,map,auto,off,player,467,209,The Strategist lost control of Carthage (carthage).,0,player,1,0,0,70f9489c391c5a41120e338e8aab957efc0a93da21842b4774f636ca298dd39b
+carthage,308837099,map,legacy,on,player,324,334,Carthage (carthage) wins as the Strategist.,1,player,0,0,2567,e77fd71645d999ffa8cfdff261b4f747372106ec80c57b14a5e8abfe8f9189f3
+carthage,308837099,map,legacy,off,player,371,334,Carthage (carthage) wins as the Strategist.,1,player,0,0,3112,51bc313e77380c9562323225db9c4f4a2ddcbad311fc4bf7873e5bb9688de95a
+carthage,562456842,formula,auto,on,player,303,334,Carthage (carthage) wins as the Strategist.,1,player,0,0,2668,a03f7dd72bf9b5046b83d37d7ff617333e9a86e83d106e8d772899010803893e
+carthage,562456842,formula,auto,off,player,419,334,Carthage (carthage) wins as the Strategist.,1,player,0,0,3277,4dcb11a8537180b1e71adb89eb0474a65bea91140ce41615df3b928ce291b656
+carthage,562456842,map,auto,on,player,480,307,The campaign reached its time limit.,0,player,0,1,0,9135ed2bf354fda24be3bb5a1fd8e0f1ed8e2e83715b14e9d0ce9d87ae45807e
+carthage,562456842,map,auto,off,player,480,293,The campaign reached its time limit.,0,player,0,0,0,b06c7b3a84e8e300d7427036771285f8e21046ab2425ef4a10acab3275914e91
+carthage,562456842,map,legacy,on,player,480,320,The campaign reached its time limit.,0,player,0,1,0,40408949b94e27bdcc77612836bbbe8214539ff7c575464e8000c0a175f9ad91
+carthage,562456842,map,legacy,off,player,399,334,Carthage (carthage) wins as the Strategist.,1,player,0,0,3728,fb242a49d28b8affa24a35c7a29a9e742a4bdc26a271c81ac4eb8c39ed14c792
+carthage,663124146,formula,auto,on,player,480,262,The campaign reached its time limit.,0,player,0,0,0,50e0a849e5cfd174516f4069ff1b02b13f74a5d7edebd1904e96462e8edb14bd
+carthage,663124146,formula,auto,off,player,480,223,The campaign reached its time limit.,0,player,0,0,0,ef913005f2d6c64aaa8850c58a9470eebd61cc1cca986c3751a5d0804a2f64d2
+carthage,663124146,map,auto,on,player,409,334,Carthage (carthage) wins as the Strategist.,1,player,0,0,3016,eecb68a7a48d8b6b71bfb4a0d155e98b8e20d2575cb5a7b5bff163be79517c26
+carthage,663124146,map,auto,off,player,480,328,The campaign reached its time limit.,0,player,0,1,0,6f03d4fc87847fc08e7f6ac7587c7237bcab64eef7ed430f56eea713264fddd8
+carthage,663124146,map,legacy,on,player,368,334,Carthage (carthage) wins as the Strategist.,1,player,0,0,3070,1735282ba50740f7201ce5207bb1c88c667d904be564820ecbdc35ef212db591
+carthage,663124146,map,legacy,off,player,383,334,Carthage (carthage) wins as the Strategist.,1,player,0,0,3389,205fd2d0169d10ca2607f45510ee1617c509983aa73ecc0540235318cb3736a1
+carthage,810306132,formula,auto,on,player,480,327,The campaign reached its time limit.,0,player,0,1,0,51177db836ecba2d1ab2af0cc3b191ef7989bea577401fc004f921691402f575
+carthage,810306132,formula,auto,off,player,391,334,Carthage (carthage) wins as the Strategist.,1,player,0,0,4015,e80e7d0cdfbdc6d3b62b9ce4cf83806c106aa7480a36ed5ac2ff733a75bf1013
+carthage,810306132,map,auto,on,player,480,308,The campaign reached its time limit.,0,player,0,1,0,446cc116e784e6ba7c17adc462c5a01b7d6c2a4e6b8bce5afd44f32ceaa90472
+carthage,810306132,map,auto,off,player,422,334,Carthage (carthage) wins as the Strategist.,1,player,0,0,3246,ffb9647aba91f638d1343eeb87f00a97d388444cc6cdb73c6de1e50ef53bedc4
+carthage,810306132,map,legacy,on,player,443,334,Carthage (carthage) wins as the Strategist.,1,player,0,0,3829,e6586a34022a877ee2805debc7c565f10b52e8e2d267c45bf15c26de8388a5af
+carthage,810306132,map,legacy,off,player,477,334,Carthage (carthage) wins as the Strategist.,1,player,0,0,3868,7063a9f134e2df753a16c34213ff0735700c6b35018a6e699c9e4fb6e65a86b1
+carthage,863810626,formula,auto,on,player,480,314,The campaign reached its time limit.,0,player,0,1,0,4602c78a20d4fe3756ee80c0fab5ac7b09886fbff62a36b2bb00310c0f1ba1fc
+carthage,863810626,formula,auto,off,player,447,334,Carthage (carthage) wins as the Strategist.,1,player,0,0,4175,516f915f3c196354edc2213d834a004706a46aa6e7dd392524db4c43141f959b
+carthage,863810626,map,auto,on,player,480,196,The campaign reached its time limit.,0,player,0,0,0,70a1ec23fca9f235f5d32dfdfc316b55a013f2ed2ebaa8631c2221b42352d54d
+carthage,863810626,map,auto,off,player,480,279,The campaign reached its time limit.,0,player,0,0,0,e36db3e2847c51790ffe5fe25edf93a30d5d643dd01be0b4708dd732b730c43c
+carthage,863810626,map,legacy,on,player,353,334,Carthage (carthage) wins as the Strategist.,1,player,0,0,3327,dbca9e45b8af040eae7677e152ee798530b419f056be14e8d7c2278746aad2ac
+carthage,863810626,map,legacy,off,player,395,334,Carthage (carthage) wins as the Strategist.,1,player,0,0,3003,6e0ad9d81f4d52e03606200299cb5d0faf075f308854cf5ff407d91c110fdf54
+carthage,875077343,formula,auto,on,player,480,318,The campaign reached its time limit.,0,player,0,1,0,e641ed78357690b330657d5ba0980b32f7ab5c03eea6f0d4641c027284794235
+carthage,875077343,formula,auto,off,player,475,334,Carthage (carthage) wins as the Strategist.,1,player,0,0,4693,e782b73012db97a2ed39eb6ae485368b1ee204f7ed4fdc0bbede94f77e651ac6
+carthage,875077343,map,auto,on,player,328,334,Carthage (carthage) wins as the Strategist.,1,player,0,0,2981,e21e842f52e8786e7a11937e7fccf83b283ee31842c154ad50207f477a5b69b7
+carthage,875077343,map,auto,off,player,480,263,The campaign reached its time limit.,0,player,0,0,0,90a42f9719bfd4975daeaf9c32ad7a5caf00f0d17ff643d9b6b88b796b6fb93b
+carthage,875077343,map,legacy,on,player,480,320,The campaign reached its time limit.,0,player,0,1,0,90c91deab81cdb6bbbdec37dbcb28eefb7c0050b41e0c0815f1c388ad903efb1
+carthage,875077343,map,legacy,off,player,395,334,Carthage (carthage) wins as the Strategist.,1,player,0,0,3958,f16ba4b3366ca9ef210e5f6647b78d74a0888060f47c452a4bb1e8bb7b82f954
+carthage,937054015,formula,auto,on,player,480,327,The campaign reached its time limit.,0,player,0,1,0,5377e2e817f6e2a1e7d4588248caed94621fda61ca55a27a14273c6fae13f8a7
+carthage,937054015,formula,auto,off,player,383,334,Carthage (carthage) wins as the Strategist.,1,player,0,0,3226,e38921951243fcbab2776da29b62f766778377cf17d1230ca58a04849bb7566a
+carthage,937054015,map,auto,on,player,480,322,The campaign reached its time limit.,0,player,0,1,0,baa833e5dafd3913e23b29abecafcac764a805c664d517daa6e29fa67b2c3e66
+carthage,937054015,map,auto,off,player,480,224,The campaign reached its time limit.,0,player,0,0,0,4267c7a027979e3d702b02937680f7b937cf669036233a4b79569efedbef6a4a
+carthage,937054015,map,legacy,on,player,442,334,Carthage (carthage) wins as the Strategist.,1,player,0,0,3905,79ac98eef9af37427441ff309d91cbee341d2b4a22510df630d1eaa299028474
+carthage,937054015,map,legacy,off,player,480,270,The campaign reached its time limit.,0,player,0,0,0,a448c6a9782689b35e758a98613b715b904f0a597266f43f394d2a68052911c5
+rome,102039693,formula,auto,on,player,480,264,The campaign reached its time limit.,0,player,0,0,0,f39fa1e69c70a94429b758ade96a9706e570d0536b150fa1022dbca9b9995099
+rome,102039693,formula,auto,off,player,480,319,The campaign reached its time limit.,0,player,0,1,0,897ca460f053b29919bd1f287f1843f1d87d900ec24af3ccad0e748af07f1d49
+rome,102039693,map,auto,on,player,480,241,The campaign reached its time limit.,0,player,0,0,0,ff34ab0c552954bb594d8330081dfc139752dd6be0e5418a646bc81080affac7
+rome,102039693,map,auto,off,player,480,280,The campaign reached its time limit.,0,player,0,0,0,08f07bb1eac0adb6149779e41baec00dbca33896c09b1ecceee37c7244f02bb5
+rome,102039693,map,legacy,on,player,480,318,The campaign reached its time limit.,0,player,0,1,0,a0449a01c0773e047edbe880c0968f88d7cc32a420d87d0cc2300fb862cbd0b5
+rome,102039693,map,legacy,off,player,480,193,The campaign reached its time limit.,0,player,0,0,0,3649a044dd3e5e353f7bb1da218f044317096f71bf17f57269d0c58fa2dbb797
+rome,255123690,formula,auto,on,player,480,259,The campaign reached its time limit.,0,player,0,0,0,59445fc0bffc05b8e5fd4fafee4bb9c1aeb03762ce3af3430afbb9d6345ef618
+rome,255123690,formula,auto,off,player,480,188,The campaign reached its time limit.,0,player,0,0,0,fb3ccfda3d1ed29d33b9bb40776d63be77ecf12f923449998ba1561af8cca682
+rome,255123690,map,auto,on,player,260,95,The Strategist lost control of Rome (rome).,0,player,1,0,0,5ff4c27fc9812094fb184da9abc922fcfe387a0a619d9c4c2797c9aa8b40ff98
+rome,255123690,map,auto,off,player,480,267,The campaign reached its time limit.,0,player,0,0,0,27ac13f84b3e2ed485771fbf528d4ee6a9f335c3044e255ba02b144b2fae7384
+rome,255123690,map,legacy,on,player,399,334,Rome (rome) wins as the Strategist.,1,player,0,0,3128,e51634d36502432797c3824ede217292eb68cae9a6e0b4c521fc084e2c5b93de
+rome,255123690,map,legacy,off,player,480,267,The campaign reached its time limit.,0,player,0,0,0,b2fc87cab5ad6faabad60e4232ec8571a178e12b648a88b402c54ee17fffaac0
+rome,273473779,formula,auto,on,player,480,314,The campaign reached its time limit.,0,player,0,1,0,50bea9ddc7161d7dd73c26d27d0fbf5f45ec80d926e713252900ed7546f2a8b0
+rome,273473779,formula,auto,off,player,428,334,Rome (rome) wins as the Strategist.,1,player,0,0,3322,c5ef268d17ae86c50e01d507121931c0bc61a22c2dfa37590777f904c7024f3b
+rome,273473779,map,auto,on,player,480,325,The campaign reached its time limit.,0,player,0,1,0,3a2a9a42f21caec074250e2e6c089fa386b0e1f58585d944c5c6c76b8604ad1b
+rome,273473779,map,auto,off,player,480,258,The campaign reached its time limit.,0,player,0,0,0,affced4b1e6d732bbf408163ed749c87a7fa696f48b65b9afd4e12cb162b0ab8
+rome,273473779,map,legacy,on,player,480,307,The campaign reached its time limit.,0,player,0,1,0,f298291a4ad17d2ffcf2a07d34b4373a1b026cdbeb6471bf94d2a161c814d754
+rome,273473779,map,legacy,off,player,480,262,The campaign reached its time limit.,0,player,0,0,0,b99a689e88327825e033127148bd6b6fcdb96cee5e28ff2b9c1b17be7b743dcf
+rome,308837099,formula,auto,on,player,480,214,The campaign reached its time limit.,0,player,0,0,0,76b87f04935ac6d908802e6e1607758e5cb9e7a64cd28557d72120b97be8796c
+rome,308837099,formula,auto,off,player,480,309,The campaign reached its time limit.,0,player,0,1,0,c30ffbc07f124f2896536b46531f823edd3023dac3850d737125e60293c748e7
+rome,308837099,map,auto,on,player,480,312,The campaign reached its time limit.,0,player,0,1,0,e9145b22a731bbeb098b0aa76418ff4280740b0366071127825923779afc22e8
+rome,308837099,map,auto,off,player,124,55,The Strategist lost control of Rome (rome).,0,player,1,0,0,de484fc597d4f8a46586df8f88a3c7e9119df1f5600c9997d5426fd068ed8353
+rome,308837099,map,legacy,on,player,287,198,The Strategist lost control of Rome (rome).,0,player,1,0,0,d64528c3dc2a6599911ffab8eb00452f20cb1a89167ad45c2fd95e9c2113faae
+rome,308837099,map,legacy,off,player,480,213,The campaign reached its time limit.,0,player,0,0,0,33e787366b8b77ea0d77d8b2fbc00179d13f1957f9769b4b8b40ba28d86ed62b
+rome,562456842,formula,auto,on,player,480,210,The campaign reached its time limit.,0,player,0,0,0,e49e95e47f464cab09d5fcc488b890cc0062339d1b4432d638ab3b331b6263e3
+rome,562456842,formula,auto,off,player,245,44,The Strategist lost control of Rome (rome).,0,player,1,0,0,d83a01a14ef9e3c2b689e707d6c9a4bb7a14379bd6270876f13cd9bd08bff608
+rome,562456842,map,auto,on,player,480,300,The campaign reached its time limit.,0,player,0,1,0,09bb86b44812349ddf55199004bc6f87b017e6d85c4aaaaaf849e2eee4c88832
+rome,562456842,map,auto,off,player,480,280,The campaign reached its time limit.,0,player,0,0,0,986067d0510f1bc0f1f4d05cb25d7e7a20042603dcd1240335ea80e608821f1c
+rome,562456842,map,legacy,on,player,480,314,The campaign reached its time limit.,0,player,0,1,0,87bf7e2e2a9295784f82eae3dc9ddf787dce1e662b206c2a84c9308464b325e5
+rome,562456842,map,legacy,off,player,480,171,The campaign reached its time limit.,0,player,0,0,0,c7ec6fddd7c954f2916986ec2d8219120d776df3019eebcacd7475ece54c6aaa
+rome,663124146,formula,auto,on,player,480,243,The campaign reached its time limit.,0,player,0,0,0,a9a1d4ab50650d77dfd6183f859ab276d67a48fd4a9f7cd0eeda6ca901a5836b
+rome,663124146,formula,auto,off,player,480,327,The campaign reached its time limit.,0,player,0,1,0,23d60839a71b897c6486a43479b323214ffe6d552f5c6ccbca978413fcb7fa8b
+rome,663124146,map,auto,on,player,382,129,The Strategist lost control of Rome (rome).,0,player,1,0,0,58a099ece635f46f6793ecaf07d880b0c456532e12c8897c1466cf2575d8f025
+rome,663124146,map,auto,off,player,480,273,The campaign reached its time limit.,0,player,0,0,0,73c17d35866e86ccda025cdcebc91b5db9967a17adced8943167de3f33c0204f
+rome,663124146,map,legacy,on,player,480,307,The campaign reached its time limit.,0,player,0,1,0,f849237510ff707a1563a6c8aec0db717dc88b1e343b043c0e80d23d5dcd92b3
+rome,663124146,map,legacy,off,player,480,254,The campaign reached its time limit.,0,player,0,0,0,f44a1862911c481fd932bdd8d1b40412dac7544a0bdd9b0752ea6283f6041ea6
+rome,810306132,formula,auto,on,player,480,209,The campaign reached its time limit.,0,player,0,0,0,0730fde822417bacf2658e6d0ac8f7949ca8c2bdc59d6eb2ab13fd7cd63c914a
+rome,810306132,formula,auto,off,player,480,244,The campaign reached its time limit.,0,player,0,0,0,6da55c3e685f6267c930c5d10b9cbfff948674358eeebb76dd400ab766d4a960
+rome,810306132,map,auto,on,player,480,165,The campaign reached its time limit.,0,player,0,0,0,b3f9500eb564cdd502758807628e51c4ba04c22d49dc1a3e09ce60db4d7b54f5
+rome,810306132,map,auto,off,player,480,139,The campaign reached its time limit.,0,player,0,0,0,b497c6e156ee17449582c1ac97e92170d384a155aa15dd7327211fad0f3f8cdd
+rome,810306132,map,legacy,on,player,480,262,The campaign reached its time limit.,0,player,0,0,0,b5fd8444c9bb950950216652a64c4f875278ac7ef97d6733a52d6d89d4582c3c
+rome,810306132,map,legacy,off,player,480,321,The campaign reached its time limit.,0,player,0,1,0,95b1bcacf86b76b65ee0a22d4ecead947fd6779778c6b3f83f98a892463294fc
+rome,863810626,formula,auto,on,player,141,38,The Strategist lost control of Rome (rome).,0,player,1,0,0,b74f31bb2adb39658b217f87eb84640f28707b9b8957e7b5b2f2a29602a14481
+rome,863810626,formula,auto,off,player,480,265,The campaign reached its time limit.,0,player,0,0,0,ff0ed1b3608cd9c0f8faf9b69f5db049b43316efbae178bd0c17e627af97fb7b
+rome,863810626,map,auto,on,player,93,34,The Strategist lost control of Rome (rome).,0,player,1,0,0,8834f6a467716f3f844d3c1121c39784fc3194a407243de6bae0a07dd7c71c29
+rome,863810626,map,auto,off,player,480,250,The campaign reached its time limit.,0,player,0,0,0,4be520548de0459c11b3fc03fc7c1c8a3d9d9d22379c71bd6e122d552607c223
+rome,863810626,map,legacy,on,player,480,199,The campaign reached its time limit.,0,player,0,0,0,72678e3d6d1ed7560d2aab57a9523985783d41a03d359dc65b706fd2753c6cbd
+rome,863810626,map,legacy,off,player,480,280,The campaign reached its time limit.,0,player,0,0,0,5e285697c8fd0c739a6945bdd6d68c2835921bf1549c954d5a0daeeac216dfa8
+rome,875077343,formula,auto,on,player,480,248,The campaign reached its time limit.,0,player,0,0,0,b25e707f8a0f56fedd36c408f058bdf3bb1c49007726d07e4f04b10142ea781a
+rome,875077343,formula,auto,off,player,214,52,The Strategist lost control of Rome (rome).,0,player,1,0,0,2681ff7ce51dfaa1f25b0706dbf5089d810e8f6330e39f0d9d5db9f3e8556cf8
+rome,875077343,map,auto,on,player,480,218,The campaign reached its time limit.,0,player,0,0,0,938dfa5915bb04fe38167778108f3cf6eabafe48eb08c40c3dbea739c7189510
+rome,875077343,map,auto,off,player,480,303,The campaign reached its time limit.,0,player,0,1,0,8cf66705b81e49ed0adf1c686823ea7632c63b23c47f3f45dd9c1313e03bccf0
+rome,875077343,map,legacy,on,player,480,248,The campaign reached its time limit.,0,player,0,0,0,2d052449dbeb74a6d5884698e5ee93a2d2579f1ef1f55044ccf2f64ab948caad
+rome,875077343,map,legacy,off,player,321,101,The Strategist lost control of Rome (rome).,0,player,1,0,0,bf3fe9110228e9f9563a0ce45308c94ff12501ba9f704250aa1da16f3b404f4b
+rome,937054015,formula,auto,on,player,480,237,The campaign reached its time limit.,0,player,0,0,0,330ae3cb7631244d9cfde9aadc5988b9ef0d693f4a13b1b847f69a39102698c5
+rome,937054015,formula,auto,off,player,480,275,The campaign reached its time limit.,0,player,0,0,0,b6c90d7ddce1aac5029ed37ef276a9e626e397af73fdf1a55e2b470c374e5ac1
+rome,937054015,map,auto,on,player,480,143,The campaign reached its time limit.,0,player,0,0,0,aa119aa083fa82bd4d44ffe7f73dc91c832a07d8bad086423aba50301c71eab4
+rome,937054015,map,auto,off,player,480,226,The campaign reached its time limit.,0,player,0,0,0,a03e266347a21ba79e50170b94974561e06dfc755c10da4e47ba432e94c2997b
+rome,937054015,map,legacy,on,player,386,334,Rome (rome) wins as the Strategist.,1,player,0,0,2583,3f72992ea41ed6f1faca6cfc3dd22574c0dc0ae84446dede58707798b1787b26
+rome,937054015,map,legacy,off,player,306,334,Rome (rome) wins as the Strategist.,1,player,0,0,2248,1739ac338d4266ba8ef93bc0ae9b4abbf87420aacdc0ee261de56c56de75d2be
+greece,102039693,formula,auto,on,player,480,308,The campaign reached its time limit.,0,player,0,1,0,020d5b4af4b33a34ac713cac1ec037601ad7e96f63782301cb391c7a6f014f33
+greece,102039693,formula,auto,off,player,476,334,Greece (greece) wins as the Strategist.,1,player,0,0,3531,cf8f9cb935f8f0c7107ddd216b454a64896019ff8d9411285b89d74edd49c6b7
+greece,102039693,map,auto,on,player,432,334,Greece (greece) wins as the Strategist.,1,player,0,0,3000,96194aa742d6a293f782a4e4925eddd7677c7c222ca9f463fb52534e18ffbade
+greece,102039693,map,auto,off,player,480,334,Greece (greece) wins as the Strategist.,1,player,0,0,3643,b8c87392543b13515e137ed0e58a8fc4c042d9a585b091bc9331fbe9e38a8e1e
+greece,102039693,map,legacy,on,player,335,285,The Strategist lost control of Greece (greece).,0,player,1,0,0,2bea9ff2af408e45bdf24402f796d7c8c16bd43d4c3d9890c649e737b538d45d
+greece,102039693,map,legacy,off,player,410,334,Greece (greece) wins as the Strategist.,1,player,0,0,2752,5492bd0c2b3509a47573dfe41f16f757a822a839aa89a15366e4a6dfe7f2923c
+greece,255123690,formula,auto,on,player,480,275,The campaign reached its time limit.,0,player,0,0,0,a84634ea27df7a6383282d1e27fae0571437c3862ab078a9a182575b49f0ab40
+greece,255123690,formula,auto,off,player,480,306,The campaign reached its time limit.,0,player,0,1,0,24546711d5e8d899bbee5065730dc15c7533104d11407d6ffface8eb8af7c6fc
+greece,255123690,map,auto,on,player,480,233,The campaign reached its time limit.,0,player,0,0,0,dccf134c21eb191dfaa7da39bda60c4e6d0ce6b38d0355f766b6eeb55158d827
+greece,255123690,map,auto,off,player,480,170,The campaign reached its time limit.,0,player,0,0,0,92bc20f2775aab2ba15b88045a0303441c6b8b17fdca89bd0b9bfd8657a362ff
+greece,255123690,map,legacy,on,player,338,334,Greece (greece) wins as the Strategist.,1,player,0,0,2654,2a2518c7b65890a3e219717c5148541fc212e11723e7eedd780a0b1839d46274
+greece,255123690,map,legacy,off,player,372,334,Greece (greece) wins as the Strategist.,1,player,0,0,2977,0bac61c43056ff624608529295735e3bd8129df31414e26a7e3ef908054f7eb9
+greece,273473779,formula,auto,on,player,480,320,The campaign reached its time limit.,0,player,0,1,0,9de4c2a9de0e18eca69261d5acfe821a5f2419d04313b2c7bbd5c5db65e1459b
+greece,273473779,formula,auto,off,player,480,319,The campaign reached its time limit.,0,player,0,1,0,f00ab1d2446c3653169d6b10c03441c2c8aaf87f130fa6f6db76b369c2d7620d
+greece,273473779,map,auto,on,player,480,284,The campaign reached its time limit.,0,player,0,0,0,689ca640915902320a343c9eb0d94f308b2a3a52688dc6734bab8ecc05915489
+greece,273473779,map,auto,off,player,480,300,The campaign reached its time limit.,0,player,0,1,0,6ac7c6029bf11a649c9e77dd69f961062c1468c7e3d043f6b27c1e50fbaaf102
+greece,273473779,map,legacy,on,player,480,312,The campaign reached its time limit.,0,player,0,1,0,4ebaf0eff1e4b923bc8cc61361bbe1799f1ebb7cfe33979e38845072fbe0b275
+greece,273473779,map,legacy,off,player,480,302,The campaign reached its time limit.,0,player,0,1,0,5949d3ee72339f46246fe743ee981763f2d4e3a399b1866a61c3dd80b777f58a
+greece,308837099,formula,auto,on,player,480,286,The campaign reached its time limit.,0,player,0,0,0,b5dd29500d0baecca4143d6e4892103da377fbbd92a09da775889fc81602eb63
+greece,308837099,formula,auto,off,player,423,183,The Strategist lost control of Greece (greece).,0,player,1,0,0,9575d7fc0356be5f22ef31f3d3f174bacb48bf07c41c58855731a9ff5bb0f6e2
+greece,308837099,map,auto,on,player,480,297,The campaign reached its time limit.,0,player,0,0,0,8ce9d99569e48cb82930b95568d7a7263503ba1ee10acc92c5f9de2dbe5ea447
+greece,308837099,map,auto,off,player,480,315,The campaign reached its time limit.,0,player,0,1,0,39725c1a23e3fc571bf6e8c6513f39f6b2a70f9f25ad0c31f4e4b1c55b585dd1
+greece,308837099,map,legacy,on,player,432,334,Greece (greece) wins as the Strategist.,1,player,0,0,3272,0a3cba0c1eef2c2cd8d1d25cb6ad0539c23942ee3acfb4c5a58fc0ca5618bdf0
+greece,308837099,map,legacy,off,player,398,334,Greece (greece) wins as the Strategist.,1,player,0,0,2775,7c1d8484837e9d330952982d5d3fe3af26edf038a3f72b22ed73a3da14c4a6d2
+greece,562456842,formula,auto,on,player,480,268,The campaign reached its time limit.,0,player,0,0,0,103fd7779cd6397f0a0b1c1d1607f3d696b4820acb7da3d62091dae0629d2ab6
+greece,562456842,formula,auto,off,player,480,320,The campaign reached its time limit.,0,player,0,1,0,21e529db1ce36631b0bc48a1290fbc0a79e79b58b0e9bf9b3f54b4beb492b13b
+greece,562456842,map,auto,on,player,480,313,The campaign reached its time limit.,0,player,0,1,0,1b1a5a589f4cfef8756757f2fcd79e728be2ffed65558c2fef22971af00be5d4
+greece,562456842,map,auto,off,player,298,119,The Strategist lost control of Greece (greece).,0,player,1,0,0,86a554446b92ba59859615c1027884b2a27f094c94b3d9293c77ddb4b44701ae
+greece,562456842,map,legacy,on,player,480,288,The campaign reached its time limit.,0,player,0,0,0,59af6dc8e167e4b87bb13e5f35fcb50a4817c2c501342381c0d0ca64bf77b16e
+greece,562456842,map,legacy,off,player,480,312,The campaign reached its time limit.,0,player,0,1,0,506d28cbb56e8c28d9f391b294a8d7c28f2af67a5ea876a3b9027aa86750c335
+greece,663124146,formula,auto,on,player,480,252,The campaign reached its time limit.,0,player,0,0,0,44808898bb87ce1240109402741adeac67695cafb3158acedc943e593e9a93a0
+greece,663124146,formula,auto,off,player,480,292,The campaign reached its time limit.,0,player,0,0,0,716f6dfe55b1a2c80a8ddf9c1dda027688343cfe47827ce81ca6e5ab5cec83b5
+greece,663124146,map,auto,on,player,480,300,The campaign reached its time limit.,0,player,0,1,0,e846892b6c50ef8ab3c4334f63d1dc8c8782a61be2a15c56933d30537e4814eb
+greece,663124146,map,auto,off,player,480,274,The campaign reached its time limit.,0,player,0,0,0,6a37a89b1757bbf6852462f6cab532c81bc33d6699288d3913cfdd2fc700a46b
+greece,663124146,map,legacy,on,player,439,334,Greece (greece) wins as the Strategist.,1,player,0,0,2962,18d03fe65a14beb05f9bfbe1386048060466687998025ef7471a4454e0af7eb9
+greece,663124146,map,legacy,off,player,360,334,Greece (greece) wins as the Strategist.,1,player,0,0,2757,b116a7e46fc15a15e86e89f5aa783eb131821c73e37496fccde1efd988431fce
+greece,810306132,formula,auto,on,player,480,244,The campaign reached its time limit.,0,player,0,0,0,9e5c1d0b53016b8b823b581f619c20f69ae505dd8e447a4862f4c4d0f74b82cb
+greece,810306132,formula,auto,off,player,480,260,The campaign reached its time limit.,0,player,0,0,0,40153106c0d3dd0599ba623bb6286d95bcc95f672c5b31ab2c273ff9a0ebcea1
+greece,810306132,map,auto,on,player,480,251,The campaign reached its time limit.,0,player,0,0,0,27c490cfbd04ef49a61144eeb65690cea63ffec6ba4ad58cefedb2200554e683
+greece,810306132,map,auto,off,player,480,258,The campaign reached its time limit.,0,player,0,0,0,0728ef52a0bcb873e0194b5de79f934f55864f21f2f80dd063c41fb6205e4af1
+greece,810306132,map,legacy,on,player,480,288,The campaign reached its time limit.,0,player,0,0,0,bc9c9d49f1374cf12b23d658ba3e97a2b5b2830343352f4d08b8d5ce12e684fd
+greece,810306132,map,legacy,off,player,479,334,Greece (greece) wins as the Strategist.,1,player,0,0,3308,7bb36cd3f4f49ad19dd499e959ada77610a54e52cd207b3ceccbdaabc5b9055d
+greece,863810626,formula,auto,on,player,480,156,The campaign reached its time limit.,0,player,0,0,0,977f20f9f9c1c7dbbf8c8730aa5be4591c10270593db5e60b8419d7795203e30
+greece,863810626,formula,auto,off,player,480,326,The campaign reached its time limit.,0,player,0,1,0,1a94b6a72405e8bbbfe980a338afb1a92d2e590c127dd3587e6def587d9cfd59
+greece,863810626,map,auto,on,player,480,226,The campaign reached its time limit.,0,player,0,0,0,d60514d031078c9eba67d4c3d0731b7555423a29fed785f675ab12621ba041de
+greece,863810626,map,auto,off,player,428,172,The Strategist lost control of Greece (greece).,0,player,1,0,0,32befb965adb2e29ef4b19e5d94aa6c3c55b5e1da92c09c0dcd2261ee8f95ee4
+greece,863810626,map,legacy,on,player,339,334,Greece (greece) wins as the Strategist.,1,player,0,0,2358,0b8d22a5fd519b810736a9fefa8f189cb2177dc871fe30fdc6885772ebdcab88
+greece,863810626,map,legacy,off,player,313,334,Greece (greece) wins as the Strategist.,1,player,0,0,2253,48ddf29e267bd1f6f9499605def34ffeffcf79d8853d772f5db0449c3df4e965
+greece,875077343,formula,auto,on,player,480,311,The campaign reached its time limit.,0,player,0,1,0,96fe315c94a4c37245910fcbe51317d22c0cebcd50bb46bdbbd800c7e8d63857
+greece,875077343,formula,auto,off,player,369,133,The Strategist lost control of Greece (greece).,0,player,1,0,0,45fb3f9bfa3c278f8697802f5fdad594d71edde85636508d06b33ce12ac736b6
+greece,875077343,map,auto,on,player,480,243,The campaign reached its time limit.,0,player,0,0,0,5f00551042946803d40f50c1903d7ac2113b542f67ca8258f219353ab13cb7ba
+greece,875077343,map,auto,off,player,480,279,The campaign reached its time limit.,0,player,0,0,0,1b9070530cf1021b6e45817b943ca53f19b87a12a962dbab81b269208aff5eaa
+greece,875077343,map,legacy,on,player,480,272,The campaign reached its time limit.,0,player,0,0,0,94ac3947582d7eaa6d89c6e70bbb9ddfa16cd7184926de2e2e7878a3fb3b7ea0
+greece,875077343,map,legacy,off,player,480,225,The campaign reached its time limit.,0,player,0,0,0,6887f85b4a44b3f4a431e6b5ec669fa903e4eb12aa561b1ec685ae72fdce746b
+greece,937054015,formula,auto,on,player,480,255,The campaign reached its time limit.,0,player,0,0,0,162a1824c0fad9ae4f20d2b4f7c2432cd1018448684840f9d6d30b6af31b2ef1
+greece,937054015,formula,auto,off,player,480,251,The campaign reached its time limit.,0,player,0,0,0,54f38c7435992075984195d42f7ce20f846bc3cc6ac0fa546fb492e6f957304c
+greece,937054015,map,auto,on,player,480,273,The campaign reached its time limit.,0,player,0,0,0,178424afed9043b23a463b951b0334fbca502469bd00605c92d2ab63602c5fd8
+greece,937054015,map,auto,off,player,480,275,The campaign reached its time limit.,0,player,0,0,0,ee9b94618026e79c243a1fcbbf75008a7d6a6a753fca097d65dbf84d6593db11
+greece,937054015,map,legacy,on,player,480,328,The campaign reached its time limit.,0,player,0,1,0,cedff16a38f18781f1f6aa0b04a85bdb5b015f8afc2601fcf0a958e42cb53627
+greece,937054015,map,legacy,off,player,339,334,Greece (greece) wins as the Strategist.,1,player,0,0,2568,23be496346c0ab66bae1b45cfd785e5569977b656e413de01bc48ab76a6a22dc
+macedonia,102039693,formula,auto,on,player,74,0,The Strategist lost control of Macedonia (macedonia).,0,player,1,0,0,adc67d6cd6c298243989f381cebf1e959ec4d38d37ddc6a4ebbaa2f171da5e9e
+macedonia,102039693,formula,auto,off,player,480,147,The campaign reached its time limit.,0,player,0,0,0,3d04aced8ff6dcba0e0d4e28167e0a442cfe56cebbc2ecf2050f4ebf152b6604
+macedonia,102039693,map,auto,on,player,31,19,The Strategist lost control of Macedonia (macedonia).,0,player,1,0,0,59dce3442d62b752547fc5850a1d6d211417027bd56af3eafd5f64fa3f5028ea
+macedonia,102039693,map,auto,off,player,30,18,The Strategist lost control of Macedonia (macedonia).,0,player,1,0,0,cad34058a8862359c0d2ae59863f63a3a992cd901c729d2358868e7384e14f76
+macedonia,102039693,map,legacy,on,player,464,334,Macedonia (macedonia) wins as the Strategist.,1,player,0,0,3766,b08552f3739da76ba8bacb41bd09a240fb5b49ec0fc6bde5264a11ea8a9494c0
+macedonia,102039693,map,legacy,off,player,480,212,The campaign reached its time limit.,0,player,0,0,0,ac580f0f2ee467349ecc3e28e5745a5758197565311c4b3c93696a42c8cf45e4
+macedonia,255123690,formula,auto,on,player,32,18,The Strategist lost control of Macedonia (macedonia).,0,player,1,0,0,bbbc94cdf0c4223e80e9ec32460bb503d1d806dcfd36aa018774c3341cefd993
+macedonia,255123690,formula,auto,off,player,33,18,The Strategist lost control of Macedonia (macedonia).,0,player,1,0,0,a32cd99bbb9560d654f1d6933222187b0479c38305fc802d1c074dde6c5640d6
+macedonia,255123690,map,auto,on,player,258,0,The Strategist lost control of Macedonia (macedonia).,0,player,1,0,0,21cf3571bdb01c24a50963b43edfe44b6d1b0c961193e84ba11e1cb3759ddbe9
+macedonia,255123690,map,auto,off,player,311,6,The Strategist lost control of Macedonia (macedonia).,0,player,1,0,0,7a97ffb8868369421e7b42efaef8f08a2d6923145efafae21ae1167f292d103a
+macedonia,255123690,map,legacy,on,player,480,170,The campaign reached its time limit.,0,player,0,0,0,e121287f121e79db5a23a22ab1990ce45fdc7ddba012d9c759c41d15824bd6f9
+macedonia,255123690,map,legacy,off,player,480,204,The campaign reached its time limit.,0,player,0,0,0,458a87d3a79e5c8376d99b15a01de69ccf94e7d799b4d86b2944bc606af3bc3c
+macedonia,273473779,formula,auto,on,player,323,140,The Strategist lost control of Macedonia (macedonia).,0,player,1,0,0,7913e98ca997712b580fffc1226940329e9ba37d8118f6a3e6e8cf19d9c84368
+macedonia,273473779,formula,auto,off,player,480,263,The campaign reached its time limit.,0,player,0,0,0,9435a8d3367c6434ea7e1de642717c0dbf4f4f1526128b713c52dd9864ecf3ab
+macedonia,273473779,map,auto,on,player,480,288,The campaign reached its time limit.,0,player,0,0,0,23e594e2dfc0d61c767728fc8d1c65ea5219cf29eba95083b2ad5610a13cd244
+macedonia,273473779,map,auto,off,player,456,120,The Strategist lost control of Macedonia (macedonia).,0,player,1,0,0,71a0d0ea2fd49b7f26700ada24c6043eec4fcb04804f0a81bf281935798e7650
+macedonia,273473779,map,legacy,on,player,480,275,The campaign reached its time limit.,0,player,0,0,0,730e499adeffde1ac6df0f0ecaa3b920ebc22af3cd41bceb9d844cd4792132b0
+macedonia,273473779,map,legacy,off,player,480,162,The campaign reached its time limit.,0,player,0,0,0,b959906d513e25873d0a0c48b144f89e21d38fc5fa254ab4288fbfa8eea66634
+macedonia,308837099,formula,auto,on,player,289,0,The Strategist lost control of Macedonia (macedonia).,0,player,1,0,0,667b4b1f420bba6163999d593b08385869172faa3b0b00a8431ad22a6315597f
+macedonia,308837099,formula,auto,off,player,480,263,The campaign reached its time limit.,0,player,0,0,0,d025fcdd56001384e5c83b3fbecc2608262bd8271045c3275fd5e8112501fb67
+macedonia,308837099,map,auto,on,player,175,9,The Strategist lost control of Macedonia (macedonia).,0,player,1,0,0,2d9862002623db1d782dedd980b29f7baf25d71bcad5063d07e6114538fcb323
+macedonia,308837099,map,auto,off,player,480,175,The campaign reached its time limit.,0,player,0,0,0,7291dc50682beea9ac9c903dde6f97393535e21d5a8033610c68ea0eed611eea
+macedonia,308837099,map,legacy,on,player,445,334,Macedonia (macedonia) wins as the Strategist.,1,player,0,0,3438,f8b6161caf1999054ccca52ef294297e054f47dc74944668d65cc312b26ad309
+macedonia,308837099,map,legacy,off,player,427,334,Macedonia (macedonia) wins as the Strategist.,1,player,0,0,3578,9e55575a3bd8521f8733243a7b42c21ea515a315ceab6813eb29a463dc8e6268
+macedonia,562456842,formula,auto,on,player,276,19,The Strategist lost control of Macedonia (macedonia).,0,player,1,0,0,bfc90eac08941e2041f540865494118648be34b104d2156dde36b02b8d11b854
+macedonia,562456842,formula,auto,off,player,480,245,The campaign reached its time limit.,0,player,0,0,0,41958534099364212dc9bad0b446013f4f8ee035bf1f8b787fd1f52bde066d57
+macedonia,562456842,map,auto,on,player,480,230,The campaign reached its time limit.,0,player,0,0,0,8df1534a985342a50d7feaffbfc365285de2505222597e35b9f1d7e0a0a43a69
+macedonia,562456842,map,auto,off,player,480,234,The campaign reached its time limit.,0,player,0,0,0,c7048604050bc1056f0ef23c3b0cd32ca9ad4fa29fe1fd8de3f0f00caab683bd
+macedonia,562456842,map,legacy,on,player,263,19,The Strategist lost control of Macedonia (macedonia).,0,player,1,0,0,82033d483cfae34cb740d856db500e5af6dab237c1e09d24dd665aa2202cc30c
+macedonia,562456842,map,legacy,off,player,38,10,The Strategist lost control of Macedonia (macedonia).,0,player,1,0,0,e2f1bb3f14073881f3ea33dfd8bfd3097f01869991801787b7c9f6d0c770523b
+macedonia,663124146,formula,auto,on,player,480,229,The campaign reached its time limit.,0,player,0,0,0,1497ee49bf1eb8eed4334ba2a1aa4b11fb69a27f1248003994aaa537aa377f23
+macedonia,663124146,formula,auto,off,player,271,115,The Strategist lost control of Macedonia (macedonia).,0,player,1,0,0,bd43483599b1f488cf5e66dd97caa5a8a46d5db0749f4ab399d4891169f126bd
+macedonia,663124146,map,auto,on,player,480,270,The campaign reached its time limit.,0,player,0,0,0,79ca0959d448c28f3cf2b177cdda3c5a36d101e555835cbef5e785fae4474912
+macedonia,663124146,map,auto,off,player,480,237,The campaign reached its time limit.,0,player,0,0,0,a3c3b2dfe177088c7d3ce12f802a40852c5b18c667f14a2e416edd8f1fdc1e26
+macedonia,663124146,map,legacy,on,player,279,87,The Strategist lost control of Macedonia (macedonia).,0,player,1,0,0,beb893f9513222223ee81b100cb1de4fe296cb269d758c8bdad328e9e0629a14
+macedonia,663124146,map,legacy,off,player,480,232,The campaign reached its time limit.,0,player,0,0,0,da70453e8a2f5bebd15b29a3485e598dcffe7b86e043364020241fda877f5b85
+macedonia,810306132,formula,auto,on,player,167,6,The Strategist lost control of Macedonia (macedonia).,0,player,1,0,0,93e148558c4e4442260937e94a8b75e249880595fd21f2cd5c2373e2be80bd7f
+macedonia,810306132,formula,auto,off,player,386,107,The Strategist lost control of Macedonia (macedonia).,0,player,1,0,0,f0e7a353d649ac1eb2d71944c76acf32884229caff4db5572e3212d9b700a15d
+macedonia,810306132,map,auto,on,player,480,249,The campaign reached its time limit.,0,player,0,0,0,49f30883f876670dfc1f4719208d0e5f7b470c29df3ce39e2fd8060e91d37cc5
+macedonia,810306132,map,auto,off,player,480,147,The campaign reached its time limit.,0,player,0,0,0,83b8149fdef059405b24d5b020640cb38fd86292c8e939825780d84bba9a3b7e
+macedonia,810306132,map,legacy,on,player,480,296,The campaign reached its time limit.,0,player,0,0,0,62aac1e32c5f6318c80303962394ac7ad65aaa01b4c0c55d94ab8a76562b85e3
+macedonia,810306132,map,legacy,off,player,480,257,The campaign reached its time limit.,0,player,0,0,0,184da406d6a882e1ec79d1b5502407d10395092fa2cf5b9c8423d5a8f005fe48
+macedonia,863810626,formula,auto,on,player,480,146,The campaign reached its time limit.,0,player,0,0,0,7d1b9db42547be2167ca680b957d493c7700ed8431e81f819cb5af8bc96ea80a
+macedonia,863810626,formula,auto,off,player,480,232,The campaign reached its time limit.,0,player,0,0,0,f28d7b1668b78264f4c96e5682d2d8d19b4da17526518fb178e448055999a89d
+macedonia,863810626,map,auto,on,player,480,263,The campaign reached its time limit.,0,player,0,0,0,e03fdcf717de6a548339a7f880eb4d695e7ef8af9f85310256bfd4de93ed99ed
+macedonia,863810626,map,auto,off,player,480,233,The campaign reached its time limit.,0,player,0,0,0,440eb656aafaf0f00dc09345a74682b03e8f53afdf83b5e8979dd033f9c10660
+macedonia,863810626,map,legacy,on,player,221,26,The Strategist lost control of Macedonia (macedonia).,0,player,1,0,0,80b69cb2eec273610e8598e371af734c28272814fd45655924f9f9c132f645a2
+macedonia,863810626,map,legacy,off,player,480,303,The campaign reached its time limit.,0,player,0,1,0,6e8beed82e2c09c60d9fa03a2014c8fa83440db6ed99200baa354f4f786e9ea7
+macedonia,875077343,formula,auto,on,player,480,188,The campaign reached its time limit.,0,player,0,0,0,0e532a2f971b7c23c475149d38ad2d088c87cb074faae697aa21dbbea4a0e419
+macedonia,875077343,formula,auto,off,player,480,170,The campaign reached its time limit.,0,player,0,0,0,2386f7abd26473e50a55f611bdcd34112203f1d8d2f043506f1284c6f06e9020
+macedonia,875077343,map,auto,on,player,480,258,The campaign reached its time limit.,0,player,0,0,0,8c19ab069a36157e241c3bc411ab74353fd8576a83a44419ecfaaf903172025d
+macedonia,875077343,map,auto,off,player,251,63,The Strategist lost control of Macedonia (macedonia).,0,player,1,0,0,84e6c3b4a84043c1ccd42d5ba63c135149f7d6dc17e7064a9c9ba05c38624289
+macedonia,875077343,map,legacy,on,player,480,303,The campaign reached its time limit.,0,player,0,1,0,51511105d8719023125b2bd19ee457cbc07663fc0d0d4e23bba2a4f1a5cb90a1
+macedonia,875077343,map,legacy,off,player,480,264,The campaign reached its time limit.,0,player,0,0,0,a0ba3e64ef9645e7a13d143490f7a94077407dc9e8eaf2ac1eeb55fe40688e9d
+macedonia,937054015,formula,auto,on,player,456,227,The Strategist lost control of Macedonia (macedonia).,0,player,1,0,0,9ad200af17d87fca91ace37f4b92caa34f0f861cb8205ff537c28575f5b84813
+macedonia,937054015,formula,auto,off,player,444,298,The Strategist lost control of Macedonia (macedonia).,0,player,1,0,0,3538b21e820e784ca5c38cb767cec4a13f1b77d5b35eaee56ea2dcf68c929e1f
+macedonia,937054015,map,auto,on,player,122,11,The Strategist lost control of Macedonia (macedonia).,0,player,1,0,0,175f49d63452fb1bcca438303dea95dec38b0739493d7c9b1d5f6bb93760ea43
+macedonia,937054015,map,auto,off,player,480,305,The campaign reached its time limit.,0,player,0,1,0,6a797fc163740f3c5e8a67806ce98dc8e203a9771e77b4c606111446e5449769
+macedonia,937054015,map,legacy,on,player,480,237,The campaign reached its time limit.,0,player,0,0,0,52518c1357201edd8d74ad4bb9f8b2677ccc56eb209b62b45c386d130933903f
+macedonia,937054015,map,legacy,off,player,480,245,The campaign reached its time limit.,0,player,0,0,0,ab1b1cc99fc31338937917f11eecf81b307d57c2c4c37234c7d29f7cde8e75f1
+media,102039693,formula,auto,on,player,69,20,The Strategist lost control of Media (media).,0,player,1,0,0,21b23e19efb247514869001d713c3271e3680e2382252adc200f7d4780b1ee39
+media,102039693,formula,auto,off,player,480,315,The campaign reached its time limit.,0,player,0,1,0,25ba874c6716dfbbbb45594cfed0b421310a9a5da91e7c64f2151101266e3fa9
+media,102039693,map,auto,on,player,480,235,The campaign reached its time limit.,0,player,0,0,0,7a97f53b9865d4f5a54d54b9bd1a6a8043430cc8cdfe2455f72e48a1dc4b2101
+media,102039693,map,auto,off,player,448,199,The Strategist lost control of Media (media).,0,player,1,0,0,ac8365fb6b0ff6a5d077cbf69e0c37c3e2f6839076bcd493ce441995f0fc809c
+media,102039693,map,legacy,on,player,396,334,Media (media) wins as the Strategist.,1,player,0,0,3493,9690a1f635c4eb748b927496c3f628be096414bf1abaed7f8c5db182b7bb9e20
+media,102039693,map,legacy,off,player,464,334,Media (media) wins as the Strategist.,1,player,0,0,4209,880dce302e03d5313aa6d4e0d39df9c38cbf14e71439f7478a449fb2d70a316b
+media,255123690,formula,auto,on,player,480,158,The campaign reached its time limit.,0,player,0,0,0,799c1d477b33bb77c2e3750ba3d27f604c61bc54a23d46c6739a2a22ad3e4503
+media,255123690,formula,auto,off,player,480,200,The campaign reached its time limit.,0,player,0,0,0,a13376b5f7a9639b306fb051bfed76f0d2dc7482797765544d7b91fc825c220a
+media,255123690,map,auto,on,player,480,247,The campaign reached its time limit.,0,player,0,0,0,2c90a417770f9a48803704af81710f0c621080679202f4a1c61f067751dce221
+media,255123690,map,auto,off,player,480,179,The campaign reached its time limit.,0,player,0,0,0,02c8a623e25a4bebb192a7c9eb01a470c957dd970b5815c912fab7e2ef2a0def
+media,255123690,map,legacy,on,player,480,102,The campaign reached its time limit.,0,player,0,0,0,1ba93314120957baa50c9584fd801d342d5b0046eea70f1e515d42633205cb12
+media,255123690,map,legacy,off,player,480,326,The campaign reached its time limit.,0,player,0,1,0,1d1f615acba61a95ec4b2d371d3757e93aaeb70ff7f3ec6abf81b80c76709d54
+media,273473779,formula,auto,on,player,480,263,The campaign reached its time limit.,0,player,0,0,0,2adc4c42612b1850eaad6d81558805ff0d27296dac0890fde977b1dc6c020552
+media,273473779,formula,auto,off,player,480,216,The campaign reached its time limit.,0,player,0,0,0,c971f66198b399e21a24c0964da856e12feea43b39286754a77f7ffdfeb45dab
+media,273473779,map,auto,on,player,480,224,The campaign reached its time limit.,0,player,0,0,0,f668f4754be6c9b6d15120a831ac8d8a158795b35714b090abf83a9d7988029c
+media,273473779,map,auto,off,player,480,215,The campaign reached its time limit.,0,player,0,0,0,18bf093937da6b3cca92468ff0b05101187ec5120b471a7af1829bf3815905e3
+media,273473779,map,legacy,on,player,480,334,Media (media) wins as the Strategist.,1,player,0,0,3644,ceb2a8b666e5bfdf675e065f58688f1c91c8daae12b7f9e68936e151ccd73282
+media,273473779,map,legacy,off,player,480,325,The campaign reached its time limit.,0,player,0,1,0,37ac8d83147a92fecab0ac4d5936584c8a342e94b2606fb49bd485cd549911f3
+media,308837099,formula,auto,on,player,480,236,The campaign reached its time limit.,0,player,0,0,0,b276a6131c0f59cfcf649a47738e6d5ec18cb2de2d40b668ff29f72550a57291
+media,308837099,formula,auto,off,player,480,25,The campaign reached its time limit.,0,player,0,0,0,08b6b53f3662a6782656eaaa563967b684494cbb73054a26a4a377b26b27f2b3
+media,308837099,map,auto,on,player,480,256,The campaign reached its time limit.,0,player,0,0,0,234b00721803e02785c7b3381f7759271d0e3c994cbe104a66e0c8cae6e91188
+media,308837099,map,auto,off,player,480,290,The campaign reached its time limit.,0,player,0,0,0,2f5632abe328b29eea14f5bf69c28e071de29a8fe303c08f06e201d28f094649
+media,308837099,map,legacy,on,player,111,17,The Strategist lost control of Media (media).,0,player,1,0,0,74bb99bf23a31b069d2340466af120f74b2af15d63d5989bc7ed78158882eef8
+media,308837099,map,legacy,off,player,480,320,The campaign reached its time limit.,0,player,0,1,0,a2c516544d55e904f2cc152c75f50c3ced7836b86c62f7d9f18fae94f3d44c02
+media,562456842,formula,auto,on,player,66,22,The Strategist lost control of Media (media).,0,player,1,0,0,1b35c16be349cd8b8c7856b127641fb24eb50c1db3348292377fcc5efb30b92a
+media,562456842,formula,auto,off,player,32,20,The Strategist lost control of Media (media).,0,player,1,0,0,b9f596a8b070cbe860dc531a756e593654f88040d361d94d25b33a1a54b1686e
+media,562456842,map,auto,on,player,184,19,The Strategist lost control of Media (media).,0,player,1,0,0,512e1da44df25ac763dc114847f3a7c4224f7c53df288634bca39ff3647c8c6f
+media,562456842,map,auto,off,player,205,16,The Strategist lost control of Media (media).,0,player,1,0,0,1fea1777f729704cc166a3b5f802575174a3520de08502200c96503b0bfe0bda
+media,562456842,map,legacy,on,player,480,298,The campaign reached its time limit.,0,player,0,0,0,96438563845eb915e5ecde84bf4d2df7ce7c9c150a6a1f7abcec4694379f88ce
+media,562456842,map,legacy,off,player,480,254,The campaign reached its time limit.,0,player,0,0,0,920ea992b4bf542bd060ce99d42e0a239961630198867b061b16450c4e3d6c29
+media,663124146,formula,auto,on,player,480,241,The campaign reached its time limit.,0,player,0,0,0,9fd40b770e2335e6547f3e48fb40c3e5c235492783f129a9c61debd41c851006
+media,663124146,formula,auto,off,player,480,167,The campaign reached its time limit.,0,player,0,0,0,f26e8df3461e8910016547e642a2b14f8703ac31a1d743978eb1df00d796dc3d
+media,663124146,map,auto,on,player,469,293,The Strategist lost control of Media (media).,0,player,1,0,0,b684c498417615db25a9825f445015b01d62218db7453c5843a3bf7effd462f5
+media,663124146,map,auto,off,player,480,209,The campaign reached its time limit.,0,player,0,0,0,29c39d4863d9d4f8343024485bbb229efbd6bb753a8dd195c4ffa53cbed4c904
+media,663124146,map,legacy,on,player,419,334,Media (media) wins as the Strategist.,1,player,0,0,3339,16acb6aaa28bad94d4e9205a2bf18e8feedc1934ce781454c466a7c567ec0edf
+media,663124146,map,legacy,off,player,480,327,The campaign reached its time limit.,0,player,0,1,0,688b5788c75b12bf280c2957d0148c39197e92c3ed577e44d88c246343fe6384
+media,810306132,formula,auto,on,player,480,324,The campaign reached its time limit.,0,player,0,1,0,ee10e8ec9bfc707f933c7a988bd810e700d34ea7bf172fdb16aa00d53f387e39
+media,810306132,formula,auto,off,player,480,156,The campaign reached its time limit.,0,player,0,0,0,8a3c9938e515af1849b29c2d4bd2317bcb59e8024d19a6c477b8c7f1f997a511
+media,810306132,map,auto,on,player,480,266,The campaign reached its time limit.,0,player,0,0,0,50341aca86ca6c135caa64813eeaedd76bbc14b3177d25ff6044d7b5c05bde12
+media,810306132,map,auto,off,player,480,176,The campaign reached its time limit.,0,player,0,0,0,923c06d27f5e08515e07988d2740b4c988a585050eec010b99a0fa62b33fdcdc
+media,810306132,map,legacy,on,player,480,313,The campaign reached its time limit.,0,player,0,1,0,ca57892033d66acd76e8b68cef9bf3bc92e4bfc659aa0312eb737ba935d0ca8d
+media,810306132,map,legacy,off,player,480,263,The campaign reached its time limit.,0,player,0,0,0,94cba7dcfe8eda04186085c03a5672cad0f335c0304723e5fb9db881b3c771ba
+media,863810626,formula,auto,on,player,480,180,The campaign reached its time limit.,0,player,0,0,0,1fcaa49047bec08d0aa27546309dc19129931ad483a24e3b4a198acf482dbe53
+media,863810626,formula,auto,off,player,114,61,The Strategist lost control of Media (media).,0,player,1,0,0,cc56cf06da9f01e956d1968dccc737f1b35da28ad5806e4916b9b6fc08aa1a86
+media,863810626,map,auto,on,player,480,280,The campaign reached its time limit.,0,player,0,0,0,59568bf33c134b00c2b16a13274fc52045faf07dcb3af7e546ff477bf6911756
+media,863810626,map,auto,off,player,480,286,The campaign reached its time limit.,0,player,0,0,0,e53fc4b1afd93803af01090fc3aa0af0b3b257ea253773bc8200c5b6b3563724
+media,863810626,map,legacy,on,player,381,334,Media (media) wins as the Strategist.,1,player,0,0,3813,6ef7b8a272a1ff765fe5931be45c094c578aca7311caf509ec35b3e096e9d6c2
+media,863810626,map,legacy,off,player,480,286,The campaign reached its time limit.,0,player,0,0,0,c634dfa5fa9c875dac5dff52b05f4ed81c7fbd3b8bf867adc967db158c3a173d
+media,875077343,formula,auto,on,player,480,180,The campaign reached its time limit.,0,player,0,0,0,62b67bf76491140a9b6817c0d2327a3f70e9cb6fc916eeab046077d4164ea82e
+media,875077343,formula,auto,off,player,480,192,The campaign reached its time limit.,0,player,0,0,0,2e5651745bd581d2101c88ca2913032f54729189202e2d009cd183fc450b2d44
+media,875077343,map,auto,on,player,480,253,The campaign reached its time limit.,0,player,0,0,0,1a2db91203774d39190b278ae85177b43c604a86f9f6e6bff4de8b803c26362f
+media,875077343,map,auto,off,player,480,173,The campaign reached its time limit.,0,player,0,0,0,6e85dc818f1bafb806c5d8b8d7432c7e0aab81db1ff920dd8406cc9f45f27240
+media,875077343,map,legacy,on,player,480,315,The campaign reached its time limit.,0,player,0,1,0,f54cf5fffa8be76edb0486f3dbd98cd9d1903dcb89054b3452f307ae06842936
+media,875077343,map,legacy,off,player,164,16,The Strategist lost control of Media (media).,0,player,1,0,0,1a9e80905eeff9e7803ca1c5aa443f98c1059fb83c383c700061ede73c3bfa90
+media,937054015,formula,auto,on,player,480,164,The campaign reached its time limit.,0,player,0,0,0,eaf45cec7b29e7830d5b132ec69544c09af31d1fe0bdf2487b484986da9617ad
+media,937054015,formula,auto,off,player,166,91,The Strategist lost control of Media (media).,0,player,1,0,0,a22a0527f4a9780d902856d6fd5f13d6754ecf9b0a3ec5ea4991b5b118a52a57
+media,937054015,map,auto,on,player,480,210,The campaign reached its time limit.,0,player,0,0,0,d81a027d112ed6d8af5c3f9bb160dedc708146f43e2da43044b234452c74fa04
+media,937054015,map,auto,off,player,480,154,The campaign reached its time limit.,0,player,0,0,0,693562ae4b520ae3acdc98404c8eb5e281fcdb541127935577a2796fc6b89319
+media,937054015,map,legacy,on,player,480,174,The campaign reached its time limit.,0,player,0,0,0,d4daf1c7e743c328053e0edf4254435125168a0cf45b621c9bbad7ff003701eb
+media,937054015,map,legacy,off,player,384,334,Media (media) wins as the Strategist.,1,player,0,0,3052,4cae23590c84d0e3d4b0aa5be754085eca2bdfc68fc1890f5ad00bf5081e64ae
+armenia,102039693,formula,auto,on,player,45,0,The Strategist lost control of Armenia (armenia).,0,player,1,0,0,af5e099f08ef712777ce0f5f6367c77a633e2d416fc11ccec4fa10c256d2981d
+armenia,102039693,formula,auto,off,player,46,0,The Strategist lost control of Armenia (armenia).,0,player,1,0,0,1f624d9c69cd2bbf67ef45a66b7efee5b27e6f07a825176a9b47330b7b870771
+armenia,102039693,map,auto,on,player,30,8,The Strategist lost control of Armenia (armenia).,0,player,1,0,0,8e48c5fb256070a27325906b1277c22ebb8513f43de880ac71b9efd0fb12d597
+armenia,102039693,map,auto,off,player,30,8,The Strategist lost control of Armenia (armenia).,0,player,1,0,0,8e48c5fb256070a27325906b1277c22ebb8513f43de880ac71b9efd0fb12d597
+armenia,102039693,map,legacy,on,player,55,9,The Strategist lost control of Armenia (armenia).,0,player,1,0,0,13f90f6b1e8403a6329a8742e8dd7a34c22ee8dea236637681700ab1d5a68be1
+armenia,102039693,map,legacy,off,player,55,9,The Strategist lost control of Armenia (armenia).,0,player,1,0,0,13f90f6b1e8403a6329a8742e8dd7a34c22ee8dea236637681700ab1d5a68be1
+armenia,255123690,formula,auto,on,player,91,0,The Strategist lost control of Armenia (armenia).,0,player,1,0,0,22faf6e9b918ffbef3b985d8f057f0b3e569d6e25d42e3b7db55c61c7ca3bd71
+armenia,255123690,formula,auto,off,player,69,0,The Strategist lost control of Armenia (armenia).,0,player,1,0,0,d3533fca3b40d5634277ba15063f68c4cb8c90ff8dc8be2aff0ec8ac50c728b6
+armenia,255123690,map,auto,on,player,92,12,The Strategist lost control of Armenia (armenia).,0,player,1,0,0,efad32205d534bf59786cae414839504dff61347e8fe8d827bf1c1ec40296cef
+armenia,255123690,map,auto,off,player,266,13,The Strategist lost control of Armenia (armenia).,0,player,1,0,0,ef5c75a7436a3192508db90eed455b4fc17969073b38d91453202d59e5a52552
+armenia,255123690,map,legacy,on,player,451,238,The Strategist lost control of Armenia (armenia).,0,player,1,0,0,64bd701a9d915b594fdc6028452cafb823046681560e36f428bef4519ba83816
+armenia,255123690,map,legacy,off,player,480,160,The campaign reached its time limit.,0,player,0,0,0,97373f15a175270afab4c0ae70353abeadcf44f4cc9259a0e45cb737f6c958ab
+armenia,273473779,formula,auto,on,player,41,8,The Strategist lost control of Armenia (armenia).,0,player,1,0,0,2e16d1d6834a1b4bc007dabbe34abab6d1bcf0fab061076b7690060cdf9b6e75
+armenia,273473779,formula,auto,off,player,41,8,The Strategist lost control of Armenia (armenia).,0,player,1,0,0,2e16d1d6834a1b4bc007dabbe34abab6d1bcf0fab061076b7690060cdf9b6e75
+armenia,273473779,map,auto,on,player,106,0,The Strategist lost control of Armenia (armenia).,0,player,1,0,0,579e5317df4ccc63a1a35676d44618a248cbf35cbb1f4fc3926e341de0850bef
+armenia,273473779,map,auto,off,player,65,6,The Strategist lost control of Armenia (armenia).,0,player,1,0,0,490b68a5aa2a961dd496f1e7a0a93497eeca75d2b2bb0c044e9ad5975713a7a3
+armenia,273473779,map,legacy,on,player,480,155,The campaign reached its time limit.,0,player,0,0,0,f323fa7575348c13204682eb232c54e3d3689c5ffbf667e08ce0c5caef6cc7d3
+armenia,273473779,map,legacy,off,player,480,78,The campaign reached its time limit.,0,player,0,0,0,190432050f910010f54af28c2c272b1493d4ce6e6a77d87aa1cd82e84c6d5820
+armenia,308837099,formula,auto,on,player,480,176,The campaign reached its time limit.,0,player,0,0,0,2adb4fb92b8371a4dc5408859e4f60b96ab23791fee3b783082d02c5e08f5c7b
+armenia,308837099,formula,auto,off,player,480,139,The campaign reached its time limit.,0,player,0,0,0,d80d5e4efa5ca8d48c1685acd56b63af960605861a8a07b426e01c461952141e
+armenia,308837099,map,auto,on,player,30,10,The Strategist lost control of Armenia (armenia).,0,player,1,0,0,bb8cc2183bc6968efc5d14ea8bd7d0fdd8db830247dfe994d5036ced0511f048
+armenia,308837099,map,auto,off,player,30,10,The Strategist lost control of Armenia (armenia).,0,player,1,0,0,bb8cc2183bc6968efc5d14ea8bd7d0fdd8db830247dfe994d5036ced0511f048
+armenia,308837099,map,legacy,on,player,480,293,The campaign reached its time limit.,0,player,0,0,0,a3e2279aae7851951213ba0be1bb8a95aa677c8b004f021f9051485207bcc2ed
+armenia,308837099,map,legacy,off,player,402,334,Armenia (armenia) wins as the Strategist.,1,player,0,0,3693,e383ce19691ff8f7479f573243dd7d54551f709c437bc17259cf135902192549
+armenia,562456842,formula,auto,on,player,34,8,The Strategist lost control of Armenia (armenia).,0,player,1,0,0,9658f1988ad3bfd4883306d04cafbf0ecbf1adff43f645f3504bda3d58618afd
+armenia,562456842,formula,auto,off,player,34,8,The Strategist lost control of Armenia (armenia).,0,player,1,0,0,9658f1988ad3bfd4883306d04cafbf0ecbf1adff43f645f3504bda3d58618afd
+armenia,562456842,map,auto,on,player,42,9,The Strategist lost control of Armenia (armenia).,0,player,1,0,0,7573dad9e3be103dc4a4ba0fb8502469b9c55455617031df3e100c781477792f
+armenia,562456842,map,auto,off,player,42,9,The Strategist lost control of Armenia (armenia).,0,player,1,0,0,7573dad9e3be103dc4a4ba0fb8502469b9c55455617031df3e100c781477792f
+armenia,562456842,map,legacy,on,player,480,285,The campaign reached its time limit.,0,player,0,0,0,3b9b3ababaad3a9887600b9d07de0bee6eb313bcbe3504380cf50b84173db4fc
+armenia,562456842,map,legacy,off,player,480,41,The campaign reached its time limit.,0,player,0,0,0,f51b3601bf245c7a8fcdb3accc5eaa00e07a0b53fc38d126fdfef3c7db6bc9c1
+armenia,663124146,formula,auto,on,player,480,161,The campaign reached its time limit.,0,player,0,0,0,ce824a67e557f1f995d0b77c6069532be9ff6a413f7db6cf47e7566014d13599
+armenia,663124146,formula,auto,off,player,480,87,The campaign reached its time limit.,0,player,0,0,0,62bf7aaa8cbd0e614d388bc24697e079d1e9be9e6238a4782444c1bc00a03aa1
+armenia,663124146,map,auto,on,player,54,12,The Strategist lost control of Armenia (armenia).,0,player,1,0,0,3da67f0e1d056f2094ec87e095f6ba28d9e36b3fac84fb68ce9e975ffa7dd588
+armenia,663124146,map,auto,off,player,56,12,The Strategist lost control of Armenia (armenia).,0,player,1,0,0,590ba10ce0b426281f14c087eaa6dca00489807a68783b4aa9c1882b9d8e4b64
+armenia,663124146,map,legacy,on,player,397,334,Armenia (armenia) wins as the Strategist.,1,player,0,0,3847,ee22fb57a7285a4c43675f8ff549e2c02ec9cb4683749a750471e5b0297d4838
+armenia,663124146,map,legacy,off,player,480,176,The campaign reached its time limit.,0,player,0,0,0,1590ef93872e85b4016174a0cb09070e5f88cdfceecb3ef53685060d31974a60
+armenia,810306132,formula,auto,on,player,480,147,The campaign reached its time limit.,0,player,0,0,0,c445949e9446762f9cb0c831284e0be93216e3d388ff8d934e08d01e44411364
+armenia,810306132,formula,auto,off,player,359,31,The Strategist lost control of Armenia (armenia).,0,player,1,0,0,9ca75c96f6b74dbf03a66d59be2d45af4185c03a2c9b5050383bcaf30e8ce17d
+armenia,810306132,map,auto,on,player,44,0,The Strategist lost control of Armenia (armenia).,0,player,1,0,0,a8991b46b5ac1d73e4a7e2e97e41b8c6ac47576f57572c178e3b09144e8b6ea4
+armenia,810306132,map,auto,off,player,480,155,The campaign reached its time limit.,0,player,0,0,0,6d5504f9117fa3e3bd07a9c3ddac4e02d689503535f779d62dcbd8830b49a010
+armenia,810306132,map,legacy,on,player,480,318,The campaign reached its time limit.,0,player,0,1,0,2d19e9cba3c1c215c59d4fdde28959cd635e9b86065953924efef06097934f59
+armenia,810306132,map,legacy,off,player,396,334,Armenia (armenia) wins as the Strategist.,1,player,0,0,3410,4379708711fa08fa63899bc24af1c171582a5222035755ab19fec769adc60c07
+armenia,863810626,formula,auto,on,player,480,241,The campaign reached its time limit.,0,player,0,0,0,76702de708c3fd98f3f7377f1605b08af2d062d9de0e0aa2283af0c8ef53ea81
+armenia,863810626,formula,auto,off,player,310,13,The Strategist lost control of Armenia (armenia).,0,player,1,0,0,6f226510899cce681e381dc0cfaadb204a324afabd317732ccdd5ea19376904d
+armenia,863810626,map,auto,on,player,57,9,The Strategist lost control of Armenia (armenia).,0,player,1,0,0,d59b2afaacd1988894ddc4688a660a4cc366eb30983edf10713b22ee1fd67505
+armenia,863810626,map,auto,off,player,97,18,The Strategist lost control of Armenia (armenia).,0,player,1,0,0,25c644ba070ae0eccd3d64c255848ede9b7d22b982242121b0d25a94d95dd660
+armenia,863810626,map,legacy,on,player,109,0,The Strategist lost control of Armenia (armenia).,0,player,1,0,0,7ac167e8e2078b29cd11311c64ed9611d5fbad5dd2164616bd706f99f320c50f
+armenia,863810626,map,legacy,off,player,109,0,The Strategist lost control of Armenia (armenia).,0,player,1,0,0,7e1c47ea9ff45e7d87dbd98cbb2cd32596d40832724b033a6900f94a985b4175
+armenia,875077343,formula,auto,on,player,480,234,The campaign reached its time limit.,0,player,0,0,0,6ed2866ef0221fefcdebb4e509f9c58dc40a8ac485495d87c30ce9b1bfba77df
+armenia,875077343,formula,auto,off,player,66,20,The Strategist lost control of Armenia (armenia).,0,player,1,0,0,d8473c38e4699f08f055b4901b2230a2c2c294828fd2cf31135a00b43ca684f2
+armenia,875077343,map,auto,on,player,83,0,The Strategist lost control of Armenia (armenia).,0,player,1,0,0,32b6e9ee787d3508670caf80c3b9a384ae407bfce37b64c950dcaed683142526
+armenia,875077343,map,auto,off,player,192,14,The Strategist lost control of Armenia (armenia).,0,player,1,0,0,4a765f969ed9c6487c9e064d86ea953423c07a3b6f49c0f880de2964885465bd
+armenia,875077343,map,legacy,on,player,480,264,The campaign reached its time limit.,0,player,0,0,0,ea1cac4cc06f9aad388e19fccd8a11eb476c3a3645e6ce6707720eafec5e7f8e
+armenia,875077343,map,legacy,off,player,480,289,The campaign reached its time limit.,0,player,0,0,0,0bfa7ead361d36106207ca2cbd473571d822acae06f2c45ded550c44d7d83aef
+armenia,937054015,formula,auto,on,player,226,11,The Strategist lost control of Armenia (armenia).,0,player,1,0,0,c8760c81349acd38c3153bed2c457bd274318475fa01309598dd2dc6bf3c13db
+armenia,937054015,formula,auto,off,player,480,64,The campaign reached its time limit.,0,player,0,0,0,1058a896ec7b0db5c4348b27f71aa0d162ba68b8ce904ca953fef6883f32c426
+armenia,937054015,map,auto,on,player,93,0,The Strategist lost control of Armenia (armenia).,0,player,1,0,0,3d1fb4e4aded57dbf06c2fdb545f6a6729cc24d814ad057eb33391555f1ba868
+armenia,937054015,map,auto,off,player,66,9,The Strategist lost control of Armenia (armenia).,0,player,1,0,0,257c9f1a2907b736ab5276e541336d5afffc21cd9b8c6cc3f1a50f889dc8bf49
+armenia,937054015,map,legacy,on,player,459,334,Armenia (armenia) wins as the Strategist.,1,player,0,0,3551,443b96bd08e2fc0a4af00e4a86516fe69dfc589bad03a4ea84c42917a17208e2
+armenia,937054015,map,legacy,off,player,476,334,Armenia (armenia) wins as the Strategist.,1,player,0,0,4338,234296fe778047e8db635dd3a4d9aefd8b1ac4129980859a86f99ff4532d570b
+bithynia,102039693,formula,auto,on,player,480,151,The campaign reached its time limit.,0,player,0,0,0,9df1706c49a3f64ccd7af18ccee1867355fb7c9ad4a082c17eabf994b6e7d4fa
+bithynia,102039693,formula,auto,off,player,480,134,The campaign reached its time limit.,0,player,0,0,0,e41cfd5f9580c4d4ff121c675f086cd7579e3c0bb4a84e6258b8b1c796d42d99
+bithynia,102039693,map,auto,on,player,51,7,The Strategist lost control of Bithynia (bithynia).,0,player,1,0,0,c48a5cce5bab5c299009045d7937dddba0fa43cc0641ecc464363e247f3c7c9c
+bithynia,102039693,map,auto,off,player,480,102,The campaign reached its time limit.,0,player,0,0,0,e6c1f02ddf9601a270c051e9531bca8ec286792877ac80abbbc67697ff5edf96
+bithynia,102039693,map,legacy,on,player,480,237,The campaign reached its time limit.,0,player,0,0,0,2dbfe3c67326ff31ea57c9705ed54fb0d8d1861c7cb7d8c9ea265bc226507193
+bithynia,102039693,map,legacy,off,player,480,186,The campaign reached its time limit.,0,player,0,0,0,f7584abc53f877a79df105a36a41439c7fe8a0e9748130f3a76f4847d9102316
+bithynia,255123690,formula,auto,on,player,21,0,The Strategist lost control of Bithynia (bithynia).,0,player,1,0,0,a5addcc5978a93b971712ab7c247307e7a7232410dcb3149c640a7a7e3fcbb5b
+bithynia,255123690,formula,auto,off,player,21,0,The Strategist lost control of Bithynia (bithynia).,0,player,1,0,0,a5addcc5978a93b971712ab7c247307e7a7232410dcb3149c640a7a7e3fcbb5b
+bithynia,255123690,map,auto,on,player,32,7,The Strategist lost control of Bithynia (bithynia).,0,player,1,0,0,6a42b50cc69fe2a955158358994c14f0343f796de57072859f69cc80b5e91069
+bithynia,255123690,map,auto,off,player,32,7,The Strategist lost control of Bithynia (bithynia).,0,player,1,0,0,6a42b50cc69fe2a955158358994c14f0343f796de57072859f69cc80b5e91069
+bithynia,255123690,map,legacy,on,player,427,334,Bithynia (bithynia) wins as the Strategist.,1,player,0,0,4002,3b452cfb7d4c5255919421cdc1b8654dc27d870510cb66eeb7cff393ed0c5580
+bithynia,255123690,map,legacy,off,player,480,189,The campaign reached its time limit.,0,player,0,0,0,4a1eb62644736fb890ec5ae4c44b3d26e12dd424e9fb9dc05cabae9485716755
+bithynia,273473779,formula,auto,on,player,234,9,The Strategist lost control of Bithynia (bithynia).,0,player,1,0,0,47de58ca77fde7e7a5e299d2db5daecba70a97043fc2d3c5a7dfcf8998e0d501
+bithynia,273473779,formula,auto,off,player,148,9,The Strategist lost control of Bithynia (bithynia).,0,player,1,0,0,4611de8047ecbda3eb404c82bfdbe09eb7096f3e0b5407f6f96f01ec46c20a65
+bithynia,273473779,map,auto,on,player,480,238,The campaign reached its time limit.,0,player,0,0,0,a06cfb157504cd99d3e3ee470a52d8bdff16020651409676b024c454ceb48555
+bithynia,273473779,map,auto,off,player,312,12,The Strategist lost control of Bithynia (bithynia).,0,player,1,0,0,b700770e48cc13c365f772d27efbdf176f0f73caf587bdf78e69c693dfebcc0a
+bithynia,273473779,map,legacy,on,player,189,13,The Strategist lost control of Bithynia (bithynia).,0,player,1,0,0,c0aa0744fae088a44a488246662b4be2909b0664b7c9f2f2e3654adbe0ac23dd
+bithynia,273473779,map,legacy,off,player,480,289,The campaign reached its time limit.,0,player,0,0,0,99674e9c10265781fbaf4581df020b09319e03904156ab093f085e48beb06aa3
+bithynia,308837099,formula,auto,on,player,480,95,The campaign reached its time limit.,0,player,0,0,0,5f5f1bcad3b6d1db98d24af093db41baf9376faed0080a7737ab89e7a901fb47
+bithynia,308837099,formula,auto,off,player,76,0,The Strategist lost control of Bithynia (bithynia).,0,player,1,0,0,4837d3f4f4e52f1cf5e0e1a00abac9d20d34f8e768c3ebc1fbadca7bba615d42
+bithynia,308837099,map,auto,on,player,480,277,The campaign reached its time limit.,0,player,0,0,0,95defb215efc594581ec33a162c8f9b67bd0df43296e36c078405c6628e156ca
+bithynia,308837099,map,auto,off,player,480,213,The campaign reached its time limit.,0,player,0,0,0,eef1c2fdbcacc1b8aca5cada6ca3c87673910bf0630a31a671a9e56161ce0f83
+bithynia,308837099,map,legacy,on,player,480,197,The campaign reached its time limit.,0,player,0,0,0,21ca25ad8c98119d2aac5c79bfe08797a822eff1320d31936283747523cfdf89
+bithynia,308837099,map,legacy,off,player,480,56,The campaign reached its time limit.,0,player,0,0,0,d2c463395d64020de958a7dbd214dea02abd6dc8174060e9c6099305278ce98d
+bithynia,562456842,formula,auto,on,player,48,12,The Strategist lost control of Bithynia (bithynia).,0,player,1,0,0,cf3512a73aa49177bc944233549dcf35b233ca64a69a45a95ddd48a576af0f94
+bithynia,562456842,formula,auto,off,player,48,13,The Strategist lost control of Bithynia (bithynia).,0,player,1,0,0,be32df62e1eaf5e87803d95644242df1e96847ce2a4ad3360c73769c293bf873
+bithynia,562456842,map,auto,on,player,44,7,The Strategist lost control of Bithynia (bithynia).,0,player,1,0,0,286669291e8723467b2439f67f11ebbba3057c0bf12a4e24db47da1238cab027
+bithynia,562456842,map,auto,off,player,47,6,The Strategist lost control of Bithynia (bithynia).,0,player,1,0,0,72c2bd3fc36402f59c390979caa4f3676b868dfa5027bc60462325e57ddbdb17
+bithynia,562456842,map,legacy,on,player,480,306,The campaign reached its time limit.,0,player,0,1,0,3a4778a6909e33309423b4121ff3cbc9f3fe1cc835412598697d333cf43cea9a
+bithynia,562456842,map,legacy,off,player,480,193,The campaign reached its time limit.,0,player,0,0,0,c8c6d4edce2bcdc83fb001da15d634aaf2317ce5a19ad015689861f974c2952b
+bithynia,663124146,formula,auto,on,player,480,208,The campaign reached its time limit.,0,player,0,0,0,cb6d42c5e0cf05d436bd01149ecf00e5fdbea62c9e9bd0a9ebce40a864185e40
+bithynia,663124146,formula,auto,off,player,480,111,The campaign reached its time limit.,0,player,0,0,0,1bb66a16810d88d091ed4b93555c9c4c8c61c89a0fa10553336ca05c3950a895
+bithynia,663124146,map,auto,on,player,132,14,The Strategist lost control of Bithynia (bithynia).,0,player,1,0,0,a8c8a2e72cddcd7ec4448426d4ce7a86b5a90a39d37f41e52595352395647bcb
+bithynia,663124146,map,auto,off,player,401,25,The Strategist lost control of Bithynia (bithynia).,0,player,1,0,0,0e055fed835f52bc7f6e7a1ae66c7be7336d14e02e56b6c12a0556d8da14794a
+bithynia,663124146,map,legacy,on,player,480,174,The campaign reached its time limit.,0,player,0,0,0,06e6a27c55c247af097a5d5873006cfa49f4b6dd48972cd92cafd92f1fb8b953
+bithynia,663124146,map,legacy,off,player,480,130,The campaign reached its time limit.,0,player,0,0,0,d458302da8f44249b3fa3f970a62c9abdf0ac5d5e4a491961660b0f943c4a399
+bithynia,810306132,formula,auto,on,player,480,139,The campaign reached its time limit.,0,player,0,0,0,7b31a6d947eb5658c328bdd1bb279236c1facb39955b260b0d29531de1e59249
+bithynia,810306132,formula,auto,off,player,480,154,The campaign reached its time limit.,0,player,0,0,0,3d8ca43ad2fc63c3bbc7346fcc2bdd20c5386b27ef7fc008183e73fbbc6bbaa1
+bithynia,810306132,map,auto,on,player,480,210,The campaign reached its time limit.,0,player,0,0,0,465d1ddc28653c0eedd5c30c4730ba7006670bb58945ed1dd7df3aad2c4f8ce8
+bithynia,810306132,map,auto,off,player,51,10,The Strategist lost control of Bithynia (bithynia).,0,player,1,0,0,fb9de26e22272c08b89ef7c936f86d4bc7dc7a86d8a98059803114bbfd503484
+bithynia,810306132,map,legacy,on,player,480,189,The campaign reached its time limit.,0,player,0,0,0,e327538922ae7f129635ba457f409996b95fb26a70c7d954bfa395cbc86d3f55
+bithynia,810306132,map,legacy,off,player,480,200,The campaign reached its time limit.,0,player,0,0,0,5761f15f7737bd59d7d3ccaa04e038c7f063d633f125447c1d920cc85bcbaf79
+bithynia,863810626,formula,auto,on,player,480,162,The campaign reached its time limit.,0,player,0,0,0,bade386ca6674bbcb674473a2672bedca9f332d558beeaf6e289048567804b85
+bithynia,863810626,formula,auto,off,player,42,9,The Strategist lost control of Bithynia (bithynia).,0,player,1,0,0,431749a055b69c4b35cb0b7e3f56dc7a91eb102559f1f3153166ab6b14383ee9
+bithynia,863810626,map,auto,on,player,114,18,The Strategist lost control of Bithynia (bithynia).,0,player,1,0,0,e497e8ac23574efc7268b79e30e19da760979732a17a56253d5465013f74e8f3
+bithynia,863810626,map,auto,off,player,480,160,The campaign reached its time limit.,0,player,0,0,0,5299e5f342987318ccd39e80a173c6ff3885db7a0172a4557073334bda96222e
+bithynia,863810626,map,legacy,on,player,480,245,The campaign reached its time limit.,0,player,0,0,0,93ab3ef80f12cf7bfbbd3e2e0771ab950020252960a1bd8bfbd3f518a6ef9fb9
+bithynia,863810626,map,legacy,off,player,480,278,The campaign reached its time limit.,0,player,0,0,0,364cfcb0b631858b3858baccdf01a870942841cf2777f5d688bf704382e33fd9
+bithynia,875077343,formula,auto,on,player,95,9,The Strategist lost control of Bithynia (bithynia).,0,player,1,0,0,03e47f05636cccc506ad24ee2f45bf04646c2060645100398aefc879eac35787
+bithynia,875077343,formula,auto,off,player,170,17,The Strategist lost control of Bithynia (bithynia).,0,player,1,0,0,647bf2f220166cb015af0ce27200fe5bdc4b2a27082d12d5702d27fafbb35292
+bithynia,875077343,map,auto,on,player,480,197,The campaign reached its time limit.,0,player,0,0,0,c58dd8ef5ba5ef8bd6c6a7cb7ae564421b9b584a9073c07d3ba48e9c436441cb
+bithynia,875077343,map,auto,off,player,480,65,The campaign reached its time limit.,0,player,0,0,0,7a59ea92ac518e39fe0c7ad7a97db5cf835a90955a9d628091369829082130f2
+bithynia,875077343,map,legacy,on,player,476,334,Bithynia (bithynia) wins as the Strategist.,1,player,0,0,4528,6c602f7f640bbeaff917778b0e2ccf378fb3b2c049a2aa535b4e83e7e6d8d133
+bithynia,875077343,map,legacy,off,player,480,258,The campaign reached its time limit.,0,player,0,0,0,7921fd57b005d2f37a465fd78610d0e17bf81eb60c14c9f9d227c2b866cece4d
+bithynia,937054015,formula,auto,on,player,242,13,The Strategist lost control of Bithynia (bithynia).,0,player,1,0,0,c7d559d04899ca67cb83b71b2f9e53214698d65d131a607abbd838c6d7d11a6f
+bithynia,937054015,formula,auto,off,player,480,55,The campaign reached its time limit.,0,player,0,0,0,9035e4e38b07ffa4d1f19acba77560b58fbe6aeac7175e50ee0ce5b7cbd07fe4
+bithynia,937054015,map,auto,on,player,171,16,The Strategist lost control of Bithynia (bithynia).,0,player,1,0,0,22fa429ba65fdb24ff568e637e1173fb28e6fa1c107de0f2610a1ad8da631276
+bithynia,937054015,map,auto,off,player,480,141,The campaign reached its time limit.,0,player,0,0,0,cc30ad004216e9c5e7987a778ac0d0a84821e33eea6744242a38b090d4497a55
+bithynia,937054015,map,legacy,on,player,480,159,The campaign reached its time limit.,0,player,0,0,0,b6a1caae1a54eaf05059b1a167baa14b5c67dcd74bb5fbce7e8c0a177b2843bd
+bithynia,937054015,map,legacy,off,player,480,157,The campaign reached its time limit.,0,player,0,0,0,3d971877931c8bdd8bda4843ee75feee28269872524773f45167ced459cb8b49

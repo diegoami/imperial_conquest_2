@@ -4,7 +4,7 @@ using static IC2.Engine.Battle.Tactical.General.ImprovedComputerGeneral;
 namespace IC2.Engine.Battle.Tactical.General;
 
 /// <summary>Compare coordinated objectives through the next enemy reply, then play only the winning plan.</summary>
-public sealed class FocusV3 : ITacticalGeneral
+public sealed class FocusV3(bool playerReports = false) : ITacticalGeneral
 {
     // Use a deterministic central draw for each exchange. Never inspect or advance the game's random stream.
     private sealed class Forecast : IBattleDraws
@@ -16,14 +16,14 @@ public sealed class FocusV3 : ITacticalGeneral
     private readonly Forecast _forecast = new();
 
     public TacticalBattleState Place(TacticalBattleState state, TacticalContext context, IBattleDraws draws) =>
-        Execute(state, context, draws, null);
+        Execute(state, context, draws, null, playerReports);
 
     public TacticalBattleState Move(TacticalBattleState state, TacticalContext context, IBattleDraws draws)
     {
         var preview = TacticalContext.From(context.Ruleset);
-        var start = state with { Log = ValueList<TacticalEvent>.Empty };
+        var start = playerReports ? BattleSight.Estimate(state) : state with { Log = ValueList<TacticalEvent>.Empty };
         var side = state.SideToMove;
-        var best = Plans(start, context).MaxBy(plan =>
+        var best = Plans(start, preview).MaxBy(plan =>
         {
             var attack = Execute(start, preview, _forecast, plan);
             var after = TacticalHalfRound.End(attack, preview, _forecast);
@@ -34,7 +34,7 @@ public sealed class FocusV3 : ITacticalGeneral
             }
             return Score(after, side);
         });
-        return Execute(state, context, draws, best);
+        return Execute(state, context, draws, best, playerReports);
     }
 
     private static double Score(TacticalBattleState state, int side)

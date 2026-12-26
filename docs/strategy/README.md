@@ -1,6 +1,6 @@
 # Winning campaigns
 
-[Computer battle options, original rules and historical replays](computer-battles.md)
+[540 paired campaigns and replay results](battle-study.md) · [Computer battle options, original rules and historical replays](computer-battles.md)
 
 [Watch Carthage](https://diegoami.github.io/imperial_conquest_2/play/?demo=carthage) · [OpenIC2 implementation notes](openic2.md) · [Data and trial profiles](../../artifacts/experiments/strategy-atlas/README.md) · [Record a live game](recording.md)
 

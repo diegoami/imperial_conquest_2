@@ -3,7 +3,7 @@ using IC2.Engine.Model;
 namespace IC2.Engine.Battle.Tactical.General;
 
 /// <summary>Focus v2. Decisions see only the pieces and actions available to a player.</summary>
-public sealed class ImprovedComputerGeneral : ITacticalGeneral
+public sealed class ImprovedComputerGeneral(bool playerReports = false) : ITacticalGeneral
 {
     public sealed record Piece(int Slot, string Side, string UnitTypeId, int X, int Y, int Troops,
         int Quality, int Morale, int Moves, int Shots);
@@ -13,13 +13,13 @@ public sealed class ImprovedComputerGeneral : ITacticalGeneral
         Move(state, context, draws);
 
     public TacticalBattleState Move(TacticalBattleState state, TacticalContext context, IBattleDraws draws) =>
-        Execute(state, context, draws, null);
+        Execute(state, context, draws, null, playerReports);
 
     // Null leaves the original Focus v2 decisions intact.
     internal enum Manoeuvre { Concentrate, Hold, Screen, Assault }
     internal sealed record Plan(Manoeuvre Mode, int? Target = null);
 
-    internal static TacticalBattleState Execute(TacticalBattleState state, TacticalContext context, IBattleDraws draws, Plan? plan)
+    internal static TacticalBattleState Execute(TacticalBattleState state, TacticalContext context, IBattleDraws draws, Plan? plan, bool estimate = false)
     {
         // Use the ordinary order validators and human movement for this half-round.
         // Keep the real controller flags on the timeline and at the driver's handoff.
@@ -37,7 +37,7 @@ public sealed class ImprovedComputerGeneral : ITacticalGeneral
         if (context.Observer is { } observe)
             orders.Observer = (s, e, boundary) => observe(Restore(s), e, boundary);
 
-        Piece[] Read() => current.Slots.Select((u, i) => (u, i)).Where(p => p.u.IsLive)
+        Piece[] Read() => (estimate ? BattleSight.Estimate(current) : current).Slots.Select((u, i) => (u, i)).Where(p => p.u.IsLive)
             .Select(p => new Piece(p.i, state.SideOf(p.i) == 0 ? "attacker" : "defender",
                 context.Ruleset.UnitTypes[p.u.Type].Id, p.u.X, p.u.Y, p.u.Troops, p.u.Quality,
                 p.u.Morale, p.u.Moves, p.u.Shots)).ToArray();

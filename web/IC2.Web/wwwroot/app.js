@@ -48,7 +48,8 @@
 
     window.ic2 = {
         demoNation: () => new URLSearchParams(location.search).get("demo"),
-        playerReports: () => new URLSearchParams(location.search).get("information") === "player",
+        playerReports: () => ["player", "campaign"].includes(new URLSearchParams(location.search).get("information")),
+        campaignOnly: () => new URLSearchParams(location.search).get("information") === "campaign",
         demoRules: () => {
             const params = new URLSearchParams(location.search);
             const mode = params.get("computer-battles");
