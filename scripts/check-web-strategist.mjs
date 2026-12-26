@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
 
@@ -8,9 +9,13 @@ if (!url || !modulesRoot)
 
 const require = createRequire(resolve(modulesRoot, "package.json"));
 const { chromium } = require("playwright");
-const excludedFromDemo = ["dacia", "gaul", "illyria", "numidia"];
-const demoNations = ["armenia", "bithynia", "carthage", "celtiberia", "galatia", "greece", "macedonia",
-    "media", "ptolemaic", "rome", "seleucid", "thracia"];
+const excludedFromDemo = ["dacia", "gaul", "illyria", "numidia", "celtiberia", "galatia", "thracia"];
+const demoNations = ["armenia", "bithynia", "carthage", "greece", "macedonia", "media", "ptolemaic", "rome", "seleucid"];
+const catalog = JSON.parse(readFileSync(new URL("../web/IC2.Web/wwwroot/data/strategist-demos.json", import.meta.url)));
+const victories = JSON.parse(readFileSync(new URL("../artifacts/experiments/strategy-atlas/victories.json", import.meta.url)));
+assert.deepEqual(catalog.map(d => d.nation).sort(), demoNations);
+assert.deepEqual(catalog, victories.map(({ nation, seed, round, finalStateHash }) => ({ nation, seed, round, finalStateHash })));
+assert.ok(victories.every(v => v.verifiedSeatSteps > 0 && v.milestones["334"] === v.round));
 const browser = await chromium.launch({
     channel: process.env.IC2_BROWSER_CHANNEL,
     executablePath: process.env.IC2_BROWSER_EXECUTABLE
@@ -30,7 +35,10 @@ try {
     await page.goto(url);
     await button("Pause").waitFor({ timeout: 60000 });
     const nation = await progress.locator("[data-nation-mark]").getAttribute("data-nation-mark");
-    assert.ok(demoNations.includes(nation), `Unexpected Strategist demo nation: ${nation}`);
+    assert.equal(nation, "carthage");
+    const selector = progress.getByRole("combobox", { name: "Watch another civilization" });
+    assert.deepEqual((await selector.locator("option").evaluateAll(options => options.map(o => o.value))).sort(), demoNations);
+    assert.equal(await progress.locator(".demo-seed").innerText(), "Seed 58172");
     assert.match(await progress.locator(".demo-cities").textContent(), /\d+\s*\/\s*334 cities/);
     assert.equal(await button("Save").count(), 0, "the demo is read-only");
     await waitForLaterTurn(await turn());
@@ -46,6 +54,11 @@ try {
     await page.waitForFunction(
         () => Number(document.querySelector("#demo-tactical-battles")?.textContent) > 0,
         null, { timeout: 90000 });
+    await selector.selectOption("greece");
+    await page.waitForURL(/demo=greece/);
+    await progress.locator('[data-nation-mark="greece"]').waitFor({ timeout: 60000 });
+    assert.equal(await selector.inputValue(), "greece");
+    assert.equal(await progress.locator(".demo-seed").innerText(), "Seed 59151");
     await button("Play a campaign").click();
     await button("Begin").waitFor();
     assert.equal(await autosave(), null, "leaving the demo does not autosave it");

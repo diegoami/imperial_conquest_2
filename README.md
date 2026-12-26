@@ -4,6 +4,8 @@ A modern, moddable reimplementation of *Imperial Conquest 2* (1996) — the game
 
 **The reverse-engineering research lives in a separate repository: [diegoami/imperial-conquest-2-research](https://github.com/diegoami/imperial-conquest-2-research)** — save/DAT format writeups, decompiled formulas, evidence-based reports. This repo cites those reports directly.
 
+[Watch a winning campaign](https://diegoami.github.io/imperial_conquest_2/play/?demo=carthage) · [Strategy guide, campaign reports and OpenIC2 notes](docs/strategy/README.md)
+
 ## Quick start
 
 ### Play on Windows

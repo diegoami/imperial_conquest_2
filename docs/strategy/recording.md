@@ -1,0 +1,38 @@
+# Recording a winning campaign in real time
+
+[Choose a civilization](README.md) · [Recorder](../../scripts/record-strategist.mjs) · [Existing Godot observer pilot](../observer-recordings.md)
+
+Use a separate computer for unattended recording. The recorder opens a fresh Chromium session, captures the actual web app at 1920 × 1080 and 25 fps, and waits for the live campaign to finish. It leaves the game clock and delays alone. It records the strategic map and field battle counter. Individual tactical moves resolve offscreen. The browser recording is silent.
+
+Use the shortest campaign, Carthage, as a pilot. Let the computer stay awake. Avoid heavy competing work. Wall-clock time depends on CPU performance and the battles. A full batch takes the sum of the nine sessions plus encoding. Separate computers can take disjoint lists of civilizations.
+
+## Set up the recording computer
+
+Install Git, Node 22 or 24, .NET 10 SDK, Python 3 and FFmpeg with libx264 and ffprobe. Use a clean checkout of the same revision for the site, catalog and recorder. From the repository root run the following.
+
+```sh
+dotnet publish web/IC2.Web -c Release -o rendered/record-site
+node scripts/check-web-publish.mjs rendered/record-site/wwwroot
+npm install --prefix rendered/record-tools --no-package-lock playwright@1.56.1
+npx --prefix rendered/record-tools playwright install chromium ffmpeg
+python3 -m http.server 8781 --bind 127.0.0.1 --directory rendered/record-site/wwwroot
+```
+
+On Linux the Playwright install may need `--with-deps`. On Windows use `py -3` for Python. Leave the local server running. In another terminal at the same checkout run the pilot.
+
+```sh
+node scripts/record-strategist.mjs http://127.0.0.1:8781/ rendered/record-tools rendered/pilot carthage
+```
+
+Use a new folder for the batch. Supply `all` for all nine, or pass just the remaining nations after reviewing the pilot.
+
+```sh
+node scripts/record-strategist.mjs http://127.0.0.1:8781/ rendered/record-tools rendered/batch ptolemaic seleucid greece media rome armenia bithynia macedonia
+```
+
+## Verify and publish
+
+- The recorder checks the selected nation and seed, round progress, 334 cities, winning round and terminal state hash against the [catalog](../../web/IC2.Web/wwwroot/data/strategist-demos.json). It compares the WebM duration with elapsed wall time and the H.264 MP4 duration with the WebM. It leaves the victory visible for five seconds.
+- Keep the raw WebM, MP4 and JSON receipt together. A failed check stops the batch. Investigate before retrying in a new directory. A partial MP4 or a raw capture alone does not establish a win.
+- Before uploading, review the opening, a middle battle and the ending. A suitable title is **Open Imperial Conquest | Carthage conquers 334 cities | Strategist v3 + Focus v3**. Include the demo link, seed, revision, victory turn and [public report](https://github.com/diegoami/imperial_conquest_2/tree/main/docs/strategy) in the description.
+- The script performs no uploads. Keep channel access and publication decisions separate from the recording computer.

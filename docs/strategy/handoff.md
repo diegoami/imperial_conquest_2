@@ -2,6 +2,8 @@
 
 For the next agent or session, whatever its tool. Written 2026-12-25. Read `AGENTS.md`, `CLAUDE.md` and `docs/cloud-mode.md` first; labels on GitHub are the live status.
 
+[Winning campaign guide, public reports and OpenIC2 notes](README.md)
+
 ## Where it stands
 
 | Issue | What | State |

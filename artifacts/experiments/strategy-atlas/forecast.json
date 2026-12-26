@@ -1,0 +1,117 @@
+{
+  "version": 1,
+  "planner": "strategist-v3",
+  "general": "focus-v3",
+  "playerMoraleBonus": 0,
+  "opponentMoraleBonus": 3,
+  "features": [
+    "intercept",
+    "attacking",
+    "deltaLogMen",
+    "deltaLogUnits",
+    "deltaQuality",
+    "deltaMorale",
+    "deltaLargest",
+    "deltaHeavyInfantry",
+    "deltaArchers",
+    "deltaLightCavalry",
+    "deltaHeavyCavalry",
+    "largest",
+    "heavyInfantry",
+    "archers",
+    "lightCavalry",
+    "heavyCavalry"
+  ],
+  "coefficients": {
+    "Victory": [
+      -0.89101,
+      0.06848,
+      6.0308,
+      -0.07994,
+      2.88568,
+      3.63026,
+      -0.12106,
+      8.75191,
+      1.67229,
+      5.72598,
+      8.5768,
+      0.70787,
+      0.78541,
+      1.06925,
+      0.62688,
+      1.64829
+    ],
+    "Own": [
+      -0.05158,
+      0.04401,
+      1.94511,
+      0.18977,
+      1.01384,
+      1.08173,
+      0.30156,
+      2.18281,
+      0.21473,
+      1.69362,
+      2.50473,
+      0.04524,
+      -0.22371,
+      0.28658,
+      0.02622,
+      0.27934
+    ],
+    "Enemy": [
+      0.81442,
+      -0.0294,
+      -1.60022,
+      -0.10244,
+      -0.73652,
+      -1.53961,
+      -0.03536,
+      -1.87296,
+      -0.42756,
+      -1.55576,
+      -1.98816,
+      -1.07303,
+      -1.10167,
+      -0.423,
+      -0.12986,
+      -0.87814
+    ]
+  },
+  "attackMinimums": {
+    "ordinary": [
+      0.68,
+      0.27
+    ],
+    "precious": [
+      0.82,
+      0.4
+    ],
+    "urgent": [
+      0.53,
+      0.14
+    ]
+  },
+  "example": {
+    "bothArmies": {
+      "morale": 60,
+      "units": [
+        {
+          "type": "heavy_infantry",
+          "troops": 4000,
+          "quality": 5
+        },
+        {
+          "type": "archers",
+          "troops": 2000,
+          "quality": 6
+        }
+      ]
+    },
+    "attacking": true,
+    "win": 0.59238269,
+    "ownRetained": 0.28473694,
+    "enemyRetained": 0.1316802,
+    "defendingWin": 0.5757484
+  }
+}

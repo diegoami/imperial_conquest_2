@@ -1,5 +1,7 @@
 # Producing and finding observer videos
 
+For real-time Strategist v3 browser sessions see [Recording a winning campaign](strategy/recording.md). The Godot pilot below uses a different workflow.
+
 ## Where the videos are
 
 Run commands from the repository root. Recordings are large, git-ignored files under `rendered/`; committing scripts does **not** upload the videos.

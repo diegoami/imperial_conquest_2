@@ -18,7 +18,7 @@ In Classical Faithful, an army gets three extra morale points when it enters tac
 
 ## Web
 
-The browser game's `/play/` page automatically starts a live Classical Faithful campaign and picks one of twelve Strategist civilizations. The demo excludes Dacia, Gaul, Illyria, and Numidia, each of which peaked below 50 cities in the tactical benchmark. Galatia is eligible after reaching 326 of 334 cities in that benchmark. The campaign chooser for manual play offers all sixteen civilizations. [Tactical benchmark results](tactical-campaign-comparison.md)
+The browser game opens with Carthage on seed 58172. Use the civilization selector on the map to start another of the [nine verified openings](README.md). Each selection starts a new live simulation and gives you a shareable URL such as `/play/?demo=greece`. Keep the improved general on for the reference run. The completion screen displays **Verified conquest** when the terminal state matches the catalog. All sixteen civilizations remain available for manual play.
 
 The map, city count, and tactical field battle count update as the demo plays. Select **Pause** to stop and inspect the map or **Play a campaign** to start or resume your own game. Adding `?play=1` opens the campaign picker directly. The demo leaves player save slots available.
 
