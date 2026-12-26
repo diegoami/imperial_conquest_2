@@ -15,3 +15,8 @@ higher unity requirements. Reserve 60211–60214 for an independent paired
 test in Rome and Macedonia. Compare standard planning with the same early
 army protection alone. Use the original credit and unity settings for both.
 Keep these results separate from the first study.
+
+## Numidia follow-up
+
+After a 301-city finish on the screen, reserve 60301–60308 for a separate
+Numidia search using standard Focus v3 planning. Report all eight runs.
