@@ -214,6 +214,7 @@ public sealed partial class Strategist(StrategistSettings settings, bool tactica
         }
 
         ReadArmies();
+        if (Specialists) Specialize();
         _held = [.. Homes.Select(home => home.Id)];
         _before = Mine.ToDictionary(army => army.Id, StringComparer.Ordinal);
         _dangers = Mine.ToDictionary(army => army.Id, army => $"{_did.GetValueOrDefault(army.Id, "-")}; enemies in 11: " + string.Join(' ', _armies.Values

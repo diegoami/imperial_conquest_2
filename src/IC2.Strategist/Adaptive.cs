@@ -7,7 +7,7 @@ public sealed partial class Strategist
 {
     internal string Trial { get; set; } = "baseline";
     internal Func<int>? Mobilized { get; set; }
-    private bool Roles => Trial is "roles" or "both";
+    private bool Roles => Specialists || Trial is "roles" or "both";
     private double _budget, _expansion, _battle;
     private double Credit => settings.Credit - 0.25 * _budget;
     private int HoldUnity => settings.HoldUnity + (int)Math.Round(50 * _expansion);
@@ -20,7 +20,7 @@ public sealed partial class Strategist
             _budget = _expansion = _battle = Trial == "one" ? 1 : 0;
             return;
         }
-        if (Trial is not ("caution" or "both")) return;
+        if (Trial is not ("caution" or "both" or "combined")) return;
         var homes = Homes.Select(Tile).ToArray();
         var near = _armies.Values.Where(a => Hostile(a.Nation)).Sum(a =>
             a.Field * Unit((24 - homes.Select(t => _map.Distance(t, a.Tile)).DefaultIfEmpty(24).Min()) / 16.0));
@@ -40,7 +40,7 @@ public sealed partial class Strategist
     private double Guard(Stack army, bool capital)
     {
         if (capital || _turn >= 450) return 0;
-        if (Trial is "caution" or "both")
+        if (Trial is "caution" or "both" or "combined")
         {
             var backup = Mine.Where(a => a != army && _map.Distance(army.Tile,a.Tile) <= 12).Sum(a => a.Field);
             return _battle / (1 + backup / Math.Max(1.0, army.Field));
@@ -89,6 +89,18 @@ public sealed partial class Strategist
         var stock = units.Sum(u=>Added.GetValueOrDefault(u)) / 125.0;
         var target = 3 + 5*margin + 6*Unit((pressure-cover)/30000) + 2*(1-siege);
         var field = Unit(0.5 + (target-stock)/3 + 0.2*Unit(pressure/20000));
+        if (Specialists)
+        {
+            // Complete a coherent formation. A safe depot with a screen can concentrate on walls.
+            var screens = Mine.Where(a=>a!=here && Hunter(a)>0.6 && _map.Distance(place,a.Tile)<=30).Sum(a=>a.Field);
+            var danger = Unit((pressure + 0.5*largest - screens) / 24000);
+            var depth = Unit(screens / 32000.0);
+            var mission = Unit(0.52 + 0.45*danger + 0.15*margin - 0.32*depth - 0.22*siege);
+            var committed = Unit(units.Count / 6.0);
+            var role = Unit((stock / Math.Max(1,units.Count) - 0.3) / 0.5);
+            field = Unit(mission + 0.65*committed*(role-0.5));
+            if (pressure > screens + 16000) field = Math.Max(field,0.85);
+        }
         var cash = Unit(available/4000.0);
         var mobilized = Mobilized!();
         if (mobilized >= 100) return null;
