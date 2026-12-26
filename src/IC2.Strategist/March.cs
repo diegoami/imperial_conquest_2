@@ -2,9 +2,13 @@ using System.Globalization;
 
 namespace IC2.Experiments;
 
+public sealed record StagingDecision(string Army, int Units, int From, int To, bool Danger, string[] Towns);
+
 /// <summary>What one stack does in its turn: strike, besiege, batter, hire, rest or march on.</summary>
 public sealed partial class Strategist
 {
+    internal Action<StagingDecision>? ObserveStaging { get; set; }
+
     private readonly HashSet<string> _guarded = new(StringComparer.Ordinal);
 
     private sealed record Target(double Score, string Name, double Turns);
@@ -79,6 +83,7 @@ public sealed partial class Strategist
         if (Staging(army))
         {
             Tally(army, "staging");
+            ObserveStaging?.Invoke(new(army.Id, army.Units, army.Tile, army.Tile, Threatened(army.Tile, army), RecruitingSites(army)));
             return;
         }
 
@@ -330,6 +335,11 @@ public sealed partial class Strategist
         return _own.Training.Count(slot => !slot.Ready && slot.StateCode >= slot.ReadyAtStateCode - 8 && _cities.TryGetValue(slot.CityId, out var town)
             && _map.Distance(Tile(town), army.Tile) <= 2) >= Math.Min(4, settings.MarchUnits - army.Units);
     }
+
+    private string[] RecruitingSites(Stack army) => _own.Training
+        .Where(slot => !slot.Ready && slot.StateCode >= slot.ReadyAtStateCode - 8
+            && _cities.TryGetValue(slot.CityId, out var town) && _map.Distance(Tile(town), army.Tile) <= 2)
+        .Select(slot => slot.CityId).Distinct(StringComparer.Ordinal).ToArray();
 
     /// <summary>Everybody near a capital that must fall assaults it, sure of failing or not.</summary>
     private bool Batter(Stack army, Dictionary<int, int> reach)
