@@ -1,0 +1,38 @@
+{
+  "seeds": [
+    102039693,
+    255123690,
+    273473779,
+    308837099,
+    562456842,
+    663124146,
+    810306132,
+    863810626,
+    875077343,
+    937054015
+  ],
+  "nations": [
+    "ptolemaic",
+    "seleucid",
+    "carthage",
+    "rome",
+    "greece",
+    "macedonia",
+    "media",
+    "armenia",
+    "bithynia"
+  ],
+  "planning": "standard v3",
+  "general": "focus-v3",
+  "information": "player",
+  "arms": [
+    "formula",
+    "map",
+    "legacy-map"
+  ],
+  "repeat": [
+    false,
+    true
+  ],
+  "policy": "Untuned paired holdout. Legacy map isolates peace. Reuse every seed in every cell. Verify all wins."
+}
