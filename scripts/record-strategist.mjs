@@ -42,7 +42,7 @@ try {
             await page.locator(".demo-choice").waitFor({ timeout: 120000 });
             assert.equal(await page.locator(".demo-choice").inputValue(), run.nation);
             assert.equal(await page.locator(".demo-seed").innerText(), "Seed " + run.seed);
-            assert.equal(await page.getByRole("checkbox", { name: /Player reports/ }).isChecked(), player);
+            assert.equal(await page.locator("#demo-reports").isChecked(), player);
             let previous = -1;
             while (!await page.locator(".game-end").count()) {
                 const turn = Number(await page.locator("#turn").innerText());

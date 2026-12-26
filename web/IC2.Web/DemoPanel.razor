@@ -1,0 +1,22 @@
+<section class="demo-panel @PanelClass" aria-label="@Label">
+    <div class="panel-bar">
+        <button class="panel-grip" type="button" aria-label="Move @Label" title="Drag to move, use arrow keys or click to change corners">
+            <span aria-hidden="true">⠿</span> @Title
+        </button>
+        <button class="panel-toggle" type="button" aria-label="@($"{(_collapsed ? "Restore" : "Minimize")} {Label}")"
+                aria-expanded="@(_collapsed ? "false" : "true")" @onclick="() => _collapsed = !_collapsed">
+            @(_collapsed ? "+" : "−")
+        </button>
+    </div>
+    <div class="panel-content" hidden="@_collapsed">@ChildContent</div>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public string PanelClass { get; set; } = "";
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter, EditorRequired] public RenderFragment Title { get; set; } = default!;
+    [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = default!;
+    [Parameter] public bool StartCollapsed { get; set; }
+    private bool _collapsed;
+    protected override void OnInitialized() => _collapsed = StartCollapsed;
+}

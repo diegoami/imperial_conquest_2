@@ -16,7 +16,16 @@ public partial class App
     private DemoOpening _demo = default!;
     private string? _demoFinalHash;
 
+    private int _demoDelay = 1500;
+    private string? _demoArmyNation;
     private bool _playerReports;
+
+    private void AdjustDelay(int direction)
+    {
+        _demoDelay = _demoDelay == 350 && direction > 0 ? 500 : Math.Clamp(_demoDelay + direction * 500, 350, 30000);
+    }
+
+    private async Task LocateArmy(int x, int y) => await JS.InvokeVoidAsync("ic2Map.locateArmy", _canvas, x, y);
 
     private async Task ChangeReports(ChangeEventArgs args)
     {
@@ -50,6 +59,7 @@ public partial class App
             var requested = await JS.InvokeAsync<string?>("ic2.demoNation");
             _demo = _demoOpenings.FirstOrDefault(d => d.Nation == requested) ?? _demoOpenings.First();
             _demoFinalHash = null;
+            _demoArmyNation = null;
             var nation = _demo.Nation;
             var scenario = opening.Scenario with
             {
@@ -103,7 +113,15 @@ public partial class App
         {
             while (!session.IsGameOver)
             {
-                await Task.Delay(350, playback.Token);
+                // Recheck the live setting so speeding up also shortens a long wait already in progress.
+                var started = Environment.TickCount64;
+                while (true)
+                {
+                    var remaining = _demoDelay - (Environment.TickCount64 - started);
+                    if (remaining <= 0) break;
+                    await Task.Delay((int)Math.Min(remaining, 100), playback.Token);
+                }
+                playback.Token.ThrowIfCancellationRequested();
                 var round = session.State.Calendar.TurnIndex;
                 do
                 {

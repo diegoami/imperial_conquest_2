@@ -109,37 +109,105 @@
                 <canvas class="map-viewport" tabindex="0"
                         aria-label="@(DemoActive ? "Strategist campaign map. Drag to pan." : "Strategic map. Drag to pan. Use arrow keys to place the map cursor and Enter to select or order.")"
                         @ref="_canvas" @onclick="PickTile" @oncontextmenu="InspectTile" @oncontextmenu:preventDefault></canvas>
-                <button type="button" class="minimap" aria-label="Minimap. Click to centre on a tile or press Enter to fit the map.">
-                    <canvas aria-hidden="true"></canvas>
-                </button>
+                @if (DemoActive)
+                {
+                    <DemoPanel PanelClass="demo-mini" Label="minimap">
+                        <Title>Minimap</Title>
+                        <ChildContent>
+                            <button type="button" class="minimap" aria-label="Minimap. Click to centre on a tile or press Enter to fit the map.">
+                                <canvas aria-hidden="true"></canvas>
+                            </button>
+                        </ChildContent>
+                    </DemoPanel>
+                }
+                else
+                {
+                    <button type="button" class="minimap" aria-label="Minimap. Click to centre on a tile or press Enter to fit the map.">
+                        <canvas aria-hidden="true"></canvas>
+                    </button>
+                }
                 <output class="map-tile" aria-label="Tile details" hidden></output>
                 <output class="map-order" aria-label="Order preview" hidden></output>
                 @if (DemoActive)
                 {
-                    <section class="demo-progress" aria-label="Strategist progress">
-                        <strong data-nation-mark="@HumanNation" class="nation-mark" aria-hidden="true"></strong>
-                        <select class="demo-choice" aria-label="Watch another civilization" value="@HumanNation" @onchange="ChangeDemo">
-                            @foreach (var entry in _demoOpenings)
+                    var enemies = _session!.State.Nations.Where(n => !n.Eliminated && n.Id != HumanNation &&
+                        _session.State.Relations.Get(HumanNation, n.Id) == _session.Ruleset.Diplomacy.StateCodes.War).ToArray();
+                    <DemoPanel PanelClass="demo-progress" Label="Strategist progress">
+                        <Title>Turn <strong id="turn">@_session.State.Calendar.TurnIndex</strong> · @_session.State.Calendar.YearBc BC</Title>
+                        <ChildContent>
+                            <strong data-nation-mark="@HumanNation" class="nation-mark" aria-hidden="true"></strong>
+                            <select class="demo-choice" aria-label="Watch another civilization" value="@HumanNation" @onchange="ChangeDemo">
+                                @foreach (var entry in _demoOpenings)
+                                {
+                                    <option value="@entry.Nation">@NationName(entry.Nation)</option>
+                                }
+                            </select>
+                            <span class="demo-seed">Seed @_demo.Seed</span>
+                            <span class="demo-cities">@_session.State.CountCitiesOwnedBy(HumanNation) / @_session.State.Cities.Count cities</span>
+                            <span>Field battles <strong id="demo-tactical-battles">@_demoTacticalBattles</strong></span>
+                            <div class="demo-pace">
+                                <span>Turn delay</span>
+                                <button aria-label="Decrease turn delay" disabled="@(_demoDelay <= 350)" @onclick="() => AdjustDelay(-1)">−</button>
+                                <output aria-label="Seconds between turns">@((_demoDelay / 1000.0).ToString("0.0#")) s</output>
+                                <button aria-label="Increase turn delay" disabled="@(_demoDelay >= 30000)" @onclick="() => AdjustDelay(1)">+</button>
+                            </div>
+                            <details class="demo-settings">
+                                <summary>Settings · @(_playerReports ? "Player reports" : "Full information")</summary>
+                                <label class="demo-general" title="Restart with estimated army strength, word bands and hidden foreign stores">
+                                    <input type="checkbox" id="demo-reports" checked="@_playerReports" @onchange="ChangeReports" /> Player reports (restart)
+                                </label>
+                                <label class="demo-general" title="Pause to change the Strategist’s general">
+                                    <input type="checkbox" disabled="@(_demoPlayback is not null || _session.IsGameOver)"
+                                           @bind="_session.StrategistImprovedGeneral" /> Improved Computer General
+                                </label>
+                            </details>
+                            @if (!_session.IsGameOver && !string.IsNullOrEmpty(_message))
                             {
-                                <option value="@entry.Nation">@NationName(entry.Nation)</option>
+                                <span role="status">@_message</span>
                             }
-                        </select>
-                        <span class="demo-seed">Seed @_demo.Seed</span>
-                        <label class="demo-general" title="Restart with estimated army strength, word bands and hidden foreign stores">
-                            <input type="checkbox" checked="@_playerReports" @onchange="ChangeReports" /> Player reports (restart)
-                        </label>
-                        <label class="demo-general" title="Pause to change the Strategist’s general">
-                            <input type="checkbox" disabled="@(_demoPlayback is not null || _session.IsGameOver)"
-                                   @bind="_session.StrategistImprovedGeneral" /> Improved Computer General
-                        </label>
-                        <span class="demo-cities">@_session.State.CountCitiesOwnedBy(HumanNation) / @_session.State.Cities.Count cities</span>
-                        <span>Turn <strong id="turn">@_session.State.Calendar.TurnIndex</strong> · @_session.State.Calendar.YearBc BC</span>
-                        <span>Tactical field battles <strong id="demo-tactical-battles">@_demoTacticalBattles</strong></span>
-                        @if (!_session.IsGameOver && !string.IsNullOrEmpty(_message))
-                        {
-                            <span role="status">@_message</span>
-                        }
-                    </section>
+                        </ChildContent>
+                    </DemoPanel>
+                    <DemoPanel PanelClass="demo-wars" Label="Current wars">
+                        <Title>At war · @enemies.Length</Title>
+                        <ChildContent>
+                            @if (enemies.Length == 0)
+                            {
+                                <span>@NationName(HumanNation) is at peace</span>
+                            }
+                            @foreach (var enemy in enemies)
+                            {
+                                <div @key="enemy.Id"><span class="nation-mark" data-nation-mark="@enemy.Id" aria-hidden="true"></span>@enemy.Name</div>
+                            }
+                        </ChildContent>
+                    </DemoPanel>
+                    var armyNation = enemies.FirstOrDefault(n => n.Id == _demoArmyNation)?.Id ?? HumanNation;
+                    var forces = _session.State.Armies.Where(a => a.Nation == armyNation).ToArray();
+                    <DemoPanel PanelClass="demo-armies" Label="Army locations" StartCollapsed="true">
+                        <Title>Armies · @forces.Length</Title>
+                        <ChildContent>
+                            <select aria-label="Show armies of" value="@armyNation" @onchange="e => _demoArmyNation = e.Value?.ToString()">
+                                <option value="@HumanNation">@NationName(HumanNation)</option>
+                                @foreach (var enemy in enemies)
+                                {
+                                    <option value="@enemy.Id">@enemy.Name</option>
+                                }
+                            </select>
+                            @if (forces.Length == 0)
+                            {
+                                <span>No active armies</span>
+                            }
+                            @foreach (var army in forces)
+                            {
+                                var fleet = army.AboardFleetId is { } id ? _session.State.FleetById(id) : null;
+                                var x = fleet?.X ?? army.X;
+                                var y = fleet?.Y ?? army.Y;
+                                <button @key="army.Id" class="army-location" title="Centre map on @army.Id" @onclick="() => LocateArmy(x, y)">
+                                    <strong>@army.Id</strong> · @army.TotalTroops men
+                                    <span>@(fleet is null ? "Land" : "Aboard " + fleet.Id) · @x, @y</span>
+                                </button>
+                            }
+                        </ChildContent>
+                    </DemoPanel>
                 }
                 @if (_turnInProgress)
                 {

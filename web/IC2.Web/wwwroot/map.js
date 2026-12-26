@@ -246,6 +246,59 @@
         }
     }
 
+    function connectPanels(view) {
+        const { root, controller: { signal } } = view;
+        const panels = [...root.querySelectorAll(".demo-panel")];
+        if (!panels.length) return;
+        const resize = new ResizeObserver(() => {
+            for (const panel of panels) {
+                if (panel.style.left) place(panel, panel.offsetLeft, panel.offsetTop);
+            }
+            requestDraw(view);
+        });
+        function place(panel, x, y) {
+            panel.style.inset = clamp(y, 0, root.clientHeight - panel.offsetHeight) + "px auto auto " +
+                clamp(x, 0, root.clientWidth - panel.offsetWidth) + "px";
+        }
+        resize.observe(root);
+        signal.addEventListener("abort", () => resize.disconnect());
+        for (const panel of panels) {
+            resize.observe(panel);
+            const grip = panel.querySelector(".panel-grip");
+            let drag, moved;
+            const front = () => panels.forEach(p => p.classList.toggle("front", p === panel));
+            panel.addEventListener("pointerdown", front, { signal });
+            panel.addEventListener("focusin", front, { signal });
+            grip.addEventListener("pointerdown", e => {
+                if (!e.isPrimary || e.button !== 0) return;
+                grip.setPointerCapture(e.pointerId);
+                moved = false;
+                drag = { id: e.pointerId, x: e.clientX, y: e.clientY, left: panel.offsetLeft, top: panel.offsetTop };
+            }, { signal });
+            grip.addEventListener("pointermove", e => {
+                if (drag?.id !== e.pointerId) return;
+                const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+                if (!moved && Math.hypot(dx, dy) < 4) return;
+                moved = true;
+                place(panel, drag.left + dx, drag.top + dy);
+            }, { signal });
+            grip.addEventListener("lostpointercapture", () => { drag = null; }, { signal });
+            grip.addEventListener("click", e => {
+                if (moved && e.detail) return;
+                const right = panel.offsetLeft + panel.offsetWidth / 2 > root.clientWidth / 2;
+                const bottom = panel.offsetTop + panel.offsetHeight / 2 > root.clientHeight / 2;
+                place(panel, bottom ? 8 : root.clientWidth - panel.offsetWidth - 8,
+                    right ? root.clientHeight - panel.offsetHeight - 8 : 8);
+            }, { signal });
+            grip.addEventListener("keydown", e => {
+                const delta = { ArrowLeft: [-16, 0], ArrowRight: [16, 0], ArrowUp: [0, -16], ArrowDown: [0, 16] }[e.key];
+                if (!delta) return;
+                e.preventDefault();
+                place(panel, panel.offsetLeft + delta[0], panel.offsetTop + delta[1]);
+            }, { signal });
+        }
+    }
+
     function connectInput(view) {
         const { canvas, root, miniButton } = view;
         Object.entries(view.cameraButtons).forEach(([action, button]) => {
@@ -945,7 +998,7 @@
                 ctx.strokeRect(main.left + x * main.scale, main.top + y * main.scale, main.scale, main.scale);
                 ctx.setLineDash([]);
             }
-            drawMinimap(view, main);
+            if (view.mini.offsetWidth) drawMinimap(view, main);
             updateTileDetails(view);
             view.zoomOutput.textContent = `L${level + 1} ${levels[level]}`;
             const disabled = {
@@ -977,6 +1030,7 @@
             view.backgrounds = terrainTextures(view);
             view.stops = stops(view);
             connectInput(view);
+            connectPanels(view);
             view.resize = new ResizeObserver(() => {
                 if (!view.camera || !root.isConnected)
                     return;
@@ -1085,6 +1139,10 @@
         pick(canvas, x, y) {
             const view = views.get(canvas);
             return view?.camera ? pick(view, x, y) : null;
+        },
+        locateArmy(canvas, x, y) {
+            const view = views.get(canvas);
+            setCamera(view, cameraAt(view, x + .5, y + .5, Math.max(view.camera.scale, view.stops[2])));
         },
         // Coordinate jump shared by map links and the future turn report.
         jump(canvas, x, y, ease = false) {

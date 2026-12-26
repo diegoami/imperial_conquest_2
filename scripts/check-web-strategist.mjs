@@ -21,7 +21,7 @@ const browser = await chromium.launch({
     executablePath: process.env.IC2_BROWSER_EXECUTABLE
 });
 try {
-    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const page = await browser.newPage({ hasTouch: true, viewport: { width: 390, height: 844 } });
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
     const button = name => page.getByRole("button", { name, exact: true });
@@ -47,18 +47,65 @@ try {
     await button("Pause").click();
     await button("Resume").waitFor();
     const pausedAt = await turn();
+    const delay = progress.locator(".demo-pace output");
+    assert.equal(await delay.textContent(), "1.5 s");
+    await button("Increase turn delay").tap();
+    assert.equal(await delay.textContent(), "2.0 s");
+    for (let i = 0; i < 4; i++) await button("Decrease turn delay").tap();
+    assert.equal(await delay.textContent(), "0.35 s");
+    for (const name of ["Strategist progress", "minimap", "Current wars"]) {
+        await button("Minimize " + name).tap();
+        await button("Restore " + name).tap();
+    }
+    await button("Restore Army locations").tap();
+    const army = page.locator(".army-location").first();
+    await army.waitFor();
+    const camera = () => page.evaluate(() => window.ic2Map.readCamera(document.querySelector(".map-viewport")));
+    const before = await camera();
+    await army.tap();
+    assert.notDeepEqual(await camera(), before);
+    const enemies = await page.locator(".demo-wars [data-nation-mark]").evaluateAll(nodes => nodes.map(n => n.dataset.nationMark));
+    const armies = page.getByLabel("Show armies of");
+    assert.deepEqual(await armies.locator("option").evaluateAll(nodes => nodes.map(n => n.value)), ["carthage", ...enemies]);
+    if (enemies.length) {
+        await armies.selectOption(enemies[0]);
+        assert.equal(await armies.inputValue(), enemies[0]);
+    }
+    await button("Minimize Army locations").tap();
+    const grip = button("Move minimap");
+    const start = await grip.boundingBox();
+    await page.mouse.move(start.x + 7, start.y + 7);
+    await page.mouse.down();
+    await page.mouse.move(start.x + 47, start.y - 113, { steps: 5 });
+    await page.mouse.up();
+    assert.equal((await grip.boundingBox()).y, start.y - 120);
+    await grip.press("ArrowRight");
+    assert.equal((await grip.boundingBox()).x, start.x + 56);
     await page.waitForTimeout(1000);
     assert.equal(await turn(), pausedAt);
+    const touch = await page.context().newCDPSession(page);
+    const counter = button("Move Strategist progress");
+    const box = await counter.boundingBox();
+    const touchAt = (type, offset) => touch.send("Input.dispatchTouchEvent", {
+        type, touchPoints: type === "touchEnd" ? [] : [{ x: box.x + 15, y: box.y + 15 + offset }]
+    });
+    await touchAt("touchStart", 0);
+    await touchAt("touchMove", 48);
+    await touchAt("touchEnd", 48);
+    assert.equal((await counter.boundingBox()).y, box.y + 48);
+    await touch.detach();
     await button("Resume").click();
     await waitForLaterTurn(pausedAt);
+    assert.equal((await counter.boundingBox()).y, box.y + 48);
     await page.waitForFunction(
         () => Number(document.querySelector("#demo-tactical-battles")?.textContent) > 0,
         null, { timeout: 90000 });
-    const reports = page.getByRole("checkbox", { name: /Player reports/ });
+    await progress.locator("summary").click();
+    const reports = page.locator("#demo-reports");
     assert.equal(await reports.isChecked(), false);
     await reports.check();
     await page.waitForURL(/information=player/);
-    await reports.waitFor({ timeout: 60000 });
+    await reports.waitFor({ state: "attached", timeout: 60000 });
     assert.equal(await reports.isChecked(), true);
     await waitForLaterTurn(await turn());
     await selector.selectOption("greece");
