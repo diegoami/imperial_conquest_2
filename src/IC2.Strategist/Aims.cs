@@ -20,9 +20,9 @@ public sealed partial class Strategist
     private string? _opening;
     private readonly Dictionary<string, double> _weights = new(StringComparer.Ordinal); // this turn's; cleared when a relation may have changed
 
-    private bool Finishing => Reinforcements && Unity >= settings.HoldUnity && _cities.Count - _own.Nation.Cities <= 40;
+    private bool Finishing => Reinforcements && Unity >= HoldUnity && _cities.Count - _own.Nation.Cities <= 40;
 
-    private bool MayOpenWar(int homes) => homes >= 40 && Unity >= settings.HoldUnity
+    private bool MayOpenWar(int homes) => homes >= 40 && Unity >= HoldUnity
         && _nations.Values.Count(nation => Hostile(nation.Id) && !nation.Eliminated && nation.Cities > 6) < (Restless ? 4 : 3);
     private readonly HashSet<string> _lazy = new(StringComparer.Ordinal);
     private int _idleTurns;
@@ -90,7 +90,7 @@ public sealed partial class Strategist
         }
 
         // Every other nation is left in peace while there is work in the wars we have.
-        return Unity >= settings.HoldUnity && nation == _next && (place == 0 || !_busy) ? Math.Max(weight, 1) : _busy ? 0 : weight * 0.05;
+        return Unity >= HoldUnity && nation == _next && (place == 0 || !_busy) ? Math.Max(weight, 1) : _busy ? 0 : weight * 0.05;
     }
 
     /// <summary>How many towns its fall should bring, by the public capture rules.</summary>
@@ -153,7 +153,7 @@ public sealed partial class Strategist
             var candidates = _trainAim.TryGetValue(army.Id, out var old) ? _aims.Take(5).Prepend(old) : _aims.Take(5);
             foreach (var nation in candidates)
             {
-                if (!taken.Contains(nation) && (Hostile(nation) || (nation == _aims[0] && Unity >= settings.HoldUnity)) && CapitalOf(nation) is { } capital
+                if (!taken.Contains(nation) && (Hostile(nation) || (nation == _aims[0] && Unity >= HoldUnity)) && CapitalOf(nation) is { } capital
                     && Worn(capital) * (nation == old ? 0.75 : 0.95) < army.Rested && _map.MarchTo(Tile(capital))[army.Tile] < 200)
                 {
                     choice = nation;

@@ -70,10 +70,13 @@ internal static class ObserverStrategistRun
             ? new StreamWriter(new FileStream(tracePath, FileMode.CreateNew)) : null;
         var decisions = new List<StagingDecision>();
         var recruits = new List<IC2.Engine.Recruitment.Commands.RecruitMobilized>();
+        var trial = Environment.GetEnvironmentVariable("IC2_STUDY_ARM") ?? "baseline";
+        using var reasons = Environment.GetEnvironmentVariable("IC2_STUDY_TRACE") is { } log
+            ? new StreamWriter(new FileStream(log, FileMode.CreateNew)) : null;
         ObserverStrategist.Attach(session, nation, reinforcements: candidate,
             recordOrder: replay is null ? null : pending.Add, preservation: preservation, playerReports: playerReports,
             campaignOnly: campaignOnly, observeStaging: trace == null ? null : decisions.Add,
-            observeRecruit: trace == null ? null : recruits.Add);
+            observeRecruit: trace == null ? null : recruits.Add, trial: trial, trace: reasons);
         var path = options.Need("out");
         using var output = new StreamWriter(new FileStream(path, FileMode.CreateNew));
         var strategist = preservation switch
@@ -84,7 +87,7 @@ internal static class ObserverStrategistRun
         };
         var header = Json.Compact(new
         {
-            scenario = scenario.Id, nation, seed, strategist, battles, computerBattles, repeatTurn,
+            scenario = scenario.Id, nation, seed, strategist, trial, battles, computerBattles, repeatTurn,
             mapPeace = legacyPeace ? "legacy" : "auto", information = playerReports ? "player" : "full",
             battleInformation = battleReports ? "player" : "full",
             engine = Identity.Engine(),

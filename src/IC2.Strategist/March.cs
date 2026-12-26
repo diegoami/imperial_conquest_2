@@ -156,7 +156,7 @@ public sealed partial class Strategist
         }
 
         var safe = ready.Where(step => !Threatened(step.Key, army)).ToList();
-        if (ready.Count > 0 && (safe.Count > 0 || Value(town, army.Siege) >= 9))
+        if (ready.Count > 0 && (safe.Count > 0 || (Value(town, army.Siege) >= 9 && (!Roles || Hunter(army) >= 0.5))))
         {
             _claimed[choice.Name] = 1;
             Go(army, (safe.Count > 0 ? safe : ready)[0].Key);
@@ -284,12 +284,13 @@ public sealed partial class Strategist
             var precious = Precious(army);
             var urgent = capital || raider || _turn >= 450;
             // Protect the field force while the seat has little strategic depth.
-            var exposed = Preservation != ArmyPreservation.Standard && _own.Nation.Cities < 40 && !capital && _turn < 450;
-            if (!odds.CanAttack(urgent && !exposed, precious || exposed)) return false;
+            var guard = Guard(army, capital);
+            if (Roles && !capital && _turn < 450) guard = Math.Max(guard, 1-Hunter(army));
+            if (!odds.CanAttack(urgent, precious, guard)) return false;
             if (capital || _turn >= 450 || _map.Distance(army.Tile, other.Tile) > 12) return true;
             // A second opponent may strike before we move again. Don't expose
             // the last effective siege force just to win a cheap field battle.
-            var minimum = precious || exposed || odds.ExpectedStrength(army.Siege) < 12000 ? 0.60 : 0.35;
+            var minimum = precious || odds.ExpectedStrength(army.Siege) < 12000 ? 0.60 : 0.35 + guard * 0.25;
             return !_armies.Values.Any(a => a != other && Hostile(a.Nation)
                 && _map.Distance(a.Tile, other.Tile) <= 8
                 && Forecast(army, a, false).DefenceAfterWin(odds) < minimum);
@@ -501,7 +502,7 @@ public sealed partial class Strategist
             }
         }
 
-        if (Unity < settings.HoldUnity)
+        if (Unity < HoldUnity)
         {
             // Below 650 every enemy siege turns our own towns against us: hold what is ours and take back what lies among it.
             found = found.Select(target => target.Score < 50 && homes.Count(home => _map.Distance(Tile(home), Tile(_cities[target.Name])) <= 7) < 3
@@ -521,6 +522,11 @@ public sealed partial class Strategist
             var near = homes.Count(home => _map.Distance(Tile(home), other.Tile) <= 8);
             var wards = ward is not null && FromWard(other.Tile) <= 12;
             var hunted = other.Nation == main || _aims.Take(2).Contains(other.Nation);
+            if (Roles && Hunter(army) > 0.5 && Beside(other.Tile) < Geography.Far && Turns(Beside(other.Tile)) <= 4)
+            {
+                var intercept = Turns(Beside(other.Tile));
+                found.Add(new Target(HuntScore(army, other, intercept), "army:" + other.Id, intercept));
+            }
             if (near == 0 && !wards && !hunted)
             {
                 continue;

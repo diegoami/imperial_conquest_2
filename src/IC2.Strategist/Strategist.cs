@@ -258,7 +258,7 @@ public sealed partial class Strategist(StrategistSettings settings, bool tactica
         ReadArmies();
         _money = _own.Nation.Treasury;
         _debtLimit = _own.DebtLimit;
-        _floor = -(int)(_debtLimit * settings.Credit);
+
         _claimed = [];
         _reserved = [];
         _hired = 0;
@@ -269,6 +269,8 @@ public sealed partial class Strategist(StrategistSettings settings, bool tactica
             _raids.AddRange(gone.Select(id => (_turn, Tile(_cities[id]))));
         }
 
+        Judge();
+        _floor = -(int)(_debtLimit * Credit);
         CountLosses();
     }
 
@@ -373,7 +375,7 @@ public sealed partial class Strategist(StrategistSettings settings, bool tactica
         !RefuseOffer(opponent, unity);
 
     private bool RefuseOffer(string parties, int unity) =>
-        _aims.Take(1).Any(aim => parties.Split(':').Contains(aim)) && unity >= settings.HoldUnity;
+        _aims.Take(1).Any(aim => parties.Split(':').Contains(aim)) && unity >= HoldUnity;
 
     private void Diplomacy()
     {
@@ -515,7 +517,7 @@ public sealed partial class Strategist(StrategistSettings settings, bool tactica
     {
         var fit = Homes.Where(city => city.Walls >= 75 || city.Id == _own.CapitalCityId).ToList();
         var capital = fit.Where(city => city.Id == _own.CapitalCityId).ToList();
-        if (Reinforcements && _own.Nation.Cities >= 60 && capital.Count > 0 && Unity >= settings.HoldUnity)
+        if (Reinforcements && _own.Nation.Cities >= 60 && capital.Count > 0 && Unity >= HoldUnity)
             return [ReinforcementTown(fit, capital[0])];
 
         return capital.Count > 0 ? capital : fit;
@@ -564,26 +566,28 @@ public sealed partial class Strategist(StrategistSettings settings, bool tactica
         var free = 40 - _seat.Reads.Nation(_seat.Token, Me)!.Training.Count;
         for (var i = 0; i < free; i++)
         {
-            var kind = NextKind();
+            var town = towns[_recruited / 20 % towns.Count];
+            var kind = Roles ? Needed(town, Left(), ahead) : NextKind();
+            if (kind == null) break;
             var cost = Kinds[kind].Size / 200 * Kinds[kind].Price;
-            if (settings.Quality && kind == "light_infantry")
+            if (!Roles && settings.Quality && kind == "light_infantry")
             {
                 kind = "heavy_infantry";
                 cost = Kinds[kind].Size / 200 * Kinds[kind].Price;
             }
 
-            if (settings.Quality && kind == "heavy_infantry" && Left() < cost && Mine.Sum(army => army.Troops) >= 25_000)
+            if (!Roles && settings.Quality && kind == "heavy_infantry" && Left() < cost && Mine.Sum(army => army.Troops) >= 25_000)
             {
                 break; // it saves
             }
 
-            if (kind == "heavy_infantry" && Left() < cost * (settings.Quality ? 1 : 2))
+            if (!Roles && kind == "heavy_infantry" && Left() < cost * (settings.Quality ? 1 : 2))
             {
                 kind = "light_infantry";
                 cost = Kinds[kind].Size / 200 * Kinds[kind].Price;
             }
 
-            if (Left() < cost + (ahead * Kinds[kind].Size / 200 * Kinds[kind].Pay) || !Order("recruit-standing", ("city_id", towns[_recruited / 20 % towns.Count].Id), ("unit_type_id", kind), ("troops", Kinds[kind].Size)))
+            if (Left() < cost + (ahead * Kinds[kind].Size / 200 * Kinds[kind].Pay) || !Order("recruit-standing", ("city_id", town.Id), ("unit_type_id", kind), ("troops", Kinds[kind].Size)))
             {
                 break;
             }

@@ -65,7 +65,7 @@ public sealed partial class Strategist
         _routes.RemoveAll(route => !carrying.Contains(route) && (Wanted(shores, route.To) == 0
             || (!LeavesSoon(shores, route.From) && !Mine.Any(army => _boarding.Contains(army.Id) && Landmass(army) == route.From))));
         _boarding.RemoveWhere(id => !_armies.ContainsKey(id) || _routes.All(route => route.From != Landmass(_armies[id])));
-        if (Unity < settings.HoldUnity)
+        if (Unity < HoldUnity)
         {
             return;
         }

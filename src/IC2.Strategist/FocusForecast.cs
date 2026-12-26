@@ -19,10 +19,11 @@ public readonly record struct FocusForecast(double Win, double OwnRetained, doub
         return adjusted == 0 ? 0 : adjusted / (adjusted + DestructionRisk);
     }
 
-    public bool CanAttack(bool urgent, bool precious)
+    public bool CanAttack(bool urgent, bool precious, double guard = 0)
     {
-        if (urgent) return Win >= 0.53 && OwnRetained >= 0.14;
-        return precious ? Win >= 0.82 && OwnRetained >= 0.40 : Win >= 0.68 && OwnRetained >= 0.27;
+        if (guard >= 1) return Win >= 0.82 && OwnRetained >= 0.40;
+        var (win, retained) = urgent ? (0.53, 0.14) : precious ? (0.82, 0.4) : (0.68, 0.27);
+        return Win >= win + (0.82-win)*guard && OwnRetained >= retained + (0.4-retained)*guard;
     }
 
     // Logistic win and conditional survivor fits from tools/Experiments/strategy/model.py.
