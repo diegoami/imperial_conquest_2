@@ -11,14 +11,14 @@ namespace IC2.Experiments
     public static class Cli
     {
         private const string Usage = """
-            run     [--information full|player] --out <dir> [--player production|pass|strategist|strategist-v2|strategist-v3|strategist-v4] [--battles instant|computer-generals|tactical|focus-v2|human-seat-general] [--scenario classical-mediterranean] [--seat seleucid] [--seed 270] [--rounds 480] [--trace <file>] [--tune Name=value,...]
+            run     [--information full|player] [--computer-battles formula|map] [--repeat-turn on|off] [--map-peace auto|legacy] --out <dir> [--player production|pass|strategist|strategist-v2|strategist-v3|strategist-v4] [--battles instant|computer-generals|tactical|focus-v2|human-seat-general] [--scenario classical-mediterranean] [--seat seleucid] [--seed 270] [--rounds 480] [--trace <file>] [--tune Name=value,...]
             adopt   <dir with campaign.json and journal.jsonl> --out <dir> --player <name> --version <v> [--settings <text>]
             verify  <run dir> [--alter <seq> | --visual-out <new HTML file>]
             compare <run dir>... [--json <file>]
             focus-training [--general focus-v2|focus-v3] --out <new JSONL file> --split development|evaluation
             field-study --out <new JSONL file> --general computer|focus|focus-v2|focus-v3 --split development|evaluation|evaluation-v3
             arena   --out <dir> [--split all|development|evaluation] [--attacker computer|focus|focus-v2|focus-v3|pass] [--defender computer|focus|focus-v2|focus-v3|pass] [--limit 400]
-            observe-strategist [--information full|player] [--verify-orders <file>] [--player strategist|strategist-v3|strategist-v4|strategist-conservative|strategist-guarded] --seat <nation> --seed <seed> --out <new JSONL file> [--scenario classical-mediterranean] [--battles instant|computer-generals|focus-v2|focus-v3]
+            observe-strategist [--information full|player] [--computer-battles formula|map] [--repeat-turn on|off] [--map-peace auto|legacy] [--verify-orders <file>] [--player strategist|strategist-v3|strategist-v4|strategist-conservative|strategist-guarded] --seat <nation> --seed <seed> --out <new JSONL file> [--scenario classical-mediterranean] [--battles instant|computer-generals|focus-v2|focus-v3]
 
             run plays and records one campaign. adopt makes the same record from a campaign that was played through the host (tools/McpPlay).
             verify plays a record again from the opening and compares every round, and every order of an external seat. compare prints runs
@@ -41,14 +41,14 @@ namespace IC2.Experiments
             {
                 return args.FirstOrDefault() switch
                 {
-                    "run" => Run(new Options(args[1..], "out", "player", "scenario", "seat", "seed", "rounds", "battles", "trace", "tune", "information")),
+                    "run" => Run(new Options(args[1..], "out", "player", "scenario", "seat", "seed", "rounds", "battles", "trace", "tune", "information", "computer-battles", "repeat-turn", "map-peace")),
                     "adopt" => Adopt(new Options(args[1..], "out", "player", "version", "settings")),
                     "verify" => Verify(new Options(args[1..], "alter", "visual-out")),
                     "compare" => Compare(new Options(args[1..], "json")),
                     "focus-training" => TacticalArena.FocusTraining(new Options(args[1..], "out", "split", "general")),
                     "field-study" => TacticalArena.FieldStudy(new Options(args[1..], "out", "general", "split")),
                     "arena" => TacticalArena.Run(new Options(args[1..], "out", "split", "attacker", "defender", "limit")),
-                    "observe-strategist" => ObserverStrategistRun.Run(new Options(args[1..], "seat", "seed", "out", "scenario", "battles", "player", "verify-orders", "information")),
+                    "observe-strategist" => ObserverStrategistRun.Run(new Options(args[1..], "seat", "seed", "out", "scenario", "battles", "player", "verify-orders", "information", "computer-battles", "repeat-turn", "map-peace")),
                     _ => throw new ArgumentException("Name a command."),
                 };
             }
@@ -83,7 +83,9 @@ namespace IC2.Experiments
                 : Players.All.TryGetValue(name, out var make) ? make() : throw new ArgumentException($"There is no player '{name}'.");
             var setup = new Setup(
                 options.Get("scenario") ?? "classical-mediterranean", options.Get("seat") ?? "seleucid", ulong.Parse(options.Get("seed") ?? "270"),
-                battles, player is null ? Runner.AiController : Runner.SeatController, int.Parse(options.Get("rounds") ?? "480"));
+                battles, player is null ? Runner.AiController : Runner.SeatController, int.Parse(options.Get("rounds") ?? "480"),
+                options.ComputerBattles(battles == Runner.ComputerGenerals ? "map" : "formula"), options.RepeatTurn,
+                options.LegacyPeace ? "legacy" : "auto", options.PlayerReports ? "player" : "full");
             Check(setup);
             var engine = Identity.Engine();
             var info = player?.Info ?? new PlayerInfo(Players.Production, engine.SourceHash[..12], "the engine's AI, as for every other seat");
@@ -127,7 +129,8 @@ namespace IC2.Experiments
             var setup = new Setup(
                 campaign["resolvedScenarioId"]!.GetValue<string>(), seats[0], campaign["seed"]!.GetValue<ulong>(),
                 battles == "computerGenerals" ? Runner.ComputerGenerals : battles,
-                Runner.SeatController, 480);
+                Runner.SeatController, 480, campaign["computerBattles"]?.GetValue<string>(),
+                campaign["repeatInterruptedTurn"]?.GetValue<bool>(), campaign["legacyMapPeace"]?.GetValue<bool>() == true ? "legacy" : "auto");
             Check(setup);
             return Record(
                 options.Need("out"), new PlayerInfo(options.Need("player"), options.Need("version"), options.Get("settings") ?? ""), setup, Identity.Engine(),
@@ -323,7 +326,9 @@ namespace IC2.Experiments
             }
             var differences = new (string Name, Func<Manifest, string> Of)[]
             {
-                ("battles", run => run.Setup.Battles), ("scenario", run => run.Setup.ScenarioId), ("seat", run => run.Setup.Seat), ("input data", run => string.Join(",", run.Inputs.Values)),
+                ("computer battles", run => run.Setup.ComputerBattles ?? "default"),
+                ("repeat turn", run => run.Setup.RepeatTurn?.ToString() ?? "default"), ("map peace", run => run.Setup.MapPeace),
+                ("information", run => run.Setup.Information), ("battles", run => run.Setup.Battles), ("scenario", run => run.Setup.ScenarioId), ("seat", run => run.Setup.Seat), ("input data", run => string.Join(",", run.Inputs.Values)),
                 ("engine and opponents", run => run.Engine.SourceHash), ("round cap", run => run.Setup.RoundCap.ToString()),
                 ("controller of the seat (other rules: see controllerNote)", run => run.Setup.Controller), ("seeds", run => run.Setup.Seed.ToString()),
             }.Where(difference => runs.Select(difference.Of).Distinct().Count() > 1).Select(difference => difference.Name).ToArray();
@@ -368,6 +373,11 @@ namespace IC2.Experiments
                 throw new ArgumentException("--rounds must be at least 1.");
             }
 
+            if (setup.ComputerBattles is not (null or "formula" or "map") || setup.MapPeace is not ("auto" or "legacy")
+                || setup.MapPeace == "legacy" && setup.ComputerBattles != "map")
+                throw new ArgumentException("Expected formula or map. Only map supports legacy peace.");
+            if (setup.Controller == Runner.AiController && (setup.ComputerBattles == "map" || setup.RepeatTurn.HasValue))
+                throw new ArgumentException("Select an external seat or observe-strategist for tactical computer battles and repeat turns.");
             if (setup.Battles is not ("instant" or Runner.ComputerGenerals or "tactical" or "focus-v2" or Runner.HumanSeatGeneral))
                 throw new ArgumentException("--battles requires instant, computer-generals, tactical, focus-v2, or human-seat-general.");
             if (setup.Controller == Runner.AiController && setup.Battles != "instant")
@@ -388,6 +398,23 @@ namespace IC2.Experiments
     internal sealed class Options
     {
         private readonly Dictionary<string, string> _values = new(StringComparer.Ordinal);
+
+        public string ComputerBattles(string fallback) => (Get("computer-battles") ?? fallback) switch
+        {
+            "map" => "map",
+            "formula" => "formula",
+            _ => throw new ArgumentException("--computer-battles must be formula or map."),
+        };
+        public bool? RepeatTurn => Get("repeat-turn") switch
+        {
+            "on" => true, "off" => false, null => null,
+            _ => throw new ArgumentException("--repeat-turn must be on or off."),
+        };
+        public bool LegacyPeace => Get("map-peace") switch
+        {
+            "legacy" => true, "auto" or null => false,
+            _ => throw new ArgumentException("--map-peace must be auto or legacy."),
+        };
 
         public bool PlayerReports => Get("information") switch
         {

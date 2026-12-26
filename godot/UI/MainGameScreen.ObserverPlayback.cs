@@ -15,6 +15,9 @@ public partial class MainGameScreen
     public Button ObserverWatchButton { get; private set; } = null!;
     public Button ObserverSkipButton { get; private set; } = null!;
     public OptionButton ObserverSpeedChoice { get; private set; } = null!;
+    private HBoxContainer _computerRules = null!;
+    private OptionButton _computerMode = null!;
+    private CheckBox _repeatTurn = null!;
     public OptionButton ObserverBattleChoice { get; private set; } = null!;
     public CheckBox ObserverFollowChoice { get; private set; } = null!;
     public bool ObserverPresentationPaused => _observerManuallyPaused;
@@ -51,7 +54,7 @@ public partial class MainGameScreen
         var strategist = Session.ObserverStrategistNationId is not null;
         ObserverBattleChoice.AddItem(strategist ? "Original Computer General" : "Battles: tactical");
         if (strategist) ObserverBattleChoice.AddItem("Improved Computer General");
-        ObserverBattleChoice.TooltipText = "The choice of general applies only to the Strategist. Tactical battles use both computer generals for watched and unwatched fights. Quick results uses instant resolution. Outcomes can differ between these policies.";
+        ObserverBattleChoice.TooltipText = "Strategist battles only. Quick results switches its planning to v2.";
         ObserverBattleChoice.ItemSelected += index =>
         {
             if (!CanEditObserverSelection) return;
@@ -63,7 +66,26 @@ public partial class MainGameScreen
                 StrategistImprovedGeneral = Session.StrategistImprovedGeneral,
             });
         };
+        ObserverBattleChoice.Visible = strategist;
         ObserverViewControls.AddChild(ObserverBattleChoice);
+        _computerRules = new HBoxContainer { Visible = Session.IsObserverMode };
+        _computerMode = new OptionButton { Name = "ComputerBattles" };
+        _computerMode.AddItem("Computer vs computer: formula (original)");
+        _computerMode.AddItem("Computer vs computer: map");
+        _computerMode.ItemSelected += index =>
+        {
+            if (CanEditObserverSelection)
+                SettingsScreen.Commit(SettingsScreen.Current with { ObserverComputerBattlesOnMap = index == 1 });
+        };
+        _repeatTurn = new CheckBox { Text = "Repeat interrupted AI turn (original)", Visible = strategist };
+        _repeatTurn.Toggled += on =>
+        {
+            if (CanEditObserverSelection)
+                SettingsScreen.Commit(SettingsScreen.Current with { ObserverRepeatTurn = on });
+        };
+        _computerRules.AddChild(_computerMode);
+        _computerRules.AddChild(_repeatTurn);
+        root.AddChild(_computerRules);
         ObserverSkipButton = UiKit.MakeButton("Skip current activity", SkipObserverActivity);
         QolCommandIcons.Apply(ObserverSkipButton, "skip", "Skip current activity");
         ObserverViewControls.AddChild(ObserverSkipButton);
@@ -85,6 +107,8 @@ public partial class MainGameScreen
         ObserverPlayback.Pause();
         Session.ObserverTacticalBattles = SettingsScreen.Current.ObserverTacticalBattles;
         Session.StrategistImprovedGeneral = SettingsScreen.Current.StrategistImprovedGeneral;
+        Session.ComputerBattles = SettingsScreen.Current.ObserverComputerBattlesOnMap ? ComputerBattleMode.Map : ComputerBattleMode.Formula;
+        Session.RepeatInterruptedTurn = SettingsScreen.Current.ObserverRepeatTurn;
         Session.CaptureObserverBattle = (a, b) => ObserverWatches(a) || ObserverWatches(b);
     }
 
@@ -94,7 +118,10 @@ public partial class MainGameScreen
             && Session.State.Calendar.TurnIndex >= finished && !StrategicTravel.IsActive && ActiveOverlay is null)
             ObserverPlayback.Pause();
         ObserverWatchButton.Disabled = !CanEditObserverSelection || ObserverLoopActive;
-        ObserverBattleChoice.Disabled = !CanEditObserverSelection;
+        ObserverBattleChoice.Disabled = !CanEditObserverSelection || ObserverRecordingDirectory is not null;
+        _computerMode.Disabled = _repeatTurn.Disabled = ObserverBattleChoice.Disabled;
+        _computerMode.Select(Session.ComputerBattles == ComputerBattleMode.Map ? 1 : 0);
+        _repeatTurn.SetPressedNoSignal(Session.RepeatInterruptedTurn == true);
         ObserverBattleChoice.Select(!Session.ObserverTacticalBattles ? 0
             : Session.ObserverStrategistNationId is not null && Session.StrategistImprovedGeneral ? 2 : 1);
         ObserverFollowChoice.Disabled = ObserverLoopActive;
@@ -160,7 +187,7 @@ public partial class MainGameScreen
         _observerCurrentBattles.Clear();
         if (!Session.IsObserverMode) return;
         foreach (var replay in output.ObserverBattles) _observerCurrentBattles["observer:" + replay.BattleId] = replay;
-        if (output.StrategicTimeline.Steps.Count == 0 && Session.ObserverTacticalBattles)
+        if (output.StrategicTimeline.Steps.Count == 0 && (Session.ObserverTacticalBattles || Session.ComputerBattles == ComputerBattleMode.Map))
         {
             foreach (var replay in output.ObserverBattles.Where(r => r.Frames.Count > 0))
                 _observerEncounterQueue.Enqueue(new(replay, null, replay.AtAttack));

@@ -20,6 +20,10 @@ public sealed record UserSettings
     public bool ObserverFollowMoves { get; init; } = true;
     public bool StrategistImprovedGeneral { get; init; } = true;
     public bool ImprovedDelegatedGeneral { get; init; }
+    public bool ComputerBattlesOnMap { get; init; }
+    public bool ObserverComputerBattlesOnMap { get; init; } = true;
+    public bool? RepeatInterruptedTurn { get; init; }
+    public bool ObserverRepeatTurn { get; init; }
     public bool ObserverTacticalBattles { get; init; } = true;
     public ValueList<ObserverWatchPreference> ObserverWatchPreferences { get; init; } = ValueList<ObserverWatchPreference>.Empty;
 

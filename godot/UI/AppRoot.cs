@@ -147,6 +147,8 @@ public partial class AppRoot : Control
         if (recordingDirectory is not null)
             GD.Print("OBSERVER_CAMPAIGN " + System.Text.Json.JsonSerializer.Serialize(new {
                 scenarioId = session.Scenario.Id, scenarioName = session.Scenario.Name, seed = seed.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                computerBattles = session.ComputerBattles.ToString().ToLowerInvariant(),
+                repeatTurn = session.RepeatInterruptedTurn == true, mapPeace = session.LegacyMapPeace ? "legacy" : "auto",
                 frame = Godot.Engine.GetProcessFrames(), pack = SettingsScreen.SelectedPackId }));
     }
 

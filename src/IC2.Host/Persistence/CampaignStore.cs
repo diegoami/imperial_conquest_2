@@ -55,7 +55,10 @@ public sealed record CampaignRecord(
     string EngineHash,
     IReadOnlyDictionary<string, string> TokenHashes,
     int? LlmTurnTimeoutSeconds = 600,
-    int? HumanTurnTimeoutSeconds = null);
+    int? HumanTurnTimeoutSeconds = null,
+    ComputerBattleMode? ComputerBattles = null,
+    bool? RepeatInterruptedTurn = null,
+    bool LegacyMapPeace = false);
 
 public sealed record JournalRead(IReadOnlyList<JournalEntry> Entries, int? TruncatedAfterSeq, int LinesToKeep);
 

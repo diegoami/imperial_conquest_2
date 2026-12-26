@@ -66,6 +66,10 @@ namespace IC2.Engine.Battle;
 /// </remarks>
 public static class InstantBattleResolver
 {
+    internal static bool ComputerPeace(CombatRules combat, int roll, int unity, int cities) =>
+        roll < combat.AutoPeaceChanceNumerator && unity > combat.AutoPeaceLoserUnityThreshold
+        && cities > combat.AutoPeaceLoserCityThreshold;
+
     /// <summary>
     /// Army versus army on the strategic map — <c>FUN_0044AEE4</c>.
     /// </summary>
@@ -226,10 +230,8 @@ public static class InstantBattleResolver
         var bothAi = diplomaticBattle && !winnerIsHuman && !loserIsHuman;
         var exactlyOneHuman = diplomaticBattle && winnerIsHuman != loserIsHuman;
 
-        var peaceRoll = bothAi && rng.NextInt(combat.AutoPeaceChanceDenominator) < combat.AutoPeaceChanceNumerator;
-        var peaceFired = peaceRoll
-                         && loserNation.Unity > combat.AutoPeaceLoserUnityThreshold
-                         && loserCityCount > combat.AutoPeaceLoserCityThreshold;
+        var peaceFired = bothAi && ComputerPeace(combat, rng.NextInt(combat.AutoPeaceChanceDenominator),
+            loserNation.Unity, loserCityCount);
 
         if (ruleset.Flags.CombatOnDefeat == DefeatOutcome.Scatter)
         {

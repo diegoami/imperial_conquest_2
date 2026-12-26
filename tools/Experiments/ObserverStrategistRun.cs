@@ -39,8 +39,15 @@ internal static class ObserverStrategistRun
         {
             Seats = ValueList.From(resolved.Scenario.Seats.Select(seat => seat with { Control = SeatControl.Ai })),
         };
+        var computerBattles = options.ComputerBattles(battles == "instant" ? "formula" : "map");
+        var repeatTurn = options.RepeatTurn ?? false;
+        var legacyPeace = options.LegacyPeace;
+        if (legacyPeace && computerBattles != "map") throw new ArgumentException("Legacy peace requires map battles.");
         GameSession Create() => new(resolved.World, resolved.Ruleset, scenario, seedOverride: seed)
         {
+            ComputerBattles = computerBattles == "map" ? ComputerBattleMode.Map : ComputerBattleMode.Formula,
+            RepeatInterruptedTurn = repeatTurn,
+            LegacyMapPeace = legacyPeace,
             ObserverTacticalBattles = battles != "instant",
             StrategistImprovedGeneral = battles is "focus-v2" or "focus-v3",
             StrategistTacticalPolicy = battles == "focus-v3" ? new FocusV3() : null,
@@ -65,7 +72,12 @@ internal static class ObserverStrategistRun
             ArmyPreservation.Guarded => "3-guarded",
             _ => candidate ? "4" : ObserverStrategist.UsesV3(session) ? "3" : "2",
         };
-        var header = Json.Compact(new { scenario = scenario.Id, nation, seed, strategist, battles, information = options.PlayerReports ? "player" : "full", engine = Identity.Engine() });
+        var header = Json.Compact(new
+        {
+            scenario = scenario.Id, nation, seed, strategist, battles, computerBattles, repeatTurn,
+            mapPeace = legacyPeace ? "legacy" : "auto", information = options.PlayerReports ? "player" : "full",
+            engine = Identity.Engine(),
+        });
         output.WriteLine(header);
         journal?.WriteLine(header);
         var round = -1;

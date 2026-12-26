@@ -14,7 +14,9 @@ public sealed record CreateCampaignRequest(
     ulong? Seed = null,
     string Battles = "tactical",
     int? LlmTurnTimeoutSeconds = 600,
-    int? HumanTurnTimeoutSeconds = null);
+    int? HumanTurnTimeoutSeconds = null,
+    string ComputerBattles = "formula",
+    bool? RepeatInterruptedTurn = null);
 
 public sealed record CreatedCampaign(CampaignInfo Info, IReadOnlyDictionary<string, string> SeatTokens);
 
@@ -63,7 +65,14 @@ public static class CampaignRequests
             battles,
             request.OpeningSavePath,
             request.LlmTurnTimeoutSeconds,
-            request.HumanTurnTimeoutSeconds);
+            request.HumanTurnTimeoutSeconds,
+            request.ComputerBattles switch
+            {
+                "formula" => ComputerBattleMode.Formula,
+                "map" => ComputerBattleMode.Map,
+                _ => throw new ArgumentException("Computer battles must use formula or map.", nameof(request)),
+            },
+            request.RepeatInterruptedTurn);
     }
 
     public static string NewToken()

@@ -186,7 +186,7 @@ public sealed partial class CampaignHost
             authority.Seats.Values.Where(seat => seat.IsExternal)
                 .ToDictionary(seat => seat.NationId, seat => authority.TokenHashes[seat.NationId], StringComparer.Ordinal),
             options.LlmTurnTimeoutSeconds,
-            options.HumanTurnTimeoutSeconds);
+            options.HumanTurnTimeoutSeconds, options.ComputerBattles, options.RepeatInterruptedTurn, options.LegacyMapPeace);
         var host = new CampaignHost(options, session, authority, store, record, clock ?? new SystemHostClock());
         host.OpeningLines = host.FlushOpening();
         host.WatchFromOpening();
@@ -227,7 +227,8 @@ public sealed partial class CampaignHost
 
         var started = read.Entries.FirstOrDefault(entry => entry.Kind == "campaign_started")
             ?? throw new RecoveryException(id, "the journal has no campaign start entry.");
-        var options = new CampaignOptions(record.OptionsScenarioId, record.Seed, record.Seats, record.Battles, record.OpeningSavePath, record.LlmTurnTimeoutSeconds, record.HumanTurnTimeoutSeconds);
+        var options = new CampaignOptions(record.OptionsScenarioId, record.Seed, record.Seats, record.Battles, record.OpeningSavePath, record.LlmTurnTimeoutSeconds, record.HumanTurnTimeoutSeconds,
+            record.ComputerBattles, record.RepeatInterruptedTurn, record.LegacyMapPeace);
         var opening = new Lazy<ResolvedSave?>(() =>
             record.OpeningSavePath is { } openingPath ? SaveManager.LoadFile(openingPath, repository) : null);
         var seats = CampaignSeats.Resolve(options, opening.Value, repository);
@@ -300,6 +301,9 @@ public sealed partial class CampaignHost
             var session = new GameSession(resolved.World, resolved.Ruleset, resolved.Scenario, resolved.Save)
             {
                 HumanBattles = record.Battles,
+                ComputerBattles = record.ComputerBattles ?? (record.Battles == HumanBattleMode.ComputerGenerals ? ComputerBattleMode.Map : ComputerBattleMode.Formula),
+                RepeatInterruptedTurn = record.RepeatInterruptedTurn,
+                LegacyMapPeace = record.LegacyMapPeace,
             };
             var host = new CampaignHost(options, session, SeatAuthority.FromHashes(seats, record.TokenHashes), store, record, clock);
             if (host._stateHash != at.StateHash)
@@ -1067,6 +1071,9 @@ internal static class CampaignSessions
             return new GameSession(save.World, save.Ruleset, save.Scenario, save.Save)
             {
                 HumanBattles = options.Battles,
+                ComputerBattles = options.ComputerBattles ?? (options.Battles == HumanBattleMode.ComputerGenerals ? ComputerBattleMode.Map : ComputerBattleMode.Formula),
+                RepeatInterruptedTurn = options.RepeatInterruptedTurn,
+                LegacyMapPeace = options.LegacyMapPeace,
             };
         }
 
@@ -1092,6 +1099,11 @@ internal static class CampaignSessions
             scenario,
             seedOverride: options.Seed,
             humanSeatNationId: humans.Length == 1 ? humans[0] : null,
-            humanBattles: options.Battles);
+            humanBattles: options.Battles)
+        {
+            ComputerBattles = options.ComputerBattles ?? (options.Battles == HumanBattleMode.ComputerGenerals ? ComputerBattleMode.Map : ComputerBattleMode.Formula),
+            RepeatInterruptedTurn = options.RepeatInterruptedTurn,
+            LegacyMapPeace = options.LegacyMapPeace,
+        };
     }
 }

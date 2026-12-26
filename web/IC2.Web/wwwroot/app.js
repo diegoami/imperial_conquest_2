@@ -49,11 +49,20 @@
     window.ic2 = {
         demoNation: () => new URLSearchParams(location.search).get("demo"),
         playerReports: () => new URLSearchParams(location.search).get("information") === "player",
-        openDemo(nation, playerReports) {
+        demoRules: () => {
+            const params = new URLSearchParams(location.search);
+            const mode = params.get("computer-battles");
+            return [mode === "formula" ? "formula" : mode === "map" ? "map" : "showcase",
+                params.get("repeat-turn") === "on" ? "on" : "off"];
+        },
+        openDemo(nation, playerReports, mode, repeat) {
             const url = new URL(location.href);
             url.searchParams.delete("play");
             if (playerReports === true) url.searchParams.set("information", "player");
             if (playerReports === false) url.searchParams.delete("information");
+            if (mode === "showcase") url.searchParams.delete("computer-battles");
+            else if (mode) url.searchParams.set("computer-battles", mode);
+            if (repeat) url.searchParams.set("repeat-turn", repeat);
             url.searchParams.set("demo", nation);
             location.assign(url.href);
         },

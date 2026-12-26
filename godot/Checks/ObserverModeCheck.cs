@@ -22,7 +22,7 @@ public partial class ObserverModeCheck : Control
         _preferences = SettingsScreen.Current;
         // Retain the legacy Instant observer controls as a separate compatibility
         // case. Watched tactical playback has its own real-input check.
-        SettingsScreen.Commit(new UserSettings { ObserverTacticalBattles = false });
+        SettingsScreen.Commit(new UserSettings { ObserverTacticalBattles = false, ObserverComputerBattlesOnMap = false });
         _plan.Add((0, () => {
             _selection.SelectedCard = RulesetPresets.CardForScenario(GameDataContext.Repository.Resolve("toy-3city"));
             _seats = new ScenarioSeatScreen { Selection = _selection };
@@ -97,6 +97,11 @@ public partial class ObserverModeCheck : Control
             _main = MakeMain(session);
             Check(session.IsObserverMode && session.ObserverTacticalBattles && session.StrategistImprovedGeneral && _main.ObserverBattleChoice.Selected == 2,
                 "the selected strategist defaults to tactical observation");
+            var computers = _main.FindChild("ComputerBattles", true, false) as OptionButton;
+            Check(computers is { Selected: 1 }, "computer battles start on the map in observer mode");
+            computers!.EmitSignal(OptionButton.SignalName.ItemSelected, 0);
+            Check(session.ComputerBattles == ComputerBattleMode.Formula && IC2.Experiments.ObserverStrategist.UsesV3(session),
+                "computer formula preserves tactical Strategist v3");
             Check(!_main.ObserverBattleChoice.Disabled, "paused strategist observation can change battle mode");
             _main.ObserverBattleChoice.EmitSignal(OptionButton.SignalName.ItemSelected, 1);
             Check(session.ObserverTacticalBattles && !session.StrategistImprovedGeneral, "can switch to original general");

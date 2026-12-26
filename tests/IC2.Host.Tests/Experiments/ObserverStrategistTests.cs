@@ -14,6 +14,7 @@ public sealed class ObserverStrategistTests
         var session = new GameSession(resolved.World, resolved.Ruleset, resolved.Scenario);
         Assert.False(ObserverStrategist.UsesV3(session));
         session.ObserverTacticalBattles = true;
+        session.ComputerBattles = ComputerBattleMode.Formula;
         Assert.True(ObserverStrategist.UsesV3(session));
         session.StrategistImprovedGeneral = false;
         Assert.False(ObserverStrategist.UsesV3(session));

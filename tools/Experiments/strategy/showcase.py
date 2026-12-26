@@ -25,6 +25,7 @@ def verify(entry, folder, dll, information):
     orders = folder / f'{seat}-orders.jsonl'
     if dll:
         subprocess.run(['dotnet', dll, 'observe-strategist', '--seat', seat, '--seed', str(entry['seed']),
+                        '--computer-battles', 'map', '--repeat-turn', 'off', '--map-peace', 'legacy',
                         '--information', information, '--battles', 'focus-v3', '--player', 'strategist-v3', '--out', result,
                         '--verify-orders', orders], cwd=ROOT, check=True)
     header, *rounds, end = read(result)
@@ -32,6 +33,8 @@ def verify(entry, folder, dll, information):
     check(metadata == header and verdict == end, orders)
     check((header['nation'], header['seed'], header['scenario'], header['strategist'], header['battles']) ==
           (seat, entry['seed'], 'classical-mediterranean', '3', 'focus-v3'), result)
+    check(header.get('computerBattles', 'map') == 'map' and header.get('mapPeace', 'legacy') == 'legacy'
+          and not header.get('repeatTurn', False), result)
     check(header.get('information', 'full') == information, result)
     check(steps[-1]['hash'] == end['finalStateHash'], orders)
     check(all(not s['commands'] or s['seat'] == seat for s in steps), orders)
@@ -67,7 +70,11 @@ def main():
     if args.write:
         report.write_text(json.dumps(runs, indent=2) + '\n')
     else:
-        check(runs == json.loads(report.read_text()), report)
+        # Different builds can reproduce a historical journal. Still require every terminal
+        # hash and all other independently measured fields to agree.
+        def evidence(rows):
+            return [{k: v for k, v in row.items() if k != 'engineSource'} for row in rows]
+        check(evidence(runs) == evidence(json.loads(report.read_text())), report)
     print(sum(r.get('won', True) for r in runs), 'victories,', sum(r['verifiedSeatSteps'] for r in runs), 'verified seat steps')
 
 

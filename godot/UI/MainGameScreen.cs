@@ -2161,6 +2161,12 @@ public partial class MainGameScreen : Control
     private void RefreshHumanSupportSettings()
     {
         var settings = SettingsScreen.Current.Normalized();
+        if (ObserverRecordingDirectory is null)
+        {
+            Session.ComputerBattles = (Session.IsObserverMode ? settings.ObserverComputerBattlesOnMap : settings.ComputerBattlesOnMap)
+                ? ComputerBattleMode.Map : ComputerBattleMode.Formula;
+            Session.RepeatInterruptedTurn = Session.IsObserverMode ? settings.ObserverRepeatTurn : settings.RepeatInterruptedTurn;
+        }
         var before = Session.State;
         var result = Session.ConfigureHumanSupport(new Engine.Economy.HumanSupportOptions(
             settings.AutoSupplyArmies, settings.AutoFundArmies, settings.AutoSupplyFleets, settings.AutoFundFleets));

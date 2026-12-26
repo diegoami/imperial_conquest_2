@@ -98,6 +98,8 @@ internal static class Program
         NewGameTurnOrderPolicy? turnOrderOverride = null;
         var humanBattles = HumanBattleMode.Instant;
         var observerTactical = false;
+        ComputerBattleMode? computerBattles = null;
+        bool? repeatTurn = null;
         var observerPolicySpecified = false;
 
         for (var i = 0; i < args.Length; i++)
@@ -140,6 +142,22 @@ internal static class Program
                     turnOrderOverride = parsedOrder;
                     break;
 
+                case "--computer-battles":
+                    if (++i >= args.Length || args[i] is not ("map" or "formula"))
+                    {
+                        Console.Error.WriteLine("--computer-battles requires formula (original) or map.");
+                        return 1;
+                    }
+                    computerBattles = args[i] == "map" ? ComputerBattleMode.Map : ComputerBattleMode.Formula;
+                    break;
+                case "--repeat-turn":
+                    if (++i >= args.Length || args[i] is not ("on" or "off"))
+                    {
+                        Console.Error.WriteLine("--repeat-turn requires on (original) or off.");
+                        return 1;
+                    }
+                    repeatTurn = args[i] == "on";
+                    break;
                 case "--observer-battles":
                     if (i + 1 >= args.Length
                         || !Enum.TryParse<HumanBattleMode>(args[i + 1], ignoreCase: true, out var observerMode)
@@ -303,6 +321,8 @@ internal static class Program
         }
 
         session.ObserverTacticalBattles = observerTactical;
+        if (computerBattles.HasValue) session.ComputerBattles = computerBattles.Value;
+        session.RepeatInterruptedTurn = repeatTurn;
         if (observerPolicySpecified)
             Console.Error.WriteLine(observerTactical ? "Observer battle policy: tactical (experimental)." : "Observer battle policy: instant.");
 

@@ -76,6 +76,27 @@ public sealed class PeaceTreatySystem : IGameSystem
         => index + 1 < events.Count && IsReceipt(events[index + 1].Event, treaty);
 
     /// <summary>Apply the measured Faithful AI–AI field-battle treaty before later seat actions.</summary>
+    internal static GameState ApplyTactical(GameState before, GameState after, Ruleset ruleset, World world,
+        PeaceTreatyTriggered treaty, List<DomainEvent> events)
+    {
+        // The instant dispatcher settles before advancing the command seed. Tactical write-back
+        // has already advanced it. Use the same incoming seed and preserve the destruction news.
+        var rng = SplitMix64Rng.ForStream(before.RandomSeed,
+            TurnCoordinator.StreamNameFor("diplomacy.peace-treaty", TurnPhase.SeatEnd));
+        events.Add(treaty);
+        return Settle(after, ruleset, world, treaty, rng, events);
+    }
+
+    private static GameState Settle(GameState state, Ruleset ruleset, World world, PeaceTreatyTriggered treaty,
+        IRng rng, List<DomainEvent> output)
+    {
+        if (output.Count > 1 && output[^2] is BattleArmyDestroyed destroyed)
+            state = NewsLogWriter.Append(state, new[] { destroyed }, ruleset.NewsLog);
+        state = Apply(state, ruleset, world, treaty, rng);
+        output.Add(new AiPeaceTreatyApplied(treaty.WinnerNationId, treaty.LoserNationId));
+        return state;
+    }
+
     internal static (GameState State, DomainEvent[] Events) ApplyBeforeAiContinues(
         GameState before, GameState state, Ruleset ruleset, World world, ICommand command, DomainEvent[] events)
     {
@@ -96,10 +117,7 @@ public sealed class PeaceTreatySystem : IGameSystem
             // The resolver publishes the trigger before its final BattleResolved diagnostic.
             if (!events.OfType<BattleResolved>().Any(e => e.Result.Kind == BattleKind.Field
                 && e.Result.WinnerNationId == treaty.WinnerNationId && e.Result.LoserNationId == treaty.LoserNationId)) continue;
-            if (i > 0 && events[i - 1] is BattleArmyDestroyed destroyed)
-                state = NewsLogWriter.Append(state, new[] { destroyed }, ruleset.NewsLog);
-            state = Apply(state, ruleset, world, treaty, rng);
-            output.Add(new AiPeaceTreatyApplied(treaty.WinnerNationId, treaty.LoserNationId));
+            state = Settle(state, ruleset, world, treaty, rng, output);
         }
         return (state, output.ToArray());
     }

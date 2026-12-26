@@ -8,6 +8,9 @@ import { join, resolve } from "node:path";
 const [base, modules, output, ...nations] = process.argv.slice(2);
 if (!output || !nations.length)
     throw new Error("Usage: node scripts/record-strategist.mjs URL playwright-root output-dir carthage [greece ...]");
+const params = new URL(base).searchParams;
+assert.ok([null, "showcase"].includes(params.get("computer-battles")) && params.get("repeat-turn") !== "on",
+    "The verified catalog requires historical map rules with no repeat.");
 const player = new URL(base).searchParams.get("information") === "player";
 const catalog = player
     ? JSON.parse(readFileSync(new URL("../artifacts/experiments/strategy-atlas/player-reports.json", import.meta.url))).filter(r => r.won)
@@ -69,7 +72,7 @@ try {
             "-crf", "16", "-pix_fmt", "yuv420p", "-movflags", "+faststart", stem + ".partial.mp4"]);
         assert.ok(Math.abs(probe(stem + ".partial.mp4") - duration) < 0.2);
         renameSync(stem + ".partial.mp4", stem + ".mp4");
-        writeFileSync(stem + ".json", JSON.stringify({ ...run, information: player ? "player" : "full", seconds, duration, ...size }, null, 2) + "\n");
+        writeFileSync(stem + ".json", JSON.stringify({ ...run, computerBattles: "map", mapPeace: "legacy", repeatTurn: false, information: player ? "player" : "full", seconds, duration, ...size }, null, 2) + "\n");
         console.log("Verified", stem + ".mp4");
     }
 } finally {
