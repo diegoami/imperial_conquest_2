@@ -2226,6 +2226,7 @@ public sealed partial class GameSession
 
         /// <summary>A tactical battle opened on the board; the lap is stored and resumes when the battle ends.</summary>
         Suspended,
+        Restart,
     }
 
     /// <summary>
@@ -2235,14 +2236,25 @@ public sealed partial class GameSession
     /// </summary>
     private LapStep PlaySeatTurn(List<string> lines, AiLap lap, int? strategistOrders = null)
     {
+        while (true)
+        {
+            var step = PlaySeatPass(lines, lap, strategistOrders);
+            if (step != LapStep.Restart) return step;
+        }
+    }
+
+    private LapStep PlaySeatPass(List<string> lines, AiLap lap, int? strategistOrders)
+    {
         var seat = lap.Seat;
         var nationsBeforeThisSeatsTurn = State.Nations;
         _strategicTimeline.BeginAttempt(lap);
         TurnResult result;
         if (UsesAiPhaseBattleGate())
         {
-            var retain = Ai.ClassicalArmyNavigation.Applies(new Ai.AiView(State, Ruleset, World, seat));
-            var gate = new AiPhaseBattleGate(_dispatcher, Ruleset, lap, _strategicTimeline,
+            var retain = RepeatInterruptedTurn ?? Ai.ClassicalArmyNavigation.Applies(new Ai.AiView(State, Ruleset, World, seat));
+            ICommandDispatch opponents = ComputerBattles == ComputerBattleMode.Map
+                ? new ObserverBattleDispatch(this, _dispatcher) : _dispatcher;
+            var gate = new AiPhaseBattleGate(opponents, Ruleset, lap, _strategicTimeline,
                 retain ? NextTacticalBattleIdentity : null);
             var gated = new TurnCoordinator(_registry, Ruleset, World, NullEventSink.Instance, gate, Scenario) { StrategicObserver = _strategicTimeline };
             try
@@ -2279,11 +2291,28 @@ public sealed partial class GameSession
                 return LapStep.Suspended;
             }
         }
-        else if (UsesAutomaticFieldBattles)
+        else if (UsesAutomaticFieldBattles || ComputerBattles == ComputerBattleMode.Map)
         {
+            var dispatch = new ObserverBattleDispatch(this, _dispatcher);
             var automatic = new TurnCoordinator(_registry, Ruleset, World, NullEventSink.Instance,
-                new ObserverBattleDispatch(this, _dispatcher), Scenario) { StrategicObserver = _strategicTimeline };
+                dispatch, Scenario) { StrategicObserver = _strategicTimeline };
             result = automatic.RunTurn(State);
+            if (dispatch.ArmyPhaseInterrupted)
+            {
+                // As with the interactive gate, finish fleet orders before write-back, then rerun
+                // the same seat from the retained state. Only the final pass reaches SeatEnd.
+                var done = dispatch.FinishPending(result.State);
+                _strategicTimeline.EndAttempt(completed: true);
+                State = NewsLogWriter.Append(done.State!, done.Events, Ruleset.NewsLog);
+                AccumulateEvents(result.Events);
+                AccumulateEvents(done.Events);
+                AppendPerSeatLine(lines, seat, result.Events);
+                CapturePeaceTreatyOfferIfAny(lines, result.Events);
+                CapturePeaceTreatyOfferIfAny(lines, done.Events);
+                CaptureBattleResultsIfAny(result.Events);
+                AppendFallMessagesForNewlyLostHumanSeats(lines, nationsBeforeThisSeatsTurn);
+                return LapStep.Restart;
+            }
         }
         else result = _coordinator.RunTurn(State);
 

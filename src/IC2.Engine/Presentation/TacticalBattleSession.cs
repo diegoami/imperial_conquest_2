@@ -626,7 +626,8 @@ public sealed class TacticalBattleSession
     /// <param name="draws">Optional draws for this conclusion only; otherwise the live battle stream continues.</param>
     /// <returns>The conclusion.</returns>
     /// <param name="world">The session world, needed only when a tactical remnant scatters.</param>
-    public TacticalBattleConclusion Conclude(GameState game, Ruleset ruleset, IBattleDraws? draws = null, World? world = null)
+    /// <param name="computerPeace">Enable automatic peace for a field victory between computer nations.</param>
+    public TacticalBattleConclusion Conclude(GameState game, Ruleset ruleset, IBattleDraws? draws = null, World? world = null, bool computerPeace = false)
     {
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(ruleset);
@@ -638,7 +639,7 @@ public sealed class TacticalBattleSession
 
         // The new survival/cap policies use the same command boundary, with retreat after the ordinary peace draw.
         if (Battle.Capped || _context.Rules.RetreatLosses || _context.Rules.WinnerRoutedUnitsRejoin)
-            return ConcludeSurvivors(game, ruleset, draws ?? _draws, world);
+            return ConcludeSurvivors(game, ruleset, draws ?? _draws, world, computerPeace);
 
         // The promotions and the following peace draw share the supplied generator, or the live battle stream.
         var conclusionDraws = draws ?? _draws;
@@ -690,15 +691,37 @@ public sealed class TacticalBattleSession
             }
         }
 
+        if (computerPeace)
+            after = ComputerTreaty(after, report, ruleset, world, conclusionDraws, events, ref drawn);
         return new TacticalBattleConclusion(after, report, offered, drawn, events, null);
     }
 
+    private static GameState ComputerTreaty(GameState state, TacticalBattleReport report, Ruleset ruleset,
+        World? world, IBattleDraws draws, List<DomainEvent> events, ref bool drawn)
+    {
+        if (state.NationById(report.WinnerNationId) is not { Control: SeatControl.Ai, IsBarbarian: false } winner ||
+            state.NationById(report.LoserNationId) is not { Control: SeatControl.Ai, IsBarbarian: false } loser)
+            return state;
+        var combat = ruleset.Combat;
+        drawn = true;
+        var cities = state.CountCitiesOwnedBy(loser.Id);
+        if (!InstantBattleResolver.ComputerPeace(combat, draws.Random(combat.AutoPeaceChanceDenominator), loser.Unity, cities))
+            return state;
+        var treaty = new PeaceTreatyTriggered(winner.Id, loser.Id, loser.Unity, cities);
+        var rng = SplitMix64Rng.ForStream(state.RandomSeed,
+            TurnCoordinator.StreamNameFor("diplomacy.peace-treaty", TurnPhase.SeatEnd));
+        events.Add(treaty);
+        events.Add(new Diplomacy.AiPeaceTreatyApplied(winner.Id, loser.Id));
+        return Diplomacy.PeaceTreatySystem.Apply(state, ruleset, world!, treaty, rng);
+    }
+
     /// <summary>combat.tactical survival/cap policies: promotion, optional peace, rejoining/retreat, scatter.</summary>
-    private TacticalBattleConclusion ConcludeSurvivors(GameState game, Ruleset ruleset, IBattleDraws draws, World? world)
+    private TacticalBattleConclusion ConcludeSurvivors(GameState game, Ruleset ruleset, IBattleDraws draws, World? world, bool computerPeace)
     {
         TacticalWriteBackResult? written = null;
         var offered = false;
         var drawn = false;
+        var treatyEvents = new List<DomainEvent>();
         var sink = new RecordingEventSink();
         var command = new ApplyTacticalBattleCommand(game.ActiveNationId, Battle.AttackerArmyId, Battle.DefenderArmyId, (state, events) =>
         {
@@ -717,6 +740,8 @@ public sealed class TacticalBattleSession
                 drawn = true;
                 offered = draws.Random(combat.AutoPeaceChanceDenominator) < combat.AutoPeaceChanceNumerator;
             }
+            if (computerPeace && !Battle.Capped)
+                written = written with { Game = ComputerTreaty(afterVictory, report, ruleset, world, draws, treatyEvents, ref drawn) };
             written = TacticalWriteBack.CompleteSurvivors(written, state, _context, draws, world, events);
             return written.Game;
         });
@@ -724,6 +749,7 @@ public sealed class TacticalBattleSession
         if (outcome.Rejection is not null || written is null)
             return new TacticalBattleConclusion(null, null, false, false, Array.Empty<DomainEvent>(), outcome.Rejection?.Message ?? "The write-back did not run.");
         var resultEvents = new List<DomainEvent>(sink.Events);
+        resultEvents.AddRange(treatyEvents);
         if (offered) resultEvents.Add(new PeaceTreatyOffered(written.Report.WinnerNationId, written.Report.LoserNationId));
         return new TacticalBattleConclusion(
             IC2.Engine.Armies.ArmyTable.Record(game,
