@@ -16,6 +16,14 @@ public partial class App
     private DemoOpening _demo = default!;
     private string? _demoFinalHash;
 
+    private bool _playerReports;
+
+    private async Task ChangeReports(ChangeEventArgs args)
+    {
+        PauseDemo();
+        await JS.InvokeVoidAsync("ic2.openDemo", _demo.Nation, args.Value);
+    }
+
     private async Task ChangeDemo(ChangeEventArgs args)
     {
         PauseDemo();
@@ -51,7 +59,8 @@ public partial class App
             {
                 ObserverTacticalBattles = true,
             };
-            ObserverStrategist.Attach(session, nation);
+            _playerReports = await JS.InvokeAsync<bool>("ic2.playerReports");
+            ObserverStrategist.Attach(session, nation, playerReports: _playerReports);
             HumanNation = nation;
             AttachSession(session);
             session.StrategicUndoEnabled = false;

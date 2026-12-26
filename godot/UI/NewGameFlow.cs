@@ -21,6 +21,7 @@ public partial class NewGameFlow : Control
     /// <summary>Raised by either step's own "Back" button on the ruleset step — returns to the main menu.</summary>
     public event Action? BackToMenuRequested;
 
+    public bool PlayerReports => _selection.PlayerReports;
     private readonly NewGameSelection _selection = new();
 
     /// <summary>Exposed for <c>godot/Checks/RulesetFlowCheck.cs</c> and any test that drives this flow
@@ -95,7 +96,7 @@ public partial class NewGameFlow : Control
         seatScreen.Started += () =>
         {
             var session = GameSessionFactory.CreateSession(GameDataContext.Repository, _selection);
-            if (_selection.ObserverStrategistNationId is { } strategist) IC2.Experiments.ObserverStrategist.Attach(session, strategist);
+            if (_selection.ObserverStrategistNationId is { } strategist) IC2.Experiments.ObserverStrategist.Attach(session, strategist, playerReports: PlayerReports);
             GameStarted?.Invoke(session);
         };
         seatScreen.BackRequested += _selection.GeneratedResolved is null ? ShowRulesetStep : ShowRandomMapStepFromSelection;

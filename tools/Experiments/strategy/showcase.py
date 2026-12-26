@@ -19,23 +19,31 @@ def check(ok, where):
         raise ValueError(f'Unexpected campaign evidence in {where}')
 
 
-def verify(entry, folder, dll):
+def verify(entry, folder, dll, information):
     seat = entry['nation']
     result = folder / f'{seat}.jsonl'
     orders = folder / f'{seat}-orders.jsonl'
     if dll:
         subprocess.run(['dotnet', dll, 'observe-strategist', '--seat', seat, '--seed', str(entry['seed']),
-                        '--battles', 'focus-v3', '--player', 'strategist-v3', '--out', result,
+                        '--information', information, '--battles', 'focus-v3', '--player', 'strategist-v3', '--out', result,
                         '--verify-orders', orders], cwd=ROOT, check=True)
     header, *rounds, end = read(result)
     metadata, *steps, verdict = read(orders)
     check(metadata == header and verdict == end, orders)
     check((header['nation'], header['seed'], header['scenario'], header['strategist'], header['battles']) ==
           (seat, entry['seed'], 'classical-mediterranean', '3', 'focus-v3'), result)
+    check(header.get('information', 'full') == information, result)
+    check(steps[-1]['hash'] == end['finalStateHash'], orders)
+    check(all(not s['commands'] or s['seat'] == seat for s in steps), orders)
+    if information == 'player':
+        return dict(nation=seat, seed=entry['seed'], information=information, fullRound=entry['round'],
+                    round=end['round'], cities=end['cities'], peak=max(r['cities'] for r in rounds + [end]),
+                    ending=end['ending'], won=end['winner'] == seat and end['victoryStatus'] == 'Won' and end['cities'] == 334,
+                    fieldBattles=end['fieldBattles'], verifiedSeatSteps=len(steps), finalStateHash=end['finalStateHash'],
+                    engineSource=header['engine']['sourceHash'])
     check(end['winner'] == seat and end['victoryStatus'] == 'Won' and end['cities'] == end['totalCities'] == 334
           and end['round'] == entry['round'] and [r['round'] for r in rounds] == list(range(end['round'] + 1)), result)
-    check(steps[-1]['hash'] == end['finalStateHash'] == entry['finalStateHash'], orders)
-    check(all(not s['commands'] or s['seat'] == seat for s in steps), orders)
+    check(end['finalStateHash'] == entry['finalStateHash'], orders)
     return dict(**entry, startCities=rounds[0]['cities'], fieldBattles=end['fieldBattles'],
                 verifiedSeatSteps=len(steps), engineSource=header['engine']['sourceHash'],
                 milestones={str(k): next(r['round'] for r in rounds + [end] if r['cities'] >= k)
@@ -48,17 +56,19 @@ def main():
     parser.add_argument('folder', type=Path)
     parser.add_argument('--dll', type=Path, help='Run all sessions into a fresh folder before checking')
     parser.add_argument('--write', action='store_true', help='Refresh the report after checking every hash')
+    parser.add_argument('--information', choices=['full', 'player'], default='full')
     args = parser.parse_args()
+    report = REPORT if args.information == 'full' else REPORT.with_name('player-reports.json')
     args.folder.mkdir(parents=True, exist_ok=True)
     entries = json.loads(CATALOG.read_text())
     check(len({d['nation'] for d in entries}) == len(entries) and entries, CATALOG)
-    runs = [verify(d, args.folder.resolve(), args.dll.resolve() if args.dll else None) for d in entries]
+    runs = [verify(d, args.folder.resolve(), args.dll.resolve() if args.dll else None, args.information) for d in entries]
     check(len({d['engineSource'] for d in runs}) == 1, args.folder)
     if args.write:
-        REPORT.write_text(json.dumps(runs, indent=2) + '\n')
+        report.write_text(json.dumps(runs, indent=2) + '\n')
     else:
-        check(runs == json.loads(REPORT.read_text()), REPORT)
-    print(len(runs), 'victories,', sum(r['verifiedSeatSteps'] for r in runs), 'verified seat steps')
+        check(runs == json.loads(report.read_text()), report)
+    print(sum(r.get('won', True) for r in runs), 'victories,', sum(r['verifiedSeatSteps'] for r in runs), 'verified seat steps')
 
 
 if __name__ == '__main__':

@@ -41,6 +41,7 @@ public partial class ScenarioSeatScreen : Control
     private GridContainer _body = null!;
     private VBoxContainer _roster = null!;
     private PanelContainer _setup = null!;
+    public CheckBox PlayerReportsChoice { get; private set; } = null!;
     public OptionButton ObserverStrategistChoice { get; private set; } = null!;
     public CheckBox ObserverChoice { get; private set; } = null!;
 
@@ -127,6 +128,10 @@ public partial class ScenarioSeatScreen : Control
         var strategistIndex = _seatOptions.ToList().FindIndex(option => option.NationId == Selection.ObserverStrategistNationId);
         ObserverStrategistChoice.Select(strategistIndex + 1);
         settings.AddChild(ObserverStrategistChoice);
+        PlayerReportsChoice = new CheckBox { Text = "Strategist uses player reports", ButtonPressed = Selection.PlayerReports,
+            TooltipText = "Estimate enemy armies from troop totals, use word bands and hide foreign city supplies." };
+        settings.AddChild(PlayerReportsChoice);
+        ObserverStrategistChoice.ItemSelected += index => PlayerReportsChoice.Visible = index > 0;
 
         var scroll = new ScrollContainer
         {
@@ -227,6 +232,7 @@ public partial class ScenarioSeatScreen : Control
 
     private void RefreshPlayers()
     {
+        PlayerReportsChoice.Visible = ObserverChoice.ButtonPressed && ObserverStrategistChoice.Selected > 0;
         ObserverStrategistChoice.Visible = ObserverChoice.ButtonPressed;
         foreach (var (nationId, box) in _humanBoxes)
         {
@@ -280,6 +286,7 @@ public partial class ScenarioSeatScreen : Control
         }
 
         Selection.ObserverMode = ObserverChoice.ButtonPressed;
+        Selection.PlayerReports = PlayerReportsChoice.ButtonPressed;
         Selection.ObserverStrategistNationId = Selection.ObserverMode && ObserverStrategistChoice.Selected > 0
             ? _seatOptions[ObserverStrategistChoice.Selected - 1].NationId : null;
         Selection.HumanNationIds.Clear();

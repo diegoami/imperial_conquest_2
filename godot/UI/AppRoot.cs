@@ -118,7 +118,7 @@ public partial class AppRoot : Control
             || full.StartsWith(parent + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
     }
 
-    public void StartObserverCampaign(bool loop, string? scenarioId = null, ulong? seedOverride = null, string? recordingDirectory = null, bool completeCampaign = false, string? followNationId = null, string? strategistNationId = null)
+    public void StartObserverCampaign(bool loop, string? scenarioId = null, ulong? seedOverride = null, string? recordingDirectory = null, bool completeCampaign = false, string? followNationId = null, string? strategistNationId = null, bool playerReports = false)
     {
         var seed = seedOverride ?? (ulong)Random.Shared.NextInt64();
         if (seedOverride is null && seed == _lastObserverSeed) seed++;
@@ -129,12 +129,12 @@ public partial class AppRoot : Control
         var session = GameSessionFactory.CreateSession(GameDataContext.Repository, selection, seed);
         if (followNationId is not null && session.Scenario.Seats.All(s => s.Nation != followNationId))
             throw new ArgumentException($"--observe-follow names '{followNationId}', which is not a seat of scenario '{session.Scenario.Id}'.");
-        if (strategistNationId is not null) IC2.Experiments.ObserverStrategist.Attach(session, strategistNationId);
+        if (strategistNationId is not null) IC2.Experiments.ObserverStrategist.Attach(session, strategistNationId, playerReports: playerReports);
         var screen = new MainGameScreen { Session = session, RepositoryRoot = GameDataContext.RepositoryRoot,
             AutoStartObserver = true, StartObserverLoop = loop, StartAtCapital = strategistNationId is not null, ObserverRecordingDirectory = recordingDirectory,
             ObserverViewpointSeed = recordingDirectory is null ? null : unchecked((int)seed ^ (int)(seed >> 32)),
             ObserverFollowNationId = followNationId ?? strategistNationId };
-        WireObserverRestart(screen);
+        WireObserverRestart(screen, playerReports);
         if (completeCampaign) screen.ObserverCampaignFinished += ending => {
             GD.Print("OBSERVER_END " + System.Text.Json.JsonSerializer.Serialize(new {
                 scenarioId=session.Scenario.Id, seed=seed.ToString(System.Globalization.CultureInfo.InvariantCulture),
@@ -150,9 +150,9 @@ public partial class AppRoot : Control
                 frame = Godot.Engine.GetProcessFrames(), pack = SettingsScreen.SelectedPackId }));
     }
 
-    private void WireObserverRestart(MainGameScreen screen) => screen.ObserverRestartRequested +=
+    private void WireObserverRestart(MainGameScreen screen, bool playerReports = false) => screen.ObserverRestartRequested +=
         () => Callable.From(() => StartObserverCampaign(true, screen.Session.Scenario.Id,
-            recordingDirectory: screen.ObserverRecordingDirectory, strategistNationId: screen.Session.ObserverStrategistNationId)).CallDeferred();
+            recordingDirectory: screen.ObserverRecordingDirectory, strategistNationId: screen.Session.ObserverStrategistNationId, playerReports: playerReports)).CallDeferred();
 
     public override void _Notification(int what)
     {
@@ -211,7 +211,7 @@ public partial class AppRoot : Control
         {
             var screen = new MainGameScreen { Session = session, RepositoryRoot = GameDataContext.RepositoryRoot,
                 StartAtCapital = true };
-            WireObserverRestart(screen);
+            WireObserverRestart(screen, flow.PlayerReports);
             SwapTo(screen);
         };
         SwapTo(flow);

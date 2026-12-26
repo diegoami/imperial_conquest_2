@@ -6,7 +6,8 @@ All simulations use the Classical Faithful remake. Files contain game data only.
 
 | File | Contents |
 |---|---|
-| [victories.json](victories.json) | Nine standard wins with first orders, first observed city milestones, final hashes and replay step counts |
+| [player-reports.json](player-reports.json) | Same seeds with campaign information restricted, including every outcome and verification hash |
+| [victories.json](victories.json) | Nine full-information standard wins with first orders, first observed city milestones, final hashes and replay step counts |
 | [forecast.json](forecast.json) | Feature order, logistic coefficients, attack thresholds and a portable test case |
 | [western-campaigns.csv](western-campaigns.csv) | 136 campaigns from the Thracia, Celtiberia and Gaul search |
 | [opening-budgets.csv](opening-budgets.csv) | 146 campaigns from the Illyria and Numidia trials |

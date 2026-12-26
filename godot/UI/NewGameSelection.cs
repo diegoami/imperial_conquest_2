@@ -23,6 +23,7 @@ public sealed class NewGameSelection
     /// <summary>T278: an explicit opt-in, distinct from clearing every Human checkbox.</summary>
     public bool ObserverMode { get; set; }
     public string? ObserverStrategistNationId { get; set; }
+    public bool PlayerReports { get; set; }
     /// <summary><c>docs/tasks/T24.md</c> Scope: "Classical Faithful is the default highlight."</summary>
     public RulesetPreset RulesetPreset
     {
