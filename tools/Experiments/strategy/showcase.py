@@ -6,7 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 CATALOG = ROOT / 'web/IC2.Web/wwwroot/data/strategist-demos.json'
-REPORT = ROOT / 'artifacts/experiments/strategy-atlas/victories.json'
+REPORT = ROOT / 'artifacts/experiments/staging/victories.json'
 
 
 def read(path):
@@ -40,9 +40,8 @@ def verify(entry, folder, dll, information):
     check(header.get('information', 'full') == campaign and header.get('battleInformation', 'full') == focus, result)
     check(steps[-1]['hash'] == end['finalStateHash'], orders)
     check(all(not s['commands'] or s['seat'] == seat for s in steps), orders)
-    if information != 'full':
-        metadata = {'battleInformation': focus} if information == 'player' else {}
-        return dict(nation=seat, seed=entry['seed'], information=campaign, **metadata, fullRound=entry['round'],
+    if information == 'campaign':
+        return dict(nation=seat, seed=entry['seed'], information=campaign, fullRound=entry['round'],
                     round=end['round'], cities=end['cities'], peak=max(r['cities'] for r in rounds + [end]),
                     ending=end['ending'], won=end['winner'] == seat and end['victoryStatus'] == 'Won' and end['cities'] == 334,
                     fieldBattles=end['fieldBattles'], verifiedSeatSteps=len(steps), finalStateHash=end['finalStateHash'],
@@ -50,7 +49,8 @@ def verify(entry, folder, dll, information):
     check(end['winner'] == seat and end['victoryStatus'] == 'Won' and end['cities'] == end['totalCities'] == 334
           and end['round'] == entry['round'] and [r['round'] for r in rounds] == list(range(end['round'] + 1)), result)
     check(end['finalStateHash'] == entry['finalStateHash'], orders)
-    return dict(**entry, startCities=rounds[0]['cities'], fieldBattles=end['fieldBattles'],
+    visibility = dict(information=campaign, battleInformation=focus) if information == 'player' else {}
+    return dict(**entry, **visibility, startCities=rounds[0]['cities'], fieldBattles=end['fieldBattles'],
                 verifiedSeatSteps=len(steps), engineSource=header['engine']['sourceHash'],
                 milestones={str(k): next(r['round'] for r in rounds + [end] if r['cities'] >= k)
                             for k in (50, 100, 200, 300, 334)},
@@ -61,19 +61,21 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('folder', type=Path)
     parser.add_argument('--dll', type=Path, help='Run all sessions into a fresh folder before checking')
-    parser.add_argument('--write', action='store_true', help='Refresh the report after checking every hash')
-    parser.add_argument('--information', choices=['full', 'campaign', 'player'], default='full')
+    parser.add_argument('--write', action='store_true', help='Create the report after checking every hash')
+    parser.add_argument('--information', choices=['full', 'campaign', 'player'], default='player')
     args = parser.parse_args()
     report = REPORT if args.information == 'full' else REPORT.with_name('player-reports.json')
     if args.information == 'player':
-        report = REPORT.parent.parent / 'computer-battles/player-demos.json'
+        report = REPORT.with_name('player-victories.json')
     args.folder.mkdir(parents=True, exist_ok=True)
-    entries = json.loads(CATALOG.read_text())
+    catalog = CATALOG if args.information == 'player' else CATALOG.with_name('strategist-historical.json')
+    entries = json.loads(catalog.read_text())
     check(len({d['nation'] for d in entries}) == len(entries) and entries, CATALOG)
     runs = [verify(d, args.folder.resolve(), args.dll.resolve() if args.dll else None, args.information) for d in entries]
     check(len({d['engineSource'] for d in runs}) == 1, args.folder)
     if args.write:
-        report.write_text(json.dumps(runs, indent=2) + '\n')
+        with report.open('x') as out:
+            out.write(json.dumps(runs, indent=2) + '\n')
     else:
         # Different builds can reproduce a historical journal. Still require every terminal
         # hash and all other independently measured fields to agree.

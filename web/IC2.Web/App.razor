@@ -164,8 +164,8 @@
                                     <input type="checkbox" checked="@_demoRepeat" @onchange="e => ChangeRules(_demoComputers, e.Value is true)" />
                                     Repeat interrupted AI turn (original, restarts demo)
                                 </label>
-                                <label class="demo-general" title="Restart with estimated army strength, word bands and hidden foreign stores">
-                                    <input type="checkbox" id="demo-reports" checked="@_playerReports" @onchange="ChangeReports" /> Player reports (restart)
+                                <label class="demo-general" title="Use campaign and battle estimates. Switching catalogs may change the seed.">
+                                    <input type="checkbox" id="demo-reports" checked="@_playerReports" @onchange="ChangeReports" /> Player reports (restart with matching seed)
                                 </label>
                                 <label class="demo-general" title="Pause to change the Strategist’s general">
                                     <input type="checkbox" disabled="@(_demoPlayback is not null || _session.IsGameOver)"
@@ -234,7 +234,7 @@
                         <p>@_message</p>
                         @if (DemoActive)
                         {
-                            @if (!_playerReports && _demoFinalHash == _demo.FinalStateHash)
+                            @if (!_campaignOnly && _demoFinalHash == _demo.FinalStateHash)
                             {
                                 <p>Verified conquest · 334 cities in @_demo.Round turns</p>
                             }

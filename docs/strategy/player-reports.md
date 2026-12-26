@@ -1,8 +1,8 @@
 # What the Strategist can see
 
-[Watch the historical campaign reports](https://diegoami.github.io/imperial_conquest_2/play/?demo=carthage&information=campaign) · [Full-information examples](README.md) · [Machine-readable comparison](../../artifacts/experiments/strategy-atlas/player-reports.json)
+[Watch the historical campaign reports](https://diegoami.github.io/imperial_conquest_2/play/?demo=carthage&information=campaign) · [Player-visibility victories](README.md) · [Machine-readable comparison](../../artifacts/experiments/strategy-atlas/player-reports.json)
 
-The human seat already avoids the computer morale bonus. A separate setting controls which reports Strategist v3 can read when planning a campaign. Full information remains the default to reproduce previous work. Enable **Strategist uses player reports** on the desktop observer seat screen or **Settings** → **Player reports (restart)** in the web demo. Restarting clears the planner's memory.
+The human seat already avoids the computer morale bonus. A separate setting controls which reports Strategist v3 can read when planning a campaign. The web demo and its [reference victories](README.md) default to player reports. Use `?information=full` for the older full-information catalog. Enable **Strategist uses player reports** on the desktop observer seat screen or **Settings** → **Player reports (restart)** in the web demo. Restarting clears the planner's memory.
 
 ## Contract for OpenIC2
 
@@ -26,11 +26,13 @@ With `--information player`, [Focus v2 and v3](../../src/IC2.Engine/Battle/Tacti
 
 Focus v3 forecasts both the attack and the reply on a private estimated board with separate draws. Both generals give orders on the live board. Each subsequent decision sees a fresh report of the real outcome, including any routs. Estimates never enter combat resolution. The run header records campaign visibility in `information` and tactical visibility in `battleInformation`. Older headers without the latter used exact tactical values.
 
-On the same nine selected openings with historical map rules, restricting both campaign and tactical information gave three replay-verified wins in 29,332 seat steps across nine runs. [Carthage](https://diegoami.github.io/imperial_conquest_2/play/?demo=carthage&information=player) and [Greece](https://diegoami.github.io/imperial_conquest_2/play/?demo=greece&information=player) retained wins. [Media](https://diegoami.github.io/imperial_conquest_2/play/?demo=media&information=player) gained one. Ptolemaic reached 328 cities, Seleucid 327, Armenia 318, Rome 317, Bithynia 285 and Macedonia 53. These results drive the player-mode recording catalog.
+**Historical result at `3c75e1c3`, before #2266.** On the same nine selected openings with historical map rules, restricting both campaign and tactical information gave three replay-verified wins in 29,332 seat steps across nine runs. [Carthage](https://diegoami.github.io/imperial_conquest_2/play/?demo=carthage&information=player) and [Greece](https://diegoami.github.io/imperial_conquest_2/play/?demo=greece&information=player) retained wins. [Media](https://diegoami.github.io/imperial_conquest_2/play/?demo=media&information=player) gained one. Ptolemaic reached 328 cities, Seleucid 327, Armenia 318, Rome 317, Bithynia 285 and Macedonia 53. The [same-seed comparison](../../artifacts/experiments/staging/player-demos.json) at `0906afb5` retains all three wins and adds [Macedonia at round 444](https://diegoami.github.io/imperial_conquest_2/play/?demo=macedonia&information=player). All nine reruns matched independent order replays across 30,836 seat steps.
+
+The [current demo catalog](../../artifacts/experiments/staging/player-victories.json) replaces the five nonwinning openings with selected wins.
 
 ## Historical paired showcase
 
-This table restricts campaign information only. The links use `information=campaign` to retain exact tactical values and historical map rules. These seeds were selected for full-information victories. The comparison tests how those examples change, without retuning. It cannot estimate a win rate on fresh seeds. Both arms use the classical map, standard Strategist v3, Focus v3, tactical battles and the human seat. Each run has an independent replay of the submitted orders with matching output and state hashes after every seat.
+This historical table uses the full opening catalog from `68587947` and the campaign-only results published in `58cb4241`. All nine campaign-only replays still match after #2266. The current full Seleucid win takes 346 rounds. This table restricts campaign information only. The links use `information=campaign` to retain exact tactical values and historical map rules. These seeds were selected for full-information victories. The comparison tests how those examples change, without retuning. It cannot estimate a win rate on fresh seeds. Both arms use the classical map, standard Strategist v3, Focus v3, tactical battles and the human seat. Each run has an independent replay of the submitted orders with matching output and state hashes after every seat.
 
 | Civilization | Seed | Full win round | Player end round | Final cities | Peak cities | Player result |
 |---|---:|---:|---:|---:|---:|---|

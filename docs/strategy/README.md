@@ -4,36 +4,34 @@
 
 [Watch Carthage](https://diegoami.github.io/imperial_conquest_2/play/?demo=carthage) · [OpenIC2 implementation notes](openic2.md) · [Data and trial profiles](../../artifacts/experiments/strategy-atlas/README.md) · [Record a live game](recording.md)
 
-**Information setting** — The nine examples below and the earlier strategy studies use full campaign information. The [player reports setting](player-reports.md) hides the details identified by OpenIC2. See the same nine openings replayed with those limits.
+**All nine reference wins use player reports for the campaign and for Focus v3.** Strategist v3 plays a human seat without the computer morale bonus. See [what it can see](player-reports.md).
 
-Nine civilizations have conquered all 334 cities with **Strategist v3 and Focus v3** in Classical Faithful. The Strategist plays a human seat and receives no computer morale bonus. Other civilizations use the original Computer general. Eligible field battles between other nations also run tactically.
-
-Each link starts a live simulation from a selected winning seed. Leaving the improved general on preserves the tested conditions. Changing the general can change the outcome. These are selected examples. For a measure of reliability, see the [paired comparison](focus-v3-campaigns.md). Carthage and Greece won on all four tested seeds apiece, including both fresh seeds. Four seeds are a small sample.
+These are selected openings for the web demo. They use historical map battles between computer nations without automatic computer peace or interrupted turn repeats. Those rules make conquest easier. For the original computer rules and unselected seeds see the [paired comparison](battle-study.md) and [staging study](staging.md).
 
 ## Pick a campaign
 
-All nine examples use **standard** planning. The numbers under 100 and 300 are the first recorded rounds at or above that many cities. The last column counts field battles across the campaign. Select a nation to watch.
+Each link runs the Strategist from the seed. Keep the demo settings unchanged for the verified result. Milestones give the first round at or above 100 and 300 cities. Battles include other nations.
 
 | Civilization | Seed | Starts with | 100 | 300 | Won in round | Battles |
 |---|---:|---:|---:|---:|---:|---:|
-| [Carthage](https://diegoami.github.io/imperial_conquest_2/play/?demo=carthage) | 58172 | 34 | 114 | 213 | 247 | 130 |
-| [Ptolemaic](https://diegoami.github.io/imperial_conquest_2/play/?demo=ptolemaic) | 58172 | 46 | 36 | 234 | 268 | 125 |
-| [Seleucid](https://diegoami.github.io/imperial_conquest_2/play/?demo=seleucid) | 59152 | 62 | 47 | 319 | 349 | 123 |
-| [Greece](https://diegoami.github.io/imperial_conquest_2/play/?demo=greece) | 59151 | 21 | 68 | 323 | 354 | 153 |
-| [Media](https://diegoami.github.io/imperial_conquest_2/play/?demo=media) | 59151 | 14 | 68 | 346 | 368 | 139 |
-| [Rome](https://diegoami.github.io/imperial_conquest_2/play/?demo=rome) | 58172 | 25 | 135 | 367 | 383 | 167 |
-| [Armenia](https://diegoami.github.io/imperial_conquest_2/play/?demo=armenia) | 60181 | 10 | 133 | 387 | 395 | 184 |
-| [Bithynia](https://diegoami.github.io/imperial_conquest_2/play/?demo=bithynia) | 60182 | 13 | 131 | 360 | 402 | 178 |
-| [Macedonia](https://diegoami.github.io/imperial_conquest_2/play/?demo=macedonia) | 60182 | 16 | 131 | 361 | 420 | 170 |
+| [Carthage](https://diegoami.github.io/imperial_conquest_2/play/?demo=carthage) | 58172 | 34 | 124 | 297 | 355 | 166 |
+| [Ptolemaic](https://diegoami.github.io/imperial_conquest_2/play/?demo=ptolemaic) | 102039693 | 46 | 33 | 276 | 351 | 132 |
+| [Seleucid](https://diegoami.github.io/imperial_conquest_2/play/?demo=seleucid) | 102039693 | 62 | 51 | 309 | 345 | 114 |
+| [Greece](https://diegoami.github.io/imperial_conquest_2/play/?demo=greece) | 59151 | 21 | 75 | 360 | 379 | 138 |
+| [Media](https://diegoami.github.io/imperial_conquest_2/play/?demo=media) | 59151 | 14 | 87 | 406 | 452 | 184 |
+| [Rome](https://diegoami.github.io/imperial_conquest_2/play/?demo=rome) | 937054015 | 25 | 55 | 223 | 306 | 127 |
+| [Armenia](https://diegoami.github.io/imperial_conquest_2/play/?demo=armenia) | 308837099 | 10 | 73 | 374 | 402 | 199 |
+| [Bithynia](https://diegoami.github.io/imperial_conquest_2/play/?demo=bithynia) | 62002 | 13 | 200 | 444 | 475 | 202 |
+| [Macedonia](https://diegoami.github.io/imperial_conquest_2/play/?demo=macedonia) | 60182 | 16 | 94 | 357 | 444 | 178 |
 
-Carthage is the shortest example. Armenia shows a small opening, starting with ten cities and taking 118 rounds to reach 50. Rome shows how long the last campaigns can take. It reached 200 in round 182 and took another 185 rounds to get to 300.
+Rome finishes first at round 306. Bithynia wins with five rounds left. [First orders, milestones and hashes](../../artifacts/experiments/staging/player-victories.json) cover 28,612 replay-verified seat steps. A second session submitted only recorded campaign commands and resolved all opponents and battles independently. The browser checks the terminal state before displaying **Verified conquest**.
 
-[First orders and verification records](../../artifacts/experiments/strategy-atlas/victories.json) include the complete opening turn for each seat. All nine were checked on base revision `68587947`. A second observer submitted only recorded Strategist commands and independently resolved battles and opponents. State hashes, output lines and game termination matched after each of 26,856 seat steps. The browser checks the terminal hash again before displaying **Verified conquest**.
+Four wins came from the previous openings. We searched separately for the other five after the staging fix. This selection cannot measure win rates. For historical comparison, the [original full-information records](../../artifacts/experiments/strategy-atlas/victories.json) came from `68587947`. The [post-fix historical catalog](../../artifacts/experiments/staging/victories.json) is available with `?information=full`.
 
 ## How to play the strategy
 
 1. **Keep the seat.** Check the next two quarterly bills before recruiting. Use higher taxes when the nation can absorb them and cut taxes when loyalty or unity is weak. Keep money for supplies, pay and ships. One unpaid quarter can end the campaign even with hundreds of cities.
-2. **Concentrate force.** Train in defended towns. Bring ready units out in groups, merge small armies, and use heavy infantry for field strength and archers for sieges. A lone battalion is vulnerable. Check nearby enemies before mobilizing.
+2. **Concentrate force.** Train in defended towns. Bring ready units out in groups, merge small armies, and use heavy infantry for field strength and archers for sieges. A lone battalion is vulnerable. Check nearby enemies before mobilizing. A waiting army that faces a dangerous attack now looks for a safe step or tries to flee.
 3. **Choose a reachable rival.** Prefer nearby hostile towns and vulnerable capitals. Stay with a target while it remains accessible. Prioritize a capital whose capture would eliminate a rival and transfer its towns. Coordinate fleets and siege armies before opening a distant front.
 4. **Price the victory.** A lost field battle destroys the army. For an ordinary attack require at least 68% predicted victory and 27% expected troops retained. Raise those to 82% and 40% for a key force. Check how the survivors would fare against the next nearby army. [Exact inputs and exceptions](openic2.md).
 5. **Leave time for the last shore.** Watch the remaining turns, stranded armies and transport capacity. A comfortable lead at 300 cities still falls short if the clock runs out.

@@ -1,5 +1,7 @@
 # How computer battles affect Strategist v3
 
+**Historical measurement.** Use revision `3c75e1c3` for the pre-staging Strategist and the exact simulation commands below. The later staging change can alter seed-based results. Use `replay-strategist --orders <journal>` on current builds to verify stored commands independently.
+
 [Rules and historical hashes](computer-battles.md) · [Player visibility](player-reports.md) · [All 540 games](../../artifacts/experiments/computer-battles/results.csv) · [Reserved seeds](../../artifacts/experiments/computer-battles/holdout.json)
 
 **Restoring automatic peace had the largest effect.** On the map, adding peace reduced wins from 40 to 20 with interrupted turns repeated, and from 40 to 16 without repeats. Repeating the turn alone changed wins by −3 under formula, +4 on the corrected map and zero on the historical map. Even that zero hides 12 gains and 12 losses.

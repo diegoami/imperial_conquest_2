@@ -11,14 +11,14 @@ if (!output || !nations.length)
 const params = new URL(base).searchParams;
 assert.ok([null, "showcase"].includes(params.get("computer-battles")) && params.get("repeat-turn") !== "on",
     "The verified catalog requires historical map rules with no repeat.");
-const information = params.get("information") ?? "full";
+const information = params.get("information") ?? "player";
 assert.ok(["full", "player", "campaign"].includes(information));
 const player = information !== "full";
 const catalog = information === "player"
-    ? JSON.parse(readFileSync(new URL("../artifacts/experiments/computer-battles/player-demos.json", import.meta.url))).filter(r => r.won)
+    ? JSON.parse(readFileSync(new URL("../artifacts/experiments/staging/player-victories.json", import.meta.url)))
     : player
-    ? JSON.parse(readFileSync(new URL("../artifacts/experiments/strategy-atlas/player-reports.json", import.meta.url))).filter(r => r.won)
-    : JSON.parse(readFileSync(new URL("../web/IC2.Web/wwwroot/data/strategist-demos.json", import.meta.url)));
+    ? JSON.parse(readFileSync(new URL("../artifacts/experiments/staging/player-reports.json", import.meta.url))).filter(r => r.won)
+    : JSON.parse(readFileSync(new URL("../web/IC2.Web/wwwroot/data/strategist-historical.json", import.meta.url)));
 const require = createRequire(resolve(modules, "package.json"));
 const { chromium } = require("playwright");
 const size = { width: 1920, height: 1080 };

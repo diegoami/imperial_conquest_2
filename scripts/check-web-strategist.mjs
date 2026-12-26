@@ -12,10 +12,10 @@ const { chromium } = require("playwright");
 const excludedFromDemo = ["dacia", "gaul", "illyria", "numidia", "celtiberia", "galatia", "thracia"];
 const demoNations = ["armenia", "bithynia", "carthage", "greece", "macedonia", "media", "ptolemaic", "rome", "seleucid"];
 const catalog = JSON.parse(readFileSync(new URL("../web/IC2.Web/wwwroot/data/strategist-demos.json", import.meta.url)));
-const victories = JSON.parse(readFileSync(new URL("../artifacts/experiments/strategy-atlas/victories.json", import.meta.url)));
+const victories = JSON.parse(readFileSync(new URL("../artifacts/experiments/staging/player-victories.json", import.meta.url)));
 assert.deepEqual(catalog.map(d => d.nation).sort(), demoNations);
 assert.deepEqual(catalog, victories.map(({ nation, seed, round, finalStateHash }) => ({ nation, seed, round, finalStateHash })));
-assert.ok(victories.every(v => v.verifiedSeatSteps > 0 && v.milestones["334"] === v.round));
+assert.ok(victories.every(v => v.information === "player" && v.battleInformation === "player" && v.verifiedSeatSteps > 0 && v.milestones["334"] === v.round));
 const browser = await chromium.launch({
     channel: process.env.IC2_BROWSER_CHANNEL,
     executablePath: process.env.IC2_BROWSER_EXECUTABLE
@@ -113,6 +113,10 @@ try {
     assert.equal(await modes.inputValue(), "formula");
     assert.ok(await page.getByRole("checkbox", { name: /Repeat interrupted AI turn/ }).isChecked());
     const reports = page.locator("#demo-reports");
+    assert.equal(await reports.isChecked(), true);
+    await reports.click({ timeout: 90000 });
+    await page.waitForURL(/information=full/);
+    await progress.locator("summary").click();
     assert.equal(await reports.isChecked(), false);
     await reports.click({ timeout: 90000 });
     await page.waitForURL(/information=player/);

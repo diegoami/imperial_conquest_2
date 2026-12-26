@@ -1,5 +1,7 @@
 # Battles between computer nations
 
+**Historical measurement.** Use revision `3c75e1c3` for the pre-staging Strategist and the exact simulation commands below. The later staging change can alter seed-based results. Use `replay-strategist --orders <journal>` on current builds to verify stored commands independently.
+
 [Watch with the original rules](https://diegoami.github.io/imperial_conquest_2/play/?demo=carthage&computer-battles=formula&repeat-turn=on&information=player) · [Watch the historical showcase](https://diegoami.github.io/imperial_conquest_2/play/?demo=carthage) · [Observer guide](live-observer.md)
 
 **Formula** is the original game's rule for an attack by one computer nation on another (0x44AEE4). **Map** plays an eligible field battle between them with the standard Computer generals. In a normal game it runs unseen. The observer may show it. Neither option selects a general for the human or the Strategist. Choosing formula leaves Strategist v3 and Focus v3 active for the Strategist's own tactical attacks and defences. Without a Strategist, every observer battle is between computers. Siege and naval combat are unchanged.

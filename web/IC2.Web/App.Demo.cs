@@ -64,7 +64,10 @@ public partial class App
         {
             var campaign = Campaigns.Single(entry => entry.Id == DemoScenario);
             var opening = await LoadOpening(campaign);
-            _demoOpenings = await Http.GetFromJsonAsync<DemoOpening[]>("data/strategist-demos.json")
+            _playerReports = await JS.InvokeAsync<bool>("ic2.playerReports");
+            _campaignOnly = await JS.InvokeAsync<bool>("ic2.campaignOnly");
+            var catalog = _playerReports && !_campaignOnly ? "strategist-demos" : "strategist-historical";
+            _demoOpenings = await Http.GetFromJsonAsync<DemoOpening[]>($"data/{catalog}.json")
                 ?? throw new InvalidOperationException("The demo catalog is unavailable.");
             var requested = await JS.InvokeAsync<string?>("ic2.demoNation");
             _demo = _demoOpenings.FirstOrDefault(d => d.Nation == requested) ?? _demoOpenings.First();
@@ -85,8 +88,6 @@ public partial class App
                 RepeatInterruptedTurn = _demoRepeat,
                 LegacyMapPeace = _demoComputers == "showcase",
             };
-            _playerReports = await JS.InvokeAsync<bool>("ic2.playerReports");
-            _campaignOnly = await JS.InvokeAsync<bool>("ic2.campaignOnly");
             ObserverStrategist.Attach(session, nation, playerReports: _playerReports, campaignOnly: _campaignOnly);
             HumanNation = nation;
             AttachSession(session);
