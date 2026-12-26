@@ -77,19 +77,19 @@ public static class Runner
     }
 
     /// <summary>The designated seat is external: a programmed player gives its orders through the host, which journals them.</summary>
-    public static Result Play(Setup setup, IPlayer player, string dataDirectory, Action<RoundRow> onRound)
+    public static Result Play(Setup setup, IPlayer player, string dataDirectory, Action<RoundRow> onRound, bool playerReports = false)
     {
         var campaign = new Campaign(setup, dataDirectory, onRound)
         {
-            FieldTrace = setup.Battles == "focus-v2" ? (player as Strategist)?.Trace : null,
+            FieldTrace = !playerReports && setup.Battles == "focus-v2" ? (player as Strategist)?.Trace : null,
         };
-        var seat = new Seat(campaign.Host, Campaign.Token, setup.Seat, (verb, arguments) =>
+        var seat = new Seat(playerReports ? new StrategistReads(() => campaign.Snapshot, setup.Seat, true) : campaign.Host, Campaign.Token, setup.Seat, (verb, arguments) =>
             verb == "end" ? throw new InvalidOperationException("The runner ends the turn.") : campaign.Order(verb, arguments));
         if (setup.Battles == HumanSeatGeneral)
         {
             if (player is not Strategist strategist)
                 throw new ArgumentException("The human-seat general experiment requires Strategist.");
-            campaign.SetPeacePolicy(strategist.AcceptBattlePeace);
+            campaign.SetPeacePolicy((opponent, unity) => strategist.AcceptBattlePeace(opponent, playerReports ? StrategistReads.Unity(unity) : unity));
         }
         if (setup.Battles is "tactical" or "focus-v2" or HumanSeatGeneral)
             campaign.FightOpenBoards();
@@ -208,6 +208,7 @@ public static class Runner
 
         public string StateHash => _campaign.StateHash;
 
+        public CampaignSnapshot Snapshot => _campaign.Snapshot;
         public GameState State => _campaign.Snapshot.State;
 
         public bool Goes(int cap) => !_campaign.Snapshot.IsGameOver && !Ledger.SeatLost && Ledger.Round < cap;

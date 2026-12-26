@@ -2,6 +2,8 @@
 
 [Watch Carthage](https://diegoami.github.io/imperial_conquest_2/play/?demo=carthage) · [OpenIC2 implementation notes](openic2.md) · [Data and trial profiles](../../artifacts/experiments/strategy-atlas/README.md) · [Record a live game](recording.md)
 
+**Information setting** — The nine examples below and the earlier strategy studies use full campaign information. The [player reports setting](player-reports.md) hides the details identified by OpenIC2. See the same nine openings replayed with those limits.
+
 Nine civilizations have conquered all 334 cities with **Strategist v3 and Focus v3** in Classical Faithful. The Strategist plays a human seat and receives no computer morale bonus. Other civilizations use the original Computer general. Eligible field battles between other nations also run tactically.
 
 Each link starts a live simulation from a selected winning seed. Leaving the improved general on preserves the tested conditions. Changing the general can change the outcome. These are selected examples. For a measure of reliability, see the [paired comparison](focus-v3-campaigns.md). Carthage and Greece won on all four tested seeds apiece, including both fresh seeds. Four seeds are a small sample.

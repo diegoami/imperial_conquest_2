@@ -54,10 +54,18 @@ try {
     await page.waitForFunction(
         () => Number(document.querySelector("#demo-tactical-battles")?.textContent) > 0,
         null, { timeout: 90000 });
+    const reports = page.getByRole("checkbox", { name: /Player reports/ });
+    assert.equal(await reports.isChecked(), false);
+    await reports.check();
+    await page.waitForURL(/information=player/);
+    await reports.waitFor({ timeout: 60000 });
+    assert.equal(await reports.isChecked(), true);
+    await waitForLaterTurn(await turn());
     await selector.selectOption("greece");
     await page.waitForURL(/demo=greece/);
     await progress.locator('[data-nation-mark="greece"]').waitFor({ timeout: 60000 });
     assert.equal(await selector.inputValue(), "greece");
+    assert.equal(await reports.isChecked(), true);
     assert.equal(await progress.locator(".demo-seed").innerText(), "Seed 59151");
     await button("Play a campaign").click();
     await button("Begin").waitFor();

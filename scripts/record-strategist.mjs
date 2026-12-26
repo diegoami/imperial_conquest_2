@@ -8,7 +8,10 @@ import { join, resolve } from "node:path";
 const [base, modules, output, ...nations] = process.argv.slice(2);
 if (!output || !nations.length)
     throw new Error("Usage: node scripts/record-strategist.mjs URL playwright-root output-dir carthage [greece ...]");
-const catalog = JSON.parse(readFileSync(new URL("../web/IC2.Web/wwwroot/data/strategist-demos.json", import.meta.url)));
+const player = new URL(base).searchParams.get("information") === "player";
+const catalog = player
+    ? JSON.parse(readFileSync(new URL("../artifacts/experiments/strategy-atlas/player-reports.json", import.meta.url))).filter(r => r.won)
+    : JSON.parse(readFileSync(new URL("../web/IC2.Web/wwwroot/data/strategist-demos.json", import.meta.url)));
 const require = createRequire(resolve(modules, "package.json"));
 const { chromium } = require("playwright");
 const size = { width: 1920, height: 1080 };
@@ -17,14 +20,14 @@ const probe = path => Number(execFileSync("ffprobe", ["-v", "error", "-show_entr
 const jobs = nations.flatMap(nation => {
     if (nation === "all") return catalog;
     const run = catalog.find(d => d.nation === nation);
-    assert.ok(run, "Unknown demo " + nation);
+    assert.ok(run, "No verified win in this mode for " + nation);
     return [run];
 });
 mkdirSync(output, { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.IC2_BROWSER_EXECUTABLE });
 try {
     for (const run of jobs) {
-        const stem = join(output, run.nation + "-" + run.seed);
+        const stem = join(output, run.nation + "-" + run.seed + (player ? "-player" : ""));
         for (const suffix of [".webm", ".mp4", ".partial.mp4", ".json"])
             if (existsSync(stem + suffix)) throw new Error("Already recorded " + stem);
         const context = await browser.newContext({ viewport: size, recordVideo: { dir: output, size } });
@@ -39,6 +42,7 @@ try {
             await page.locator(".demo-choice").waitFor({ timeout: 120000 });
             assert.equal(await page.locator(".demo-choice").inputValue(), run.nation);
             assert.equal(await page.locator(".demo-seed").innerText(), "Seed " + run.seed);
+            assert.equal(await page.getByRole("checkbox", { name: /Player reports/ }).isChecked(), player);
             let previous = -1;
             while (!await page.locator(".game-end").count()) {
                 const turn = Number(await page.locator("#turn").innerText());
@@ -65,7 +69,7 @@ try {
             "-crf", "16", "-pix_fmt", "yuv420p", "-movflags", "+faststart", stem + ".partial.mp4"]);
         assert.ok(Math.abs(probe(stem + ".partial.mp4") - duration) < 0.2);
         renameSync(stem + ".partial.mp4", stem + ".mp4");
-        writeFileSync(stem + ".json", JSON.stringify({ ...run, seconds, duration, ...size }, null, 2) + "\n");
+        writeFileSync(stem + ".json", JSON.stringify({ ...run, information: player ? "player" : "full", seconds, duration, ...size }, null, 2) + "\n");
         console.log("Verified", stem + ".mp4");
     }
 } finally {

@@ -56,7 +56,7 @@ internal static class ObserverStrategistRun
             foreach (var line in pending) submit(line);
         });
         ObserverStrategist.Attach(session, nation, reinforcements: candidate,
-            recordOrder: replay is null ? null : pending.Add, preservation: preservation);
+            recordOrder: replay is null ? null : pending.Add, preservation: preservation, playerReports: options.PlayerReports);
         var path = options.Need("out");
         using var output = new StreamWriter(new FileStream(path, FileMode.CreateNew));
         var strategist = preservation switch
@@ -65,7 +65,7 @@ internal static class ObserverStrategistRun
             ArmyPreservation.Guarded => "3-guarded",
             _ => candidate ? "4" : ObserverStrategist.UsesV3(session) ? "3" : "2",
         };
-        var header = Json.Compact(new { scenario = scenario.Id, nation, seed, strategist, battles, engine = Identity.Engine() });
+        var header = Json.Compact(new { scenario = scenario.Id, nation, seed, strategist, battles, information = options.PlayerReports ? "player" : "full", engine = Identity.Engine() });
         output.WriteLine(header);
         journal?.WriteLine(header);
         var round = -1;

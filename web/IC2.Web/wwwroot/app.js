@@ -48,9 +48,12 @@
 
     window.ic2 = {
         demoNation: () => new URLSearchParams(location.search).get("demo"),
-        openDemo(nation) {
+        playerReports: () => new URLSearchParams(location.search).get("information") === "player",
+        openDemo(nation, playerReports) {
             const url = new URL(location.href);
             url.searchParams.delete("play");
+            if (playerReports === true) url.searchParams.set("information", "player");
+            if (playerReports === false) url.searchParams.delete("information");
             url.searchParams.set("demo", nation);
             location.assign(url.href);
         },

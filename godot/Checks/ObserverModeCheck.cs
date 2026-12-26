@@ -85,10 +85,13 @@ public partial class ObserverModeCheck : Control
             AddChild(_seats);
             Check(_seats.ObserverStrategistChoice.ItemCount == 3, "observer picker offers the standard AI and each single seat");
             _seats.ObserverStrategistChoice.Select(2);
+            _seats.ObserverStrategistChoice.EmitSignal(OptionButton.SignalName.ItemSelected, 2);
+            Check(_seats.PlayerReportsChoice.Visible, "player reports are available for the Strategist");
+            _seats.PlayerReportsChoice.ButtonPressed = true;
             _seats.ConfirmSeatAndStart();
-            Check(selection.ObserverStrategistNationId == "south", "the chosen advanced seat is passed to New Game");
+            Check(selection.PlayerReports && selection.ObserverStrategistNationId == "south", "the chosen advanced seat is passed to New Game");
             var session = GameSessionFactory.CreateSession(GameDataContext.Repository, selection);
-            IC2.Experiments.ObserverStrategist.Attach(session, selection.ObserverStrategistNationId!);
+            IC2.Experiments.ObserverStrategist.Attach(session, selection.ObserverStrategistNationId!, playerReports: selection.PlayerReports);
             RemoveChild(_main); _main.QueueFree();
             SettingsScreen.Commit(new UserSettings());
             _main = MakeMain(session);

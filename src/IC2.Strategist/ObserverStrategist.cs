@@ -3,9 +3,7 @@ using IC2.Engine.Model;
 using IC2.Engine.Battle.Tactical.General;
 using IC2.Engine.Presentation;
 using IC2.Host;
-using IC2.Host.Abstractions;
 using IC2.Host.Campaigns;
-using IC2.Host.Observation;
 using IC2.Host.Orders;
 
 namespace IC2.Experiments;
@@ -13,18 +11,19 @@ namespace IC2.Experiments;
 public enum ArmyPreservation { Standard, Conservative, Guarded }
 
 /// <summary>Connects the benchmark player to the observer's live session without exposing game internals to it.</summary>
-public sealed class ObserverStrategist(GameSession session, string nationId, bool reinforcements = false, ArmyPreservation preservation = ArmyPreservation.Standard) : IStrategistReads
+public sealed class ObserverStrategist(GameSession session, string nationId, bool reinforcements = false, ArmyPreservation preservation = ArmyPreservation.Standard, bool playerReports = false)
 {
     private readonly Strategist _player = new(preservation == ArmyPreservation.Conservative
         ? new StrategistSettings { Credit = 0.55, HoldUnity = 790 }
         : new StrategistSettings(), reinforcements: reinforcements) { Preservation = preservation };
+    private StrategistReads? _reads;
     private int _seq;
     private CampaignSnapshot? _snapshot;
 
     public static void Attach(GameSession session, string nationId, bool reinforcements = false,
-        Action<string>? recordOrder = null, ArmyPreservation preservation = ArmyPreservation.Standard)
+        Action<string>? recordOrder = null, ArmyPreservation preservation = ArmyPreservation.Standard, bool playerReports = false)
     {
-        var driver = new ObserverStrategist(session, nationId, reinforcements, preservation);
+        var driver = new ObserverStrategist(session, nationId, reinforcements, preservation, playerReports);
         session.SetObserverStrategist(nationId, submit => driver.Turn(line =>
         {
             recordOrder?.Invoke(line);
@@ -41,7 +40,7 @@ public sealed class ObserverStrategist(GameSession session, string nationId, boo
         // A paused observer can change generals. Keep campaign memory across switches.
         _player.FocusPlanning = UsesV3(session);
         _player.UseFocusV3 = _player.FocusPlanning && session.StrategistTacticalPolicy is FocusV3;
-        _player.Turn(new Seat(this, "", nationId, (verb, arguments) => Order(submit, verb, arguments)));
+        _player.Turn(new Seat(_reads ??= new StrategistReads(Snapshot, nationId, playerReports), "", nationId, (verb, arguments) => Order(submit, verb, arguments)));
     }
 
     private OrderOutcome Order(Func<string, GameSession.StrategistOrderResult> submit, string verb, JsonObject? arguments)
@@ -72,20 +71,5 @@ public sealed class ObserverStrategist(GameSession session, string nationId, boo
             peace.Add(nationId, offer);
         return _snapshot = new("observer", _seq, state, session.World, session.Ruleset, state.ActiveNationId,
             session.IsGameOver, null, peace, state.PendingOffer, seats);
-    }
-
-    public CampaignStatusView Status(string seatToken) => ReadViews.Status(Snapshot(), nationId);
-    public MapView Map(string seatToken, int x, int y, int width, int height) => ReadViews.Map(Snapshot(), x, y, width, height);
-    public IReadOnlyList<NationRow> Nations(string seatToken) => ReadViews.Nations(Snapshot(), nationId);
-    public IReadOnlyList<ArmyRow> Armies(string seatToken, string? nationId) => ReadViews.Armies(Snapshot(), nationId);
-    public IReadOnlyList<FleetRow> Fleets(string seatToken, string? nationId) => ReadViews.Fleets(Snapshot(), nationId);
-    public NationView? Nation(string seatToken, string nationId) => ReadViews.Nation(Snapshot(), nationId);
-    public CityTable CityTable(string seatToken, CityQuery query) => ReadViews.Cities(Snapshot(), nationId, query, _ => _seq);
-    public ForceView? Force(string seatToken, string unitId) => ReadViews.Force(Snapshot(), unitId);
-
-    public PlanResult<MovesView> Moves(string seatToken, string unitId, bool compact = false)
-    {
-        var plan = PlanViews.Moves(Snapshot(), nationId, unitId);
-        return compact && plan.Value is { } moves ? plan with { Value = PlanViews.Compact(moves) } : plan;
     }
 }

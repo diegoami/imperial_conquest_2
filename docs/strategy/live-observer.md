@@ -1,5 +1,7 @@
 # Watch the Strategist play a live campaign
 
+Enable **Strategist uses player reports** after choosing a desktop Strategist, or check **Player reports (restart)** in the web demo. The [information setting](player-reports.md) is independent of battle mode. Full information remains the default.
+
 ## Desktop
 
 Start a **New Game**, choose a scenario, enable **Observer mode** on the seat screen, and choose **Strategist** for one civilization. Select **Start Game**, then **Play**. The other civilizations use the standard AI. Use **Pause** or **Next round** to inspect the map and **Watch civilizations** to change which movements are shown.
