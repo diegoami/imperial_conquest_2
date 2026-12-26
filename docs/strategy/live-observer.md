@@ -1,6 +1,6 @@
 # Watch the Strategist play a live campaign
 
-Enable **Strategist uses player reports** after choosing a desktop Strategist, or check **Player reports (restart)** in the web demo. The [information setting](player-reports.md) is independent of battle mode. Full information remains the default.
+Enable **Strategist uses player reports** after choosing a desktop Strategist, or open **Settings** in the web demo and check **Player reports (restart)**. The [information setting](player-reports.md) is independent of battle mode. Full information remains the default.
 
 ## Desktop
 
@@ -21,6 +21,15 @@ In Classical Faithful, an army gets three extra morale points when it enters tac
 ## Web
 
 The browser game opens with Carthage on seed 58172. Use the civilization selector on the map to start another of the [nine verified openings](README.md). Each selection starts a new live simulation and gives you a shareable URL such as `/play/?demo=greece`. Keep the improved general on for the reference run. The completion screen displays **Verified conquest** when the terminal state matches the catalog. All sixteen civilizations remain available for manual play.
+
+Use **−** and **+** beside **Turn delay** to change the pause between rounds while watching. The default is 1.5 seconds, adjustable from 0.35 to 30 seconds. Resolving each round takes additional time. Increasing the delay slows playback. The simulation and orders stay the same.
+
+Drag a panel by its title with a mouse or finger. A tap on the title moves it to the next corner. Keyboard users can focus a title and use the arrow keys. The **−** or **+** on the title bar minimizes or restores just that panel.
+
+- The turn counter keeps the date visible when minimized. Expand it for city and battle counts, speed, nation and settings.
+- **Minimap** still centres on the tile you select.
+- **At war** lists current opponents of the watched nation. Peace and elimination remove opponents.
+- **Armies** starts minimized. Open it to see troop totals and coordinates. Choose the watched nation or a current opponent, then select an army to zoom to its position. Embarked armies use their fleet's coordinates. Pause first to inspect a position before it changes.
 
 The map, city count, and tactical field battle count update as the demo plays. Select **Pause** to stop and inspect the map or **Play a campaign** to start or resume your own game. Adding `?play=1` opens the campaign picker directly. The demo leaves player save slots available.
 

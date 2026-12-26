@@ -2,7 +2,7 @@
 
 [Watch with player reports](https://diegoami.github.io/imperial_conquest_2/play/?demo=carthage&information=player) · [Full-information examples](README.md) · [Machine-readable comparison](../../artifacts/experiments/strategy-atlas/player-reports.json)
 
-The human seat already avoids the computer morale bonus. A separate setting controls which reports Strategist v3 can read when planning a campaign. Full information remains the default to reproduce previous work. Enable **Strategist uses player reports** on the desktop observer seat screen or **Player reports (restart)** in the web demo. Restarting clears the planner's memory.
+The human seat already avoids the computer morale bonus. A separate setting controls which reports Strategist v3 can read when planning a campaign. Full information remains the default to reproduce previous work. Enable **Strategist uses player reports** on the desktop observer seat screen or **Settings** → **Player reports (restart)** in the web demo. Restarting clears the planner's memory.
 
 ## Contract for OpenIC2
 

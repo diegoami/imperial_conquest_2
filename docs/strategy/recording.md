@@ -6,7 +6,7 @@ For a [player reports](player-reports.md) recording, pass the URL `http://127.0.
 
 Use a separate computer for unattended recording. The recorder opens a fresh Chromium session, captures the actual web app at 1920 × 1080 and 25 fps, and waits for the live campaign to finish. It leaves the game clock and delays alone. It records the strategic map and field battle counter. Individual tactical moves resolve offscreen. The browser recording is silent.
 
-Use the shortest campaign, Carthage, as a pilot. Let the computer stay awake. Avoid heavy competing work. Wall-clock time depends on CPU performance and the battles. A full batch takes the sum of the nine sessions plus encoding. Separate computers can take disjoint lists of civilizations.
+Use the shortest campaign, Carthage, as a pilot. Let the computer stay awake. Avoid heavy competing work. The default pause between rounds is now 1.5 seconds. Earlier recordings used 0.35 seconds. Wall-clock time depends on CPU performance and the battles. A full batch takes the sum of the nine sessions plus encoding. Separate computers can take disjoint lists of civilizations.
 
 ## Set up the recording computer
 

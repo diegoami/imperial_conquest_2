@@ -82,15 +82,51 @@ html, body { height: 100%; margin: 0; }
 .demo-stage { grid-template-columns: minmax(0, 1fr); }
 .demo-stage .map-viewport { cursor: grab; }
 .demo-stage .map-viewport.panning { cursor: grabbing; }
-.demo-progress {
-    position: absolute; top: 16px; left: 16px; max-width: calc(100% - 32px);
-    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px;
-    padding: 8px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 3px;
-    pointer-events: none;
+.demo-panel {
+    position: absolute; z-index: 1; display: flex; flex-direction: column;
+    max-width: calc(100% - 16px); max-height: calc(100% - 16px);
+    background: var(--panel); border: 1px solid var(--line); border-radius: 5px;
+    box-shadow: 0 2px 6px var(--shadow); font-size: 13px;
 }
-.demo-progress .demo-general, .demo-choice { pointer-events: auto; }
-.demo-progress .demo-choice { width: auto; margin: 0; font-weight: bold; }
-.demo-progress [role="status"] { flex-basis: 100%; }
+.demo-panel.front { z-index: 2; }
+.demo-stage .game-end { z-index: 3; }
+.demo-progress { left: 8px; top: 8px; }
+.demo-mini { left: 8px; bottom: 8px; }
+.demo-wars { right: 8px; top: 8px; }
+.demo-armies { right: 8px; bottom: 8px; }
+.panel-bar { display: flex; align-items: center; flex-shrink: 0; }
+.panel-bar button, .demo-pace button { padding: 0 6px; min-width: 32px; height: 32px; }
+.panel-bar .panel-grip {
+    flex: 1; text-align: left; touch-action: none; user-select: none; cursor: grab;
+    border: 0; background: transparent; box-shadow: none; white-space: nowrap;
+}
+.panel-bar .panel-grip:active { cursor: grabbing; }
+.panel-grip > span { color: var(--muted); font-size: 18px; vertical-align: middle; }
+.panel-bar .panel-toggle, .demo-pace button { font-size: 18px; }
+.panel-content { overflow: auto; overscroll-behavior: contain; padding: 5px 8px; }
+.panel-content:not([hidden]) { display: grid; gap: 5px; }
+.demo-progress .panel-content { width: min(246px, 85vw); }
+.demo-progress .panel-content:not([hidden]) {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+}
+.demo-panel select { width: auto; margin: 0; height: 30px; font-weight: bold; }
+.demo-settings { width: 100%; }
+.demo-settings summary { cursor: pointer; padding: 5px 0; color: var(--muted); }
+.demo-general, .demo-pace { display: flex; align-items: center; gap: 6px; width: 100%; }
+.demo-general input { margin: 0; width: 18px; height: 18px; }
+.demo-pace { justify-content: space-between; font-variant-numeric: tabular-nums; }
+.demo-wars .panel-content { max-height: 22vh; }
+.demo-wars .panel-content > div { display: flex; align-items: center; }
+.demo-armies .panel-content { width: 188px; max-height: 30vh; }
+.demo-armies .army-location { padding: 4px 8px; height: auto; text-align: left; }
+.army-location span { display: block; color: var(--muted); }
+.demo-mini .panel-content { padding: 0; }
+.demo-mini .minimap { position: static; width: clamp(140px, 32vw, 208px); height: clamp(78px, 18vw, 117px); }
+@media (max-width: 480px) {
+    .demo-wars { top: auto; bottom: 54px; }
+    .demo-wars .panel-content { max-width: 42vw; }
+    .demo-wars:has(+ .demo-armies [aria-expanded="true"]) { bottom: calc(30vh + 60px); }
+}
 .map { position: relative; min-width: 0; min-height: 0; background: var(--sea); }
 .map-viewport { display: block; width: 100%; height: 100%; cursor: crosshair; touch-action: none; }
 .map-viewport:focus-visible { outline-offset: -2px; }
