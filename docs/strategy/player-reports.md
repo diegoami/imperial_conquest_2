@@ -26,6 +26,8 @@ With `--information player`, [Focus v2 and v3](../../src/IC2.Engine/Battle/Tacti
 
 Focus v3 forecasts both the attack and the reply on a private estimated board with separate draws. Both generals give orders on the live board. Each subsequent decision sees a fresh report of the real outcome, including any routs. Estimates never enter combat resolution. The run header records campaign visibility in `information` and tactical visibility in `battleInformation`. Older headers without the latter used exact tactical values.
 
+On the same nine selected openings with historical map rules, restricting both campaign and tactical information gave three replay-verified wins in 29,332 seat steps across nine runs. [Carthage](https://diegoami.github.io/imperial_conquest_2/play/?demo=carthage&information=player) and [Greece](https://diegoami.github.io/imperial_conquest_2/play/?demo=greece&information=player) retained wins. [Media](https://diegoami.github.io/imperial_conquest_2/play/?demo=media&information=player) gained one. Ptolemaic reached 328 cities, Seleucid 327, Armenia 318, Rome 317, Bithynia 285 and Macedonia 53. These results drive the player-mode recording catalog.
+
 ## Historical paired showcase
 
 This table restricts campaign information only. The links use `information=campaign` to retain exact tactical values and historical map rules. These seeds were selected for full-information victories. The comparison tests how those examples change, without retuning. It cannot estimate a win rate on fresh seeds. Both arms use the classical map, standard Strategist v3, Focus v3, tactical battles and the human seat. Each run has an independent replay of the submitted orders with matching output and state hashes after every seat.

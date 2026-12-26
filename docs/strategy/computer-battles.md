@@ -38,3 +38,23 @@ python3 tools/Experiments/strategy/computer_battles.py rendered/history --refere
 The live run and order journal share a header. Verification uses the same fixed configuration on a second engine, resubmitting only the Strategist's recorded commands and comparing output and state hashes after every seat. External campaigns store the choices in the host record and experiment manifest, including checkpoint recovery. The verify command does not accept rule overrides.
 
 Use `--computer-battles map --map-peace legacy --repeat-turn off` to reproduce the old observer rule. Only this compatibility path omits automatic map peace. The ordinary map setting uses `--map-peace auto`. The catalog links and recorder retain historical rules and hashes. Explicit web links use `computer-battles=map` or `computer-battles=formula`, with `repeat-turn=on` or `off`. See [OpenIC2's option](https://github.com/diegoami/OpenIC2/blob/2786c4e/src/OpenIC2.Engine/Battles/ComputerBattles.cs) and [turn loop](https://github.com/diegoami/OpenIC2/blob/4a2eb87/src/OpenIC2.Engine/Computer/Turns.cs#L7-L57).
+
+## Historical hash audit
+
+We replayed all nine full-information wins and all nine [campaign-only examples](player-reports.md) with exact tactical information and repeat off. The legacy setting reproduced every submitted order and state hash across 56,899 seat steps. Automatic computer peace changed **all 18 final hashes**. It also consumes the peace draw, which can affect later events even if no treaty follows. Every rerun, including losses, passed independent order replay. The [36 records](../../artifacts/experiments/computer-battles/historical.csv) include both hashes. The original catalogs are unchanged.
+
+Each pair of columns gives terminal cities with historical peace disabled and then with automatic peace enabled. A win requires all 334 cities.
+
+| Nation | Seed | Full historical | Full corrected | Campaign historical | Campaign corrected |
+|---|---:|---:|---:|---:|---:|
+| Carthage | 58172 | 334 | 334 | 334 | 320 |
+| Ptolemaic | 58172 | 334 | 334 | 334 | 334 |
+| Seleucid | 59152 | 334 | 334 | 334 | 334 |
+| Greece | 59151 | 334 | 334 | 334 | 275 |
+| Media | 59151 | 334 | 58 | 316 | 171 |
+| Rome | 58172 | 334 | 251 | 284 | 202 |
+| Armenia | 60181 | 334 | 7 | 334 | 7 |
+| Bithynia | 60182 | 334 | 20 | 334 | 25 |
+| Macedonia | 60182 | 334 | 27 | 334 | 7 |
+
+Full information retained four wins out of nine. Campaign-only reports retained two of the previous seven. These openings were chosen for past victories. Use the paired holdout for estimates on fresh seeds.
