@@ -57,4 +57,4 @@ Each pair of columns gives terminal cities with historical peace disabled and th
 | Bithynia | 60182 | 334 | 20 | 334 | 25 |
 | Macedonia | 60182 | 334 | 27 | 334 | 7 |
 
-Full information retained four wins out of nine. Campaign-only reports retained two of the previous seven. These openings were chosen for past victories. Use the paired holdout for estimates on fresh seeds.
+Full information retained four wins out of nine. Campaign-only reports retained two of the previous seven. These openings were chosen for past victories. Use the [paired holdout](battle-study.md) for estimates on fresh seeds.
