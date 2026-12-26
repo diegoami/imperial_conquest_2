@@ -2,11 +2,11 @@
 
 [Choose a civilization](README.md) · [Recorder](../../scripts/record-strategist.mjs) · [Existing Godot observer pilot](../observer-recordings.md)
 
-For a [player reports](player-reports.md) recording, pass the URL `http://127.0.0.1:8781/?information=player` in quotes. The recorder uses the [restricted results](../../artifacts/experiments/computer-battles/player-demos.json), checks the checkbox and winning hash, and adds `-player-focus` to filenames. To reproduce the earlier campaign-only recordings with exact Focus values, use `?information=campaign` and the historical `-player` suffix. In this mode `all` includes only verified restricted wins. Label the information setting in the video description. The original nine openings use full information.
+[Player reports](player-reports.md) are the default. To specify them explicitly, pass the URL `http://127.0.0.1:8781/?information=player` in quotes. The recorder uses the [restricted results](../../artifacts/experiments/staging/player-victories.json), checks the checkbox and winning hash, and adds `-player-focus` to filenames. To reproduce the earlier campaign-only recordings with exact Focus values, use `?information=campaign` and the historical `-player` suffix. In this mode `all` includes only verified restricted wins. Label the information setting in the video description. The original nine openings use full information.
 
 Use a separate computer for unattended recording. The recorder opens a fresh Chromium session, captures the actual web app at 1920 × 1080 and 25 fps, and waits for the live campaign to finish. It leaves the game clock and delays alone. It records the strategic map and field battle counter. Individual tactical moves resolve offscreen. The browser recording is silent.
 
-Use the shortest campaign, Carthage, as a pilot. Let the computer stay awake. Avoid heavy competing work. The default pause between rounds is now 1.5 seconds. Earlier recordings used 0.35 seconds. Wall-clock time depends on CPU performance and the battles. A full batch takes the sum of the nine sessions plus encoding. Separate computers can take disjoint lists of civilizations.
+Use the shortest campaign, Rome, as a pilot. Let the computer stay awake. Avoid heavy competing work. The default pause between rounds is now 1.5 seconds. Earlier recordings used 0.35 seconds. Wall-clock time depends on CPU performance and the battles. A full batch takes the sum of the nine sessions plus encoding. Separate computers can take disjoint lists of civilizations.
 
 ## Set up the recording computer
 
@@ -23,13 +23,13 @@ python3 -m http.server 8781 --bind 127.0.0.1 --directory rendered/record-site/ww
 On Linux the Playwright install may need `--with-deps`. On Windows use `py -3` for Python. Leave the local server running. In another terminal at the same checkout run the pilot.
 
 ```sh
-node scripts/record-strategist.mjs http://127.0.0.1:8781/ rendered/record-tools rendered/pilot carthage
+node scripts/record-strategist.mjs http://127.0.0.1:8781/ rendered/record-tools rendered/pilot rome
 ```
 
 Use a new folder for the batch. Supply `all` for all nine, or pass just the remaining nations after reviewing the pilot.
 
 ```sh
-node scripts/record-strategist.mjs http://127.0.0.1:8781/ rendered/record-tools rendered/batch ptolemaic seleucid greece media rome armenia bithynia macedonia
+node scripts/record-strategist.mjs http://127.0.0.1:8781/ rendered/record-tools rendered/batch carthage ptolemaic seleucid greece media armenia bithynia macedonia
 ```
 
 ## Verify and publish

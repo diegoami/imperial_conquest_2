@@ -1,0 +1,40 @@
+{
+  "base": "3c75e1c3",
+  "seeds": [
+    1018193012,
+    1171018709,
+    1418375441,
+    1588734832,
+    1656823326,
+    1774382494,
+    1853369962,
+    1862079518,
+    1940364498,
+    1951622357
+  ],
+  "nations": [
+    "ptolemaic",
+    "seleucid",
+    "carthage",
+    "rome",
+    "greece",
+    "macedonia",
+    "media",
+    "armenia",
+    "bithynia"
+  ],
+  "information": [
+    "player",
+    "full"
+  ],
+  "staging": [
+    "wait",
+    "retreat"
+  ],
+  "computerBattles": "formula",
+  "repeatTurn": true,
+  "strategist": "standard v3",
+  "general": "focus-v3",
+  "prediction": "Retreat reduces next-turn battle destruction after threatened staging in aggregate. No prediction of more wins. Repeated retreats may delay collection.",
+  "metrics": "Count every staging decision, distinct army per campaign, hostile battle removals before next own seat, actual retreat moves per army, ready units still at staging towns after eight more own turns, same-army collections, victory, seat loss and final cities. No tuning. Compare within each visibility setting."
+}

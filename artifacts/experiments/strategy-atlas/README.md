@@ -2,6 +2,8 @@
 
 [Strategy guide and results](../../../docs/strategy/README.md) · [OpenIC2 integration notes](../../../docs/strategy/openic2.md)
 
+Historical catalogs use `68587947` for full visibility and `58cb4241` for the published campaign-only examples. See [current verified openings](../staging/victories.json) for live demos.
+
 All simulations use the Classical Faithful remake. Files contain game data only. Entries from different experiments can overlap and should not be pooled as independent samples.
 
 | File | Contents |

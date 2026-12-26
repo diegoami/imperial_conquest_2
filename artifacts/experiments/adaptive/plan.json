@@ -1,0 +1,57 @@
+{
+  "name": "Strategist v5 study",
+  "baseline": "standard v3 after staging fix only",
+  "nations": [
+    "ptolemaic",
+    "seleucid",
+    "carthage",
+    "rome",
+    "greece",
+    "macedonia",
+    "media",
+    "armenia",
+    "bithynia",
+    "thracia",
+    "numidia"
+  ],
+  "development": [
+    2007407728,
+    2032669668,
+    2034004565,
+    2141715260
+  ],
+  "confirmation": [
+    2003116928,
+    2010213805,
+    2016480213,
+    2029354337,
+    2043578485,
+    2046035838,
+    2053854001,
+    2055078032,
+    2077095282,
+    2077817911,
+    2085690032,
+    2090371038,
+    2091662658,
+    2095662658,
+    2096364639,
+    2099973401,
+    2109992954,
+    2110400551,
+    2112169829,
+    2113208645,
+    2126017614,
+    2137716803
+  ],
+  "arms": [
+    "baseline",
+    "caution",
+    "roles",
+    "both"
+  ],
+  "rules": "Player campaign and tactical reports. Human Focus v3. Computer formula with repeat on. Classical Mediterranean. No bonus.",
+  "endpoints": "Check 0 and 1 against standard and conservative on first five nations on first two development seeds. Compare every seat hash.",
+  "decision": "Freeze candidates before confirmation. Require positive paired mean city gain with two-sided 98.33% t interval above zero using seed clusters (three comparisons), no fewer wins and no more seats lost. Keep the highest mean qualifying variant, otherwise retain baseline. Report wins, 300-333 deadline, losses and means per nation. No holdout tuning.",
+  "battle": "Test one added full unit on two five-unit cores against mixed or armored formations of 6, 8 and 10 units. Both sides of the board on seeds 71001-71024. Measure survival and victory versus identical core without the addition."
+}

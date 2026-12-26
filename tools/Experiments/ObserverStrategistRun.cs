@@ -66,9 +66,14 @@ internal static class ObserverStrategistRun
         {
             foreach (var line in pending) submit(line);
         });
+        using var trace = options.Get("staging-trace") is { } tracePath
+            ? new StreamWriter(new FileStream(tracePath, FileMode.CreateNew)) : null;
+        var decisions = new List<StagingDecision>();
+        var recruits = new List<IC2.Engine.Recruitment.Commands.RecruitMobilized>();
         ObserverStrategist.Attach(session, nation, reinforcements: candidate,
             recordOrder: replay is null ? null : pending.Add, preservation: preservation, playerReports: playerReports,
-            campaignOnly: campaignOnly);
+            campaignOnly: campaignOnly, observeStaging: trace == null ? null : decisions.Add,
+            observeRecruit: trace == null ? null : recruits.Add);
         var path = options.Need("out");
         using var output = new StreamWriter(new FileStream(path, FileMode.CreateNew));
         var strategist = preservation switch
@@ -116,6 +121,29 @@ internal static class ObserverStrategistRun
             }
 
             var turn = session.Submit("observer-step");
+            if (trace != null)
+            {
+                if (state.ActiveNationId == nation)
+                {
+                    var own = session.State.NationById(nation)!;
+                    var readyAt = IC2.Engine.Recruitment.MobilizationReadiness.MinStateCode(
+                        own.Control, session.Ruleset.Recruitment, session.Ruleset.Flags.SeatAsymmetry);
+                    var ready = own.RecruitmentSlots.Where(slot => slot.StateCode >= readyAt)
+                        .GroupBy(slot => slot.TargetCityId).ToDictionary(g => g.Key, g => g.Count());
+                    trace.WriteLine(Json.Compact(new { round, decisions, ready,
+                        collected = recruits.Select(r => new { r.CityId, r.ArmyId }),
+                        armies = session.State.Armies.Where(a => a.Nation == nation).Select(a => a.Id) }));
+                    decisions.Clear();
+                    recruits.Clear();
+                }
+                else
+                {
+                    foreach (var battle in turn.ObserverBattles)
+                        if (battle.Report.LoserNationId == nation && battle.After.ArmyById(battle.Report.LoserArmyId) is null)
+                            trace.WriteLine(Json.Compact(new { round, destroyed = battle.Report.LoserArmyId,
+                                enemy = battle.Report.WinnerNationId }));
+                }
+            }
             if (replay is not null)
             {
                 // Both games advance one seat. The second runs only the recorded

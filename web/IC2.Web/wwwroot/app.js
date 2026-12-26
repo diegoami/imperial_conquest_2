@@ -48,7 +48,7 @@
 
     window.ic2 = {
         demoNation: () => new URLSearchParams(location.search).get("demo"),
-        playerReports: () => ["player", "campaign"].includes(new URLSearchParams(location.search).get("information")),
+        playerReports: () => new URLSearchParams(location.search).get("information") !== "full",
         campaignOnly: () => new URLSearchParams(location.search).get("information") === "campaign",
         demoRules: () => {
             const params = new URLSearchParams(location.search);
@@ -60,7 +60,7 @@
             const url = new URL(location.href);
             url.searchParams.delete("play");
             if (playerReports === true) url.searchParams.set("information", "player");
-            if (playerReports === false) url.searchParams.delete("information");
+            if (playerReports === false) url.searchParams.set("information", "full");
             if (mode === "showcase") url.searchParams.delete("computer-battles");
             else if (mode) url.searchParams.set("computer-battles", mode);
             if (repeat) url.searchParams.set("repeat-turn", repeat);

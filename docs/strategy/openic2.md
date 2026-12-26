@@ -1,8 +1,8 @@
 # Porting the winning policy to OpenIC2
 
-[Campaign results](README.md) · [Portable forecast and fixture](../../artifacts/experiments/strategy-atlas/forecast.json) · [Opening orders](../../artifacts/experiments/strategy-atlas/victories.json)
+[Campaign results](README.md) · [Portable forecast and fixture](../../artifacts/experiments/strategy-atlas/forecast.json) · [Opening orders](../../artifacts/experiments/staging/player-victories.json)
 
-**Correction to the reference results** — The original nine wins used full campaign information. For the four visibility restrictions identified by OpenIC2, use the [player report contract and paired results](player-reports.md) and [input projection](../../src/IC2.Strategist/StrategistReads.cs). Compute forecast features from the projected rosters, including unit count and quality. Exact combat outcomes still use the real armies.
+**Correction to the reference results** — The live reference now uses player reports on both maps. The earlier nine full-information wins remain historical. For the four visibility restrictions identified by OpenIC2, use the [player report contract and paired results](player-reports.md) and [input projection](../../src/IC2.Strategist/StrategistReads.cs). Compute forecast features from the projected rosters, including unit count and quality. Exact combat outcomes still use the real armies.
 
 The results were measured in Open Imperial Conquest. OpenIC2 runs the original rules against the player's files. It has different identifiers, random streams and handling of battles between computer nations. Treat the policy as an optional player for OpenIC2's extensions. Keep the original Computer player and default behavior intact. No OpenIC2 victories are claimed here.
 
