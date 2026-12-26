@@ -83,7 +83,9 @@ namespace IC2.Experiments
                 : Players.All.TryGetValue(name, out var make) ? make() : throw new ArgumentException($"There is no player '{name}'.");
             var setup = new Setup(
                 options.Get("scenario") ?? "classical-mediterranean", options.Get("seat") ?? "seleucid", ulong.Parse(options.Get("seed") ?? "270"),
-                battles, player is null ? Runner.AiController : Runner.SeatController, int.Parse(options.Get("rounds") ?? "480"));
+                battles, player is null ? Runner.AiController : Runner.SeatController, int.Parse(options.Get("rounds") ?? "480"),
+                options.ComputerBattles(battles == Runner.ComputerGenerals ? "map" : "formula"), options.RepeatTurn,
+                options.LegacyPeace ? "legacy" : "auto", options.PlayerReports ? "player" : "full");
             Check(setup);
             var engine = Identity.Engine();
             var info = player?.Info ?? new PlayerInfo(Players.Production, engine.SourceHash[..12], "the engine's AI, as for every other seat");
@@ -127,7 +129,8 @@ namespace IC2.Experiments
             var setup = new Setup(
                 campaign["resolvedScenarioId"]!.GetValue<string>(), seats[0], campaign["seed"]!.GetValue<ulong>(),
                 battles == "computerGenerals" ? Runner.ComputerGenerals : battles,
-                Runner.SeatController, 480);
+                Runner.SeatController, 480, campaign["computerBattles"]?.GetValue<string>(),
+                campaign["repeatInterruptedTurn"]?.GetValue<bool>(), campaign["legacyMapPeace"]?.GetValue<bool>() == true ? "legacy" : "auto");
             Check(setup);
             return Record(
                 options.Need("out"), new PlayerInfo(options.Need("player"), options.Need("version"), options.Get("settings") ?? ""), setup, Identity.Engine(),
@@ -323,7 +326,9 @@ namespace IC2.Experiments
             }
             var differences = new (string Name, Func<Manifest, string> Of)[]
             {
-                ("battles", run => run.Setup.Battles), ("scenario", run => run.Setup.ScenarioId), ("seat", run => run.Setup.Seat), ("input data", run => string.Join(",", run.Inputs.Values)),
+                ("computer battles", run => run.Setup.ComputerBattles ?? "default"),
+                ("repeat turn", run => run.Setup.RepeatTurn?.ToString() ?? "default"), ("map peace", run => run.Setup.MapPeace),
+                ("information", run => run.Setup.Information), ("battles", run => run.Setup.Battles), ("scenario", run => run.Setup.ScenarioId), ("seat", run => run.Setup.Seat), ("input data", run => string.Join(",", run.Inputs.Values)),
                 ("engine and opponents", run => run.Engine.SourceHash), ("round cap", run => run.Setup.RoundCap.ToString()),
                 ("controller of the seat (other rules: see controllerNote)", run => run.Setup.Controller), ("seeds", run => run.Setup.Seed.ToString()),
             }.Where(difference => runs.Select(difference.Of).Distinct().Count() > 1).Select(difference => difference.Name).ToArray();
@@ -368,6 +373,11 @@ namespace IC2.Experiments
                 throw new ArgumentException("--rounds must be at least 1.");
             }
 
+            if (setup.ComputerBattles is not (null or "formula" or "map") || setup.MapPeace is not ("auto" or "legacy")
+                || setup.MapPeace == "legacy" && setup.ComputerBattles != "map")
+                throw new ArgumentException("Expected formula or map. Only map supports legacy peace.");
+            if (setup.Controller == Runner.AiController && (setup.ComputerBattles == "map" || setup.RepeatTurn.HasValue))
+                throw new ArgumentException("Select an external seat or observe-strategist for tactical computer battles and repeat turns.");
             if (setup.Battles is not ("instant" or Runner.ComputerGenerals or "tactical" or "focus-v2" or Runner.HumanSeatGeneral))
                 throw new ArgumentException("--battles requires instant, computer-generals, tactical, focus-v2, or human-seat-general.");
             if (setup.Controller == Runner.AiController && setup.Battles != "instant")

@@ -30,6 +30,16 @@ public partial class App
     private string? _inspectingNation;
     private (GameState State, string Verb, string Target, string Warning)? _diplomacyConfirmation;
     private bool _thumbnailPending;
+    private ComputerBattleMode _computerMode = ComputerBattleMode.Formula;
+    private string _repeatMode = "default";
+    private bool? RepeatTurn => _repeatMode switch { "on" => true, "off" => false, _ => null };
+
+    private void ApplyComputerRules()
+    {
+        if (_session is null || DemoActive) return;
+        _session.ComputerBattles = _computerMode;
+        _session.RepeatInterruptedTurn = RepeatTurn;
+    }
     private HumanBattleMode _humanBattleMode = HumanBattleMode.Tactical;
 
     private IReadOnlyList<CampaignSeat> Seats => _campaign?.Seats ?? [];
@@ -126,7 +136,7 @@ public partial class App
             HumanNation = _seat;
             ulong? seed = _campaign.Id is "italy-500bc" or "mediterranean-270bc" ? Seed : null;
             AttachSession(new GameSession(opening.World, opening.Ruleset, opening.Scenario, seed, _seat,
-                humanBattles: _humanBattleMode));
+                humanBattles: _humanBattleMode) { ComputerBattles = _computerMode, RepeatInterruptedTurn = RepeatTurn });
             _writeAutoOnDraw = !await OpenStartingBattle();
             _message = string.Empty;
         }

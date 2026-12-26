@@ -1,5 +1,7 @@
 # Winning campaigns
 
+[Computer battle options, original rules and historical replays](computer-battles.md)
+
 [Watch Carthage](https://diegoami.github.io/imperial_conquest_2/play/?demo=carthage) · [OpenIC2 implementation notes](openic2.md) · [Data and trial profiles](../../artifacts/experiments/strategy-atlas/README.md) · [Record a live game](recording.md)
 
 **Information setting** — The nine examples below and the earlier strategy studies use full campaign information. The [player reports setting](player-reports.md) hides the details identified by OpenIC2. See the same nine openings replayed with those limits.

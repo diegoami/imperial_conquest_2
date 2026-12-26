@@ -1,5 +1,7 @@
 # Experiments: run, verify and compare whole campaigns
 
+[Computer battle options, original rules and historical replays](../../docs/strategy/computer-battles.md)
+
 Headless, no server and no credentials (#2186). One campaign is one directory; a record is never overwritten.
 
 ```bash

@@ -78,7 +78,10 @@ public partial class MainGameScreen
     public void ObserverTakeControl(string nationId)
     {
         if (ObserverPlayback.IsRunning || StrategicTravel.IsActive || ActiveOverlay is not null || !Session.IsObserverMode) return;
+        Session.ComputerBattles = SettingsScreen.Current.ComputerBattlesOnMap ? ComputerBattleMode.Map : ComputerBattleMode.Formula;
+        Session.RepeatInterruptedTurn = SettingsScreen.Current.RepeatInterruptedTurn;
         SubmitForCheck($"take-control {nationId}");
+        if (Session.IsObserverMode) _observerConfigured = false;
         _observerLoop = null;
         RefreshObserverControls();
     }
@@ -116,7 +119,7 @@ public partial class MainGameScreen
     {
         if (ObserverControls is null) return;
         ObserverControls.Visible = Session.IsObserverMode;
-        ObserverViewControls.Visible = Session.IsObserverMode;
+        _computerRules.Visible = ObserverViewControls.Visible = Session.IsObserverMode;
         if (!Session.IsObserverMode) { _observerConfigured = false; return; }
         ConfigureObserverPlayback();
         var running = ObserverPlayback.IsRunning;

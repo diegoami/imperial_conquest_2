@@ -101,9 +101,20 @@ try {
         () => Number(document.querySelector("#demo-tactical-battles")?.textContent) > 0,
         null, { timeout: 90000 });
     await progress.locator("summary").click();
+    const modes = page.locator("#demo-computers");
+    assert.equal(await modes.inputValue(), "showcase");
+    await modes.selectOption("formula");
+    await page.waitForURL(/computer-battles=formula/);
+    await progress.locator("summary").click();
+    assert.equal(await modes.inputValue(), "formula");
+    await page.getByRole("checkbox", { name: /Repeat interrupted AI turn/ }).click({ timeout: 90000 });
+    await page.waitForURL(/repeat-turn=on/);
+    await progress.locator("summary").click();
+    assert.equal(await modes.inputValue(), "formula");
+    assert.ok(await page.getByRole("checkbox", { name: /Repeat interrupted AI turn/ }).isChecked());
     const reports = page.locator("#demo-reports");
     assert.equal(await reports.isChecked(), false);
-    await reports.check();
+    await reports.click({ timeout: 90000 });
     await page.waitForURL(/information=player/);
     await reports.waitFor({ state: "attached", timeout: 60000 });
     assert.equal(await reports.isChecked(), true);

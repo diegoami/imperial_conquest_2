@@ -72,7 +72,12 @@ internal static class ObserverStrategistRun
             ArmyPreservation.Guarded => "3-guarded",
             _ => candidate ? "4" : ObserverStrategist.UsesV3(session) ? "3" : "2",
         };
-        var header = Json.Compact(new { scenario = scenario.Id, nation, seed, strategist, battles, computerBattles, repeatTurn, mapPeace = legacyPeace ? "legacy" : "auto", information = options.PlayerReports ? "player" : "full", engine = Identity.Engine() });
+        var header = Json.Compact(new
+        {
+            scenario = scenario.Id, nation, seed, strategist, battles, computerBattles, repeatTurn,
+            mapPeace = legacyPeace ? "legacy" : "auto", information = options.PlayerReports ? "player" : "full",
+            engine = Identity.Engine(),
+        });
         output.WriteLine(header);
         journal?.WriteLine(header);
         var round = -1;

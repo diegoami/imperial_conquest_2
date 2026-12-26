@@ -691,28 +691,22 @@ public sealed class TacticalBattleSession
             }
         }
 
-        if (computerPeace)
-            after = ComputerTreaty(after, report, ruleset, world, conclusionDraws, events, ref drawn);
+        if (computerPeace && ComputerTreaty(after, report, ruleset, conclusionDraws, ref drawn) is { } treaty)
+            after = Diplomacy.PeaceTreatySystem.ApplyTactical(game, after, ruleset, world!, treaty, events);
         return new TacticalBattleConclusion(after, report, offered, drawn, events, null);
     }
 
-    private static GameState ComputerTreaty(GameState state, TacticalBattleReport report, Ruleset ruleset,
-        World? world, IBattleDraws draws, List<DomainEvent> events, ref bool drawn)
+    private static PeaceTreatyTriggered? ComputerTreaty(GameState state, TacticalBattleReport report,
+        Ruleset ruleset, IBattleDraws draws, ref bool drawn)
     {
         if (state.NationById(report.WinnerNationId) is not { Control: SeatControl.Ai, IsBarbarian: false } winner ||
             state.NationById(report.LoserNationId) is not { Control: SeatControl.Ai, IsBarbarian: false } loser)
-            return state;
+            return null;
         var combat = ruleset.Combat;
         drawn = true;
         var cities = state.CountCitiesOwnedBy(loser.Id);
-        if (!InstantBattleResolver.ComputerPeace(combat, draws.Random(combat.AutoPeaceChanceDenominator), loser.Unity, cities))
-            return state;
-        var treaty = new PeaceTreatyTriggered(winner.Id, loser.Id, loser.Unity, cities);
-        var rng = SplitMix64Rng.ForStream(state.RandomSeed,
-            TurnCoordinator.StreamNameFor("diplomacy.peace-treaty", TurnPhase.SeatEnd));
-        events.Add(treaty);
-        events.Add(new Diplomacy.AiPeaceTreatyApplied(winner.Id, loser.Id));
-        return Diplomacy.PeaceTreatySystem.Apply(state, ruleset, world!, treaty, rng);
+        return InstantBattleResolver.ComputerPeace(combat, draws.Random(combat.AutoPeaceChanceDenominator), loser.Unity, cities)
+            ? new PeaceTreatyTriggered(winner.Id, loser.Id, loser.Unity, cities) : null;
     }
 
     /// <summary>combat.tactical survival/cap policies: promotion, optional peace, rejoining/retreat, scatter.</summary>
@@ -721,7 +715,7 @@ public sealed class TacticalBattleSession
         TacticalWriteBackResult? written = null;
         var offered = false;
         var drawn = false;
-        var treatyEvents = new List<DomainEvent>();
+        PeaceTreatyTriggered? treaty = null;
         var sink = new RecordingEventSink();
         var command = new ApplyTacticalBattleCommand(game.ActiveNationId, Battle.AttackerArmyId, Battle.DefenderArmyId, (state, events) =>
         {
@@ -741,7 +735,7 @@ public sealed class TacticalBattleSession
                 offered = draws.Random(combat.AutoPeaceChanceDenominator) < combat.AutoPeaceChanceNumerator;
             }
             if (computerPeace && !Battle.Capped)
-                written = written with { Game = ComputerTreaty(afterVictory, report, ruleset, world, draws, treatyEvents, ref drawn) };
+                treaty = ComputerTreaty(afterVictory, report, ruleset, draws, ref drawn);
             written = TacticalWriteBack.CompleteSurvivors(written, state, _context, draws, world, events);
             return written.Game;
         });
@@ -749,11 +743,13 @@ public sealed class TacticalBattleSession
         if (outcome.Rejection is not null || written is null)
             return new TacticalBattleConclusion(null, null, false, false, Array.Empty<DomainEvent>(), outcome.Rejection?.Message ?? "The write-back did not run.");
         var resultEvents = new List<DomainEvent>(sink.Events);
-        resultEvents.AddRange(treatyEvents);
+        var after = outcome.State!;
+        if (treaty is not null)
+            after = Diplomacy.PeaceTreatySystem.ApplyTactical(game, after, ruleset, world!, treaty, resultEvents);
         if (offered) resultEvents.Add(new PeaceTreatyOffered(written.Report.WinnerNationId, written.Report.LoserNationId));
         return new TacticalBattleConclusion(
             IC2.Engine.Armies.ArmyTable.Record(game,
-                Barbarians.BarbarianFaction.EnforceHostility(outcome.State!, ruleset), ruleset), written.Report, offered, drawn, resultEvents, null);
+                Barbarians.BarbarianFaction.EnforceHostility(after, ruleset), ruleset), written.Report, offered, drawn, resultEvents, null);
     }
 
     /// <summary>The lines of the <em>Battle ended</em> window (<c>TBattleOver_InitializeForm</c>).</summary>

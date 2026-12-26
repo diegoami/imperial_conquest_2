@@ -153,6 +153,17 @@
                             </div>
                             <details class="demo-settings">
                                 <summary>Settings · @(_playerReports ? "Player reports" : "Full information")</summary>
+                                <label>Computer vs computer (restart)
+                                    <select id="demo-computers" value="@_demoComputers" @onchange="e => ChangeRules(e.Value!.ToString()!, _demoRepeat)">
+                                        <option value="formula">Formula (original)</option>
+                                        <option value="map">Map</option>
+                                        <option value="showcase">Map · historical, no peace roll</option>
+                                    </select>
+                                </label>
+                                <label class="demo-general">
+                                    <input type="checkbox" checked="@_demoRepeat" @onchange="e => ChangeRules(_demoComputers, e.Value is true)" />
+                                    Repeat interrupted AI turn (original, restarts demo)
+                                </label>
                                 <label class="demo-general" title="Restart with estimated army strength, word bands and hidden foreign stores">
                                     <input type="checkbox" id="demo-reports" checked="@_playerReports" @onchange="ChangeReports" /> Player reports (restart)
                                 </label>
@@ -227,7 +238,7 @@
                             {
                                 <p>Verified conquest · 334 cities in @_demo.Round turns</p>
                             }
-                            <a class="icon-action" href="?demo=@HumanNation&information=@(_playerReports ? "player" : "full")">Watch again</a>
+                            <a class="icon-action" href="@DemoReplayLink">Watch again</a>
                         }
                         else
                         {
@@ -630,6 +641,19 @@
                     <select id="human-battles" value="@_humanBattleMode.ToString()" @onchange="ChooseBattleMode">
                         <option value="Tactical">Tactical</option>
                         <option value="Instant">Instant</option>
+                    </select>
+                </div>
+                <div class="scheme-choice">
+                    <label for="computer-battles">Computer vs computer</label>
+                    <select id="computer-battles" @bind="_computerMode" @bind:after="ApplyComputerRules">
+                        <option value="Formula">Formula (original)</option>
+                        <option value="Map">Map · unseen</option>
+                    </select>
+                    <label for="repeat-turn">Interrupted computer turn</label>
+                    <select id="repeat-turn" @bind="_repeatMode" @bind:after="ApplyComputerRules">
+                        <option value="default">Scenario default</option>
+                        <option value="on">Repeat (original)</option>
+                        <option value="off">Continue</option>
                     </select>
                 </div>
                 <div class="scheme-choice">

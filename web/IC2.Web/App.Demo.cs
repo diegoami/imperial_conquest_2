@@ -19,6 +19,15 @@ public partial class App
     private int _demoDelay = 1500;
     private string? _demoArmyNation;
     private bool _playerReports;
+    private string _demoComputers = "showcase";
+    private bool _demoRepeat;
+    private string DemoReplayLink => $"?demo={HumanNation}&information={(_playerReports ? "player" : "full")}" +
+        $"&computer-battles={_demoComputers}&repeat-turn={(_demoRepeat ? "on" : "off")}";
+    private async Task ChangeRules(string mode, bool repeat)
+    {
+        PauseDemo();
+        await JS.InvokeVoidAsync("ic2.openDemo", _demo.Nation, null, mode, repeat ? "on" : "off");
+    }
 
     private void AdjustDelay(int direction)
     {
@@ -65,9 +74,15 @@ public partial class App
             {
                 Seats = ValueList.From(opening.Scenario.Seats.Select(seat => seat with { Control = SeatControl.Ai })),
             };
+            var rules = await JS.InvokeAsync<string[]>("ic2.demoRules");
+            _demoComputers = rules[0];
+            _demoRepeat = rules[1] == "on";
             var session = new GameSession(opening.World, opening.Ruleset, scenario, seedOverride: _demo.Seed)
             {
                 ObserverTacticalBattles = true,
+                ComputerBattles = _demoComputers == "formula" ? ComputerBattleMode.Formula : ComputerBattleMode.Map,
+                RepeatInterruptedTurn = _demoRepeat,
+                LegacyMapPeace = _demoComputers == "showcase",
             };
             _playerReports = await JS.InvokeAsync<bool>("ic2.playerReports");
             ObserverStrategist.Attach(session, nation, playerReports: _playerReports);

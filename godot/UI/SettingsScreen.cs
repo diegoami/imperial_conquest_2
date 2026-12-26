@@ -341,6 +341,18 @@ public partial class SettingsScreen : Control
         Picker(Row(column, "When I delegate"), generals, name => name, Current.ImprovedDelegatedGeneral ? 1 : 0,
             name => Commit(Current with { ImprovedDelegatedGeneral = name == generals[1] })).Name = "DelegatedGeneral";
 
+        Section(column, "Computer nations fighting each other");
+        var modes = new[] { "Formula (original)", "Map" };
+        Picker(Row(column, "Playing"), modes, s => s, Current.ComputerBattlesOnMap ? 1 : 0,
+            value => Commit(Current with { ComputerBattlesOnMap = value == modes[1] }));
+        Picker(Row(column, "Observing"), modes, s => s, Current.ObserverComputerBattlesOnMap ? 1 : 0,
+            value => Commit(Current with { ObserverComputerBattlesOnMap = value == modes[1] }));
+        var repeat = new CheckBox { Text = "Repeat interrupted AI turn (original)", ButtonPressed = Current.RepeatInterruptedTurn ?? true };
+        repeat.Toggled += on => Commit(Current with { RepeatInterruptedTurn = on });
+        Row(column, "Playing").AddChild(repeat);
+        var watchRepeat = new CheckBox { Text = "Repeat after attacking Strategist (original)", ButtonPressed = Current.ObserverRepeatTurn };
+        watchRepeat.Toggled += on => Commit(Current with { ObserverRepeatTurn = on });
+        Row(column, "Observing").AddChild(watchRepeat);
         Section(column, "Battle speed");
         var speeds = BattleSpeeds.All.Append(new BattleSpeed("custom", "Custom", 0, 0)).ToList();
         _speedPicker = Picker(Row(column, "Speed"), speeds, s => s.Name,

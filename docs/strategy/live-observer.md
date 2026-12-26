@@ -12,9 +12,11 @@ The default pairing is [Strategist v3](strategist-v3.md) for campaign decisions 
 
 ## How battles resolve
 
+[Computer vs computer](computer-battles.md) controls battles between other nations. **Formula** and **Repeat interrupted AI turn** together match the original. **Map** retains board combat between computer nations with the corrected automatic peace rule. The historical web showcase also offers the old map behavior for reproducibility.
+
 Desktop observation and the web demo use tactical field battles by default. The Strategist recruits, moves, and decides when to attack on the campaign map. The Strategist uses **Improved Computer General** (Focus v3) by default when attacking or defending. Other AI seats always use Original Computer General. Pause and choose a general in the desktop battle menu or toggle **Improved Computer General** in the web demo. The choice applies to future battles, including unwatched ones. The outcome and losses carry back into the campaign. Sieges and naval battles use their campaign rules.
 
-Desktop observation plays back the watched field battles. Choose **Battles: quick results** while paused to use instant resolution instead. The earlier tactical benchmark with two original generals recorded 30 wins across 160 games, compared with 24 with quick battles. [Tactical comparison](tactical-campaign-comparison.md) · [Tactics track](https://github.com/diegoami/imperial_conquest_2/issues/2207)
+Desktop observation plays back the watched field battles. Choose **Battles: quick results** while paused to use instant resolution for the Strategist's own battles. The earlier tactical benchmark with two original generals recorded 30 wins across 160 games, compared with 24 with quick battles. [Tactical comparison](tactical-campaign-comparison.md) · [Tactics track](https://github.com/diegoami/imperial_conquest_2/issues/2207)
 
 In Classical Faithful, an army gets three extra morale points when it enters tactical combat as a computer-controlled side. With either Focus general the Strategist plays as a human on either side of the battle. Only its opponent receives the bonus and automatic unit sorting. The two-Computer comparison gives the bonus to both sides. A player-controlled army can delegate to the Computer general during a battle without receiving the computer-side bonus at battle setup. [Battle setup](../../src/IC2.Engine/Battle/Tactical/TacticalCopyIn.cs)
 

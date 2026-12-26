@@ -75,6 +75,21 @@ public sealed class ExperimentTests : IDisposable
         Assert.Contains($"{last[1].Round} rounds, {last[1].NationTurns} nation turns", Output(["verify", run], 0), StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("map", "off")]
+    [InlineData("formula", "on")]
+    public void Replay_reads_computer_rules_from_the_manifest(string mode, string repeat)
+    {
+        var run = Path.Combine(_root, "computer-rules");
+        Assert.Equal(0, Cli.Main(["run", "--out", run, "--player", "pass", "--scenario", "toy-3city",
+            "--seat", "north", "--rounds", "2", "--computer-battles", mode, "--repeat-turn", repeat]));
+        var setup = Json.Read<Manifest>(File.ReadAllText(Path.Combine(run, "manifest.json"))).Setup;
+        Assert.Equal(mode, setup.ComputerBattles);
+        Assert.Equal(repeat == "on", setup.RepeatTurn);
+        Assert.Equal(0, Cli.Main(["verify", run]));
+        Assert.Equal(2, Cli.Main(["verify", run, "--computer-battles", "formula"]));
+    }
+
     [Fact]
     public void A_players_run_replays_and_an_altered_order_is_found_where_it_was_given()
     {

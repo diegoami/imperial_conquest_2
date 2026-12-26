@@ -192,7 +192,10 @@ public static class Runner
             var info = Host.CreateCampaignAsync(
                 new CampaignOptions(
                     setup.ScenarioId, setup.Seed, new Dictionary<string, SeatKind> { [setup.Seat] = SeatKind.Llm }, mode,
-                    LlmTurnTimeoutSeconds: null),
+                    LlmTurnTimeoutSeconds: null, ComputerBattles: setup.ComputerBattles switch
+                    {
+                        "formula" => ComputerBattleMode.Formula, "map" => ComputerBattleMode.Map, _ => null,
+                    }, RepeatInterruptedTurn: setup.RepeatTurn, LegacyMapPeace: setup.MapPeace == "legacy"),
                 new Dictionary<string, string> { [setup.Seat] = Token }, CancellationToken.None).GetAwaiter().GetResult();
             _campaign = Host.Campaign(info.CampaignId);
             _cities = _campaign.Snapshot.State.Cities.Select(city => city.Id).ToHashSet(StringComparer.Ordinal);

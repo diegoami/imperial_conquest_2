@@ -40,6 +40,7 @@ public sealed class ObserverTacticalTests
         ObserverBattleReplay Fight(bool? improved)
         {
             var session = Build();
+            session.ComputerBattles = ComputerBattleMode.Formula;
             session.SetObserverStrategist(nation, submit =>
             {
                 if (nation == "north") submit("attack-army north-army-1 south-army-1");
@@ -119,6 +120,66 @@ public sealed class ObserverTacticalTests
         var output = failed.Submit("observer-step");
         Assert.Equal(expected.State, failed.State);
         Assert.Empty(Assert.Single(output.ObserverBattles).Frames);
+    }
+
+    [Fact]
+    public void Computer_formula_is_the_instant_path_even_when_the_observer_requests_tactical()
+    {
+        var formula = Build();
+        formula.ComputerBattles = ComputerBattleMode.Formula;
+        var instant = Build(tactical: false);
+        var expected = instant.Submit("observer-step");
+        var actual = formula.Submit("observer-step");
+        Assert.Empty(actual.ObserverBattles);
+        Assert.NotEmpty(actual.Battles);
+        Assert.Equal(expected.Lines, actual.Lines);
+        Assert.Equal(expected.Battles, actual.Battles);
+        Assert.Equal(instant.State, formula.State);
+    }
+
+    [Theory]
+    [InlineData(true, 2)]
+    [InlineData(false, 1)]
+    public void An_interrupted_computer_restarts_from_the_retained_pass_only_when_requested(bool repeat, int passes)
+    {
+        var session = Build(faithful: true);
+        session.ComputerBattles = ComputerBattleMode.Formula;
+        session.RepeatInterruptedTurn = repeat;
+        session.SetObserverStrategist("south", _ => { });
+        var events = new List<DomainEvent>();
+        session.EventsPublished += events.AddRange;
+        Assert.Single(session.Submit("observer-step").ObserverBattles);
+        Assert.Equal(passes, events.OfType<AiTurnDecided>().Count(e => e.NationId == "north"));
+        Assert.Equal("south", session.State.ActiveNationId);
+    }
+
+    private sealed class FixedRoll(int roll) : IBattleDraws
+    {
+        public int Random(int n) => n == 5 ? roll : 0;
+    }
+
+    [Theory]
+    [InlineData(0, false, false, true)]
+    [InlineData(1, false, false, true)]
+    [InlineData(2, false, false, false)]
+    [InlineData(0, true, false, false)]
+    [InlineData(0, false, true, false)]
+    public void Tactical_computer_peace_applies_immediately_after_a_strict_gate(int roll, bool failUnity, bool failCities, bool peace)
+    {
+        var session = Build();
+        var rules = session.Ruleset with { Combat = session.Ruleset.Combat with
+        {
+            AutoPeaceChanceDenominator = 5, AutoPeaceChanceNumerator = 2,
+            AutoPeaceLoserUnityThreshold = failUnity ? 1000 : 0,
+            AutoPeaceLoserCityThreshold = failCities ? session.State.CountCitiesOwnedBy("south") : -1,
+        } };
+        var fight = TacticalBattleSession.Open(session.State, "north-army-1", "south-army-1", rules,
+            out var opened, bothComputerControlled: true);
+        var done = fight.Conclude(opened, rules, new FixedRoll(roll), session.World, computerPeace: true);
+        Assert.True(done.PeaceDrawn);
+        Assert.False(done.PeaceOffered);
+        Assert.Equal(peace, done.Events.OfType<IC2.Engine.Diplomacy.AiPeaceTreatyApplied>().Any());
+        Assert.Equal(peace, done.State!.Relations.Get("north", "south") != rules.Diplomacy.StateCodes.War);
     }
 
     [Fact]

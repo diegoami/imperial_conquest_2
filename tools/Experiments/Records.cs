@@ -7,7 +7,8 @@ using System.Text.Json.Serialization;
 
 namespace IC2.Experiments;
 
-public sealed record Setup(string ScenarioId, string Seat, ulong Seed, string Battles, string Controller, int RoundCap);
+public sealed record Setup(string ScenarioId, string Seat, ulong Seed, string Battles, string Controller, int RoundCap,
+    string? ComputerBattles = null, bool? RepeatTurn = null, string MapPeace = "auto", string Information = "full");
 
 /// <param name="SourceHash">SHA-256 over the engine's sources: the same in every checkout of the same code.</param>
 /// <param name="Fingerprint">SHA-256 of the built assembly, which the host compares; it differs between checkouts.</param>

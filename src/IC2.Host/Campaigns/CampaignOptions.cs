@@ -9,4 +9,7 @@ public sealed record CampaignOptions(
     HumanBattleMode Battles = HumanBattleMode.Tactical,
     string? OpeningSavePath = null,
     int? LlmTurnTimeoutSeconds = 600,
-    int? HumanTurnTimeoutSeconds = null);
+    int? HumanTurnTimeoutSeconds = null,
+    ComputerBattleMode? ComputerBattles = null,
+    bool? RepeatInterruptedTurn = null,
+    bool LegacyMapPeace = false);

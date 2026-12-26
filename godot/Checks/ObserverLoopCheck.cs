@@ -15,7 +15,7 @@ public partial class ObserverLoopCheck : Control
         try
         {
             var unusual = new UserSettings { ObserverFollowMoves = false, ObserverSpeedPercent = 800,
-                ObserverTacticalBattles = false }.WithWatchedNations("classical-mediterranean", new List<string>());
+                ObserverTacticalBattles = false, ObserverComputerBattlesOnMap = false }.WithWatchedNations("classical-mediterranean", new List<string>());
             SettingsScreen.Commit(unusual);
             var root = new AppRoot(); root.SetAnchorsPreset(LayoutPreset.FullRect); AddChild(root);
             Check(root.CurrentScreen is MainMenu, "no launch option preserves the menu");
