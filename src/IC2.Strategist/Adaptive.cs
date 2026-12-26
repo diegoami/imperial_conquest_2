@@ -95,10 +95,11 @@ public sealed partial class Strategist
             var screens = Mine.Where(a=>a!=here && Hunter(a)>0.6 && _map.Distance(place,a.Tile)<=30).Sum(a=>a.Field);
             var danger = Unit((pressure + 0.5*largest - screens) / 24000);
             var depth = Unit(screens / 32000.0);
-            var mission = Unit(0.52 + 0.45*danger + 0.15*margin - 0.32*depth - 0.22*siege);
+            var resources = Unit((_debtLimit - 2000) / 14000.0);
+            var mission = Unit(0.43 + 0.55*danger + 0.22*margin - 0.46*depth - 0.22*siege + 0.24*resources);
             var committed = Unit(units.Count / 6.0);
             var role = Unit((stock / Math.Max(1,units.Count) - 0.3) / 0.5);
-            field = Unit(mission + 0.65*committed*(role-0.5));
+            field = Unit(0.5 + 2.5*(mission-0.5) + 1.1*committed*(role-0.5));
             if (pressure > screens + 16000) field = Math.Max(field,0.85);
         }
         var cash = Unit(available/4000.0);
