@@ -1,0 +1,5 @@
+# Follow-up plan for distinct formations
+
+The owner requested active formation building and army exchanges after the original four arms had been frozen. The follow-up adds specialization with and without adaptive caution. Use the same previously reserved development and confirmation seeds, without inspecting the original confirmation outcomes before freezing this code. These are additional comparisons on the same holdout, not independent replications. Require a positive paired city gain over the fixed baseline using a two-sided 99% t interval on 22 seed means, at least as many wins and no more seats lost. Report all candidates even on failure. No retuning on confirmation.
+
+Test tactical value on observed development armies. Take up to two distinct pairs per campaign, each with at least six units per army. Compare the field and siege armies before and after the same transfer using Focus v3 with player visibility against identical opponents, troops, draws and sides. Report formation composition, field wins, survivors and siege strength. Account for the loss of movement in the campaign comparison.
