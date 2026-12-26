@@ -162,12 +162,20 @@ public sealed partial class Strategist(StrategistSettings settings, bool tactica
 
     private sealed record UnitFacts(int Size, int Price, int Pay, double Worth, int Weight);
 
+    internal ArmyPreservation Preservation { get; init; }
     internal bool UseFocusV3 { get; set; }
     internal bool FocusPlanning { get; set; } = focusPlanning;
 
     private bool Reinforcements => FocusPlanning && reinforcements;
 
-    public PlayerInfo Info => new("strategist", Reinforcements ? "4-focus-v2" : UseFocusV3 ? "3-focus-v3" : FocusPlanning ? "3-focus-v2" : tactical ? "2-focus" : "2", settings.ToString());
+    private string Version => UseFocusV3 ? Preservation switch
+    {
+        ArmyPreservation.Conservative => "3-conservative-focus-v3",
+        ArmyPreservation.Guarded => "3-guarded-focus-v3",
+        _ => "3-focus-v3",
+    } : Reinforcements ? "4-focus-v2" : FocusPlanning ? "3-focus-v2" : tactical ? "2-focus" : "2";
+
+    public PlayerInfo Info => new("strategist", Version, settings.ToString());
 
     /// <summary>Where the reasons go, if anywhere: one line a decision.</summary>
     public TextWriter? Trace { get; set; }

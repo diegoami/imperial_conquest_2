@@ -25,7 +25,7 @@ not a win rate across the full game.
 Rome, Macedonia and Media all won with Focus v3 on 58171 in rounds 471,
 477 and 397 respectively. No extra search seeds were needed. Only Media
 also won on a fresh seed. Rome lost both fresh seats while Focus v2 kept
-both, so retain the current live default pending broader testing.
+both, so this comparison initially retained Focus v2. The [next study](conservative-campaigns.md) made Focus v3 the live default.
 
 [Paired results and replay hashes](../../artifacts/experiments/strategist-focus-v3/paired.jsonl)
 cover all 56 games. Ten historical Focus v2 results were reused from the

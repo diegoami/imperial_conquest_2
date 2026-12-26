@@ -10,17 +10,21 @@ using IC2.Host.Orders;
 
 namespace IC2.Experiments;
 
+public enum ArmyPreservation { Standard, Conservative, Guarded }
+
 /// <summary>Connects the benchmark player to the observer's live session without exposing game internals to it.</summary>
-public sealed class ObserverStrategist(GameSession session, string nationId, bool reinforcements = false) : IStrategistReads
+public sealed class ObserverStrategist(GameSession session, string nationId, bool reinforcements = false, ArmyPreservation preservation = ArmyPreservation.Standard) : IStrategistReads
 {
-    private readonly Strategist _player = new(new StrategistSettings(), reinforcements: reinforcements);
+    private readonly Strategist _player = new(preservation == ArmyPreservation.Conservative
+        ? new StrategistSettings { Credit = 0.55, HoldUnity = 790 }
+        : new StrategistSettings(), reinforcements: reinforcements) { Preservation = preservation };
     private int _seq;
     private CampaignSnapshot? _snapshot;
 
     public static void Attach(GameSession session, string nationId, bool reinforcements = false,
-        Action<string>? recordOrder = null)
+        Action<string>? recordOrder = null, ArmyPreservation preservation = ArmyPreservation.Standard)
     {
-        var driver = new ObserverStrategist(session, nationId, reinforcements);
+        var driver = new ObserverStrategist(session, nationId, reinforcements, preservation);
         session.SetObserverStrategist(nationId, submit => driver.Turn(line =>
         {
             recordOrder?.Invoke(line);

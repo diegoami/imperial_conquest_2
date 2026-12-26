@@ -44,7 +44,8 @@ public sealed class ObserverTacticalTests
             {
                 if (nation == "north") submit("attack-army north-army-1 south-army-1");
             });
-            if (focusV3) session.StrategistTacticalPolicy = new IC2.Engine.Battle.Tactical.General.FocusV3();
+            Assert.IsType<IC2.Engine.Battle.Tactical.General.FocusV3>(session.StrategistTacticalPolicy);
+            if (!focusV3) session.StrategistTacticalPolicy = null;
             if (improved.HasValue) session.StrategistImprovedGeneral = improved.Value;
             return Assert.Single(session.Submit("observer-step").ObserverBattles);
         }
