@@ -36,12 +36,23 @@ public partial class IndependentPanelsCheck : Control
                     }
                     await Settle();
                     game.Panels.SetOpen("Overview", true);
-                    var icons = (Button)game.Panels.Toggles.GetNode("MapTools");
+                    var view = game.Panels.ViewMenu.GetPopup();
+                    var toolbar = game.Panels.ToolbarMenu.GetPopup();
+                    Check(game.MenuBar.IsAncestorOf(game.Panels.ViewMenu)
+                        && game.Toolbar.IsAncestorOf(game.Panels.ToolbarMenu), "panel controls share existing rows");
+                    foreach (var id in Ids)
+                    {
+                        game.Panels.SetOpen(id, true);
+                        game.Panels.Frame(id).FindChild("Close" + id, true, false)!.EmitSignal(BaseButton.SignalName.Pressed);
+                        Check(!game.Panels.IsOpen(id), id + " closes from its own frame");
+                        view.EmitSignal(PopupMenu.SignalName.IndexPressed, Array.IndexOf(Ids, id));
+                        Check(game.Panels.IsOpen(id), id + " reopens from View");
+                    }
                     var cities = game.AreaMapView.StripButtonForCheck("area_map.show_cities")!;
                     Check(cities.Size.X <= 24 && cities.Size.Y <= 24, "overview controls fit a single compact row");
-                    icons.ButtonPressed = false;
+                    toolbar.EmitSignal(PopupMenu.SignalName.IndexPressed, toolbar.ItemCount - 1);
                     Check(!cities.IsVisibleInTree() && game.AreaMapView.IsVisibleInTree(), "hide tools independently of map");
-                    icons.ButtonPressed = true;
+                    view.EmitSignal(PopupMenu.SignalName.IndexPressed, view.ItemCount - 1);
                     var mapWithoutPanels = 0f;
                     foreach (var button in game.Toolbar.Buttons.Where(button => button.Icon is not null))
                         Check(button.Size.X <= 32.5f && button.Size.Y <= 32.5f
@@ -50,16 +61,17 @@ public partial class IndependentPanelsCheck : Control
                     {
                         for (var i = 0; i < Ids.Length; i++) game.Panels.SetOpen(Ids[i], (mask & (1 << i)) != 0);
                         await Settle();
+                        toolbar.EmitSignal(PopupMenu.SignalName.AboutToPopup);
                         var bounds = new Rect2(GlobalPosition, Size);
                         Check(game.SideColumn.Visible == (mask != 0), $"{scheme.Id}/{size}/{mask}: empty column releases space");
-                        Check(bounds.Encloses(game.Panels.Toggles.GetGlobalRect()), "reopen controls remain inside screen");
+                        Check(bounds.Encloses(game.Panels.ToolbarMenu.GetGlobalRect()), "reopen controls remain inside screen");
                         if (mask == 0) mapWithoutPanels = game.MapView.Size.X;
                         else Check(game.MapView.Size.X < mapWithoutPanels, "visible panels consume only their column");
                         foreach (var id in Ids)
                         {
                             var frame = game.Panels.Frame(id);
                             Check(!frame.Visible || (bounds.Encloses(frame.GetGlobalRect()) && frame.Size.Y > 28), id + " fits when open");
-                            Check(game.Panels.Toggle(id).ButtonPressed == frame.Visible, id + " toggle reflects panel choice");
+                            Check(toolbar.IsItemChecked(Array.IndexOf(Ids, id)) == frame.Visible, id + " toggle reflects panel choice");
                         }
                     }
                     game.Panels.SetOpen("Overview", false);
