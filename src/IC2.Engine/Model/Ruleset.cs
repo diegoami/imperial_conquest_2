@@ -403,6 +403,8 @@ public sealed record TerrainRules(
 /// False: retain the symmetric improved rule; omitted legacy fields default to false.
 /// The subsequent per-city cooldown remains symmetric under either policy.
 /// </param>
+/// <param name="RebirthRequiresNoCities">Only landless nations can be reborn at nonpositive unity.</param>
+/// <param name="RecoverUnityWithCities">Surviving city owners receive the normal quarterly tick even at nonpositive unity.</param>
 public sealed record EconomyRules(
     int TaxRateDivisor,
     int TaxRateMinPercent,
@@ -477,7 +479,11 @@ public sealed record EconomyRules(
     int BalanceSheetDebtLimitMidStep,
     int BalanceSheetDebtLimitHighStep,
     [property: JsonPropertyName("_provenance")] ProvenanceMap? Provenance = null,
-    bool RebirthPreservesInboundRelations = false);
+    bool RebirthPreservesInboundRelations = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    bool RebirthRequiresNoCities = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    bool RecoverUnityWithCities = false);
 
 /// <summary>
 /// Per-turn supply consumption (<c>docs/design-audit.md</c> §2.9a, <c>investigations/thracia-supply-morale.md</c>).
@@ -1286,6 +1292,7 @@ public sealed record DetailedResolverRules(
 /// <param name="RetreatLossPursuit">Pursuit numerator, multiplied by weighted winner troops and divided by remnant troops.</param>
 /// <param name="RetreatLossCap">Maximum loss numerator over RetreatLossDenominator.</param>
 /// <param name="RetreatLossDenominator">Fraction unit, 1000 for the approved permille policy. All retreat parameters are [designed], approved on PR 1142; the original has no pursuit rule.</param>
+/// <param name="ResolveOverlaps">Repaint occupied cells on departure and let Focus step away from a coincident enemy.</param>
 public sealed record TacticalBattleRules(
     int BoardWidth,
     int BoardHeight,
@@ -1340,6 +1347,8 @@ public sealed record TacticalBattleRules(
     int RetreatLossPursuit = 100,
     int RetreatLossCap = 500,
     int RetreatLossDenominator = 1000,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    bool ResolveOverlaps = false,
     [property: JsonPropertyName("_provenance")] ProvenanceMap? Provenance = null);
 
 /// <summary>

@@ -169,6 +169,8 @@ public class ImprovedPresetTests
             "flags.unitTableCompaction",
             "ai.resupplyStrengthTroopsDivisor",
             "economy.rebirthPreservesInboundRelations",
+            "economy.rebirthRequiresNoCities",
+            "economy.recoverUnityWithCities",
             "victory.defaultCondition",
             "victory.defaultTurnLimit",
             "combat.tactical.midBattleSave",
@@ -177,6 +179,7 @@ public class ImprovedPresetTests
             "combat.tactical.halfRoundCap",
             "combat.tactical.slowAdvance",
             "combat.tactical.placementStacks",
+            "combat.tactical.resolveOverlaps",
             "combat.tactical.wideArithmetic",
             "combat.tactical.shotsNeverNegative",
         };

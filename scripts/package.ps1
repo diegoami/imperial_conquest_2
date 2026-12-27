@@ -378,6 +378,16 @@ try {
         Fail 'the verify copy is missing the classical-mediterranean terrain sidecar.'
     }
 
+    # Verify the exported game will load the exact rule revisions tested in this checkout.
+    foreach ($preset in 'classical-faithful', 'improved') {
+        $relative = "data/rulesets/$preset.json"
+        $source = Join-Path $RepoRoot $relative
+        $copy = Join-Path $VerifyPackage $relative
+        if ((Get-FileHash -LiteralPath $source).Hash -ne (Get-FileHash -LiteralPath $copy).Hash) {
+            Fail "the verified desktop package has a different $preset ruleset."
+        }
+    }
+
     # 1. Headless: the real chain boots a scenario, resolves the default 'authored' pack and quits 0.
     $headlessLog = Join-Path $VerifyRoot 'asset-pack-selection-check.log'
     Set-OverrideMainScene -GameDirectory $VerifyGame -ScenePath 'res://Checks/AssetPackSelectionCheck.tscn'

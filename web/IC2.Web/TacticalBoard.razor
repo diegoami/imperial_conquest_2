@@ -3,7 +3,7 @@
 @inject IJSRuntime BattleArtJs
 
 <section class="tactical" aria-labelledby="tactical-heading" @onkeydown="BattleShortcut">
-    <header class="tactical-header" inert="@_confirmSurrender">
+    <header class="tactical-header" inert="@(_confirmSurrender || _stack is not null)">
         <h1 id="tactical-heading">@Board.Model.Caption</h1>
         <p role="status">@Board.Model.CaptionPhase · Half-round @Board.Model.View.Counter</p>
         @if (!string.IsNullOrWhiteSpace(Message))
@@ -12,7 +12,7 @@
         }
     </header>
 
-    <div class="tactical-actions" role="group" aria-label="Battle commands" inert="@_confirmSurrender">
+    <div class="tactical-actions" role="group" aria-label="Battle commands" inert="@(_confirmSurrender || _stack is not null)">
         @if (!Observer)
         {
             <button type="button" class="primary" disabled="@(!OrdersEnabled)" @onclick="End">End half-round</button>
@@ -33,7 +33,7 @@
         <p class="tactical-message" role="status">Choose an enemy to shoot. Press Escape to cancel.</p>
     }
 
-    <div class="tactical-workspace" inert="@_confirmSurrender">
+    <div class="tactical-workspace" inert="@(_confirmSurrender || _stack is not null)">
         <div class="tactical-grid-scroll">
             <div class="tactical-grid" role="grid" aria-label="Battlefield" aria-rowcount="@Board.Model.BoardHeight"
                  aria-colcount="@Board.Model.BoardWidth" style="--battle-columns: @Board.Model.BoardWidth">
@@ -110,6 +110,19 @@
         </aside>
     </div>
 
+    @if (_stack is { } stack)
+    {
+        <div class="tactical-dialog-backdrop">
+            <section class="tactical-dialog tactical-stack" role="dialog" aria-modal="true" aria-labelledby="tactical-stack">
+                <h2 id="tactical-stack">Choose a unit</h2>
+                @foreach (var slot in stack.Slots)
+                {
+                    <button type="button" @onclick="() => Activate(stack.Cell, stack.Right, slot)">@Board.Model.OccupantLabel(slot)</button>
+                }
+                <button type="button" @ref="_cancelStack" @onclick="CloseStack">Cancel</button>
+            </section>
+        </div>
+    }
     @if (_confirmSurrender)
     {
         <div class="tactical-dialog-backdrop">
@@ -139,6 +152,10 @@
     private ElementReference _cancelSurrenderButton;
     private int _focused;
     private int _inspected = -1;
+    private (BattleCellView Cell, bool Right, int[] Slots)? _stack;
+    private ElementReference _cancelStack;
+    private bool _focusStack;
+    private bool _restoreCell;
     private bool _aiming;
     private bool _confirmSurrender;
     private bool _focusSurrenderDialog;
@@ -164,6 +181,8 @@
             _cellButtons = new ElementReference[cellCount];
             _focused = 0;
         }
+        if (!OrdersEnabled)
+            _stack = null;
         if (!CanShoot)
             _aiming = false;
         if (_inspected >= 0 && Board.Model.InspectionLines(_inspected).Count == 0)
@@ -172,7 +191,17 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (_focusSurrenderDialog)
+        if (_focusStack && _stack is not null)
+        {
+            _focusStack = false;
+            await _cancelStack.FocusAsync();
+        }
+        else if (_restoreCell)
+        {
+            _restoreCell = false;
+            await _cellButtons[_focused].FocusAsync();
+        }
+        else if (_focusSurrenderDialog)
         {
             _focusSurrenderDialog = false;
             await _cancelSurrenderButton.FocusAsync();
@@ -255,14 +284,29 @@
             await _cellButtons[index].FocusAsync();
     }
 
-    private Task Activate(BattleCellView cell, bool rightClick)
+    private void CloseStack()
     {
+        _stack = null;
+        _restoreCell = true;
+    }
+
+    private Task Activate(BattleCellView cell, bool rightClick, int? occupant = null)
+    {
+        if (occupant.HasValue) CloseStack();
         if (!OrdersEnabled)
             return cell.Slot < 0 ? Task.CompletedTask : InspectOrSelect(cell.Slot, false);
-        var shoot = _aiming && cell.Slot >= 0 && Board.Model.SideOf(cell.Slot) != Board.HumanSide;
+        if (occupant is null && Board.Model.OccupantsAt(cell.X, cell.Y) is { Length: > 1 } choices)
+        {
+            _focused = CellIndex(cell.X, cell.Y);
+            _stack = (cell, rightClick, choices);
+            _focusStack = true;
+            return Task.CompletedTask;
+        }
+        var target = occupant ?? cell.Slot;
+        var shoot = _aiming && target >= 0 && Board.Model.SideOf(target) != Board.HumanSide;
         var click = rightClick || shoot
-            ? Board.Model.ForRightClick(cell.X, cell.Y)
-            : Board.Model.ForLeftClick(cell.X, cell.Y);
+            ? Board.Model.ForRightClick(cell.X, cell.Y, occupant)
+            : Board.Model.ForLeftClick(cell.X, cell.Y, occupant);
         _aiming = false;
         return click.Kind switch
         {
@@ -332,6 +376,11 @@
     {
         if (Busy)
             return;
+        if (_stack is not null)
+        {
+            if (key.Key == "Escape") CloseStack();
+            return;
+        }
         if (key.Key == "Escape")
         {
             if (_confirmSurrender)

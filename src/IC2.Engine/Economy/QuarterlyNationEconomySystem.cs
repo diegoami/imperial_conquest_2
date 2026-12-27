@@ -18,7 +18,7 @@ namespace IC2.Engine.Economy;
 /// <para>
 /// <c>city-population-growth.md</c>: "for every nation with unity &gt; 0" gates the <em>entire</em>
 /// nation-loop body — mobilization decay, the treasury credit, and the unity update alike — not only the
-/// unity line; a nation already at unity 0 is left completely untouched this quarter.
+/// unity line. Improved also ticks surviving owners so the existing unity floor can restore them.
 /// </para>
 /// <para>
 /// Mobilization is decayed <em>before</em> the treasury credit is computed, matching the source order,
@@ -41,7 +41,8 @@ public sealed class QuarterlyNationEconomySystem : IQuarterBoundaryHandler
 
         var updatedNations = beforeThisHandler.Nations.Select(nation =>
         {
-            if (nation.IsBarbarian || nation.Unity <= 0)
+            if (nation.IsBarbarian || (nation.Unity <= 0 &&
+                (!economy.RecoverUnityWithCities || nation.Eliminated || beforeThisHandler.CountCitiesOwnedBy(nation.Id) == 0)))
             {
                 return nation;
             }

@@ -43,6 +43,27 @@ public sealed class TacticalBattleViewModelTests
         Assert.Equal(expected, model.ForLeftClick(5, 5).Kind);
     }
 
+    [Fact]
+    public void A_stack_offers_every_occupant_and_resolves_the_selected_slot()
+    {
+        var (_, view, display) = Opened();
+        var slots = view.Slots.ToArray();
+        slots[0] = slots[0] with { X = 4, Y = 5, Moves = 2 };
+        slots[1] = slots[1] with { X = 5, Y = 5 };
+        slots[20] = slots[20] with { X = 5, Y = 5 };
+        slots[21] = slots[20];
+        var model = TacticalBattleViewModel.From(view with
+        {
+            Placed = true, Slots = IC2.Engine.Model.ValueList.From(slots),
+        }, display, selectedSlot: 0);
+        Assert.Equal(new[] { 21, 20, 1 }, model.OccupantsAt(5, 5));
+        Assert.Equal(21, model.SlotAt(5, 5));
+        Assert.Equal(BattleClickKind.Select, model.ForLeftClick(5, 5, 1).Kind);
+        Assert.Equal(new BattleClick(BattleClickKind.Attack, 0, 5, 5, 20), model.ForLeftClick(5, 5, 20));
+        Assert.Equal(new BattleClick(BattleClickKind.Shoot, 0, 5, 5, 20), model.ForRightClick(5, 5, 20));
+        Assert.Equal(BattleClickKind.None, model.ForRightClick(4, 5, 20).Kind);
+    }
+
     private static (GameSession Session, TacticalBattleView View, BattleDisplay Display) Opened()
     {
         var session = TacticalSessionTestbed.ToySession(HumanBattleMode.Tactical, armies: TacticalSessionTestbed.StrongAttacker());
