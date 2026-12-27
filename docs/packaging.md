@@ -162,3 +162,7 @@ dispatch; the workflow never publishes a Release or creates a tag.
   ([#489](https://github.com/diegoami/imperial_conquest_2/issues/489)), so a packaging run leaves
   about 60 untracked files behind. They are safe to delete
   (`git ls-files --others --exclude-standard -- 'godot/*.cs.uid' | xargs rm -f`).
+
+## Testing a Windows preview
+
+When the release workflow runs on a pull request, the **windows-preview-pr-N** artifact contains the installer and portable ZIP built from the PR head. It expires after three days. The separate release-assets artifact tests the historical tag. Neither publishes a release. Extract the preview artifact and run the setup executable, or extract the inner portable ZIP and open `ic2/game/IC2.MapViewer.exe`. Keep the adjacent data and assets folders intact. Choose **Watch Strategist** on the main menu to verify the showcase.

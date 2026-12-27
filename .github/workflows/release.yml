@@ -146,7 +146,7 @@ jobs:
 
       # pull_request lane only: v0.4.0 has no check scene, so it never exercises package.ps1 -Verify.
       # This builds the PR's own tree under a LOCAL tag (never pushed) so -Verify, including its
-      # windowed screenshot tour, runs on the hosted runner. Not uploaded.
+      # windowed screenshot tour, runs on the hosted runner. Keep this preview separate from tagged assets.
       - name: Build the PR head with -Verify (local tag, never pushed)
         if: github.event_name == 'pull_request'
         shell: pwsh
@@ -156,6 +156,18 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'could not create the local tag' }
           pwsh scripts/release-assets.ps1 -Tag t131-pr-head -SkipInstallerTest -Godot 'C:\godot\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe'
           if ($LASTEXITCODE -ne 0) { throw "release-assets.ps1 exited with code $LASTEXITCODE" }
+
+      - name: Keep the tested Windows preview for review
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-preview-pr-${{ github.event.pull_request.number }}
+          path: |
+            rendered/release/t131-pr-head/OpenImperialConquest-*-windows-x64.zip
+            rendered/release/t131-pr-head/OpenImperialConquest-*-windows-x64-setup.exe
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
 
       - name: Summarize the files
         if: success()

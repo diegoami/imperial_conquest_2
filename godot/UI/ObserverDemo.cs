@@ -7,10 +7,15 @@ namespace IC2.Slice.UI;
 /// <summary>The desktop and browser build from the same player-report showcase catalog.</summary>
 public sealed record ObserverDemo(string Nation, ulong Seed, int Round, string FinalStateHash)
 {
-    public static ObserverDemo Load(string nation)
+    public static ObserverDemo[] Catalog()
     {
         using var stream = typeof(ObserverDemo).Assembly.GetManifestResourceStream("IC2.StrategistDemos.json")!;
-        var demos = JsonSerializer.Deserialize<ObserverDemo[]>(stream, JsonSerializerOptions.Web)!;
+        return JsonSerializer.Deserialize<ObserverDemo[]>(stream, JsonSerializerOptions.Web)!;
+    }
+
+    public static ObserverDemo Load(string nation)
+    {
+        var demos = Catalog();
         return demos.SingleOrDefault(d => d.Nation == nation)
             ?? throw new ArgumentException($"Unknown showcase '{nation}'. Choose {string.Join(", ", demos.Select(d => d.Nation))}.");
     }

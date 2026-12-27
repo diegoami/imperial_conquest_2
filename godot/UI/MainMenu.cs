@@ -16,6 +16,8 @@ public partial class MainMenu : Control
     /// risk of being silently discarded by a full scene-tree replacement).</summary>
     public event Action? NewGameRequested;
 
+    public event Action<ObserverDemo, bool>? ShowcaseRequested;
+
     public event Action? LoadRequested;
 
     public event Action? SettingsRequested;
@@ -44,9 +46,54 @@ public partial class MainMenu : Control
 
         column.AddChild(UiKit.MakeButton("New Game", OnNewGamePressed, AppTheme.Button));
         column.AddChild(UiKit.MakeButton("Load", OnLoadPressed, AppTheme.Button));
+        var watch = UiKit.MakeButton("Watch Strategist", () => ShowShowcases(center, column), AppTheme.Button);
+        watch.Name = "WatchStrategist";
+        column.AddChild(watch);
         column.AddChild(UiKit.MakeButton("How to play", OnHowToPlayPressed, AppTheme.Button));
         column.AddChild(UiKit.MakeButton("Settings", OnSettingsPressed, AppTheme.Button));
         column.AddChild(UiKit.MakeButton("Quit", OnQuitPressed, AppTheme.Button));
+    }
+
+    private void ShowShowcases(CenterContainer center, VBoxContainer menu)
+    {
+        var world = GameDataContext.Repository.Resolve("classical-mediterranean").World;
+        string NameOf(ObserverDemo game) => world.NationById(game.Nation)!.Name;
+        var games = ObserverDemo.Catalog().OrderBy(NameOf, StringComparer.Ordinal).ToArray();
+        var panel = new VBoxContainer { CustomMinimumSize = new Vector2(420, 0) };
+        panel.AddThemeConstantOverride("separation", AppTheme.DialogGap);
+        panel.AddChild(UiKit.MakeLabel("Watch Strategist", AppTheme.Title, UiKit.AccentColor));
+        panel.AddChild(UiKit.MakeLabel("Choose a civilization", AppTheme.Body, UiKit.TextColor));
+        var choice = new OptionButton { Name = "ShowcaseNation" };
+        foreach (var game in games) choice.AddItem(NameOf(game));
+        panel.AddChild(choice);
+        var details = UiKit.MakeLabel("", AppTheme.Body, UiKit.AccentColor);
+        panel.AddChild(details);
+        void Describe(long index)
+        {
+            var game = games[index];
+            details.Text = $"Seed {game.Seed}   ·   Conquest in round {game.Round}";
+        }
+        choice.ItemSelected += Describe;
+        choice.Select(Math.Max(0, Array.FindIndex(games, game => game.Nation == "macedonia")));
+        Describe(choice.Selected);
+        panel.AddChild(UiKit.MakeLabel("Strategist v3  ·  Focus v3  ·  Player reports", AppTheme.Body, UiKit.TextColor));
+        panel.AddChild(UiKit.MakeLabel("Watch field battles for your chosen nation.\nOther nations fight offscreen under historical map rules.",
+            AppTheme.Note, UiKit.MutedTextColor));
+        var paused = new CheckBox { Text = "Start paused for recording", Name = "ShowcasePaused" };
+        panel.AddChild(paused);
+        var start = UiKit.MakeButton("Watch campaign", () => ShowcaseRequested?.Invoke(games[choice.Selected], paused.ButtonPressed), AppTheme.Button);
+        start.Name = "StartShowcase";
+        panel.AddChild(start);
+        panel.AddChild(UiKit.MakeButton("Back", () =>
+        {
+            center.RemoveChild(panel);
+            panel.QueueFree();
+            menu.Show();
+            menu.GetNode<Button>("WatchStrategist").GrabFocus();
+        }, AppTheme.Button));
+        menu.Hide();
+        center.AddChild(panel);
+        choice.GrabFocus();
     }
 
     private void OnNewGamePressed() => NewGameRequested?.Invoke();
