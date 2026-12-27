@@ -41,6 +41,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       godot: ${{ steps.filter.outputs.godot }}
+      desktop: ${{ steps.filter.outputs.desktop }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -81,6 +82,11 @@ jobs:
           # Also what the Godot checks read or build with: tests/fixtures/ (OrderCoverageCheck runs
           # tests/fixtures/cli/success.txt and success-fleet.txt), Directory.Build.props, IC2.sln and
           # scripts/check-godot-churn.ps1.
+          if echo "$files" | grep -Eq '^(desktop\.cmd|scripts/desktop\.ps1)$'; then
+            echo "desktop=true" >> "$GITHUB_OUTPUT"
+            echo "godot=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           if echo "$files" | grep -Eq '^(godot/|src/|data/|assets/|tests/fixtures/|Directory\.Build\.props$|IC2\.sln$|scripts/check-godot-churn\.ps1$|\.github/workflows/ci\.yml$)'; then
             echo "godot=true" >> "$GITHUB_OUTPUT"
           else
@@ -223,6 +229,10 @@ jobs:
 
       - name: Import resources
         run: godot --headless --path godot --import
+
+      - name: Exercise the desktop build and Strategist verification shortcut
+        if: needs.changes.outputs.desktop == 'true'
+        run: pwsh -File scripts/desktop.ps1 verify macedonia
 
       - name: T24 DoD 1, the main scene runs headless
         run: |
