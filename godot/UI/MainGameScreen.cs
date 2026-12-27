@@ -227,7 +227,7 @@ public partial class MainGameScreen : Control
     private VBoxContainer _sideColumn = null!;
     private Button _sidePanelButton = null!;
     private PanelResizeHandle _sideColumnResize = null!;
-    private float _sideColumnWidth = 348f;
+    private float _sideColumnWidth = 372f; // 340 content + 8 padding + 24 close control and gap
 
     /// <summary>T132: the whole right-hand column (Area-map strip, mini-map, context panel) — exposed
     /// for <c>godot/Checks/SidePanelToggleCheck.cs</c>.</summary>
@@ -455,7 +455,7 @@ public partial class MainGameScreen : Control
             DisplayStateSource = () => DisplayState,
             Session = Session,
             MapView = _mapView,
-            CustomMinimumSize = new Vector2(320, 0),
+            CustomMinimumSize = new Vector2(340, 0),
             SizeFlagsVertical = SizeFlags.ExpandFill,
         };
         sideColumn.AddPanel("Object", "Selected object", _contextPanel, 1.6f);
@@ -1205,6 +1205,7 @@ public partial class MainGameScreen : Control
         _hintsEnabled = !_hintsEnabled;
         MenuBar.SetHintsEnabled(_hintsEnabled);
         Toolbar.SetHintsEnabled(_hintsEnabled);
+        UiKit.SetHint(Panels.ToolbarMenu, "Show or hide side panels and overview icons", _hintsEnabled);
         _areaMapView.SetHintsEnabled(_hintsEnabled);
         _commandStrip.SetHintsEnabled(_hintsEnabled);
         UpdateCommandStrip();
