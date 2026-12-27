@@ -20,7 +20,13 @@ public partial class ObserverLoopCheck : Control
             var root = new AppRoot(); root.SetAnchorsPreset(LayoutPreset.FullRect); AddChild(root);
             Check(root.CurrentScreen is MainMenu, "no launch option preserves the menu");
             CheckThrows(() => ObserverDemo.Load("unknown"), "unknown showcase is rejected");
-            root.StartObserverCampaign(false, demo: ObserverDemo.Load("macedonia"));
+            var menu = (MainMenu)root.CurrentScreen!;
+            menu.FindChild("WatchStrategist", owned: false).EmitSignal(Button.SignalName.Pressed);
+            var choice = (OptionButton)menu.FindChild("ShowcaseNation", owned: false);
+            Check(choice.ItemCount == 9 && choice.GetItemText(choice.Selected) == "Macedonia",
+                "menu offers all nine campaigns and selects Macedonia");
+            ((CheckBox)menu.FindChild("ShowcasePaused", owned: false)).ButtonPressed = true;
+            menu.FindChild("StartShowcase", owned: false).EmitSignal(Button.SignalName.Pressed);
             var demo = (MainGameScreen)root.CurrentScreen!;
             demo.SetProcess(false);
             Check(!demo.ObserverPlayback.IsRunning && demo.ObserverWatches("macedonia") && !demo.ObserverWatches("rome")

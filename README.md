@@ -8,6 +8,10 @@ A modern, moddable reimplementation of *Imperial Conquest 2* (1996) — the game
 
 ## Quick start
 
+### Watch the Strategist on Windows
+
+In a desktop build containing **Watch Strategist**, open it from the main menu, choose a civilization and select **Watch campaign**. For screen capture, tick **Start paused for recording** first. The Windows package includes the fonts, engine and runtime. Older releases may predate the showcase menu.
+
 ### Play on Windows
 
 Open the [v0.12.0 prerelease](https://github.com/diegoami/imperial_conquest_2/releases/tag/v0.12.0)
@@ -52,6 +56,8 @@ $godot = "C:\path\to\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win
 ```
 
 In bash it is the same, with `godot` standing for that executable: `godot --path godot`.
+
+A source checkout needs the import step above to create the font cache. If startup reports missing `.fontdata` files, close the game and repeat the import.
 
 For a [live desktop showcase and real-time recording workflow](docs/strategy/live-observer.md#reproduce-a-browser-win-in-godot), run `& $godot --path godot -- --observe-demo=macedonia` and press **Play**.
 

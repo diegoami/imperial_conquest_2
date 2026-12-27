@@ -4,6 +4,10 @@ Enable **Strategist uses player reports** after choosing a desktop Strategist, o
 
 ## Desktop
 
+### Watch from the main menu
+
+Open **Watch Strategist**, choose any of the nine civilizations and select **Watch campaign**. Macedonia is preselected. Use **Start paused for recording** to set up OBS before the first move. The packaged game requires no console or source checkout. This runs the same showcase as the command below. For other scenarios or custom rules use New Game.
+
 ### Reproduce a browser win in Godot
 
 After [building and importing the desktop project](../../README.md#quick-start), run these from the repository root in PowerShell. Use the Godot .NET executable in `$godot`. In Bash replace `& $godot` with `godot`.

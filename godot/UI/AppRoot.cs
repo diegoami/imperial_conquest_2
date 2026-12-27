@@ -125,7 +125,7 @@ public partial class AppRoot : Control
     }
 
     public void StartObserverCampaign(bool loop, string? scenarioId = null, ulong? seedOverride = null, string? recordingDirectory = null, bool completeCampaign = false, string? followNationId = null, string? strategistNationId = null, bool playerReports = false,
-        ObserverDemo? demo = null, bool verifyDemo = false)
+        ObserverDemo? demo = null, bool verifyDemo = false, bool playDemo = false)
     {
         if (demo is not null)
         {
@@ -151,7 +151,7 @@ public partial class AppRoot : Control
             return;
         }
         var screen = new MainGameScreen { Session = session, Demo = demo, RepositoryRoot = GameDataContext.RepositoryRoot,
-            AutoStartObserver = demo is null, StartObserverLoop = loop, StartAtCapital = strategistNationId is not null, ObserverRecordingDirectory = recordingDirectory,
+            AutoStartObserver = demo is null || playDemo, StartObserverLoop = loop, StartAtCapital = strategistNationId is not null, ObserverRecordingDirectory = recordingDirectory,
             ObserverViewpointSeed = recordingDirectory is null ? null : unchecked((int)seed ^ (int)(seed >> 32)),
             ObserverFollowNationId = followNationId ?? strategistNationId };
         WireObserverRestart(screen, playerReports);
@@ -220,6 +220,7 @@ public partial class AppRoot : Control
     {
         var menu = new MainMenu();
         menu.NewGameRequested += ShowNewGameFlow;
+        menu.ShowcaseRequested += (demo, paused) => StartObserverCampaign(false, demo: demo, playDemo: !paused);
         menu.LoadRequested += ShowLoadGame;
         menu.SettingsRequested += ShowSettings;
         SwapTo(menu);
