@@ -227,7 +227,7 @@ public partial class MainGameScreen : Control
     private VBoxContainer _sideColumn = null!;
     private Button _sidePanelButton = null!;
     private PanelResizeHandle _sideColumnResize = null!;
-    private float _sideColumnWidth = 348f;
+    private float _sideColumnWidth = 372f; // 340 content + 8 padding + 24 close control and gap
 
     /// <summary>T132: the whole right-hand column (Area-map strip, mini-map, context panel) — exposed
     /// for <c>godot/Checks/SidePanelToggleCheck.cs</c>.</summary>
@@ -428,8 +428,8 @@ public partial class MainGameScreen : Control
         _sideColumnResize.Dragged += offset => ResizeSideColumn(body, dragStartWidth - offset);
         body.Resized += () => ResizeSideColumn(body);
         // Kept outside the hideable column so every panel can always be reopened.
-        root.AddChild(sideColumn.Toggles);
-        root.MoveChild(sideColumn.Toggles, root.GetChildren().IndexOf(body));
+        MenuBar.AddChild(sideColumn.ViewMenu);
+        Toolbar.ExtraActions.AddChild(sideColumn.ToolbarMenu);
         sideColumn.Changed += ApplySidePanelState;
         sideColumn.OpenRequested += () => _sidePanelToggle.Set(true);
         ApplySidePanelState();
@@ -450,17 +450,12 @@ public partial class MainGameScreen : Control
         overview.AddChild(_areaMapView);
         sideColumn.AddPanel("Overview", "Overview map", overview, 2f, scroll: true);
 
-        var filters = new Button { Name = "MapTools", Text = "Icons", ToggleMode = true, ButtonPressed = true };
-        UiKit.SetHint(filters, "Show or hide overview map controls", true);
-        filters.Toggled += visible => tools.Visible = visible;
-        sideColumn.Toggles.AddChild(filters);
-
         _contextPanel = new ContextPanel
         {
             DisplayStateSource = () => DisplayState,
             Session = Session,
             MapView = _mapView,
-            CustomMinimumSize = new Vector2(320, 0),
+            CustomMinimumSize = new Vector2(340, 0),
             SizeFlagsVertical = SizeFlags.ExpandFill,
         };
         sideColumn.AddPanel("Object", "Selected object", _contextPanel, 1.6f);
@@ -475,6 +470,7 @@ public partial class MainGameScreen : Control
         _newsLog.VisibilityChanged += () => sideColumn.Synchronize("News", _newsLog.Visible);
         sideColumn.Synchronize("News", _newsLog.Visible);
         sideColumn.AddPanel("Log", "Log", CommandLog, 1.2f);
+        sideColumn.BuildMenus(tools);
 
         _mapView.CitySelected += id =>
         {
@@ -1209,6 +1205,7 @@ public partial class MainGameScreen : Control
         _hintsEnabled = !_hintsEnabled;
         MenuBar.SetHintsEnabled(_hintsEnabled);
         Toolbar.SetHintsEnabled(_hintsEnabled);
+        UiKit.SetHint(Panels.ToolbarMenu, "Show or hide side panels and overview icons", _hintsEnabled);
         _areaMapView.SetHintsEnabled(_hintsEnabled);
         _commandStrip.SetHintsEnabled(_hintsEnabled);
         UpdateCommandStrip();
@@ -3191,7 +3188,7 @@ public partial class MainGameScreen : Control
         _sideColumnResize.Visible = _sideColumn.Visible;
         _sidePanelButton.Text = _sideColumn.Visible ? SidePanelToggle.HideCaption : SidePanelToggle.ShowCaption;
         _sidePanelButton.TooltipText = Panels is { AnyOpen: false }
-            ? "Choose a panel from the toggle strip above the map."
+            ? "Reopen a panel from View or the Panels toolbar menu."
             : _sidePanelToggle.Tooltip;
     }
 
