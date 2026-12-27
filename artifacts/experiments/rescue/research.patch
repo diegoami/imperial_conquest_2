@@ -1,0 +1,303 @@
+diff --git a/src/IC2.Engine/Battle/InstantBattleResolver.cs b/src/IC2.Engine/Battle/InstantBattleResolver.cs
+index 51aa718e..958c88e8 100644
+--- a/src/IC2.Engine/Battle/InstantBattleResolver.cs
++++ b/src/IC2.Engine/Battle/InstantBattleResolver.cs
+@@ -551,6 +551,8 @@ public static class InstantBattleResolver
+
+             unitLosses = carriedResult.Losses;
+             appliedToCarriedArmy = carriedResult.TroopsLost;
++            if (carried.Nation == Environment.GetEnvironmentVariable("WATCH"))
++                Console.Error.WriteLine($"naval,{state.Calendar.TurnIndex},{carried.Id},{carried.TotalTroops-carriedResult.Units.Sum(u=>u.Troops)},{carriedResult.Emptied}");
+             unitsLost = carriedResult.UnitsLost;
+
+             if (carriedResult.Emptied)
+@@ -629,6 +631,8 @@ public static class InstantBattleResolver
+                 && loser.CarriedArmyId is { } sunkArmyId
+                 && string.Equals(army.Id, sunkArmyId, StringComparison.Ordinal))
+             {
++                if (army.Nation == Environment.GetEnvironmentVariable("WATCH"))
++                    Console.Error.WriteLine($"naval,{state.Calendar.TurnIndex},{army.Id},{army.TotalTroops},True");
+                 continue;
+             }
+
+@@ -974,6 +978,8 @@ public static class InstantBattleResolver
+         // report BattleSide.Attacker here even though no capture follows -- a result a caller could
+         // read as "the city fell" when it did not.
+         var reportedAttackerWon = attackerWon && !attackerEmptied;
++        if (attacker.Nation == Environment.GetEnvironmentVariable("WATCH"))
++            Console.Error.WriteLine($"siege,{state.Calendar.TurnIndex},{attacker.Id},{troopsBefore-attacker.TotalTroops},{attackerEmptied}");
+
+         // #511: an emptied besieger is gone, so the result reports it destroyed with its whole force lost,
+         // not "unaffected" with only the attrition.
+diff --git a/src/IC2.Engine/Economy/QuarterlyEconomySystem.cs b/src/IC2.Engine/Economy/QuarterlyEconomySystem.cs
+index 74e185c1..68c66396 100644
+--- a/src/IC2.Engine/Economy/QuarterlyEconomySystem.cs
++++ b/src/IC2.Engine/Economy/QuarterlyEconomySystem.cs
+@@ -79,6 +79,8 @@ public sealed class QuarterlyEconomySystem : IQuarterBoundaryHandler
+                 continue;
+             }
+             var billed = MercenaryDesertion.BillArmy(army, ruleset);
++            if (billed.DesertedUnitCount > 0 && army.Nation == Environment.GetEnvironmentVariable("WATCH"))
++                Console.Error.WriteLine($"desert,{state.Calendar.TurnIndex},{army.Id},{army.TotalTroops-(billed.Army?.TotalTroops??0)},{army.Money},{army.TotalTroops}");
+             regularUpkeepByNation[army.Nation] =
+                 regularUpkeepByNation.GetValueOrDefault(army.Nation) + billed.RegularUpkeepCharged;
+
+diff --git a/src/IC2.Strategist/March.cs b/src/IC2.Strategist/March.cs
+index 197a181e..f6c9717a 100644
+--- a/src/IC2.Strategist/March.cs
++++ b/src/IC2.Strategist/March.cs
+@@ -37,7 +37,7 @@ public sealed partial class Strategist
+
+     /// <summary>A hostile army that can reach the tile soon and is not clearly weaker.</summary>
+     private bool Threatened(int tile, Stack army) => _armies.Values.Any(other => Hostile(other.Nation)
+-        && _map.Distance(tile, other.Tile) <= settings.AvoidTiles && Dangerous(army, other));
++        && _map.Distance(tile, other.Tile) <= settings.AvoidTiles && Dangerous(army, other)) || Trying("pair") && PairRisk(tile,army);
+
+     private void Go(Stack army, int tile)
+     {
+@@ -156,7 +156,7 @@ public sealed partial class Strategist
+         }
+
+         var safe = ready.Where(step => !Threatened(step.Key, army)).ToList();
+-        if (ready.Count > 0 && (safe.Count > 0 || Value(town, army.Siege) >= 9))
++        if (ready.Count > 0 && (safe.Count > 0 || Value(town, army.Siege) >= 9 && AllowRisk(army,choice.Name == _gather)))
+         {
+             _claimed[choice.Name] = 1;
+             Go(army, (safe.Count > 0 ? safe : ready)[0].Key);
+diff --git a/src/IC2.Strategist/Rescue.cs b/src/IC2.Strategist/Rescue.cs
+new file mode 100644
+index 00000000..0f291582
+--- /dev/null
++++ b/src/IC2.Strategist/Rescue.cs
+@@ -0,0 +1,125 @@
++namespace IC2.Experiments;
++
++// Experimental clone only. One new planner per campaign.
++public sealed partial class Strategist
++{
++    private readonly string _trial = Environment.GetEnvironmentVariable("ARM") ?? "base";
++    private bool Trying(string arm) => _trial == arm || _trial == "all";
++    private bool Mark(string kind, Stack army)
++    {
++        Console.Error.WriteLine($"trial,{_turn},{kind},{army.Id}");
++        return true;
++    }
++
++    private bool PairRisk(int tile, Stack army)
++    {
++        FocusForecast? first = null;
++        FocusForecast? second = null;
++        foreach (var other in _armies.Values)
++        {
++            if (_map.Distance(tile, other.Tile) > settings.AvoidTiles || !Hostile(other.Nation)) continue;
++            var risk = Forecast(army, other, false);
++            if (first == null || risk.Win < first.Value.Win) (first, second) = (risk, first);
++            else if (second == null || risk.Win < second.Value.Win) second = risk;
++        }
++        return first is { } a && second is { } b &&
++            Math.Min(a.Win * b.DefenceAfterWin(a), b.Win * a.DefenceAfterWin(b)) < 0.55;
++    }
++
++    private bool AllowRisk(Stack army, bool gathered)
++    {
++        if (!Trying("siege") || gathered || Finishing) return true;
++        Mark("veto", army);
++        return false;
++    }
++
++    private bool Rendezvous(Stack army, Dictionary<int,int> reach)
++    {
++        var mates = Mine.Where(b => b.Id != army.Id && !_reserved.Contains(b.Id) && !_recruiters.Contains(b.Id)
++                && b.Units + army.Units <= 20 && b.Troops + army.Troops <= settings.StackMen)
++            .OrderBy(b => Threatened(b.Tile,b)).ThenByDescending(b => b.Troops).ThenBy(b => b.Id,StringComparer.Ordinal);
++        foreach (var mate in mates)
++        {
++            var step = reach.Where(x => _map.Distance(x.Key,mate.Tile)==1)
++                .OrderBy(x => x.Value).ThenBy(x => x.Key).Select(x => x.Key).FirstOrDefault(-1);
++            if (step < 0) continue;
++            Go(army, step);
++            if (!Order("join-armies", ("army_id",mate.Id), ("absorbed_army_id",army.Id))) return false;
++            _recruiters.Remove(army.Id);
++            Tally(mate,"rescue join");
++            ReadArmies();
++            return Mark("merge",army);
++        }
++        return false;
++    }
++
++    private bool BreakOut(Stack army, Dictionary<int,int> reach, Stack[] foes)
++    {
++        var hold = foes.Min(f => Forecast(army,f,false).Win);
++        foreach (var foe in foes.OrderByDescending(f => Forecast(army,f,true).Win))
++        {
++            var attack = Forecast(army,foe,true);
++            if (attack.Win <= hold || attack.OwnRetained < 0.25) continue;
++            var step = reach.Where(x => x.Value < army.Moves && _map.Distance(x.Key,foe.Tile)==1)
++                .OrderBy(x => x.Value).ThenBy(x => x.Key).Select(x => x.Key).FirstOrDefault(-1);
++            if (step < 0) continue;
++            Go(army, step);
++            if (!Order("attack-army", ("army_id",army.Id), ("target_army_id",foe.Id))) return false;
++            Tally(army,"breakout");
++            ReadArmies();
++            ReadCities();
++            ReadNations();
++            return Mark("fight",army);
++        }
++        return false;
++    }
++
++    // Use real remaining moves after existing plans, including reserved missions.
++    private void Rescue()
++    {
++        ReadNations();
++        foreach (var id in Mine.OrderBy(a => a.Troops).Select(a => a.Id).ToArray())
++        {
++            if (!_armies.TryGetValue(id,out var a) || !Threatened(a.Tile,a)) continue;
++            bool hiring = _recruiters.Contains(id);
++            if (hiring && !Trying("hire")) continue;
++            var reach = Reach(a);
++            if ((hiring || Trying("merge") && !_reserved.Contains(id)) && Rendezvous(a,reach)) continue;
++            if ((!hiring && !Trying("fight")) || a.Moves <= 0 || reach.Count < 1) continue;
++
++            var safe = reach.Where(x => !Threatened(x.Key,a)).OrderBy(x => x.Value).ThenBy(x => x.Key)
++                .Select(x => x.Key).FirstOrDefault(-1);
++            var foes = _armies.Values.Where(b => _map.Distance(a.Tile,b.Tile)<=settings.AvoidTiles && Hostile(b.Nation)).ToArray();
++            if (safe < 0 && Trying("fight") && BreakOut(a,reach,foes)) continue;
++            var step = safe >= 0 ? safe : reach.Keys.Where(t => t != a.Tile)
++                .OrderByDescending(t => foes.Min(f => _map.Distance(t,f.Tile)))
++                .ThenByDescending(t => foes.Sum(f => _map.Distance(t,f.Tile))).ThenBy(t => t).FirstOrDefault(-1);
++            if (step < 0) continue;
++            Go(a,step);
++            Tally(a,"rescue move");
++            Mark(hiring ? "hire" : "withdraw",a);
++        }
++        ReadArmies();
++    }
++
++    private void ReservePay()
++    {
++        ReadFleets();
++        _money = Status().You.Treasury;
++        foreach (var army in Mine)
++        {
++            if (Spare <= 0) break;
++            if (!Homes.Any(c => _map.Distance(army.Tile,Tile(c)) == 1) &&
++                !_fleets.Values.Any(f => _map.Distance(army.Tile,_map.At(f.X,f.Y)) == 1)) continue;
++            var pay = Roster(army).Units.Where(u => u.Mercenary)
++                .Sum(u => u.Troops / 200 * Kinds[u.UnitTypeId].Pay * u.Quality / 5);
++            int add = Math.Min(Spare,Math.Min(1000,pay)-army.Money);
++            if (add > 0 && Order("transfer-money",("unit_id",army.Id),("amount",add)))
++            {
++                _money -= add;
++                Mark("pay",army);
++            }
++        }
++        ReadArmies();
++    }
++}
+diff --git a/src/IC2.Strategist/Strategist.cs b/src/IC2.Strategist/Strategist.cs
+index 61670b06..0da94d9f 100644
+--- a/src/IC2.Strategist/Strategist.cs
++++ b/src/IC2.Strategist/Strategist.cs
+@@ -192,6 +192,8 @@ public sealed partial class Strategist(StrategistSettings settings, bool tactica
+     {
+         _seat = seat;
+         Open();
++        _last.Clear();
++        foreach (var a in Mine) Console.Error.WriteLine($"start,{_turn},{a.Id},{a.Troops},{a.Moves},{a.Money}");
+         Diplomacy();
+         Tax();
+         Mobilize();
+@@ -214,6 +216,9 @@ public sealed partial class Strategist(StrategistSettings settings, bool tactica
+         }
+
+         ReadArmies();
++        if (Trying("merge") || Trying("fight") || Trying("hire")) Rescue();
++        if (Trying("pay")) ReservePay();
++        Audit();
+         _held = [.. Homes.Select(home => home.Id)];
+         _before = Mine.ToDictionary(army => army.Id, StringComparer.Ordinal);
+         _dangers = Mine.ToDictionary(army => army.Id, army => $"{_did.GetValueOrDefault(army.Id, "-")}; enemies in 11: " + string.Join(' ', _armies.Values
+@@ -241,6 +246,25 @@ public sealed partial class Strategist(StrategistSettings settings, bool tactica
+
+     // ---- reading ---------------------------------------------------------------------------------------------------------------
+
++    private readonly Dictionary<string,string> _last = new();
++    private void Audit()
++    {
++        ReadNations();
++        foreach (var a in Mine)
++        {
++            var near = Mine.Where(b => b != a && a.Units + b.Units <= 20 && a.Troops + b.Troops <= settings.StackMen)
++                .Select(b => _map.Distance(a.Tile, b.Tile)).DefaultIfEmpty(-1).Min();
++            var enemies = _armies.Values.Where(b => Hostile(b.Nation) && _map.Distance(a.Tile,b.Tile)<=settings.AvoidTiles).ToArray();
++            var danger = Threatened(a.Tile,a);
++            int safe = a.Moves <= 0 ? 0 : Reach(a).Keys.Count(t => t != a.Tile && !Threatened(t,a));
++            var role = _recruiters.Contains(a.Id) ? "hire" : _reserved.Contains(a.Id) ? "mission" : "ordinary";
++            var act = _did.GetValueOrDefault(a.Id,role).Replace(',', '/');
++            Console.Error.WriteLine($"end,{_turn},{a.Id},{a.Troops},{a.Moves},{a.Money},{danger},{safe},{near},{role},{act},{_last.GetValueOrDefault(a.Id,"none")},{enemies.Length},{a.Tile}");
++        }
++        foreach (var a in _seat.Reads.Armies(_seat.Token,null).Where(a=>a.Nation==Me && a.Aboard))
++            Console.Error.WriteLine($"end,{_turn},{a.Id},{a.Troops},{a.Moves},{a.Money},False,0,-1,aboard,aboard,aboard,0,-1");
++    }
++
+     private void Open()
+     {
+         _turn = Status().Calendar.TurnIndex;
+@@ -335,6 +359,8 @@ public sealed partial class Strategist(StrategistSettings settings, bool tactica
+         }
+
+         var outcome = _seat.Order(verb, json);
++        if (outcome.Accepted && (json["army_id"] ?? json["unit_id"]) is JsonNode unit)
++            _last[unit.ToString()] = verb;
+         if (FocusPlanning && outcome.Accepted && verb is "join-units" or "hire-mercenary" or "join-armies" or "disband-unit")
+             ForgetFormations();
+         if (!outcome.Accepted && _refusedOnce.Add($"{verb} {outcome.Code}"))
+diff --git a/tools/Experiments/ObserverStrategistRun.cs b/tools/Experiments/ObserverStrategistRun.cs
+index 9fce4fa3..952a6933 100644
+--- a/tools/Experiments/ObserverStrategistRun.cs
++++ b/tools/Experiments/ObserverStrategistRun.cs
+@@ -121,6 +121,17 @@ internal static class ObserverStrategistRun
+             }
+
+             var turn = session.Submit("observer-step");
++            foreach (var battle in turn.ObserverBattles)
++            {
++                var r = battle.Report;
++                bool won = r.WinnerNationId == nation;
++                if (!won && r.LoserNationId != nation) continue;
++                string own = won ? r.WinnerArmyId : r.LoserArmyId;
++                string foe = won ? r.LoserArmyId : r.WinnerArmyId;
++                int before = battle.AtAttack.ArmyById(own)!.TotalTroops;
++                int after = battle.After.ArmyById(own)?.TotalTroops ?? 0;
++                Console.Error.WriteLine($"field,{round},{own},{before-after},{after==0},{foe},{state.ActiveNationId==nation},{before},{battle.AtAttack.ArmyById(foe)!.TotalTroops}");
++            }
+             if (trace != null)
+             {
+                 if (state.ActiveNationId == nation)
+diff --git a/tools/Experiments/Program.cs b/tools/Experiments/Program.cs
+index 4fcbde9b..7ee96241 100644
+--- a/tools/Experiments/Program.cs
++++ b/tools/Experiments/Program.cs
+@@ -37,6 +37,21 @@ namespace IC2.Experiments
+
+         public static int Main(string[] args)
+         {
++            if (args.Length==1 && args[0]=="study")
++            {
++                while(Console.ReadLine() is { } line)
++                {
++                    var p = line.Split(' ');
++                    Environment.SetEnvironmentVariable("WATCH", p[0]);
++                    Environment.SetEnvironmentVariable("ARM", p[1]);
++                    using var log = File.CreateText(p[2]);
++                    Console.SetError(log);
++                    int rc = Main(p[3..]);
++                    Console.WriteLine($"END {rc}");
++                    Console.Out.Flush();
++                }
++                return 0;
++            }
+             CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+             try
+             {

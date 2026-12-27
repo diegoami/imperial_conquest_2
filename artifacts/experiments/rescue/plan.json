@@ -1,0 +1,95 @@
+{
+  "base": "6b0b6e13",
+  "settings": "classical-mediterranean, player reports both levels, human seat standard Strategist v3 Focus v3, formula for computer pairs, repeat-turn on, auto peace, normal end or 480",
+  "prediction": "Early rendezvous and protecting hiring parties should reduce losses. Siege caution and extra pay may slow conquest. Survival alone is insufficient.",
+  "screen": "Diagnose two games per nation. Test each component alone and all together against the first of those two games per nation. Nominate the arm with most wins, then fewest lost seats, then highest mean cities, then fewest components, then alphabetical. Always confirm exactly one candidate.",
+  "gate": "On three independent fresh seeds per nation require more wins, no more lost seats and a paired 95% lower confidence bound above zero for mean city difference (mean minus 2.04 times sample SD divided by sqrt(33)). A small pilot can miss real gains. No retuning or country subsets. Count own wins, seats lost, and final city count including losses. Verify confirmation wins by order replay.",
+  "arms": [
+    "merge",
+    "siege",
+    "fight",
+    "pair",
+    "hire",
+    "pay",
+    "all"
+  ],
+  "seeds": {
+    "ptolemaic": [
+      266377473,
+      560121532,
+      70145097,
+      479961147,
+      1707965962
+    ],
+    "seleucid": [
+      1751336806,
+      1330092252,
+      1902056246,
+      318098147,
+      793371006
+    ],
+    "carthage": [
+      960222264,
+      1455084626,
+      349319203,
+      115667705,
+      305001449
+    ],
+    "rome": [
+      1077290777,
+      257879427,
+      286757473,
+      315372205,
+      1842251779
+    ],
+    "greece": [
+      1585248155,
+      1107690258,
+      1393880436,
+      800321110,
+      176672085
+    ],
+    "macedonia": [
+      214731176,
+      319148109,
+      1469489322,
+      1553740485,
+      545468911
+    ],
+    "media": [
+      908538363,
+      1327792893,
+      1584323775,
+      865961525,
+      1905328712
+    ],
+    "armenia": [
+      1535133370,
+      737173746,
+      1883369463,
+      968804402,
+      809664126
+    ],
+    "bithynia": [
+      397404228,
+      79035626,
+      1854065027,
+      109650149,
+      154835023
+    ],
+    "thracia": [
+      1317056592,
+      698491500,
+      1260234710,
+      918140701,
+      858398812
+    ],
+    "numidia": [
+      1001966204,
+      1137058968,
+      1438868016,
+      1626976932,
+      1450645413
+    ]
+  }
+}

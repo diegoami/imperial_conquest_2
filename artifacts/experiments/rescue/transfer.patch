@@ -1,0 +1,17 @@
+diff --git a/src/IC2.Engine/Economy/Commands/TransferMoneyCommandHandler.cs b/src/IC2.Engine/Economy/Commands/TransferMoneyCommandHandler.cs
+index 212ca50e..3556fefd 100644
+--- a/src/IC2.Engine/Economy/Commands/TransferMoneyCommandHandler.cs
++++ b/src/IC2.Engine/Economy/Commands/TransferMoneyCommandHandler.cs
+@@ -87,6 +87,12 @@ public sealed class TransferMoneyCommandHandler : ICommandHandler<TransferMoneyC
+             var result = TreasuryPurseTransfer.TransferWithArmy(
+                 context.IssuingNation, army, command.Amount, context.Ruleset);
+
++            if (result.AppliedTalents > 0 && army.Nation == Environment.GetEnvironmentVariable("WATCH"))
++            {
++                int Distance(int x, int y) => Math.Max(Math.Abs(army.X-x),Math.Abs(army.Y-y));
++                int near = state.Cities.Select(c => Distance(c.X,c.Y)).Concat(state.Fleets.Select(f => Distance(f.X,f.Y))).Min();
++                Console.Error.WriteLine($"payment,{state.Calendar.TurnIndex},{army.Id},{army.X},{army.Y},{near},{result.AppliedTalents}");
++            }
+             var armies = state.Armies.Select(a =>
+                 string.Equals(a.Id, army.Id, StringComparison.Ordinal) ? result.Army : a);
+             var nations = state.Nations.Select(n =>

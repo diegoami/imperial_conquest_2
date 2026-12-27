@@ -1,5 +1,7 @@
 # Winning campaigns
 
+[Armies caught between turns and the rescue experiment](rescue.md)
+
 [Strategist v5 study](adaptive.md) · [OpenIC2 porting prompt](openic2-prompt.md)
 
 [Living nations at zero unity and tactical overlaps](living-rebirth.md)
