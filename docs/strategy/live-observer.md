@@ -64,7 +64,9 @@ In Classical Faithful, an army gets three extra morale points when it enters tac
 
 The browser game opens with Carthage on seed 58172 using player reports on both maps. Changing the information setting also selects the matching catalog, which can change the seed. Use the civilization selector on the map to start another of the [nine verified openings](README.md). Each selection starts a new live simulation and gives you a shareable URL such as `/play/?demo=greece`. Keep the improved general on for the reference run. The completion screen displays **Verified conquest** when the terminal state matches the catalog. All sixteen civilizations remain available for manual play.
 
-Use **−** and **+** beside **Turn delay** to change the pause between rounds while watching. The default is 1.5 seconds, adjustable from 0.35 to 30 seconds. Resolving each round takes additional time. Increasing the delay slows playback. The simulation and orders stay the same.
+Use **−** and **+** beside **Turn delay** to change the pause between rounds while watching. The default is 1.5 seconds, adjustable from 0.35 to 30 seconds. Resolving each round takes additional time. Increasing the delay slows playback.
+
+Choose **Settings → Battle speed** before a fight or use **Battle speed** on the tactical board, even while paused. The default is 1×, adjustable from 0.25× to 8×. Both controls update the same tactical speed. The browser remembers it separately from **Turn delay** across demos. Neither setting changes the simulation, orders or manual battles.
 
 Drag a panel by its title with a mouse or finger. A tap on the title moves it to the next corner. Keyboard users can focus a title and use the arrow keys. The **−** or **+** on the title bar minimizes or restores just that panel.
 

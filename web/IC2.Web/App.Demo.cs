@@ -16,6 +16,8 @@ public partial class App
     private DemoOpening _demo = default!;
     private string? _demoFinalHash;
 
+    private static readonly int[] DemoBattleSpeeds = [25, 50, 100, 200, 400, 800];
+    private int _demoBattlePercent = 100;
     private int _demoDelay = 1500;
     private string? _demoArmyNation;
     private bool _playerReports;
@@ -59,9 +61,13 @@ public partial class App
         await JS.InvokeVoidAsync("ic2.openDemo", _demo.Nation, null, mode, repeat ? "on" : "off");
     }
 
-    private void AdjustDelay(int direction)
+    private async Task SaveDemoPace() =>
+        await JS.InvokeVoidAsync("ic2.saveDemoPace", _demoDelay, _demoBattlePercent);
+
+    private async Task AdjustDelay(int direction)
     {
         _demoDelay = _demoDelay == 350 && direction > 0 ? 500 : Math.Clamp(_demoDelay + direction * 500, 350, 30000);
+        await SaveDemoPace();
     }
 
     private async Task LocateArmy(int x, int y) => await JS.InvokeVoidAsync("ic2Map.locateArmy", _canvas, x, y);
@@ -109,6 +115,9 @@ public partial class App
             };
             var rules = await JS.InvokeAsync<string[]>("ic2.demoRules");
             _showBattles = await JS.InvokeAsync<bool>("ic2.showBattles");
+            var pace = await JS.InvokeAsync<int[]>("ic2.demoPace");
+            if (pace[0] is >= 350 and <= 30000) _demoDelay = pace[0];
+            if (DemoBattleSpeeds.Contains(pace[1])) _demoBattlePercent = pace[1];
             _demoComputers = rules[0];
             _demoRepeat = rules[1] == "on";
             var session = new GameSession(opening.World, opening.Ruleset, scenario, seedOverride: _demo.Seed)
