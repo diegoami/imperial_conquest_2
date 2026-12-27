@@ -19,6 +19,21 @@ public partial class ObserverLoopCheck : Control
             SettingsScreen.Commit(unusual);
             var root = new AppRoot(); root.SetAnchorsPreset(LayoutPreset.FullRect); AddChild(root);
             Check(root.CurrentScreen is MainMenu, "no launch option preserves the menu");
+            CheckThrows(() => ObserverDemo.Load("unknown"), "unknown showcase is rejected");
+            root.StartObserverCampaign(false, demo: ObserverDemo.Load("macedonia"));
+            var demo = (MainGameScreen)root.CurrentScreen!;
+            demo.SetProcess(false);
+            Check(!demo.ObserverPlayback.IsRunning && demo.ObserverWatches("macedonia") && !demo.ObserverWatches("rome")
+                && demo.Session.ObserverStrategistNationId == "macedonia" && demo.Demo?.Seed == 60182,
+                "catalog pins the Strategist and watched nation despite empty preferences");
+            demo.ObserverPlay();
+            Check(demo.ObserverPlayback.IsRunning, "paused showcase starts on Play");
+            demo.ObserverPause();
+            Check(demo.Session.ObserverTacticalBattles && demo.Session.StrategistImprovedGeneral
+                && demo.Session.ComputerBattles == ComputerBattleMode.Map && demo.Session.LegacyMapPeace
+                && demo.Session.RepeatInterruptedTurn == false && demo.ObserverBattleChoice.Disabled
+                && demo.ObserverLoopChoice.Disabled && !demo.ObserverSpeedChoice.Disabled && SettingsScreen.Current == unusual,
+                "showcase locks historical rules but leaves speed adjustable and preferences intact");
             root.StartObserverCampaign(true);
             var main = (MainGameScreen)root.CurrentScreen!;
             main.SetProcess(false);

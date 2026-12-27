@@ -10,6 +10,7 @@ namespace IC2.Slice.UI;
 
 public partial class MainGameScreen
 {
+    public ObserverDemo? Demo { get; init; }
     private sealed record ObserverEncounter(ObserverBattleReplay? Tactical, BattleResult? Quick, GameState Campaign);
     public HBoxContainer ObserverViewControls { get; private set; } = null!;
     public Button ObserverWatchButton { get; private set; } = null!;
@@ -32,7 +33,8 @@ public partial class MainGameScreen
     private readonly List<ObserverEncounter> _observerLatestEncounters = new();
     private bool IsAutomaticObserverOverlay => ActiveOverlay is not null && ReferenceEquals(ActiveOverlay, _observerAutomaticOverlay);
 
-    public bool ObserverWatches(string nation) => ObserverLoopActive ? nation == ObserverLoopNation
+    public bool ObserverWatches(string nation) => Demo is not null ? nation == Demo.Nation
+        : ObserverLoopActive ? nation == ObserverLoopNation
         : SettingsScreen.Current.WatchedNationsFor(Session.World.Id) is { } selected ? selected.Contains(nation)
         : Session.ObserverStrategistNationId is not { } strategist || nation == strategist;
 
@@ -71,7 +73,7 @@ public partial class MainGameScreen
         _computerRules = new HBoxContainer { Visible = Session.IsObserverMode };
         _computerMode = new OptionButton { Name = "ComputerBattles" };
         _computerMode.AddItem("Computer vs computer: formula (original)");
-        _computerMode.AddItem("Computer vs computer: map");
+        _computerMode.AddItem(Demo is null ? "Computer vs computer: map" : "Computer vs computer: map (historical)");
         _computerMode.ItemSelected += index =>
         {
             if (CanEditObserverSelection)
@@ -96,7 +98,7 @@ public partial class MainGameScreen
         root.AddChild(ObserverViewControls);
     }
 
-    private bool CanEditObserverSelection => Session.IsObserverMode && !ObserverPlayback.IsRunning
+    private bool CanEditObserverSelection => Demo is null && Session.IsObserverMode && !ObserverPlayback.IsRunning
         && !StrategicTravel.IsActive && ActiveOverlay is null && _observerEncounterQueue.Count == 0;
 
     private void ConfigureObserverPlayback()
@@ -105,11 +107,12 @@ public partial class MainGameScreen
         _observerConfigured = true;
         _observerManuallyPaused = true;
         ObserverPlayback.Pause();
+        Session.CaptureObserverBattle = (a, b) => ObserverWatches(a) || ObserverWatches(b);
+        if (Demo is not null) return;
         Session.ObserverTacticalBattles = SettingsScreen.Current.ObserverTacticalBattles;
         Session.StrategistImprovedGeneral = SettingsScreen.Current.StrategistImprovedGeneral;
         Session.ComputerBattles = SettingsScreen.Current.ObserverComputerBattlesOnMap ? ComputerBattleMode.Map : ComputerBattleMode.Formula;
         Session.RepeatInterruptedTurn = SettingsScreen.Current.ObserverRepeatTurn;
-        Session.CaptureObserverBattle = (a, b) => ObserverWatches(a) || ObserverWatches(b);
     }
 
     private void RefreshObserverPlaybackControls()

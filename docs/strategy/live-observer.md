@@ -4,6 +4,28 @@ Enable **Strategist uses player reports** after choosing a desktop Strategist, o
 
 ## Desktop
 
+### Reproduce a browser win in Godot
+
+After [building and importing the desktop project](../../README.md#quick-start), run these from the repository root in PowerShell. Use the Godot .NET executable in `$godot`. In Bash replace `& $godot` with `godot`.
+
+```powershell
+& $godot --path godot -- --observe-demo=macedonia
+```
+
+The showcase opens paused so you can record from the first move. For a real-time video, add **Window Capture** in OBS Studio, select the Godot game window, fit it to the canvas and choose **Start Recording**. In the game set **Speed**, enable **Follow moves** if desired and press **Play**. Space pauses or resumes. Stop recording after **Verified conquest** appears. OBS can remux MKV to MP4 under **File → Remux Recordings**. This command runs the simulation locally. It needs neither a video file nor a browser. Desktop battle animations and timing differ from the web view.
+
+For a faster check without rendering or recording, use
+
+```powershell
+& $godot --headless --path godot -- --observe-demo=macedonia --observe-verify
+```
+
+A matching result prints `verified=True` and exits with code 0. Macedonia uses seed 60182 and ends on round 444 with 334 cities. The [shared catalog](../../web/IC2.Web/wwwroot/data/strategist-demos.json) gives the expected terminal hashes and all nine nation IDs. Replace `macedonia` with any of them.
+
+The showcase fixes Strategist v3 and Focus v3 with player reports on both maps and no computer morale bonus for the Strategist. The other nations fight on the map with historical peace behavior and no repeated interrupted turn. These settings reproduce the recorded campaigns. The original game uses formula and repeat. Supplying only the seed in a regular observer session can produce a different outcome.
+
+### Start a custom campaign
+
 Start a **New Game**, choose a scenario, enable **Observer mode** on the seat screen, and choose **Strategist** for one civilization. Select **Start Game**, then **Play**. The other civilizations use the standard AI. Use **Pause** or **Next round** to inspect the map and **Watch civilizations** to change which movements are shown.
 
 The campaign stops when the Strategist wins, loses its seat, or reaches the scenario's limit. The result appears in the observer controls. Saving and resuming a Strategist observation is unavailable in v0.15.
@@ -12,7 +34,9 @@ The default pairing is [Strategist v3](strategist-v3.md) for campaign decisions 
 
 ## How battles resolve
 
-[Computer vs computer](computer-battles.md) controls battles between other nations. **Formula** and **Repeat interrupted AI turn** together match the original. **Map** retains board combat between computer nations with the corrected automatic peace rule. The historical web showcase also offers the old map behavior for reproducibility.
+The browser showcase runs the tactical engine offscreen. **Field battles** counts all tactical engagements across the campaign, including those between other nations. The Godot showcase records turn-by-turn battle moves for its chosen nation and plays them on the tactical board. A battle is already decided when its animation begins. Pausing, changing speed or skipping the animation preserves the result. See the [recording comparison](recording.md#which-recording-shows-the-battles).
+
+[Computer vs computer](computer-battles.md) controls battles between other nations. **Formula** and **Repeat interrupted AI turn** together match the original. **Map** retains board combat between computer nations with the corrected automatic peace rule. The historical showcase on both clients also offers the old map behavior for reproducibility.
 
 Desktop observation and the web demo use tactical field battles by default. The Strategist recruits, moves, and decides when to attack on the campaign map. The Strategist uses **Improved Computer General** (Focus v3) by default when attacking or defending. Other AI seats always use Original Computer General. Pause and choose a general in the desktop battle menu or toggle **Improved Computer General** in the web demo. The choice applies to future battles, including unwatched ones. The outcome and losses carry back into the campaign. Sieges and naval battles use their campaign rules.
 
