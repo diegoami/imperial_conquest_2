@@ -295,13 +295,8 @@ public partial class ContextPanel : Control
     private void Blank() => _content.AddChild(PanelLabel(string.Empty, AppTheme.Spacer, UiKit.TextColor));
 
     /// <summary>
-    /// T140 (bug #718): the viewed nation's status panel, populated from
-    /// <see cref="NationStatusModel.Build"/>. The own nation's panel carries the full list (Leader,
-    /// Capital, Cities, CityNames, Population, Unity, Tax rate, Mobilized, Treasury, the relations
-    /// matrix, the training section); the foreign panel adds Population/Unity/Tax rate and every
-    /// relation, but withholds Mobilized and Treasury. A relation row whose
-    /// <see cref="NationStatusLine.IsRed"/> is true (a conquered nation) is drawn in this class's
-    /// <see cref="ConqueredRowColor"/>.
+    /// Keep the full status model for the selected nation. In the compact panel group current
+    /// enemies and trading partners, preserving restrictions on foreign finances and mobilization.
     /// </summary>
     private void BuildViewedNationPanel()
     {

@@ -397,7 +397,7 @@ public partial class MapClickCheck : Control
         Check(
             _selectionsCleared == _clearedBefore + 1,
             "the army is not selected after a move that leaves 0 (SelectionCleared fired)");
-        CheckPanelShowsHeading("Nation Overview");
+        CheckPanelShowsHeading("Rome");
     }
 
     // ---- Done-when 3's first half: the prompt opens, and No submits nothing ----
@@ -769,9 +769,11 @@ public partial class MapClickCheck : Control
 
     private bool CityIsNotSelected() => !PanelHeadingStartsWith("City —");
 
-    /// <summary>#1288: the panel heads an army or fleet with its kind only; the subject names which one.</summary>
-    private bool PanelShowsSubject(string kind, string id) =>
-        PanelShowsHeading(kind) && _mainGame.ContextPanel.SubjectForCheck == $"{kind}:{id}";
+    private bool PanelShowsSubject(string kind, string id)
+    {
+        var name = kind == "Army" ? UnitLabels.Army(_session.State, id) : UnitLabels.Fleet(_session.State, id);
+        return PanelHeadingStartsWith(name + " · (") && _mainGame.ContextPanel.SubjectForCheck == $"{kind}:{id}";
+    }
 
     private bool PanelShowsHeading(string text) =>
         FindPanelLabel(label => label.Text == text) is { Visible: true };
