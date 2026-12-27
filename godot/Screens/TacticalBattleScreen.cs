@@ -138,6 +138,7 @@ public partial class TacticalBattleScreen : Control
         None,
         Surrender,
         Pauses,
+        Occupant,
     }
 
     private enum ListKind
@@ -387,7 +388,9 @@ public partial class TacticalBattleScreen : Control
     /// <param name="x">The cell's column.</param>
     /// <param name="y">The cell's row.</param>
     /// <param name="right">Whether it is the right button.</param>
-    public void ClickCell(int x, int y, bool right = false)
+    public void ClickCell(int x, int y, bool right = false) => ClickCell(x, y, right, null);
+
+    private void ClickCell(int x, int y, bool right, int? occupant)
     {
         if (ObserverReplay is not null)
         {
@@ -407,7 +410,28 @@ public partial class TacticalBattleScreen : Control
             return;
         }
 
-        var click = right ? Model.ForRightClick(x, y) : Model.ForLeftClick(x, y);
+        if (occupant is null && Model.OccupantsAt(x, y) is { Length: > 1 } choices)
+        {
+            ModalOverlay.Build(out var root, out var content, AppTheme.Scrim, 580f);
+            content.AddChild(UiKit.MakeLabel("Choose a unit", BattleHeaderSize, UiKit.AccentColor));
+            var scroll = new ScrollContainer { CustomMinimumSize = new Vector2(0, Math.Min(300, choices.Length * 60)) };
+            var list = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+            foreach (var slot in choices)
+            {
+                list.AddChild(UiKit.MakeButton(Model.OccupantLabel(slot), () =>
+                {
+                    CloseDialog();
+                    ClickCell(x, y, right, slot);
+                }));
+            }
+            scroll.AddChild(list);
+            content.AddChild(scroll);
+            content.AddChild(UiKit.MakeButton("Cancel", CloseDialog));
+            OpenDialog(root, DialogKind.Occupant);
+            return;
+        }
+
+        var click = right ? Model.ForRightClick(x, y, occupant) : Model.ForLeftClick(x, y, occupant);
         switch (click.Kind)
         {
             case BattleClickKind.Select:
@@ -457,7 +481,7 @@ public partial class TacticalBattleScreen : Control
     public void SelectUnit(int slot)
     {
         var unit = _view.Slots[slot];
-        ClickCell(unit.X, unit.Y);
+        ClickCell(unit.X, unit.Y, false, slot);
     }
 
     /// <summary>Presses a toolbar button by id (one of <see cref="BattleAssetKeys.ToolbarButtons"/>).</summary>

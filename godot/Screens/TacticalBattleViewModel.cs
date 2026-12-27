@@ -593,19 +593,26 @@ public sealed class TacticalBattleViewModel
     public int SlotAt(int x, int y)
     {
         // The engine's contract: when several live units share a cell, the last slot wins.
-        var found = -1;
-        for (var s = 0; s < _view.Slots.Count; s++)
-        {
-            var unit = _view.Slots[s];
-            if (Pose is { Departing: true } departure && departure.Glyph.Slot == s) continue;
-            if (unit.IsLive && unit.X == x && unit.Y == y && !(_snapshot?.PendingPlacementSlots.Contains(s) ?? false))
-            {
-                found = s;
-            }
-        }
-
-        return found;
+        for (var slot = _view.Slots.Count - 1; slot >= 0; slot--)
+            if (Occupies(slot, x, y)) return slot;
+        return -1;
     }
+
+    private bool Occupies(int slot, int x, int y)
+    {
+        if (slot < 0 || slot >= _view.Slots.Count) return false;
+        var unit = _view.Slots[slot];
+        return unit.IsLive && unit.X == x && unit.Y == y
+            && !(Pose is { Departing: true } departure && departure.Glyph.Slot == slot)
+            && !(_snapshot?.PendingPlacementSlots.Contains(slot) ?? false);
+    }
+
+    /// <summary>Selectable occupants, starting with the unit on top.</summary>
+    public int[] OccupantsAt(int x, int y) => Enumerable.Range(0, _view.Slots.Count)
+        .Where(slot => Occupies(slot, x, y)).Reverse().ToArray();
+
+    /// <summary>Use only the basic public details, even for an enemy under a friendly marker.</summary>
+    public string OccupantLabel(int slot) => $"#{slot + 1} · " + string.Join(" · ", InspectionLines(slot));
 
     /// <summary>The nation id whose colours a cell's icon is tinted with.</summary>
     /// <param name="cell">The cell.</param>
@@ -750,10 +757,13 @@ public sealed class TacticalBattleViewModel
     /// <summary>Left click selects/places/moves an own unit, sets eligible melee, or inspects enemy basics.</summary>
     /// <param name="x">The cell's column.</param>
     /// <param name="y">The cell's row.</param>
+    /// <param name="occupant">An explicit choice from a stack, or null for the top marker.</param>
     /// <returns>The click.</returns>
-    public BattleClick ForLeftClick(int x, int y)
+    public BattleClick ForLeftClick(int x, int y, int? occupant = null)
     {
-        var at = SlotAt(x, y);
+        var at = occupant ?? SlotAt(x, y);
+        if (occupant.HasValue && !Occupies(at, x, y))
+            return new BattleClick(BattleClickKind.None, -1, x, y, -1);
         if (at >= 0 && SideOf(at) != _perspective)
         {
             var canAttack = !_view.IsOver && _view.Placed
@@ -796,10 +806,13 @@ public sealed class TacticalBattleViewModel
     /// <summary>The order a right click on a cell means: shoot an enemy, or clear an own unit's target.</summary>
     /// <param name="x">The cell's column.</param>
     /// <param name="y">The cell's row.</param>
+    /// <param name="occupant">An explicit choice from a stack, or null for the top marker.</param>
     /// <returns>The click.</returns>
-    public BattleClick ForRightClick(int x, int y)
+    public BattleClick ForRightClick(int x, int y, int? occupant = null)
     {
-        var at = SlotAt(x, y);
+        var at = occupant ?? SlotAt(x, y);
+        if (occupant.HasValue && !Occupies(at, x, y))
+            return new BattleClick(BattleClickKind.None, -1, x, y, -1);
         if (at < 0)
         {
             return new BattleClick(BattleClickKind.None, -1, x, y, -1);

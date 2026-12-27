@@ -359,6 +359,7 @@ button:disabled { opacity: .5; cursor: default; }
 .tactical-roster th, .tactical-roster td { padding: .25rem; border-bottom: 1px solid var(--line); }
 .tactical-dialog-backdrop { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; background: var(--scrim); }
 .tactical-dialog { max-width: min(28rem, calc(100vw - 2rem)); background: var(--panel); border: 1px solid var(--line); padding: 1rem; }
+.tactical-stack { display: grid; gap: .5rem; max-height: 85dvh; overflow-y: auto; }
 .tactical-dialog h2 { margin-top: 0; }
 @media (max-width: 999px) {
     .tactical-workspace { grid-template-columns: minmax(0, 1fr); }

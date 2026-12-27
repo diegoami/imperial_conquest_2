@@ -1290,6 +1290,7 @@ public sealed record DetailedResolverRules(
 /// <param name="RetreatLossPursuit">Pursuit numerator, multiplied by weighted winner troops and divided by remnant troops.</param>
 /// <param name="RetreatLossCap">Maximum loss numerator over RetreatLossDenominator.</param>
 /// <param name="RetreatLossDenominator">Fraction unit, 1000 for the approved permille policy. All retreat parameters are [designed], approved on PR 1142; the original has no pursuit rule.</param>
+/// <param name="ResolveOverlaps">Repaint occupied cells on departure and let Focus step away from a coincident enemy.</param>
 public sealed record TacticalBattleRules(
     int BoardWidth,
     int BoardHeight,
@@ -1344,6 +1345,7 @@ public sealed record TacticalBattleRules(
     int RetreatLossPursuit = 100,
     int RetreatLossCap = 500,
     int RetreatLossDenominator = 1000,
+    bool ResolveOverlaps = false,
     [property: JsonPropertyName("_provenance")] ProvenanceMap? Provenance = null);
 
 /// <summary>

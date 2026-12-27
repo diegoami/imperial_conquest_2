@@ -763,6 +763,7 @@ confirmed from the report section named in each field's own provenance note.
 | `dangerQualityDivisor` | integer | `quality div this` in the computer general's last-move danger term (100). |
 | `shotsNeverNegative` | boolean | Default false preserves the computer's negative shots; true stops pass 2 at zero. `[designed]`, user decision 496; cite original shooting evidence in `_provenance`. |
 | `wideArithmetic` | boolean | Default false preserves wrapping 32-bit products and the signed-word shot minimum; true uses 64-bit products and a 32-bit shot minimum. `[designed]`, user decision 496. |
+| `resolveOverlaps` | boolean | Default false. Improved restores occupied markers after departure or removal. Focus can move off a shared enemy square to allow melee. |
 | `placementStacks` | boolean | Default true preserves stacked formation blocks; false continues into empty home cells in ascending row/column order, retaining a unit's copy-in position if none is empty. `[designed]`, user decision 496. |
 | `slowAdvance` | boolean | Default true retains reduced computer moves early in battle; false gives full moves from the start and disables the reduced-move flank exception. `[designed]`, user decision 496. |
 | `halfRoundCap` | integer | Default 0 preserves unlimited battle length. Positive counts completed half-rounds including placement; at the cap, after ordinary exchanges, the attacker withdraws and defender holds. Natural victory takes priority. `[designed]`, approved PR 1142; improved uses 100. |

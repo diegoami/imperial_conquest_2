@@ -55,7 +55,7 @@ public sealed class ImprovedComputerGeneral(bool playerReports = false) : ITacti
         }
 
         var rules = context.Rules;
-        PlayPlan(plan, !state.Placed, side == 0, state.Counter, rules.BoardWidth, rules.BoardHeight, rules.HomeRows, Read, Send);
+        PlayPlan(plan, !state.Placed, side == 0, state.Counter, rules.BoardWidth, rules.BoardHeight, rules.HomeRows, Read, Send, rules.ResolveOverlaps);
         return Restore(current);
     }
 
@@ -86,7 +86,7 @@ public sealed class ImprovedComputerGeneral(bool playerReports = false) : ITacti
         PlayPlan(null, placing, attacking, clock, width, height, home, read, send);
 
     private static void PlayPlan(Plan? plan, bool placing, bool attacking, int clock, int width, int height, int home,
-        Func<IReadOnlyList<Piece>> read, Action<Order> send)
+        Func<IReadOnlyList<Piece>> read, Action<Order> send, bool resolveOverlaps = false)
     {
         var side = attacking ? "attacker" : "defender";
         var start = read();
@@ -172,6 +172,18 @@ public sealed class ImprovedComputerGeneral(bool playerReports = false) : ITacti
                 {
                     send(new("shoot", u.Slot, shot.Slot));
                     continue;
+                }
+
+                // Melee needs distance one. Leave a shared cell by a legal step,
+                // minimizing exposure, then read the real board again.
+                if (resolveOverlaps && foes.Any(v => Distance(u, v) == 0))
+                {
+                    var exits = Steps(u, width, height, board).OrderBy(c => Exposure(c.X, c.Y)).ToArray();
+                    if (exits.Length > 0)
+                    {
+                        send(new("move", u.Slot, exits[0].X, exits[0].Y));
+                        continue;
+                    }
                 }
 
                 // On defence let the enemy enter the screen before committing reserves.

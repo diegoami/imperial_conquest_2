@@ -74,7 +74,21 @@ public sealed class StackedTargetTests
         var improved = TacticalContext.From(GameDataRepository.Load(TestPaths.DataRoot).RulesetById("improved")!);
         var end = TacticalDriver.Run(CoincidentUnits(), improved, new Midpoint(), new FocusV3(true),
             automaticHalfRoundLimit: 1000, automatedHumanSide: 0);
-        Assert.True(end.Capped);
-        Assert.Equal(100, end.Counter);
+        Assert.True(end.IsOver);
+        Assert.False(end.Capped);
+        Assert.True(end.Counter < 100);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Improved_Focus_separates_overlapping_enemies_and_restores_both_icons(bool v3)
+    {
+        var improved = TacticalContext.From(GameDataRepository.Load(TestPaths.DataRoot).RulesetById("improved")!);
+        ITacticalGeneral focus = v3 ? new FocusV3(true) : new ImprovedComputerGeneral(true);
+        var moved = focus.Move(CoincidentUnits(), improved, new Midpoint());
+        Assert.NotEqual((4, 4), (moved.Slots[0].X, moved.Slots[0].Y));
+        Assert.Equal(D0, moved.Slots[0].Target);
+        AssertGridMatchesSlots(moved);
     }
 }

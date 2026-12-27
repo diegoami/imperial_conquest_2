@@ -209,6 +209,17 @@ internal sealed class TacticalBoard
         var code = Grid[from];
         Grid[from] = TacticalIcon.Empty;
         Grid[CellIndex(toX, toY)] = code;
+        // The carried icon may belong to the unit left behind.
+        if (Rules.ResolveOverlaps && RepaintOccupant(fromX, fromY))
+            RepaintOccupant(toX, toY);
+    }
+
+    private bool RepaintOccupant(int x, int y)
+    {
+        var slot = SlotAt(x, y);
+        if (slot < 0) return false;
+        PaintIcon(slot);
+        return true;
     }
 
     /// <summary>Takes a unit out of the battle: troops 0, its cell empty (report §6).</summary>
@@ -223,6 +234,7 @@ internal sealed class TacticalBoard
         }
         Slots[slot] = unit with { Troops = 0, RoutedTroops = escaped };
         Grid[CellIndex(unit.X, unit.Y)] = TacticalIcon.Empty;
+        if (Rules.ResolveOverlaps) RepaintOccupant(unit.X, unit.Y);
     }
 
     /// <summary>The winner: the attacker if any attacker slot has troops, else the defender (report §8).</summary>

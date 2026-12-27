@@ -179,6 +179,7 @@ public class ImprovedPresetTests
             "combat.tactical.halfRoundCap",
             "combat.tactical.slowAdvance",
             "combat.tactical.placementStacks",
+            "combat.tactical.resolveOverlaps",
             "combat.tactical.wideArithmetic",
             "combat.tactical.shotsNeverNegative",
         };
