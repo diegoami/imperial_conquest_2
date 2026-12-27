@@ -428,8 +428,8 @@ public partial class MainGameScreen : Control
         _sideColumnResize.Dragged += offset => ResizeSideColumn(body, dragStartWidth - offset);
         body.Resized += () => ResizeSideColumn(body);
         // Kept outside the hideable column so every panel can always be reopened.
-        root.AddChild(sideColumn.Toggles);
-        root.MoveChild(sideColumn.Toggles, root.GetChildren().IndexOf(body));
+        MenuBar.AddChild(sideColumn.ViewMenu);
+        Toolbar.ExtraActions.AddChild(sideColumn.ToolbarMenu);
         sideColumn.Changed += ApplySidePanelState;
         sideColumn.OpenRequested += () => _sidePanelToggle.Set(true);
         ApplySidePanelState();
@@ -449,11 +449,6 @@ public partial class MainGameScreen : Control
         overview.AddChild(tools);
         overview.AddChild(_areaMapView);
         sideColumn.AddPanel("Overview", "Overview map", overview, 2f, scroll: true);
-
-        var filters = new Button { Name = "MapTools", Text = "Icons", ToggleMode = true, ButtonPressed = true };
-        UiKit.SetHint(filters, "Show or hide overview map controls", true);
-        filters.Toggled += visible => tools.Visible = visible;
-        sideColumn.Toggles.AddChild(filters);
 
         _contextPanel = new ContextPanel
         {
@@ -475,6 +470,7 @@ public partial class MainGameScreen : Control
         _newsLog.VisibilityChanged += () => sideColumn.Synchronize("News", _newsLog.Visible);
         sideColumn.Synchronize("News", _newsLog.Visible);
         sideColumn.AddPanel("Log", "Log", CommandLog, 1.2f);
+        sideColumn.BuildMenus(tools);
 
         _mapView.CitySelected += id =>
         {
@@ -3191,7 +3187,7 @@ public partial class MainGameScreen : Control
         _sideColumnResize.Visible = _sideColumn.Visible;
         _sidePanelButton.Text = _sideColumn.Visible ? SidePanelToggle.HideCaption : SidePanelToggle.ShowCaption;
         _sidePanelButton.TooltipText = Panels is { AnyOpen: false }
-            ? "Choose a panel from the toggle strip above the map."
+            ? "Reopen a panel from View or the Panels toolbar menu."
             : _sidePanelToggle.Tooltip;
     }
 
