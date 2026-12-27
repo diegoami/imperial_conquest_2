@@ -1,4 +1,4 @@
-import os, csv, json, pathlib, statistics as st, collections as co, sys
+import os, csv, json, pathlib, statistics as st, collections as co
 
 P = pathlib.Path
 root = P(os.environ.get("OUTPUT", "rendered/rescue-runs"))
@@ -21,6 +21,14 @@ for path in sorted(root.glob("*.done")):
         arm=a,
     )
     v = json.loads(path.read_text())
+    verified = ""
+    if i >= 2 and v["winner"] == n:
+        journal = path.with_name(path.stem + "-verify.orders")
+        header, *steps, result = map(json.loads, journal.read_text().splitlines())
+        assert (header["nation"], header["seed"]) == (n, int(s))
+        assert json.loads(path.with_suffix(".jsonl").read_text().splitlines()[0]) == header
+        assert result == v and steps[-1]["hash"] == v["finalStateHash"]
+        verified = len(steps)
     end = {}
     start = {}
     attacks = co.defaultdict(list)
@@ -126,6 +134,7 @@ for path in sorted(root.glob("*.done")):
                 for k in "caughtDeaths offensiveDeaths siegeDeaths navalDeaths desertDeaths caughtMen field siege naval desert fieldEvents".split()
             },
             triggers="|".join(f"{k}={v}" for k, v in sorted(events.items())),
+            verifiedSteps=verified,
             hash=v["finalStateHash"],
         )
     )

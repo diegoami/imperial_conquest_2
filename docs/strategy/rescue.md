@@ -2,6 +2,8 @@
 
 [Study files and reproduction](../../artifacts/experiments/rescue/README.md) · [Plan committed before play](https://github.com/diegoami/imperial_conquest_2/blob/ddf47589/artifacts/experiments/rescue/plan.json) · [Every army lost](../../artifacts/experiments/rescue/destroyed.csv)
 
+**Decision.** Keep live play unchanged. The clearest avoidable waits were on reserved assignments. Early pay won the screen but missed the registered confirmation threshold. [See the paired results and proposal](#confirmation-on-33-fresh-pairs).
+
 ## Where the losses came from
 
 Two independent starts for each of 11 nations gave 1,434 field battles. We lost 216 armies to incoming attacks and 31 on deliberate attacks. The incoming losses are the comparison with the owner's 148 from OpenIC2. The samples differ in size, seeds and engine. No incoming death lacked an end-of-turn snapshot.
@@ -55,3 +57,69 @@ Base 6b0b6e13 includes the staging fix. All games use classical-mediterranean, f
 | hire | Give threatened recruiters the same immediate join, then safe exit or distance move. Breakout attacks require fight as well. |
 | pay | At turn end use spare funds beside a friendly town or fleet to cover one quarter of estimated wages up to the purse cap. Keep the existing pre-billing pass. |
 | all | Combine the six, with joins before exits and breakout attacks. |
+
+### Screen on 11 matched starts
+
+Counts cover 11 games in each row. Near means 300–333 cities at the deadline. Lost means the Strategist lost control, even if the country still held cities. Means include losses. Caught and attacked count armies destroyed defending and initiating field battles respectively. Identical counts matching terminal hashes against base. The groups are small and game lengths differ. Early elimination can itself lower casualty counts.
+
+| Arm | Wins | Near | Lost | Mean cities | Caught | Attacked | Deserted men | Identical |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Base | 1 | 1 | 4 | 178.45 | 113 | 18 | 59,827 | 11 |
+| Merge | 0 | 2 | 4 | 180.91 | 110 | 20 | 57,695 | 7 |
+| Siege | 1 | 1 | 4 | 178.45 | 113 | 18 | 59,827 | 11 |
+| Fight | 1 | 1 | 5 | 161.36 | 106 | 12 | 41,047 | 1 |
+| Pair | 2 | 1 | 3 | 183.64 | 128 | 14 | 94,523 | 4 |
+| Hire | 3 | 0 | 4 | 173.91 | 71 | 19 | 37,016 | 2 |
+| Pay | 3 | 0 | 3 | 206.91 | 101 | 19 | 21,868 | 2 |
+| All | 1 | 1 | 2 | 179.64 | 90 | 20 | 26,513 | 0 |
+
+- The veto never fired. A threatened army **after** a siege need not have chosen an unsafe square **before** it. This screen gives no estimate of what a binding veto would do.
+- The standalone merge pass joined five times. Fight issued three breakout attacks and 146 withdrawals. Recruiter protection produced 13 joins and 87 moves. It cut defensive losses by 42 but mean cities fell by 4.54.
+- Media 908538363 illustrates the tradeoff. All six together reduced armies caught from 17 to 6 while final cities fell from 262 to 161. Combined won with Seleucid but gave up the Ptolemaic win.
+- Pay and hire both won with Ptolemaic, Seleucid and Carthage. The registered ranking chooses **pay** on fewer lost seats. Pay made 1,450 early transfers. These are exploratory results. Only the nominated arm advances. We did not specialize by nation or adjust thresholds.
+
+### Confirmation on 33 fresh pairs
+
+**Early pay did not pass.** It won 9 games against 8 and lost 13 seats against 14. Mean cities rose by 23.61. The paired 95% interval was −10.10 to +57.32. The registered rule required more wins, no more lost seats and a strictly positive lower bound (mean paired difference minus 2.04 sample standard errors). Only the first two conditions held. No rescue change or player setting enters live play.
+
+Five pairs won with both, four only with pay, three only with base and 21 with neither. Cities rose in 12, fell in 11 and tied in 10. The two arms each had two near finishes. All 17 confirmation wins matched on order replay across 55,244 seat steps. [Campaigns, seeds, hashes and verified step counts](../../artifacts/experiments/rescue/campaigns.csv) include early exits. We did not replay the exploratory wins as part of this verification.
+
+Each row below covers three matched seeds. Values are base / early pay. The last three columns use the order of the three confirmation seeds in the plan.
+
+| Nation | Wins | Near | Lost | Mean cities | Caught | Cities 1 | Cities 2 | Cities 3 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Ptolemaic | 3 / 3 | 0 / 0 | 0 / 0 | 334.0 / 334.0 | 18 / 13 | 334 / 334 | 334 / 334 | 334 / 334 |
+| Seleucid | 3 / 2 | 0 / 1 | 0 / 0 | 334.0 / 329.3 | 28 / 27 | 334 / 320 | 334 / 334 | 334 / 334 |
+| Carthage | 1 / 2 | 1 / 0 | 1 / 0 | 264.3 / 291.7 | 30 / 50 | 147 / 334 | 334 / 207 | 312 / 334 |
+| Rome | 0 / 0 | 0 / 1 | 1 / 1 | 204.7 / 235.0 | 52 / 46 | 247 / 238 | 128 / 143 | 239 / 324 |
+| Greece | 1 / 0 | 0 / 0 | 1 / 1 | 197.0 / 194.3 | 31 / 34 | 73 / 245 | 334 / 280 | 184 / 58 |
+| Macedonia | 0 / 0 | 0 / 0 | 1 / 2 | 105.3 / 150.3 | 35 / 33 | 62 / 272 | 11 / 33 | 243 / 146 |
+| Media | 0 / 2 | 1 / 0 | 2 / 0 | 122.7 / 293.7 | 19 / 47 | 23 / 213 | 326 / 334 | 19 / 334 |
+| Armenia | 0 / 0 | 0 / 0 | 2 / 3 | 45.3 / 56.0 | 17 / 13 | 6 / 6 | 123 / 155 | 7 / 7 |
+| Bithynia | 0 / 0 | 0 / 0 | 1 / 1 | 104.0 / 105.0 | 36 / 22 | 194 / 138 | 88 / 154 | 30 / 23 |
+| Thracia | 0 / 0 | 0 / 0 | 2 / 2 | 76.0 / 57.7 | 37 / 31 | 43 / 17 | 29 / 18 | 156 / 138 |
+| Numidia | 0 / 0 | 0 / 0 | 3 / 3 | 2.0 / 2.0 | 5 / 5 | 0 / 0 | 6 / 6 | 0 / 0 |
+
+The two Media wins (865961525 and 1905328712) cannot be explained by saving men who deserted in the controls. Media lost zero men to desertion in all three controls and 20,182 with pay. Media alone accounts for 513 of the 779 extra cities summed over all pairs. Early transfers also change money available for hiring and other orders. We did not isolate the causal sequence.
+
+| Confirmation totals | Base | Early pay |
+|---|---:|---:|
+| Caught, trapped | 112 | 110 |
+| Caught, spent | 94 | 105 |
+| Caught, unflagged | 97 | 103 |
+| Caught, safe exit available | 4 | 2 |
+| Caught before first own turn | 1 | 1 |
+| **All caught** | **308** | **321** |
+| Destroyed attacking | 52 | 49 |
+| Men in killing defensive blows | 8,475,140 | 8,272,976 |
+| Men lost in field battles | 30,367,682 | 31,734,311 |
+| Men lost besieging | 9,247,228 | 9,918,113 |
+| Men deserted | 81,651 | 96,595 |
+
+In both runs of Ptolemaic 70145097, army-6 lost 27,700 men before the Strategist's first turn. Those two records have no possible prior snapshot. Across the 165 primary runs the observer counts reconcile with 10,885 field reports. The log separates 1,564 defensive deaths, 254 offensive deaths and two armies sunk at sea.
+
+## Proposal
+
+1. Check the original's treasury access in #2280 first. If eligibility changes, measure desertion afresh before drawing conclusions about early pay.
+2. For the next movement trial, intervene **before committing the last move**. Forecast defence using the projected post-siege roster. End a recruiter or ferry assignment when it would leave the army exposed and a compatible join or safe step is available. If neither exists, compare a deliberate attack with retreat and record the reason. The current end pass comes too late for spent armies.
+3. For single-attack misses, record the eventual attacker's prior position, diplomatic status and predicted odds at turn end. Compare forecasts with all defences, including survivors. Measuring only deaths cannot distinguish a badly calibrated forecast from an occasional loss at good odds. Use new paired seeds for any candidate. The screen does not validate any movement component or country exception.

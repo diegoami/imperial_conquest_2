@@ -18,7 +18,7 @@ python "$study/drive.py" confirm "$candidate"
 python "$study/analyze.py"
 ```
 
-The check seed 2003116928 should give Ptolemaic 334 cities on round 421 with hash `9be3cd2075908f34aa81a5f22bc4fda22ffc91734d87b011dbc9c22e7ec01997`. It is excluded from all tables. The analysis regenerates CSVs in this directory. Raw events, terminal reports and order journals stay under `rendered/rescue-runs` (or `OUTPUT`). Only the primary run contributes losses. Each confirmed winner also has a separately generated journal with a second session replaying recorded commands and checking every observer step.
+The check seed 2003116928 should give Ptolemaic 334 cities on round 421 with hash `9be3cd2075908f34aa81a5f22bc4fda22ffc91734d87b011dbc9c22e7ec01997`. It is excluded from all tables. The analysis regenerates CSVs in this directory. Raw events, terminal reports and order journals stay under `rendered/rescue-runs` (or `OUTPUT`). Only the primary run contributes losses. For confirmation wins, `verifiedSteps` counts the checked journal entries. Each confirmed winner also has a separately generated journal with a second session replaying recorded commands and checking every observer step.
 
 ## Reading the files
 
