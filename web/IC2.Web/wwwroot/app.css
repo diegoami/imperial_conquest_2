@@ -114,6 +114,8 @@ html, body { height: 100%; margin: 0; }
 .demo-settings summary { cursor: pointer; padding: 5px 0; color: var(--muted); }
 .demo-general, .demo-pace { display: flex; align-items: center; gap: 6px; width: 100%; }
 .demo-general input { margin: 0; width: 18px; height: 18px; }
+.demo-battle-speed { display: flex; align-items: center; gap: 6px; }
+.demo-battle-speed select { width: auto; margin: 0; }
 .demo-pace { justify-content: space-between; font-variant-numeric: tabular-nums; }
 .demo-wars .panel-content { max-height: 22vh; }
 .demo-wars .panel-content > div { display: flex; align-items: center; }

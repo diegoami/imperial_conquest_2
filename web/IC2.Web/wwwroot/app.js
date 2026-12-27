@@ -51,6 +51,19 @@
         playerReports: () => new URLSearchParams(location.search).get("information") !== "full",
         campaignOnly: () => new URLSearchParams(location.search).get("information") === "campaign",
         showBattles: () => new URLSearchParams(location.search).get("show-battles") === "on",
+        demoPace() {
+            try {
+                const pace = JSON.parse(localStorage.getItem("ic2.web.demo-pace"));
+                if (Array.isArray(pace) && pace.length === 2 && pace.every(n => Number.isInteger(n) && n >= 0 && n <= 30000))
+                    return pace;
+            } catch { /* Storage may be disabled. */ }
+            return [0, 0];
+        },
+        saveDemoPace(delay, battlePercent) {
+            try {
+                localStorage.setItem("ic2.web.demo-pace", JSON.stringify([delay, battlePercent]));
+            } catch { /* Keep the current choices in memory. */ }
+        },
         setShowBattles(show) {
             const url = new URL(location.href);
             if (show) url.searchParams.set("show-battles", "on");

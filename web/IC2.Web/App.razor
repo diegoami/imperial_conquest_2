@@ -157,6 +157,7 @@
                                     <input id="demo-show-battles" type="checkbox" @bind="_showBattles" @bind:after="() => SetShowBattles(_showBattles)" />
                                     Show Strategist’s battles
                                 </label>
+                                @DemoBattleSpeed
                                 <label>Computer vs computer (restart)
                                     <select id="demo-computers" value="@_demoComputers" @onchange="e => ChangeRules(e.Value!.ToString()!, _demoRepeat)">
                                         <option value="formula">Formula (original)</option>
@@ -580,6 +581,7 @@
                                World="battleSession.World" Busy="true" Observer="true">
                     <Toolbar>
                         <button class="primary" @onclick="() => _demoBattlePaused = !_demoBattlePaused">@(_demoBattlePaused ? "Resume battle" : "Pause battle")</button>
+                        @DemoBattleSpeed
                         <button @onclick="SkipBattlePlayback">Skip battle</button>
                         <button @onclick="async () => { SkipBattlePlayback(); await SetShowBattles(false); }">Hide battles</button>
                     </Toolbar>
@@ -729,6 +731,17 @@
 </div>
 
 @code {
+    private RenderFragment DemoBattleSpeed => @<label class="demo-battle-speed">
+        Battle speed
+        <select @bind="_demoBattlePercent" @bind:after="SaveDemoPace">
+            @foreach (var percent in DemoBattleSpeeds)
+            {
+                <option value="@percent">@((percent / 100.0).ToString("0.##"))×</option>
+            }
+        </select>
+    </label>;
+
+
     private RenderFragment RealmCity(CityState city, string status) => @<li @key="city.Id">
         <button @onclick="() => ChooseCity(city)">@city.Name · @status</button>
         <button class="icon-action" @onclick="() => ShowCity(city)" aria-label="@($"Show {city.Name}")"><CommandIcon Name="centre" /> Show</button>

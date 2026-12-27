@@ -88,7 +88,8 @@ public partial class App
                     previous = now;
                     continue;
                 }
-                playback.Advance(Math.Clamp((now - previous) / 1000, 0, 0.1));
+                var elapsed = Math.Clamp((now - previous) / 1000, 0, 0.1);
+                playback.Advance(_demoDisplay is null ? elapsed : elapsed * _demoBattlePercent / 100.0);
                 previous = now;
                 StateHasChanged();
             }

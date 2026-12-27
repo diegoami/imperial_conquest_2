@@ -101,6 +101,10 @@ try {
         () => Number(document.querySelector("#demo-tactical-battles")?.textContent) > 0,
         null, { timeout: 90000 });
     await progress.locator("summary").click();
+    const pace = progress.getByLabel("Battle speed");
+    assert.equal(await pace.inputValue(), "100");
+    await pace.selectOption("50");
+    assert.equal(await delay.textContent(), "0.35 s");
     const show = page.locator("#demo-show-battles");
     assert.equal(await show.isChecked(), false);
     await show.check();
@@ -159,6 +163,9 @@ try {
     await button("Resume battle").waitFor();
     assert.equal(await board.getByRole("grid").count(), 1);
     assert.equal(await button("Surrender").count(), 0);
+    const battlePace = board.getByLabel("Battle speed");
+    assert.equal(await battlePace.inputValue(), "50", "battle speed survives a new demo");
+    await battlePace.selectOption("200");
     const pausedBoard = await board.innerText();
     await page.waitForTimeout(300);
     assert.equal(await board.innerText(), pausedBoard);
@@ -168,6 +175,9 @@ try {
     await page.waitForURL(address => !address.searchParams.has("show-battles"));
     assert.equal(await show.isChecked(), false);
     await waitForLaterTurn(0);
+    await progress.locator("summary").click();
+    assert.equal(await pace.inputValue(), "200", "board updates the same tactical preference");
+    assert.equal(await delay.textContent(), "0.35 s", "campaign delay is independent and persists");
     assert.deepEqual(await autosave(), saved);
 
     const direct = new URL(url);
