@@ -1,0 +1,191 @@
+diff --git a/src/IC2.Engine/Ai/AiTurn.cs b/src/IC2.Engine/Ai/AiTurn.cs
+index 26a4b5f8..bcaefe0e 100644
+--- a/src/IC2.Engine/Ai/AiTurn.cs
++++ b/src/IC2.Engine/Ai/AiTurn.cs
+@@ -127,6 +127,8 @@ public static partial class AiTurn
+         if (nation.IsBarbarian)
+             return RunBarbarian(state, ruleset, world, commands, rng, events, nation);
+
++        if (!nation.IsBarbarian && nation.Unity <= 0 && state.CountCitiesOwnedBy(nation.Id) > 0)
++            Console.Error.WriteLine($"idle,{state.Calendar.TurnIndex},{nation.Id},{nation.Unity},{state.CountCitiesOwnedBy(nation.Id)}");
+         if (nation.Unity <= 0)
+         {
+             // The original's PlayComputerTurn wraps the whole computer turn in Unity > 0 (issue #2221).
+diff --git a/src/IC2.Engine/Battle/InstantBattleResolver.cs b/src/IC2.Engine/Battle/InstantBattleResolver.cs
+index 51aa718e..088f4ada 100644
+--- a/src/IC2.Engine/Battle/InstantBattleResolver.cs
++++ b/src/IC2.Engine/Battle/InstantBattleResolver.cs
+@@ -1155,6 +1155,8 @@ public static class InstantBattleResolver
+                     ?? throw new ArgumentException($"'{loserNationId}' is not a known nation.", nameof(state));
+
+         var winnerUnity = Math.Min(ruleset.Economy.UnityCap, winner.Unity + step);
++        if (!loser.IsBarbarian && loser.Unity - step <= 0 && state.CountCitiesOwnedBy(loser.Id) > 0)
++            Console.Error.WriteLine($"instant,{state.Calendar.TurnIndex},{loser.Id},{loser.Unity-step},{state.CountCitiesOwnedBy(loser.Id)}");
+         var loserUnity = loser.Unity - step;
+
+         return (
+diff --git a/src/IC2.Engine/Battle/Tactical/TacticalDriver.cs b/src/IC2.Engine/Battle/Tactical/TacticalDriver.cs
+index efd1b15a..46ae8099 100644
+--- a/src/IC2.Engine/Battle/Tactical/TacticalDriver.cs
++++ b/src/IC2.Engine/Battle/Tactical/TacticalDriver.cs
+@@ -66,6 +66,24 @@ public static class TacticalDriver
+         ArgumentNullException.ThrowIfNull(draws);
+         ArgumentNullException.ThrowIfNull(general);
+
++        bool same = false, mixed = false;
++        void Observe(TacticalBattleState s)
++        {
++            if (!s.Placed) return;
++            for (int i = 0; i < s.Slots.Count; i++)
++            {
++                var a = s.Slots[i];
++                if (!a.IsLive) continue;
++                for (int j = 0; j < i; j++)
++                {
++                    var b = s.Slots[j];
++                    if (!b.IsLive || a.X != b.X || a.Y != b.Y) continue;
++                    if (s.SideOf(i) == s.SideOf(j)) same = true;
++                    else mixed = true;
++                }
++            }
++        }
++
+         var played = 0;
+         // An observer can supply human orders without changing setup or movement rules.
+         while (!state.IsOver && (state.IsComputerDriven(state.SideToMove) || state.SideToMove == automatedHumanSide))
+@@ -77,9 +95,12 @@ public static class TacticalDriver
+             state = state.Placed
+                 ? general.Move(state, context, draws)
+                 : general.Place(state, context, draws);
++            Observe(state);
+             state = TacticalHalfRound.End(state, context, draws);
+         }
+
++        if (automaticHalfRoundLimit.HasValue)
++            Console.Error.WriteLine($"battle,{played},{same},{mixed},{state.Capped},{automatedHumanSide.HasValue}");
+         return state;
+     }
+ }
+diff --git a/src/IC2.Engine/Battle/Tactical/TacticalWriteBack.cs b/src/IC2.Engine/Battle/Tactical/TacticalWriteBack.cs
+index 437fb242..a2034494 100644
+--- a/src/IC2.Engine/Battle/Tactical/TacticalWriteBack.cs
++++ b/src/IC2.Engine/Battle/Tactical/TacticalWriteBack.cs
+@@ -217,6 +217,9 @@ public static class TacticalWriteBack
+                 ? f with { CarriedArmyId = null }
+                 : f);
+
++        var beaten = game.NationById(loser.Nation)!;
++        if (!beaten.IsBarbarian && beaten.Unity - combat.UnitySwing <= 0 && game.CountCitiesOwnedBy(beaten.Id) > 0)
++            Console.Error.WriteLine($"tactical,{game.Calendar.TurnIndex},{beaten.Id},{beaten.Unity-combat.UnitySwing},{game.CountCitiesOwnedBy(beaten.Id)}");
+         // Step 4: unity, the winner capped, the loser unfloored.
+         var nations = game.Nations.Select(n =>
+             string.Equals(n.Id, winner.Nation, StringComparison.Ordinal)
+diff --git a/src/IC2.Engine/Cities/Capture/CityCaptureResolver.cs b/src/IC2.Engine/Cities/Capture/CityCaptureResolver.cs
+index 948a78d6..a7529701 100644
+--- a/src/IC2.Engine/Cities/Capture/CityCaptureResolver.cs
++++ b/src/IC2.Engine/Cities/Capture/CityCaptureResolver.cs
+@@ -199,6 +199,8 @@ public static class CityCaptureResolver
+             Nations = ReplaceNation(ReplaceNation(newState.Nations, transferredNewOwner), transferredOldOwner),
+         };
+
++        if (!transferredOldOwner.IsBarbarian && transferredOldOwner.Unity <= 0 && newState.CountCitiesOwnedBy(transferredOldOwner.Id) > 0)
++            Console.Error.WriteLine($"capture,{newState.Calendar.TurnIndex},{transferredOldOwner.Id},{transferredOldOwner.Unity},{newState.CountCitiesOwnedBy(transferredOldOwner.Id)}");
+         events.Publish(new CityFallsToNation(city.Name, oldOwner.Name, newOwner.Name));
+
+         var attackerStrength = SiegeStrength.Attacker(attackerArmy.Units, attackerArmy.Morale, ruleset, archerUnitTypeId);
+@@ -299,6 +301,8 @@ public static class CityCaptureResolver
+
+         var newState = state with { Cities = ReplaceCity(state.Cities, transferredCity) };
+
++        if (oldOwner.Unity <= 0)
++            Console.Error.WriteLine($"defection,{state.Calendar.TurnIndex},{oldOwner.Id},{oldOwner.Unity},{transferredOldOwner.Unity},{newState.CountCitiesOwnedBy(oldOwner.Id)},{city.Id}");
+         var (oldOwnerAfterElimination, oldOwnerEliminated) =
+             NationElimination.ApplyIfLastCityLost(newState, transferredOldOwner, ruleset, conquerorId: newOwnerId, events: events);
+
+diff --git a/src/IC2.Engine/Cities/Capture/ConquestTrigger.cs b/src/IC2.Engine/Cities/Capture/ConquestTrigger.cs
+index 85e32eb4..f55cbb8c 100644
+--- a/src/IC2.Engine/Cities/Capture/ConquestTrigger.cs
++++ b/src/IC2.Engine/Cities/Capture/ConquestTrigger.cs
+@@ -136,6 +136,8 @@ public static class ConquestTrigger
+         // The unity cost is paid unconditionally, before the search, whether or not a destination is
+         // found (research addendum: ":50255, FIRST, unconditionally, no floor").
+         var movedLoser = loser with { Unity = loser.Unity - rules.CapitalMoveUnityLoss };
++        if (!movedLoser.IsBarbarian && movedLoser.Unity <= 0 && state.CountCitiesOwnedBy(movedLoser.Id) > 0)
++            Console.Error.WriteLine($"capital,{state.Calendar.TurnIndex},{movedLoser.Id},{movedLoser.Unity},{state.CountCitiesOwnedBy(movedLoser.Id)}");
+         var stateAfterUnityLoss = state with
+         {
+             Nations = CityCaptureResolver.ReplaceNation(state.Nations, movedLoser),
+diff --git a/src/IC2.Engine/Economy/QuarterlyNationEconomySystem.cs b/src/IC2.Engine/Economy/QuarterlyNationEconomySystem.cs
+index 9c68cdbb..cf0cccd3 100644
+--- a/src/IC2.Engine/Economy/QuarterlyNationEconomySystem.cs
++++ b/src/IC2.Engine/Economy/QuarterlyNationEconomySystem.cs
+@@ -41,6 +41,8 @@ public sealed class QuarterlyNationEconomySystem : IQuarterBoundaryHandler
+
+         var updatedNations = beforeThisHandler.Nations.Select(nation =>
+         {
++            if (!nation.IsBarbarian && nation.Unity <= 0 && beforeThisHandler.CountCitiesOwnedBy(nation.Id) > 0)
++                Console.Error.WriteLine($"quarter,{beforeThisHandler.Calendar.TurnIndex},{nation.Id},{nation.Unity},{beforeThisHandler.CountCitiesOwnedBy(nation.Id)}");
+             if (nation.IsBarbarian || nation.Unity <= 0)
+             {
+                 return nation;
+diff --git a/src/IC2.Engine/Economy/Rebirth.cs b/src/IC2.Engine/Economy/Rebirth.cs
+index cb394da8..c70ba329 100644
+--- a/src/IC2.Engine/Economy/Rebirth.cs
++++ b/src/IC2.Engine/Economy/Rebirth.cs
+@@ -153,6 +153,8 @@ public static class Rebirth
+         // now writes the name it selects (no retry -- the report gives none); without one it is still
+         // made against LeaderNamePoolSize and discarded, so the draw count and the shared stream's
+         // position are unchanged either way. See this type's own remarks.
++        if (!deadNation.IsBarbarian && deadNation.Unity <= 0 && state.CountCitiesOwnedBy(deadNation.Id) > 0)
++            Console.Error.WriteLine($"rebirth,{state.Calendar.TurnIndex},{deadNation.Id},{deadNation.Unity},{state.CountCitiesOwnedBy(deadNation.Id)}");
+         string rebornLeader;
+         if (leaderNames is { } pool)
+         {
+diff --git a/tools/Experiments/ObserverStrategistRun.cs b/tools/Experiments/ObserverStrategistRun.cs
+index 9fce4fa3..3e0469c1 100644
+--- a/tools/Experiments/ObserverStrategistRun.cs
++++ b/tools/Experiments/ObserverStrategistRun.cs
+@@ -35,6 +35,11 @@ internal static class ObserverStrategistRun
+             _ => ArmyPreservation.Standard,
+         };
+         var resolved = Runner.Resolve(options.Get("scenario") ?? "classical-mediterranean");
++        if (Environment.GetEnvironmentVariable("AUDIT_IMPROVED") == "1")
++            resolved = resolved with {
++                Ruleset = Runner.Resolve("example-classical-improved").Ruleset,
++                Scenario = resolved.Scenario with { RulesetId = "improved" },
++            };
+         var scenario = resolved.Scenario with
+         {
+             Seats = ValueList.From(resolved.Scenario.Seats.Select(seat => seat with { Control = SeatControl.Ai })),
+@@ -91,6 +96,7 @@ internal static class ObserverStrategistRun
+         });
+         output.WriteLine(header);
+         journal?.WriteLine(header);
++        output.AutoFlush = true;
+         var round = -1;
+         var orders = 0;
+         var fieldBattles = 0;
+@@ -105,7 +111,7 @@ internal static class ObserverStrategistRun
+                 output.WriteLine(Json.Compact(new { round, cities }));
+             }
+
+-            if (session.IsGameOver)
++            if (session.IsGameOver || (Environment.GetEnvironmentVariable("AUDIT_IMPROVED") == "1" && round >= 60))
+             {
+                 var verdict = VictoryEvaluator.Evaluate(state, session.Ruleset, session.Scenario);
+                 var report = Json.Compact(new
+@@ -120,7 +126,14 @@ internal static class ObserverStrategistRun
+                 return 0;
+             }
+
++            foreach (var n in state.Nations)
++            {
++                if (!n.IsBarbarian && n.Unity <= 0 && state.CountCitiesOwnedBy(n.Id) > 0)
++                    Console.Error.WriteLine($"seat,{state.Calendar.TurnIndex},{n.Id},{n.Unity},{state.CountCitiesOwnedBy(n.Id)}");
++            }
+             var turn = session.Submit("observer-step");
++            if (round >= 51 && round <= 59 && session.State.NationById("macedonia") is { } m)
++                Console.Error.WriteLine($"after,{round},{state.ActiveNationId},{m.Unity},{session.State.CountCitiesOwnedBy(m.Id)},{m.Eliminated}");
+             if (trace != null)
+             {
+                 if (state.ActiveNationId == nation)
