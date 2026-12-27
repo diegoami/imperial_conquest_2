@@ -3250,7 +3250,9 @@ public partial class MainGameScreen : Control
         // T139: the active seat's own offer of peace comes after its battle windows. An offer is raised
         // by the battle that precedes it, so by now the battle window has been shown and closed; one for
         // a seat that is not active waits in the engine until that seat's turn.
-        if (ActiveOverlay is not PeaceOfferScreen
+        // The Strategist reads the pending offer on its turn. A spectator must neither
+        // answer it nor pause playback before that turn can run (#2283).
+        if (!Session.IsObserverMode && ActiveOverlay is not PeaceOfferScreen
             && Session.PendingPeaceOfferFor(Session.State.ActiveNationId) is { } offer)
         {
             ShowPeaceOfferOverlay(offer);
