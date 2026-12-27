@@ -88,7 +88,7 @@ public partial class HumanTurnNewsCheck : Node
             log._GuiInput(new InputEventMouseButton { CtrlPressed = true, Pressed = true, ButtonIndex = MouseButton.WheelUp });
             Check(log.GetThemeFontSize("normal_font_size") == size + 1, "Ctrl+wheel enlarges each log");
         }
-        main.Panels.Toggle("News").ButtonPressed = false;
+        main.Panels.Frame("News").FindChild("CloseNews", true, false)!.EmitSignal(BaseButton.SignalName.Pressed);
         main.SubmitForCheck("status");
         Check(!main.NewsLog.Visible, "ordinary commands respect dismissal within the current turn");
         main.NewsLog.Toggle();
