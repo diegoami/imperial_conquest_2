@@ -50,6 +50,13 @@
         demoNation: () => new URLSearchParams(location.search).get("demo"),
         playerReports: () => new URLSearchParams(location.search).get("information") !== "full",
         campaignOnly: () => new URLSearchParams(location.search).get("information") === "campaign",
+        showBattles: () => new URLSearchParams(location.search).get("show-battles") === "on",
+        setShowBattles(show) {
+            const url = new URL(location.href);
+            if (show) url.searchParams.set("show-battles", "on");
+            else url.searchParams.delete("show-battles");
+            history.replaceState(history.state, "", url);
+        },
         demoRules: () => {
             const params = new URLSearchParams(location.search);
             const mode = params.get("computer-battles");

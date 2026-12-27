@@ -101,6 +101,12 @@ try {
         () => Number(document.querySelector("#demo-tactical-battles")?.textContent) > 0,
         null, { timeout: 90000 });
     await progress.locator("summary").click();
+    const show = page.locator("#demo-show-battles");
+    assert.equal(await show.isChecked(), false);
+    await show.check();
+    await page.waitForURL(/show-battles=on/);
+    await show.uncheck();
+    await page.waitForURL(address => !address.searchParams.has("show-battles"));
     const modes = page.locator("#demo-computers");
     assert.equal(await modes.inputValue(), "showcase");
     await modes.selectOption("formula");
@@ -141,6 +147,28 @@ try {
     await page.getByRole("button", { name: /End turn/ }).waitFor({ timeout: 60000 });
     await page.waitForFunction(() => window.ic2.saves.read("classical-mediterranean", 0) !== null);
     const saved = await autosave();
+
+    // Rome attacks in its opening turn. The board must be a read-only replay.
+    const watch = new URL(url);
+    watch.searchParams.set("demo", "rome");
+    watch.searchParams.set("show-battles", "on");
+    await page.goto(watch.href);
+    const board = page.getByRole("dialog", { name: "Tactical battle" });
+    await board.waitFor({ timeout: 90000 });
+    await button("Pause battle").click();
+    await button("Resume battle").waitFor();
+    assert.equal(await board.getByRole("grid").count(), 1);
+    assert.equal(await button("Surrender").count(), 0);
+    const pausedBoard = await board.innerText();
+    await page.waitForTimeout(300);
+    assert.equal(await board.innerText(), pausedBoard);
+    await button("Resume battle").click();
+    await button("Hide battles").click();
+    await board.waitFor({ state: "hidden" });
+    await page.waitForURL(address => !address.searchParams.has("show-battles"));
+    assert.equal(await show.isChecked(), false);
+    await waitForLaterTurn(0);
+    assert.deepEqual(await autosave(), saved);
 
     const direct = new URL(url);
     direct.searchParams.set("play", "1");

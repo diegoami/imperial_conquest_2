@@ -13,16 +13,19 @@
     </header>
 
     <div class="tactical-actions" role="group" aria-label="Battle commands" inert="@_confirmSurrender">
-        <button type="button" class="primary" disabled="@(!OrdersEnabled)" @onclick="End">End half-round</button>
-        <button type="button" disabled="@(!CanShoot)" aria-pressed="@(_aiming ? "true" : "false")" @onclick="Aim">Shoot</button>
-        <button type="button" disabled="@(!CanClearTarget)" @onclick="ClearTarget">Clear target</button>
-        <button type="button" disabled="@(!HasSelection)" @onclick="ClearSelection">Clear selection</button>
-        <label title="Use Focus v2 when delegating this battle">
-            <input type="checkbox" disabled="@(!OrdersEnabled || GeneralOn)" @bind="_improvedGeneral" /> Improved Computer General
-        </label>
-        <button type="button" disabled="@(!CanChangeGeneral)" aria-pressed="@(GeneralOn ? "true" : "false")" @onclick="ToggleGeneral">Computer general</button>
-        <button type="button" disabled="@(!CanUndo || Busy)" @onclick="Undo">Undo</button>
-        <button @ref="_surrenderButton" type="button" class="danger" disabled="@(!OrdersEnabled)" @onclick="RequestSurrender">Surrender</button>
+        @if (!Observer)
+        {
+            <button type="button" class="primary" disabled="@(!OrdersEnabled)" @onclick="End">End half-round</button>
+            <button type="button" disabled="@(!CanShoot)" aria-pressed="@(_aiming ? "true" : "false")" @onclick="Aim">Shoot</button>
+            <button type="button" disabled="@(!CanClearTarget)" @onclick="ClearTarget">Clear target</button>
+            <button type="button" disabled="@(!HasSelection)" @onclick="ClearSelection">Clear selection</button>
+            <label title="Use Focus v2 when delegating this battle">
+                <input type="checkbox" disabled="@(!OrdersEnabled || GeneralOn)" @bind="_improvedGeneral" /> Improved Computer General
+            </label>
+            <button type="button" disabled="@(!CanChangeGeneral)" aria-pressed="@(GeneralOn ? "true" : "false")" @onclick="ToggleGeneral">Computer general</button>
+            <button type="button" disabled="@(!CanUndo || Busy)" @onclick="Undo">Undo</button>
+            <button @ref="_surrenderButton" type="button" class="danger" disabled="@(!OrdersEnabled)" @onclick="RequestSurrender">Surrender</button>
+        }
         @Toolbar
     </div>
     @if (_aiming)
@@ -125,6 +128,7 @@
     [Parameter] public EventCallback<int> SelectUnit { get; set; }
     [Parameter] public EventCallback<Func<GameSession, SessionOutput>> SubmitOrder { get; set; }
     [Parameter] public bool CanUndo { get; set; }
+    [Parameter] public bool Observer { get; set; }
     [Parameter] public bool Busy { get; set; }
     [Parameter] public string? Message { get; set; }
     [Parameter] public RenderFragment? Toolbar { get; set; }

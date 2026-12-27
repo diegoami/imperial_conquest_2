@@ -22,8 +22,37 @@ public partial class App
     private bool _campaignOnly;
     private string _demoComputers = "showcase";
     private bool _demoRepeat;
+    private bool _showBattles;
+    private bool _demoBattlePaused;
+    private IC2.Slice.Screens.BattleDisplay? _demoDisplay;
+
+    private async Task SetShowBattles(bool show)
+    {
+        _showBattles = show;
+        await JS.InvokeVoidAsync("ic2.setShowBattles", show);
+    }
+
+    private async Task WatchBattle(GameSession session, ObserverBattleReplay battle)
+    {
+        ResetBattlePlayback();
+        _demoBattlePaused = false;
+        _battleId = battle.BattleId;
+        _demoDisplay = IC2.Slice.Screens.BattleDisplay.For(battle.Frames[0].Before.View,
+            battle.AtAttack, session.Ruleset, session.World);
+        try
+        {
+            await PlayBattleFrames(battle.Frames);
+        }
+        finally
+        {
+            _demoDisplay = null;
+            _demoBattlePaused = false;
+            _restoreMapFocus = true;
+        }
+    }
+
     private string DemoReplayLink => $"?demo={HumanNation}&information={(_campaignOnly ? "campaign" : _playerReports ? "player" : "full")}" +
-        $"&computer-battles={_demoComputers}&repeat-turn={(_demoRepeat ? "on" : "off")}";
+        $"&computer-battles={_demoComputers}&repeat-turn={(_demoRepeat ? "on" : "off")}" + (_showBattles ? "&show-battles=on" : "");
     private async Task ChangeRules(string mode, bool repeat)
     {
         PauseDemo();
@@ -79,11 +108,13 @@ public partial class App
                 Seats = ValueList.From(opening.Scenario.Seats.Select(seat => seat with { Control = SeatControl.Ai })),
             };
             var rules = await JS.InvokeAsync<string[]>("ic2.demoRules");
+            _showBattles = await JS.InvokeAsync<bool>("ic2.showBattles");
             _demoComputers = rules[0];
             _demoRepeat = rules[1] == "on";
             var session = new GameSession(opening.World, opening.Ruleset, scenario, seedOverride: _demo.Seed)
             {
                 ObserverTacticalBattles = true,
+                CaptureObserverBattle = (a, b) => _showBattles && (a == nation || b == nation),
                 ComputerBattles = _demoComputers == "formula" ? ComputerBattleMode.Formula : ComputerBattleMode.Map,
                 RepeatInterruptedTurn = _demoRepeat,
                 LegacyMapPeace = _demoComputers == "showcase",
@@ -146,6 +177,11 @@ public partial class App
                     var before = session.State;
                     var output = session.Submit("observer-step");
                     _demoTacticalBattles += output.ObserverBattles.Count;
+                    foreach (var battle in output.ObserverBattles)
+                    {
+                        if (_showBattles && battle.Frames.Count > 0)
+                            await WatchBattle(session, battle);
+                    }
                     if (!session.IsGameOver && session.State.Calendar == before.Calendar &&
                         session.State.ActiveSeatIndex == before.ActiveSeatIndex)
                         throw new InvalidOperationException("The campaign could not advance to the next turn.");
