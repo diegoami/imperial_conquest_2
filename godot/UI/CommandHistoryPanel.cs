@@ -4,7 +4,7 @@ using IC2.Engine.Presentation;
 namespace IC2.Slice.UI;
 
 /// <summary>The owner's last-100-results log. Plain text, newest last, no save or diagnostics feed.</summary>
-public partial class CommandHistoryPanel : RichTextLabel
+public partial class CommandHistoryPanel : ZoomableLog
 {
     public CommandResultHistory History { get; } = new();
     public required Func<string> ViewerKey { get; init; }
@@ -45,7 +45,7 @@ public partial class CommandHistoryPanel : RichTextLabel
 
     private void RefreshText()
     {
-        Text = string.Join("\n\n", History.Entries);
-        TooltipText = History.LatestResult;
+        Text = string.Join("\n", History.Entries);
+        TooltipText = "Log · Ctrl+wheel to resize text\n" + History.LatestResult;
     }
 }

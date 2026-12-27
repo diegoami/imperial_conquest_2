@@ -40,8 +40,8 @@ namespace IC2.Slice.Checks;
 /// <strong>Conforms to <c>MapClickCheck</c>'s settle-frame plan</strong> (every step waits its own
 /// frames before its assertion runs) and to <c>ContextPanelWidthCheck</c>'s viewport setup. The
 /// active seat is Rome throughout the standard session; the eliminated scenario rebuilds a
-/// session with Carthage marked <c>Eliminated</c> and <c>ConqueredBy = rome</c>, so the red row
-/// assertion (N12) sees a deterministic state.
+/// session with Carthage marked <c>Eliminated</c> and <c>ConqueredBy = rome</c>, so the compact relations
+/// assertion sees a deterministic state.
 /// </para>
 /// </remarks>
 public partial class InformationPanelCheck : Control
@@ -155,7 +155,7 @@ public partial class InformationPanelCheck : Control
             (BetweenStepsFrames, AssertOwnNationPanelAndRomeCityPanel),
             (BetweenStepsFrames, PrepareEliminatedScenario),
             (BetweenStepsFrames, OpenEliminatedNationPanel),
-            (BetweenStepsFrames, AssertConqueredRowIsRed),
+            (BetweenStepsFrames, AssertCompactRelations),
             (BetweenStepsFrames, ResetRomeViewAfterEliminatedCheck),
         });
     }
@@ -539,7 +539,7 @@ public partial class InformationPanelCheck : Control
         Check(PanelHasLabel("Supply: 990 tons"), "Rome's city shows supply in tons (own)");
     }
 
-    // ---- Red row ----
+    // ---- Compact diplomacy ----
 
     private void PrepareEliminatedScenario()
     {
@@ -555,6 +555,9 @@ public partial class InformationPanelCheck : Control
 
         var arranged = baseSession.State with
         {
+            Relations = baseSession.State.Relations
+                .WithRelation(RomeId, "greece", resolved.Ruleset.Diplomacy.StateCodes.War)
+                .WithRelation(RomeId, "media", resolved.Ruleset.Diplomacy.StateCodes.Trade),
             Nations = ValueList.From(baseSession.State.Nations.Select(n =>
                 string.Equals(n.Id, CarthageId, StringComparison.Ordinal)
                     ? n with { Eliminated = true, ConqueredBy = RomeId }
@@ -588,39 +591,18 @@ public partial class InformationPanelCheck : Control
         // Settle frames need to pass before the panel rebuild lands. The new MainGameScreen has
         // Rome as the active seat by construction (the SaveGame.Nations list keeps Rome's
         // SeatControl.Human), so its first paint is Rome's nation panel — which is the panel
-        // the brief's "red row" assertion needs.
+        // the relations check needs.
     }
 
-    private void AssertConqueredRowIsRed()
+    private void AssertCompactRelations()
     {
         var carthage = _mainGame.Session.State.NationById(CarthageId)!;
-        var conqueror = _mainGame.Session.State.NationById(RomeId)!;
-        var expectedText = $"   ( {carthage.Name} conquerred by {conqueror.Name} )";
-        var red = FindPanelLabel(label => label.Text == expectedText);
-        Check(
-            red is not null,
-            $"the conquered row text is laid out (expected '{expectedText}')");
-        if (red is null)
-        {
-            return;
-        }
-
-        var color = red.GetThemeColor("font_color");
-        Check(
-            Approximately(color, ContextPanel.ConqueredRowColor),
-            $"the conquered row's font_color is the panel's red (got {color}, expected {ContextPanel.ConqueredRowColor})");
-
-        // Every other relation row remains the panel's text colour.
-        var plain = FindPanelLabel(label => label.Text.StartsWith("Carthage") is false
-            && label.Text.StartsWith("Rome:") is false
-            && label.Text.Contains(':'));
-        if (plain is not null)
-        {
-            var plainColor = plain.GetThemeColor("font_color");
-            Check(
-                !Approximately(plainColor, ContextPanel.ConqueredRowColor),
-                $"a non-conquered relation row keeps the text colour (got {plainColor})");
-        }
+        Check(FindPanelLabel(l => l.Text.Contains(carthage.Name)) is null,
+            "eliminated nations take no space in the diplomacy summary");
+        Check(FindPanelLabel(l => l.Text.StartsWith("At war with: ") && l.Text.Contains("Greece")) is not null,
+            "the war summary names Greece");
+        Check(FindPanelLabel(l => l.Text.StartsWith("Trading with: ") && l.Text.Contains("Media")) is not null,
+            "the trade summary names Media");
     }
 
     private void ResetRomeViewAfterEliminatedCheck()
@@ -683,19 +665,16 @@ public partial class InformationPanelCheck : Control
         _ => typeId,
     };
 
-    private static bool Approximately(Color a, Color b) =>
-        Mathf.Abs(a.R - b.R) < 0.01f
-        && Mathf.Abs(a.G - b.G) < 0.01f
-        && Mathf.Abs(a.B - b.B) < 0.01f
-        && Mathf.Abs(a.A - b.A) < 0.01f;
-
     /// <summary>Whether <paramref name="text"/> carries any digit. Used to confirm a blank-value
     /// row (e.g. a foreign Mobilized or Treasury caption) really withholds its number.</summary>
     private static bool ContainsDigit(string text) => text.Any(char.IsDigit);
 
-    /// <summary>#1288: the panel heads an army or fleet with its kind only; the subject names which one.</summary>
-    private bool PanelShowsSubject(string kind, string id) =>
-        PanelShowsHeading(kind) && _mainGame.ContextPanel.SubjectForCheck == $"{kind}:{id}";
+    private bool PanelShowsSubject(string kind, string id)
+    {
+        var state = _mainGame.Session.State;
+        var name = kind == "Army" ? UnitLabels.Army(state, id) : UnitLabels.Fleet(state, id);
+        return PanelHasLabelStartingWith(name + " · (") && _mainGame.ContextPanel.SubjectForCheck == $"{kind}:{id}";
+    }
 
     private bool PanelShowsHeading(string text) =>
         FindPanelLabel(label => label.Text == text) is { Visible: true };

@@ -51,6 +51,17 @@ public partial class ObserverPlaybackCheck : Control
             await Frames();
             Check(main.ObserverBattleChoice.Selected == 1 && main.ObserverSpeedChoice.GetItemId(main.ObserverSpeedChoice.Selected) == 50,
                 "observer starts paused with explicit experimental tactical policy and readable 0.5x speed");
+            var popup = ((MenuButton)main.FindChild("StrategistMenu", true, false)).GetPopup();
+            popup.EmitSignal(PopupMenu.SignalName.AboutToPopup);
+            popup.EmitSignal(PopupMenu.SignalName.IdPressed, 0L);
+            Check(!main.ObserverControls.Visible, "hide the playback toolbar");
+            popup.EmitSignal(PopupMenu.SignalName.IdPressed, 0L);
+            Check(main.ObserverControls.Visible, "restore only the compact row");
+            var campaignSpeed = popup.GetItemSubmenuNode(7);
+            campaignSpeed.EmitSignal(PopupMenu.SignalName.IdPressed, 2L);
+            Check(SettingsScreen.Current.ObserverSpeedPercent == 100 && SettingsScreen.Current.ObserverBattleSpeedPercent == 50,
+                "campaign speed menu leaves the battle clock alone");
+            campaignSpeed.EmitSignal(PopupMenu.SignalName.IdPressed, 1L);
             var unchanged = session.State;
             Check(new[] { main.ObserverPlayButton, main.ObserverPauseButton, main.ObserverRoundButton,
                 main.ObserverReportsButton, main.ObserverSkipButton, main.ObserverWatchButton, main.ObserverTakeControlButton }
@@ -102,8 +113,8 @@ public partial class ObserverPlaybackCheck : Control
             var speed = Enumerable.Range(0, board.ObserverSpeedChoice.ItemCount).First(i => board.ObserverSpeedChoice.GetItemId(i) == 200);
             board.ObserverSpeedChoice.Select(speed); board.ObserverSpeedChoice.EmitSignal(OptionButton.SignalName.ItemSelected, (long)speed);
             await Frames();
-            Check(main.ObserverSpeedChoice.GetItemId(main.ObserverSpeedChoice.Selected) == 200 && session.State == frozen,
-                "battle speed control persists and synchronizes with the map without changing state/RNG");
+            Check(main.ObserverSpeedChoice.GetSelectedId() == 50 && main.ObserverBattleSpeedChoice.GetSelectedId() == 200 && session.State == frozen,
+                "battle speed control persists independently of map speed without changing state/RNG");
             board.ObserverPauseButton.EmitSignal(BaseButton.SignalName.Pressed);
             Check(main.ObserverPlayback.StopAtTurn == 1, "resuming a paused Next round retains its original boundary");
             board.ObserverSkipButton.EmitSignal(BaseButton.SignalName.Pressed);

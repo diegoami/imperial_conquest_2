@@ -16,6 +16,7 @@ public sealed record ObserverWatchPreference(string WorldId, ValueList<string>? 
 /// </summary>
 public sealed record UserSettings
 {
+    public int ObserverBattleSpeedPercent { get; init; } = 50;
     public int ObserverSpeedPercent { get; init; } = 50;
     public bool ObserverFollowMoves { get; init; } = true;
     public bool StrategistImprovedGeneral { get; init; } = true;
@@ -179,6 +180,7 @@ public sealed record UserSettings
     public UserSettings Normalized() => this with
     {
         Schema = CurrentSchema,
+        ObserverBattleSpeedPercent = Math.Clamp(ObserverBattleSpeedPercent, 25, 800),
         ObserverSpeedPercent = Math.Clamp(ObserverSpeedPercent, 25, 800),
         ObserverWatchPreferences = ValueList.From((ObserverWatchPreferences ?? ValueList<ObserverWatchPreference>.Empty)
             .Where(p => p is not null && !string.IsNullOrWhiteSpace(p.WorldId)).GroupBy(p => p.WorldId)

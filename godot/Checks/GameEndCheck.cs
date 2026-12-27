@@ -151,15 +151,7 @@ public partial class GameEndCheck : Node
                 mainGame.CommandTable.TryInvoke("game.end_turn"),
                 "conquered: the Game -> End turn menu item is bound and ends the turn");
 
-            Check(
-                mainGame.ActiveOverlay is BattleResultScreen,
-                $"conquered: the siege's battle window opens first (got "
-                + $"{mainGame.ActiveOverlay?.GetType().Name ?? "null"})");
-            if (mainGame.ActiveOverlay is BattleResultScreen battle)
-            {
-                battle.Close();
-            }
-
+            Check(mainGame.CommandLog.Text.Contains("Siege ·"), "conquered: siege logged before game end");
             Check(
                 mainGame.ActiveOverlay is GameEndScreen,
                 $"conquered: the game-end window follows the battle (got "

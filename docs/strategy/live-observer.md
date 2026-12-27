@@ -8,6 +8,16 @@ Enable **Strategist uses player reports** after choosing a desktop Strategist, o
 
 Open **Watch Strategist**, choose any of the nine civilizations and select **Watch campaign**. Macedonia is preselected. Use **Start paused for recording** to set up OBS before the first move. The packaged game requires no console or source checkout. This runs the same showcase as the command below. For other scenarios or custom rules use New Game.
 
+### Desktop playback and panels
+
+Open **Strategist → Campaign speed** for movement on the strategic map and **Strategist → Battle speed** for tactical replays. Both default to 0.5× and remember separate choices from 0.25× to 8×. Changing speed on the battle board updates only the battle setting. Continuous loop follows the watched army at your campaign speed. Timing does not affect the orders or recorded hash.
+
+Uncheck **Strategist → Show playback toolbar** to reclaim its row. The menu still offers play, pause, next round, skip, latest battles, and viewing and battle options. Pause at a turn boundary to change rules in a custom game. Showcase rules stay locked.
+
+Use **Map**, **Selection**, **News** and **Log** to open or close individual panels. **Icons** hides the overview controls without clearing highlights. Drag a divider to resize two panels. Hold Ctrl and scroll over Selection, News or Log to resize that panel's text. Selecting a different object returns to the top of its details. The nation summary groups current enemies and trading partners, including allies who provide trade income.
+
+Sieges appear in **Log** with the city, outcome and attack and defence strengths. They no longer pause play. Observers can still request the detailed report through **Latest battles**.
+
 ### Reproduce a browser win in Godot
 
 After [building and importing the desktop project](../../README.md#quick-start), run these from the repository root in PowerShell. Use the Godot .NET executable in `$godot`. In Bash replace `& $godot` with `godot`.
@@ -16,7 +26,7 @@ After [building and importing the desktop project](../../README.md#quick-start),
 & $godot --path godot -- --observe-demo=macedonia
 ```
 
-The showcase opens paused so you can record from the first move. For a real-time video, add **Window Capture** in OBS Studio, select the Godot game window, fit it to the canvas and choose **Start Recording**. In the game set **Speed**, enable **Follow moves** if desired and press **Play**. Space pauses or resumes. Stop recording after **Verified conquest** appears. OBS can remux MKV to MP4 under **File → Remux Recordings**. This command runs the simulation locally. It needs neither a video file nor a browser. Desktop battle animations and timing differ from the web view.
+The showcase opens paused so you can record from the first move. For a real-time video, add **Window Capture** in OBS Studio, select the Godot game window, fit it to the canvas and choose **Start Recording**. In the **Strategist** menu set both speeds, enable **Follow moves** if desired and press **Play**. Space pauses or resumes. Stop recording after **Verified conquest** appears. OBS can remux MKV to MP4 under **File → Remux Recordings**. This command runs the simulation locally. It needs neither a video file nor a browser. Desktop battle animations and timing differ from the web view.
 
 For a faster check without rendering or recording, use
 
@@ -44,7 +54,7 @@ By default the browser showcase runs the tactical engine offscreen. Enable **Set
 
 Desktop observation and the web demo use tactical field battles by default. The Strategist recruits, moves, and decides when to attack on the campaign map. The Strategist uses **Improved Computer General** (Focus v3) by default when attacking or defending. Other AI seats always use Original Computer General. Pause and choose a general in the desktop battle menu or toggle **Improved Computer General** in the web demo. The choice applies to future battles, including unwatched ones. The outcome and losses carry back into the campaign. Sieges and naval battles use their campaign rules.
 
-Desktop observation plays back the watched field battles. Choose **Battles: quick results** while paused to use instant resolution for the Strategist's own battles. The earlier tactical benchmark with two original generals recorded 30 wins across 160 games, compared with 24 with quick battles. [Tactical comparison](tactical-campaign-comparison.md) · [Tactics track](https://github.com/diegoami/imperial_conquest_2/issues/2207)
+Desktop observation plays back the watched field battles. Choose **Strategist → Strategist battles → Battles: quick results** while paused to use instant resolution for the Strategist's own battles. The earlier tactical benchmark with two original generals recorded 30 wins across 160 games, compared with 24 with quick battles. [Tactical comparison](tactical-campaign-comparison.md) · [Tactics track](https://github.com/diegoami/imperial_conquest_2/issues/2207)
 
 In Classical Faithful, an army gets three extra morale points when it enters tactical combat as a computer-controlled side. With either Focus general the Strategist plays as a human on either side of the battle. Only its opponent receives the bonus and automatic unit sorting. The two-Computer comparison gives the bonus to both sides. A player-controlled army can delegate to the Computer general during a battle without receiving the computer-side bonus at battle setup. [Battle setup](../../src/IC2.Engine/Battle/Tactical/TacticalCopyIn.cs)
 

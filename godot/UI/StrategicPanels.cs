@@ -28,20 +28,9 @@ public partial class StrategicPanels : VBoxContainer
         AddChild(frame);
         var column = new VBoxContainer();
         frame.AddChild(column);
-        var header = new HBoxContainer();
-        column.AddChild(header);
-        var caption = UiKit.MakeLabel(title, AppTheme.Body, UiKit.AccentColor);
-        caption.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        header.AddChild(caption);
-        var close = UiKit.MakeButton("×", () =>
-        {
-            SetOpen(id, false);
-            _panels[id].Toggle.GrabFocus();
-        }, AppTheme.Body);
-        close.CustomMinimumSize = new Vector2(28, 24);
-        close.Name = id + "Close";
-        UiKit.SetHint(close, "Hide " + title, true);
-        header.AddChild(close);
+        frame.AccessibilityName = title;
+        frame.TooltipText = title;
+        content.TooltipText = title;
         content.SizeFlagsVertical = SizeFlags.ExpandFill;
         if (scroll)
         {
@@ -52,7 +41,7 @@ public partial class StrategicPanels : VBoxContainer
             scroller.AddChild(content);
         }
         else column.AddChild(content);
-        var toggle = new Button { Name = id + "Toggle", Text = title, ToggleMode = true,
+        var toggle = new Button { Name = id + "Toggle", Text = id switch { "Overview" => "Map", "Object" => "Selection", _ => title }, ToggleMode = true,
             ButtonPressed = true, CustomMinimumSize = new Vector2(0, 28) };
         UiKit.SetHint(toggle, "Show or hide " + title, true);
         toggle.Toggled += open => SetOpen(id, open);

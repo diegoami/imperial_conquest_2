@@ -48,6 +48,9 @@ public partial class MainGameScreen
         ObserverControls.AddChild(ObserverTakeControlButton);
         root.AddChild(ObserverControls);
         BuildObserverPlaybackControls(root);
+        BuildObserverMenu();
+        _observerStatus.ClipText = true;
+        ObserverTakeControlButton.Visible = ObserverNationChoice.Visible = Demo is null;
         RefreshObserverControls();
     }
 
@@ -121,8 +124,8 @@ public partial class MainGameScreen
     private void RefreshObserverControls()
     {
         if (ObserverControls is null) return;
-        ObserverControls.Visible = Session.IsObserverMode;
-        _computerRules.Visible = ObserverViewControls.Visible = Session.IsObserverMode;
+        _observerMenu.Visible = Session.IsObserverMode;
+        ObserverControls.Visible = Session.IsObserverMode && _showObserverToolbar;
         if (!Session.IsObserverMode) { _observerConfigured = false; return; }
         ConfigureObserverPlayback();
         var running = ObserverPlayback.IsRunning;
