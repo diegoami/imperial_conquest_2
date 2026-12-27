@@ -30,6 +30,33 @@ For a Classical Faithful campaign on the strategic map, use **File → Save As**
 
 No original game files are needed to build, test or play: the game reads the shipped data under `data/`.
 
+### Windows shortcuts
+
+With the SDK installed, point `GODOT_EXE` at the unzipped .NET console executable once.
+If Godot is already on PATH as `godot` or `godot.cmd`, skip this step.
+
+```powershell
+$env:GODOT_EXE = 'C:\path to Godot\Godot_v4.7.2-stable_mono_win64_console.exe'
+[Environment]::SetEnvironmentVariable('GODOT_EXE', $env:GODOT_EXE, 'User')
+```
+
+From the repository root, choose one command. Close the running game before rebuilding.
+The scripts use the current checkout. Run `git pull --ff-only` on main to update it first.
+
+```powershell
+.\desktop.cmd                    # build both projects, import resources and open the menu
+.\desktop.cmd build              # compile both projects only
+.\desktop.cmd watch macedonia    # build and open a live showcase, then press Play
+.\desktop.cmd verify macedonia   # build and check the same campaign headlessly
+.\desktop.cmd help               # list available nations
+```
+
+You can also double-click `desktop.cmd` after Windows picks up the environment change.
+For a one-off path append `-Godot "C:\path to Godot\godot.exe"`.
+With PowerShell 7 use `pwsh -File scripts/desktop.ps1 watch rome`.
+Verification checks one known outcome against its recorded hash. Use the
+[experiment lab](https://github.com/diegoami/open_imperial_conquest_lab) for comparisons across seeds.
+
 ### 2. Build everything
 
 From the repository root:
