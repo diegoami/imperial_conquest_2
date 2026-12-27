@@ -1,6 +1,11 @@
 # Strategist v5 study
 
-**Confirmation pending.** The production policy remains Strategist v3 with the staging fix. The tactical results below concern selected formations. They do not establish a campaign advantage.
+**Keep Strategist v3 with the staging fix.** None of the five candidates met the rule fixed before confirmation. No player setting or experimental policy was added to the live build. Each arm played 242 games with the same 22 seeds and eleven nations. All 216 confirmation wins passed order replay over 725,817 seat steps.
+
+* Caution won 51 games against 45, reached at least 300 cities in 76 against 68, and lost 78 seats against 85. The mean gain of 9.43 cities had a paired interval of −11.32 to +30.18. Even with the best observed total we cannot establish a gain.
+* Dynamic recruitment and hunting won 35 games. Adding caution won 31. Rome won four games in that combination against zero in the baseline, but Ptolemaic wins fell from 16 to nine. Treat these nation-level patterns as exploratory.
+* Specialists improved the local battle tests while losing 25.37 cities per campaign on average. The paired interval was −43.85 to −6.89. Specialists lost 109 seats and won only 24 campaigns. Caution softened that loss without recovering baseline performance. These comparisons change formation building and exchanges together. They cannot isolate the cost of a particular transfer.
+* No arm won with Macedonia, Armenia, Bithynia, Thracia or Numidia in confirmation. Macedonia reached 300–333 cities twice with caution. The selected wins in the showcase use different computer rules and are unsuitable as estimates of win probability.
 
 [OpenIC2 porting prompt](openic2-prompt.md) · [Frozen research source](https://github.com/diegoami/imperial_conquest_2/tree/e702d780/src/IC2.Strategist) · [Research changes only](https://github.com/diegoami/imperial_conquest_2/compare/0906afb5...e702d780) · [Production changes since 68587947](https://github.com/diegoami/imperial_conquest_2/compare/68587947...603c0c4c)
 
@@ -70,4 +75,29 @@ We froze the specialist extension before examining confirmation outcomes. It reu
 
 44 wins verified over 148,084 seat steps.
 
-Confirmation pending.
+## Confirmation
+
+| Nation | baseline | caution | roles | both | specialists | combined |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Ptolemaic | 16/6/0/331.2 | 18/3/1/328.9 | 12/5/1/306.9 | 9/6/1/289.8 | 12/8/1/316.5 | 14/2/2/312.9 |
+| Seleucid | 14/5/2/319.4 | 18/4/0/331.3 | 11/8/1/319.0 | 11/9/1/322.3 | 6/12/0/314.6 | 9/7/1/314.2 |
+| Carthage | 12/4/1/303.5 | 12/5/0/309.3 | 10/3/0/294.7 | 7/4/0/280.8 | 4/3/1/274.6 | 4/3/0/259.3 |
+| Rome | 0/2/4/230.8 | 1/3/5/227.5 | 2/5/4/254.0 | 4/5/1/268.9 | 1/0/12/133.7 | 1/2/9/177.2 |
+| Greece | 3/4/5/244.1 | 1/2/5/243.5 | 0/2/1/237.0 | 0/6/4/244.4 | 0/0/5/203.0 | 2/1/3/229.0 |
+| Macedonia | 0/0/10/138.5 | 0/2/8/178.9 | 0/1/12/121.3 | 0/1/11/136.4 | 0/0/14/93.4 | 0/1/10/118.7 |
+| Media | 0/2/3/183.2 | 1/5/4/198.8 | 0/1/6/167.0 | 0/2/8/150.5 | 1/3/12/133.6 | 0/3/6/188.1 |
+| Armenia | 0/0/15/52.2 | 0/0/14/64.7 | 0/1/14/75.2 | 0/1/13/83.2 | 0/0/15/61.5 | 0/0/13/77.8 |
+| Bithynia | 0/0/14/51.8 | 0/1/9/93.1 | 0/0/10/92.5 | 0/0/13/74.7 | 0/0/12/93.2 | 0/0/13/78.0 |
+| Thracia | 0/0/10/110.6 | 0/0/12/95.6 | 0/1/17/90.5 | 0/0/13/80.8 | 0/1/17/63.3 | 0/0/17/67.3 |
+| Numidia | 0/0/21/6.2 | 0/0/20/3.7 | 0/0/21/5.5 | 0/0/18/17.5 | 0/0/20/4.9 | 0/0/19/5.4 |
+| Total | 45/23/85/179.2 | 51/25/78/188.7 | 35/27/87/178.5 | 31/34/83/177.2 | 24/27/109/153.9 | 30/19/93/166.2 |
+
+216 wins verified over 725,817 seat steps.
+
+| Change | Both won | Baseline only | Candidate only | City difference | SE | Interval | Qualifies |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| caution | 36 | 9 | 15 | +9.43 | 7.98 | [-11.32, +30.18] | False |
+| roles | 19 | 26 | 16 | -0.72 | 5.67 | [-15.48, +14.04] | False |
+| both | 17 | 28 | 14 | -2.02 | 6.37 | [-18.60, +14.56] | False |
+| specialists | 11 | 34 | 13 | -25.37 | 6.53 | [-43.85, -6.89] | False |
+| combined | 19 | 26 | 11 | -13.06 | 7.30 | [-33.74, +7.62] | False |

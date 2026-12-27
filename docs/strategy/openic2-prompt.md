@@ -10,6 +10,8 @@ Check staging retreat first. A threatened army waiting for recruits must seek a 
 
 ## Strategist v5 study, experimental only
 
+The remake completed 1,452 confirmation campaigns. No candidate qualified. Standard won 45/242, caution 51/242, roles 35/242, both 31/242, specialists 24/242 and combined 30/242. The caution gain was uncertain. The specialist package reduced mean cities significantly under the declared test. Keep production parity separate. Use the candidates solely for controlled trials and retain the existing player unless fresh evidence supports replacing it.
+
 Use [e702d780](https://github.com/diegoami/imperial_conquest_2/tree/e702d780/src/IC2.Strategist) for the combined implementation, [the isolated change set](https://github.com/diegoami/imperial_conquest_2/compare/0906afb5...e702d780) for the exact rules, and [the study data](../../artifacts/experiments/adaptive/README.md) for the plan, sample reasons, development evidence and tactical fixtures. Read docs/strategy/adaptive.md for the change list. Port A and B independently through native observation and order adapters. No new player settings.
 
 A. Calculate continuous caution each turn separately for budget, expansion and attack risk. Use visible bills, strength near towns, nearby support, recent losses, town count and time left. Check fixed 0 and 1 against standard and conservative with identical seeds and order traces.
