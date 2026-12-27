@@ -5,8 +5,44 @@ namespace IC2.Slice.UI;
 /// <summary>Visibility and adjustable heights for the panels to the right of the Unit map.</summary>
 public partial class StrategicPanels : VBoxContainer
 {
-    private readonly Dictionary<string, (Control Frame, Button Toggle, Action<bool>? Change, PanelResizeHandle? Divider)> _panels = new();
-    public HBoxContainer Toggles { get; } = new();
+    private readonly Dictionary<string, (Control Frame, string Title, Action<bool>? Change, PanelResizeHandle? Divider)> _panels = new();
+    public MenuButton ViewMenu { get; } = new() { Text = "View", SwitchOnHover = true };
+    public MenuButton ToolbarMenu { get; } = new() { Text = "Panels", Flat = false };
+
+    public void BuildMenus(Control mapTools)
+    {
+        UiKit.SetHint(ToolbarMenu, "Show or hide side panels and overview icons", true);
+        foreach (var button in new[] { ViewMenu, ToolbarMenu })
+        {
+            var popup = button.GetPopup();
+            var ids = _panels.Keys.ToArray();
+            foreach (var id in ids) popup.AddCheckItem(_panels[id].Title);
+            popup.AddSeparator();
+            var icons = popup.ItemCount;
+            popup.AddCheckItem("Overview icons");
+            void Refresh()
+            {
+                for (var i = 0; i < ids.Length; i++)
+                    popup.SetItemChecked(i, IsOpen(ids[i]));
+                popup.SetItemChecked(icons, mapTools.Visible);
+            }
+            popup.IndexPressed += index =>
+            {
+                if (index == icons)
+                {
+                    mapTools.Visible = !mapTools.Visible;
+                    Refresh();
+                }
+                else if (index >= 0 && index < ids.Length)
+                {
+                    var id = ids[(int)index];
+                    SetOpen(id, !IsOpen(id));
+                }
+            };
+            popup.AboutToPopup += Refresh;
+            Refresh();
+        }
+    }
     public event Action? Changed;
     public event Action? OpenRequested;
     public bool AnyOpen => _panels.Values.Any(p => p.Frame.Visible);
@@ -26,8 +62,22 @@ public partial class StrategicPanels : VBoxContainer
         if (divider is not null)
             AddChild(divider);
         AddChild(frame);
-        var column = new VBoxContainer();
-        frame.AddChild(column);
+        var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", 2);
+        frame.AddChild(row);
+        var column = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        row.AddChild(column);
+        var close = new Button
+        {
+            Name = "Close" + id, Text = "×", Flat = true, AccessibilityName = "Close " + title,
+            SizeFlagsVertical = SizeFlags.ShrinkBegin, CustomMinimumSize = new Vector2(22, 22),
+        };
+        close.AddThemeFontSizeOverride("font_size", 16);
+        foreach (var state in new[] { "normal", "pressed", "hover", "disabled" })
+            close.AddThemeStyleboxOverride(state, new StyleBoxEmpty());
+        UiKit.SetHint(close, close.AccessibilityName, true);
+        close.Pressed += () => SetOpen(id, false);
+        row.AddChild(close);
         frame.AccessibilityName = title;
         frame.TooltipText = title;
         content.TooltipText = title;
@@ -41,17 +91,11 @@ public partial class StrategicPanels : VBoxContainer
             scroller.AddChild(content);
         }
         else column.AddChild(content);
-        var toggle = new Button { Name = id + "Toggle", Text = id switch { "Overview" => "Map", "Object" => "Selection", _ => title }, ToggleMode = true,
-            ButtonPressed = true, CustomMinimumSize = new Vector2(0, 28) };
-        UiKit.SetHint(toggle, "Show or hide " + title, true);
-        toggle.Toggled += open => SetOpen(id, open);
-        Toggles.AddChild(toggle);
-        _panels.Add(id, (frame, toggle, change, divider));
+        _panels.Add(id, (frame, title, change, divider));
         SyncDividers();
     }
 
     public Control Frame(string id) => _panels[id].Frame;
-    public Button Toggle(string id) => _panels[id].Toggle;
     public bool IsOpen(string id) => _panels[id].Frame.Visible;
 
     public void SetOpen(string id, bool open)
@@ -67,7 +111,6 @@ public partial class StrategicPanels : VBoxContainer
     {
         var panel = _panels[id];
         panel.Frame.Visible = open;
-        panel.Toggle.SetPressedNoSignal(open);
         SyncDividers();
         Changed?.Invoke();
     }
