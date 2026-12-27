@@ -155,6 +155,8 @@ public class TacticalRulesetTests
         Assert.True(improved.WideArithmetic);
         Assert.True(classical.PlacementStacks);
         Assert.False(improved.PlacementStacks);
+        Assert.False(classical.ResolveOverlaps);
+        Assert.True(improved.ResolveOverlaps);
         Assert.True(classical.SlowAdvance);
         Assert.False(improved.SlowAdvance);
         Assert.Equal(0, classical.HalfRoundCap);
@@ -167,6 +169,7 @@ public class TacticalRulesetTests
             classical with { Provenance = null },
             improved with { MidBattleSave = classical.MidBattleSave, ShotsNeverNegative = classical.ShotsNeverNegative,
                 WideArithmetic = classical.WideArithmetic, PlacementStacks = classical.PlacementStacks,
+                ResolveOverlaps = classical.ResolveOverlaps,
                 SlowAdvance = classical.SlowAdvance, HalfRoundCap = classical.HalfRoundCap,
                 RetreatLosses = classical.RetreatLosses, WinnerRoutedUnitsRejoin = classical.WinnerRoutedUnitsRejoin, Provenance = null });
     }

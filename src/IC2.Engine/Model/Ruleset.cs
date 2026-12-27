@@ -480,7 +480,9 @@ public sealed record EconomyRules(
     int BalanceSheetDebtLimitHighStep,
     [property: JsonPropertyName("_provenance")] ProvenanceMap? Provenance = null,
     bool RebirthPreservesInboundRelations = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     bool RebirthRequiresNoCities = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     bool RecoverUnityWithCities = false);
 
 /// <summary>
@@ -1345,6 +1347,7 @@ public sealed record TacticalBattleRules(
     int RetreatLossPursuit = 100,
     int RetreatLossCap = 500,
     int RetreatLossDenominator = 1000,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     bool ResolveOverlaps = false,
     [property: JsonPropertyName("_provenance")] ProvenanceMap? Provenance = null);
 
