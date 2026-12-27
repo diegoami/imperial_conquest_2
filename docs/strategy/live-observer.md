@@ -34,7 +34,7 @@ The default pairing is [Strategist v3](strategist-v3.md) for campaign decisions 
 
 ## How battles resolve
 
-The browser showcase runs the tactical engine offscreen. **Field battles** counts all tactical engagements across the campaign, including those between other nations. The Godot showcase records turn-by-turn battle moves for its chosen nation and plays them on the tactical board. A battle is already decided when its animation begins. Pausing, changing speed or skipping the animation preserves the result. See the [recording comparison](recording.md#which-recording-shows-the-battles).
+By default the browser showcase runs the tactical engine offscreen. Enable **Settings → Show Strategist’s battles** to watch the selected nation attack and defend. **Field battles** counts all tactical engagements across the campaign, including those between other nations. The Godot showcase records turn-by-turn battle moves for its chosen nation and plays them on the tactical board. A battle is already decided when its animation begins. Pausing, changing speed or skipping the animation preserves the result. See the [recording comparison](recording.md#which-recording-shows-the-battles).
 
 [Computer vs computer](computer-battles.md) controls battles between other nations. **Formula** and **Repeat interrupted AI turn** together match the original. **Map** retains board combat between computer nations with the corrected automatic peace rule. The historical showcase on both clients also offers the old map behavior for reproducibility.
 
@@ -45,6 +45,8 @@ Desktop observation plays back the watched field battles. Choose **Battles: quic
 In Classical Faithful, an army gets three extra morale points when it enters tactical combat as a computer-controlled side. With either Focus general the Strategist plays as a human on either side of the battle. Only its opponent receives the bonus and automatic unit sorting. The two-Computer comparison gives the bonus to both sides. A player-controlled army can delegate to the Computer general during a battle without receiving the computer-side bonus at battle setup. [Battle setup](../../src/IC2.Engine/Battle/Tactical/TacticalCopyIn.cs)
 
 ## Web
+
+[Watch Macedonia with battles](https://diegoami.github.io/imperial_conquest_2/play/?demo=macedonia&show-battles=on). The **Show Strategist’s battles** checkbox takes effect from the next eligible fight without restarting. It updates the address so you can share your choice. **Pause battle** freezes the board and campaign. **Resume battle** continues, **Skip battle** or Escape skips this presentation, and **Hide battles** skips this one and turns off future boards. The generals already issued the orders. The observer cannot change them. Battles between other nations stay offscreen regardless of their resolution setting.
 
 The browser game opens with Carthage on seed 58172 using player reports on both maps. Changing the information setting also selects the matching catalog, which can change the seed. Use the civilization selector on the map to start another of the [nine verified openings](README.md). Each selection starts a new live simulation and gives you a shareable URL such as `/play/?demo=greece`. Keep the improved general on for the reference run. The completion screen displays **Verified conquest** when the terminal state matches the catalog. All sixteen civilizations remain available for manual play.
 

@@ -83,6 +83,11 @@ public partial class App
                 var now = await JS.InvokeAsync<double>("ic2.battlePauses.frame");
                 if (!ReferenceEquals(playback, _battlePlayback))
                     return;
+                if (_demoBattlePaused)
+                {
+                    previous = now;
+                    continue;
+                }
                 playback.Advance(Math.Clamp((now - previous) / 1000, 0, 0.1));
                 previous = now;
                 StateHasChanged();

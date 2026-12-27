@@ -11,6 +11,7 @@ if (!output || !nations.length)
 const params = new URL(base).searchParams;
 assert.ok([null, "showcase"].includes(params.get("computer-battles")) && params.get("repeat-turn") !== "on",
     "The verified catalog requires historical map rules with no repeat.");
+const showBattles = params.get("show-battles") === "on";
 const information = params.get("information") ?? "player";
 assert.ok(["full", "player", "campaign"].includes(information));
 const player = information !== "full";
@@ -34,7 +35,7 @@ mkdirSync(output, { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.IC2_BROWSER_EXECUTABLE });
 try {
     for (const run of jobs) {
-        const stem = join(output, run.nation + "-" + run.seed + (information === "player" ? "-player-focus" : player ? "-player" : ""));
+        const stem = join(output, run.nation + "-" + run.seed + (information === "player" ? "-player-focus" : player ? "-player" : "") + (showBattles ? "-battles" : ""));
         for (const suffix of [".webm", ".mp4", ".partial.mp4", ".json"])
             if (existsSync(stem + suffix)) throw new Error("Already recorded " + stem);
         const context = await browser.newContext({ viewport: size, recordVideo: { dir: output, size } });
@@ -50,6 +51,7 @@ try {
             assert.equal(await page.locator(".demo-choice").inputValue(), run.nation);
             assert.equal(await page.locator(".demo-seed").innerText(), "Seed " + run.seed);
             assert.equal(await page.locator("#demo-reports").isChecked(), player);
+            assert.equal(await page.locator("#demo-show-battles").isChecked(), showBattles);
             let previous = -1;
             while (!await page.locator(".game-end").count()) {
                 const turn = Number(await page.locator("#turn").innerText());
@@ -58,7 +60,7 @@ try {
                 previous = turn;
                 await page.waitForFunction(t => document.querySelector(".game-end") ||
                     Number(document.querySelector("#turn")?.textContent) >= t, Math.min(run.round, turn + 10),
-                    { timeout: 300000 });
+                    { timeout: showBattles ? 3600000 : 300000 });
             }
             assert.equal(await page.locator(".game-end").getAttribute("data-demo-hash"), run.finalStateHash);
             assert.equal(Number(await page.locator("#turn").innerText()), run.round);
@@ -76,7 +78,7 @@ try {
             "-crf", "16", "-pix_fmt", "yuv420p", "-movflags", "+faststart", stem + ".partial.mp4"]);
         assert.ok(Math.abs(probe(stem + ".partial.mp4") - duration) < 0.2);
         renameSync(stem + ".partial.mp4", stem + ".mp4");
-        writeFileSync(stem + ".json", JSON.stringify({ ...run, computerBattles: "map", mapPeace: "legacy", repeatTurn: false, information: player ? "player" : "full", battleInformation: information === "player" ? "player" : "full", seconds, duration, ...size }, null, 2) + "\n");
+        writeFileSync(stem + ".json", JSON.stringify({ ...run, showBattles, computerBattles: "map", mapPeace: "legacy", repeatTurn: false, information: player ? "player" : "full", battleInformation: information === "player" ? "player" : "full", seconds, duration, ...size }, null, 2) + "\n");
         console.log("Verified", stem + ".mp4");
     }
 } finally {

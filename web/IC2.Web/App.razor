@@ -153,6 +153,10 @@
                             </div>
                             <details class="demo-settings">
                                 <summary>Settings · @(_campaignOnly ? "Historical campaign reports · exact Focus" : _playerReports ? "Player reports" : "Full information")</summary>
+                                <label class="demo-general">
+                                    <input id="demo-show-battles" type="checkbox" @bind="_showBattles" @bind:after="() => SetShowBattles(_showBattles)" />
+                                    Show Strategist’s battles
+                                </label>
                                 <label>Computer vs computer (restart)
                                     <select id="demo-computers" value="@_demoComputers" @onchange="e => ChangeRules(e.Value!.ToString()!, _demoRepeat)">
                                         <option value="formula">Formula (original)</option>
@@ -569,6 +573,17 @@
                 <TacticalBattleResult Report="result" Session="battleSession" Entries="_battleHistory.ResultEntries"
                                       Busy="_battleBusy" CanUndo="battleSession.CanUndoTactical" Continue="ContinueAfterBattle"
                                       Undo="() => SubmitBattleOrder(game => game.BattleUndo())" />
+            }
+            else if (_demoDisplay is { } display && DisplayedBattle is { } watched)
+            {
+                <TacticalBoard @key="_battleId" Board="@WebTacticalBoard.FromSnapshot(watched, display, HumanNation, playback: _battlePlayback)"
+                               World="battleSession.World" Busy="true" Observer="true">
+                    <Toolbar>
+                        <button class="primary" @onclick="() => _demoBattlePaused = !_demoBattlePaused">@(_demoBattlePaused ? "Resume battle" : "Pause battle")</button>
+                        <button @onclick="SkipBattlePlayback">Skip battle</button>
+                        <button @onclick="async () => { SkipBattlePlayback(); await SetShowBattles(false); }">Hide battles</button>
+                    </Toolbar>
+                </TacticalBoard>
             }
             else if (DisplayedBattle is { } snapshot)
             {
