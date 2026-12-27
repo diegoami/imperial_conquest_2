@@ -1,5 +1,7 @@
 # Porting the winning policy to OpenIC2
 
+[Strategist v5 study](adaptive.md) · [OpenIC2 porting prompt](openic2-prompt.md)
+
 [Campaign results](README.md) · [Portable forecast and fixture](../../artifacts/experiments/strategy-atlas/forecast.json) · [Opening orders](../../artifacts/experiments/staging/player-victories.json)
 
 **Correction to the reference results** — The live reference now uses player reports on both maps. The earlier nine full-information wins remain historical. For the four visibility restrictions identified by OpenIC2, use the [player report contract and paired results](player-reports.md) and [input projection](../../src/IC2.Strategist/StrategistReads.cs). Compute forecast features from the projected rosters, including unit count and quality. Exact combat outcomes still use the real armies.

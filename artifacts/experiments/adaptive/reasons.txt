@@ -1,0 +1,7 @@
+armenia-2007407728.trace   turn 0 caution money 0.19, expansion 0.14, field 0.52 because small 0.95, enemy pressure 0.00, losses 0.00, bills 0.00, time and cities left 1.00
+armenia-2007407728.trace   turn 0 recruit archers at erivan because field need 0.11, nearby enemy 0, cover 0, mismatch 0.00, walls 0, field equivalents 1.1/5.0, 3 slots, 12000 men, 2110 available, mobilized 0%
+armenia-2007407728.trace   turn 0 recruit light_infantry at erivan because field need 0.00, nearby enemy 0, cover 0, mismatch 0.00, walls 0, field equivalents 3.7/5.0, 17 slots, 61000 men, 604 available, mobilized 56%
+armenia-2007407728.trace   turn 34 recruit heavy_cavalry at erivan because field need 1.00, nearby enemy 34952, cover 12285, mismatch 0.59, walls 38597, field equivalents 0.2/10.9, 1 slots, 3500 men, 424 available, mobilized 97%
+armenia-2034004565.trace   turn 83 recruit heavy_infantry at erivan because field need 1.00, nearby enemy 27852, cover 0, mismatch 0.71, walls 33908, field equivalents 0.4/12.8, 2 slots, 7000 men, 671 available, mobilized 97%
+armenia-2034004565.trace   turn 128 exchange s31 covers s51: field 1.66 to 2.49, siege 27803 to 36608
+bithynia-2007407728.trace   turn 222 detach s65 to s83 for siege, split True, recipient moves 0, joined 3
