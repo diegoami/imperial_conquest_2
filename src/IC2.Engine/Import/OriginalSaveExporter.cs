@@ -61,6 +61,18 @@ public static class OriginalSaveExporter
         return ExportFile(save, session.World, session.Ruleset, templatePath, outputPath);
     }
 
+    /// <summary>Desktop export without a private save. These defaults affect only the original UI.</summary>
+    public static OriginalSaveExportFileResult ExportFile(GameSession session, string outputPath)
+    {
+        var ui = new OriginalSaveUiProfile(
+            Enumerable.Range(0, NationCount).Select(_ => new OriginalNationUi(
+                Hints: 1, AreaMapToggle: 0, AreaWindow: [0, 0, 400, 300],
+                UnitWindow: [400, 0, 300, 200], InfoWindow: [400, 200, 300, 260],
+                ViewY: 40, ViewX: 80, MapFilter: 0, MeleeDelay: 10, ShootDelay: 5)).ToArray(),
+            MainLeft: 0, MainTop: 0, MainClientHeight: 600, MainClientWidth: 800);
+        return WriteExport(ToDocument(session, ui), outputPath, null);
+    }
+
     private static SaveGame SnapshotForExport(GameSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
@@ -341,9 +353,14 @@ public static class OriginalSaveExporter
         var templateBytes = File.ReadAllBytes(templatePath);
         var template = OriginalSaveCodec.Decode(templateBytes);
         var result = ToDocument(save, world, ruleset, OriginalSaveUiProfile.FromTemplate(template));
+        return WriteExport(result, outputPath, Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(templateBytes)));
+    }
+
+    private static OriginalSaveExportFileResult WriteExport(OriginalSaveExportResult result, string outputPath, string? templateHash)
+    {
         var written = OriginalSaveWriter.WriteDocument(result.Document, outputPath);
         return new OriginalSaveExportFileResult(result, written.DestinationPath, written.OutputSha256, written.Length,
-            Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(templateBytes)), OriginalSaveDocumentWriteReport.ProfileId);
+            templateHash, OriginalSaveDocumentWriteReport.ProfileId);
     }
 
     /// <summary>The original's unit type codes 0–4, as <see cref="OriginalSaveImporter"/> reads them.</summary>
@@ -443,7 +460,7 @@ public sealed record OriginalSaveExportAlias(string ArmyId, int Slot, string Nat
 
 /// <summary>What <see cref="OriginalSaveExporter.ExportFile"/> wrote.</summary>
 public sealed record OriginalSaveExportFileResult(
-    OriginalSaveExportResult Export, string OutputPath, string OutputSha256, int Length, string TemplateSha256, string ProfileId);
+    OriginalSaveExportResult Export, string OutputPath, string OutputSha256, int Length, string? TemplateSha256, string ProfileId);
 
 /// <summary>The document and what the export did beyond a field-for-field copy.</summary>
 public sealed record OriginalSaveExportResult(OriginalSaveDocument Document, OriginalSaveExportReport Report);

@@ -1009,8 +1009,6 @@ public partial class MainGameScreen : Control
     /// <summary>Fix #1081: the folder the last Save As chose this session; the dialog starts there,
     /// otherwise in the saves folder.</summary>
     private static string? _lastSaveAsFolder;
-    private static string? _lastSavTemplateFolder;
-    private string? _pendingSavOutputPath;
     /// <summary>Check-only override for the private SAV template config.</summary>
     public string? SavConfigPathForCheck { private get; set; }
 
@@ -1028,7 +1026,7 @@ public partial class MainGameScreen : Control
             Access = FileDialog.AccessEnum.Filesystem,
             FileMode = FileDialog.FileModeEnum.SaveFile,
             Title = "Save game",
-            Filters = new[] { "*.json ; Native save (this game only)", "*.sav ; Original-compatible SAV (Classical Faithful only; needs an original .sav template)" },
+            Filters = new[] { "*.json ; Native save (this game only)", "*.sav ; Original-compatible SAV (Classical Faithful only)" },
             Size = new Vector2I(760, 520),
         };
         dialog.FileSelected += SaveToChosenPath;
@@ -1054,13 +1052,13 @@ public partial class MainGameScreen : Control
         dialog.Filters = canExportSav
             ? new[]
             {
-                "*.sav ; Original-compatible SAV (opens in the original game; needs an original .sav template)",
+                "*.sav ; Original-compatible SAV (opens in the original game)",
                 "*.json ; Native save (this game only)",
             }
             : new[]
             {
                 "*.json ; Native save (this game only)",
-                "*.sav ; Original-compatible SAV (Classical Faithful only; needs an original .sav template)",
+                "*.sav ; Original-compatible SAV (Classical Faithful only)",
             };
         dialog.CurrentDir = folder;
         dialog.CurrentFile = SuggestedSaveFileName(folder, canExportSav ? ".sav" : ".json");
@@ -1107,33 +1105,7 @@ public partial class MainGameScreen : Control
     /// <summary>Check hook: Save As as if the dialog had chosen <paramref name="path"/>.</summary>
     public void SaveAsForCheck(string path) => SaveToChosenPath(path);
 
-    private FileDialog? _savTemplateDialog;
-
-    /// <summary>The separate original-save template picker used only after a .sav output is chosen.</summary>
-    public FileDialog SavTemplateDialog => _savTemplateDialog ??= CreateSavTemplateDialog();
-
-    private FileDialog CreateSavTemplateDialog()
-    {
-        var dialog = new FileDialog
-        {
-            Name = "SavTemplateDialog",
-            Access = FileDialog.AccessEnum.Filesystem,
-            FileMode = FileDialog.FileModeEnum.OpenFile,
-            Title = "Choose an original .sav for interface settings",
-            Filters = new[] { "*.sav ; Original saved game" },
-            Size = new Vector2I(760, 520),
-        };
-        dialog.FileSelected += ExportSavWithTemplate;
-        dialog.Canceled += () => _pendingSavOutputPath = null;
-        AddChild(dialog);
-        return dialog;
-    }
-
-    /// <summary>Check hook: completes a pending .sav export as the template dialog would.</summary>
-    public void SavTemplateForCheck(string path) => ExportSavWithTemplate(path);
-
-    /// <summary>Check hook: whether a chosen .sav output is waiting for its private template.</summary>
-    public bool SavTemplatePendingForCheck => _pendingSavOutputPath is not null;
+    public string? SavTemplatePathForCheck { private get; set; }
 
     /// <summary>Check hook: the text of the save confirmation line.</summary>
     public string SaveMessageForCheck => _saveConfirmationLabel.Text;
@@ -1153,29 +1125,7 @@ public partial class MainGameScreen : Control
                 return;
             }
 
-            _pendingSavOutputPath = path;
-            try
-            {
-                var config = SavConfigPathForCheck ?? Path.Combine(RepositoryRoot, "assets.local.ini");
-                if (OriginalSaveExportTemplateResolver.ConfiguredTemplate(config) is { } configured)
-                {
-                    ExportSavWithTemplate(configured);
-                    return;
-                }
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException
-                or ArgumentException or NotSupportedException)
-            {
-                _pendingSavOutputPath = null;
-                ShowSaveAsMessage($"Not exported: {ex.Message}");
-                return;
-            }
-
-            var dialog = SavTemplateDialog;
-            var folder = _lastSavTemplateFolder is { } last && Directory.Exists(last)
-                ? last : OS.GetSystemDir(OS.SystemDir.Documents);
-            dialog.CurrentDir = folder;
-            dialog.PopupCentered();
+            ExportSav(path);
             return;
         }
 
@@ -1206,21 +1156,21 @@ public partial class MainGameScreen : Control
         }
     }
 
-    private void ExportSavWithTemplate(string templatePath)
+    private void ExportSav(string outputPath)
     {
-        var outputPath = _pendingSavOutputPath;
-        _pendingSavOutputPath = null;
-        if (outputPath is null) return;
-
         try
         {
-            var result = OriginalSaveExporter.ExportFile(Session, templatePath, outputPath);
-            _lastSavTemplateFolder = Path.GetDirectoryName(templatePath);
+            var config = SavConfigPathForCheck ?? Path.Combine(RepositoryRoot, "assets.local.ini");
+            var templatePath = SavTemplatePathForCheck ?? OriginalSaveExportTemplateResolver.ConfiguredTemplate(config);
+            var result = templatePath is null
+                ? OriginalSaveExporter.ExportFile(Session, outputPath)
+                : OriginalSaveExporter.ExportFile(Session, templatePath, outputPath);
             _lastSaveAsFolder = Path.GetDirectoryName(outputPath);
             var aliases = result.Export.Report.Aliases;
             var omitted = result.Export.Report.Omitted;
             var details = $"Exported original-compatible SAV to '{result.OutputPath}'. "
-                + $"Template: '{templatePath}' (SHA-256 {result.TemplateSha256})."
+                + (templatePath is null ? "Used built-in window and interface settings."
+                    : $"Template: '{templatePath}' (SHA-256 {result.TemplateSha256}).")
                 + string.Concat(aliases.Select(a => $"\n{a.ArmyId} slot {a.Slot}: '{a.NativeName}' → '{a.ExportedName}'"))
                 + string.Concat(omitted.Select(item => $"\nNot in original format: {item}"));
             ShowSaveAsMessage($"Exported original-compatible SAV to '{result.OutputPath}'. "

@@ -49,7 +49,7 @@ public partial class OriginalSavSaveAsCheck : Node
         var profile = new OriginalSaveUiProfile(
             Enumerable.Range(0, 16).Select(_ => new OriginalNationUi(1, 0,
                 [0, 0, 400, 300], [400, 0, 300, 200], [400, 200, 300, 260], 40, 80, 0, 10, 5)).ToArray(),
-            0, 0, 600, 800);
+            0, 0, 720, 960);
         var source = new SaveGame(GameDataSchema.CurrentVersion, "check", "check",
             session.State.ScenarioId, session.State.WorldId, session.State.RulesetId, session.State);
         File.WriteAllBytes(template, OriginalSaveCodec.Encode(
@@ -63,34 +63,10 @@ public partial class OriginalSavSaveAsCheck : Node
             && saveDialog.Filters[1].Contains("*.json"), "Save As offers original-compatible SAV first, then native JSON");
         saveDialog.Visible = false;
 
-        var cancelled = Path.Combine(folder, "cancelled.sav");
-        saveDialog.EmitSignal(FileDialog.SignalName.FileSelected, cancelled);
-        Check(game.SavTemplatePendingForCheck && game.SavTemplateDialog.Visible,
-            "SAV output waits for a separate original-template dialog");
-        game.SavTemplateDialog.Visible = false;
-        game.SavTemplateDialog.EmitSignal(FileDialog.SignalName.Canceled);
-        Check(!game.SavTemplatePendingForCheck && !File.Exists(cancelled), "template cancel writes nothing");
-
-        var missing = Path.Combine(folder, "missing-output.sav");
-        game.SaveAsForCheck(missing);
-        game.SavTemplateDialog.Visible = false;
-        game.SavTemplateForCheck(Path.Combine(folder, "missing-template.sav"));
-        Check(!File.Exists(missing) && game.SaveMessageForCheck.StartsWith("Not exported:", StringComparison.Ordinal),
-            "missing template refuses without output");
-
-        var malformedTemplate = Path.Combine(folder, "malformed-template.sav");
-        File.WriteAllBytes(malformedTemplate, [1, 2, 3]);
-        var malformedOutput = Path.Combine(folder, "malformed-output.sav");
-        game.SaveAsForCheck(malformedOutput);
-        game.SavTemplateDialog.Visible = false;
-        game.SavTemplateForCheck(malformedTemplate);
-        Check(!File.Exists(malformedOutput) && game.SaveMessageForCheck.StartsWith("Not exported:", StringComparison.Ordinal),
-            "malformed template refuses without a partial output");
-
         var output = Path.Combine(folder, "export.sav");
-        game.SaveAsForCheck(output);
-        game.SavTemplateDialog.Visible = false;
-        game.SavTemplateForCheck(template);
+        game.SavConfigPathForCheck = Path.Combine(folder, "absent.ini");
+        saveDialog.EmitSignal(FileDialog.SignalName.FileSelected, output);
+        Check(game.FindChild("SavTemplateDialog", owned: false) is null, "no second file picker opens");
         Check(File.Exists(output), "the production Save As callback wrote a real SAV");
         if (File.Exists(output))
         {
@@ -111,15 +87,25 @@ public partial class OriginalSavSaveAsCheck : Node
         game.SavConfigPathForCheck = config;
         var configuredOutput = Path.Combine(folder, "configured-export.sav");
         game.SaveAsForCheck(configuredOutput);
-        Check(!game.SavTemplatePendingForCheck && File.Exists(configuredOutput),
+        Check(File.Exists(configuredOutput),
             "a configured private template exports without another dialog");
-        Check(File.ReadAllBytes(output).SequenceEqual(File.ReadAllBytes(configuredOutput)),
-            "configured and dialog-selected templates produce the same SAV");
+        Check(OriginalSaveCodec.Decode(File.ReadAllBytes(output)).Trailer.MainClientWidth == 800
+            && OriginalSaveCodec.Decode(File.ReadAllBytes(configuredOutput)).Trailer.MainClientWidth == 960,
+            "built-in settings ignore adjacent saves and a configured profile overrides them");
+        var bad = Path.Combine(folder, "bad.sav");
+        game.SavTemplatePathForCheck = Path.Combine(folder, "missing.sav");
+        game.SaveAsForCheck(bad);
+        Check(!File.Exists(bad) && game.SaveMessageForCheck.StartsWith("Not exported:"), "missing explicit template refuses");
+        File.WriteAllBytes(Path.Combine(folder, "malformed.sav"), [1, 2, 3]);
+        game.SavTemplatePathForCheck = Path.Combine(folder, "malformed.sav");
+        game.SaveAsForCheck(bad);
+        Check(!File.Exists(bad) && game.SaveMessageForCheck.StartsWith("Not exported:"), "malformed explicit template refuses");
+        game.SavTemplatePathForCheck = null;
         game.SavConfigPathForCheck = null;
 
         var outputHash = SHA256.HashData(File.ReadAllBytes(output));
         game.SaveAsForCheck(output);
-        Check(!game.SavTemplatePendingForCheck && game.SaveMessageForCheck.Contains("already exists", StringComparison.Ordinal)
+        Check(game.SaveMessageForCheck.Contains("already exists", StringComparison.Ordinal)
             && outputHash.SequenceEqual(SHA256.HashData(File.ReadAllBytes(output))),
             "an existing SAV is never replaced");
 
@@ -146,8 +132,6 @@ public partial class OriginalSavSaveAsCheck : Node
         AddChild(battleGame);
         var battleOutput = Path.Combine(folder, "battle-refused.sav");
         battleGame.SaveAsForCheck(battleOutput);
-        battleGame.SavTemplateDialog.Visible = false;
-        battleGame.SavTemplateForCheck(template);
         Check(!File.Exists(battleOutput) && battleGame.SaveMessageForCheck.Contains("OPEN_BATTLE", StringComparison.Ordinal),
             "the real screen reports the bridge's open-battle refusal");
     }
@@ -162,11 +146,8 @@ public partial class OriginalSavSaveAsCheck : Node
         var before = session.State;
         var game = new MainGameScreen { Session = session, RepositoryRoot = GameDataContext.RepositoryRoot };
         AddChild(game);
+        game.SavTemplatePathForCheck = template;
         game.SaveAsForCheck(output);
-        if (!game.SavTemplatePendingForCheck)
-            throw new InvalidOperationException(game.SaveMessageForCheck);
-        game.SavTemplateDialog.Visible = false;
-        game.SavTemplateForCheck(template);
         Check(File.Exists(output), "private UI-exported SAV was written to the new destination");
         if (!File.Exists(output)) return;
         OriginalSaveLayout.Validate(File.ReadAllBytes(output));

@@ -400,6 +400,15 @@ try {
     if (-not (Select-String -LiteralPath $italyLog -Pattern 'ItalyLaunchCheck: exiting with code 0' -Quiet)) {
         Fail "the Italy launch did not report success; see $italyLog."
     }
+    # Older release tags do not contain the SAV check.
+    if (Test-Path -LiteralPath (Join-Path $GodotDir 'Checks/OriginalSavSaveAsCheck.tscn')) {
+        $savLog = Join-Path $VerifyRoot 'sav-export-check.log'
+        Set-OverrideMainScene -GameDirectory $VerifyGame -ScenePath 'res://Checks/OriginalSavSaveAsCheck.tscn'
+        $code = Invoke-WithScrubbedEnvironment -Executable $VerifyExe -Arguments @('--headless') -LogPath $savLog
+        if ($code -ne 0 -or -not (Select-String -LiteralPath $savLog -Pattern 'OriginalSavSaveAsCheck: exiting with code 0' -Quiet)) {
+            Fail "the packaged SAV export check failed. See $savLog."
+        }
+    }
     # 2. Windowed: the screenshot tour loads the scenario and saves a frame to prove it rendered.
     if (Test-Path -LiteralPath $ScreenshotDir) { Remove-Item -LiteralPath $ScreenshotDir -Recurse -Force }
     New-Item -ItemType Directory -Force -Path $ScreenshotDir | Out-Null
