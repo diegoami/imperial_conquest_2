@@ -19,6 +19,10 @@ and choose the x64 installer (`-setup.exe`) or the portable x64 ZIP. For the ZIP
 extract the archive before launching the game. Check [Releases](https://github.com/diegoami/imperial_conquest_2/releases)
 for subsequent builds.
 
+### Save a campaign
+
+For a Classical Faithful campaign on the strategic map, use **File → Save As**, choose **Original-compatible SAV** and enter a new filename. The game supplies window and interface settings automatically. You do not need another SAV. An explicitly configured `[sav-export]` template in `assets.local.ini` still takes precedence. Existing SAV files are never replaced. Choose **Native JSON** to keep all remake-specific progress and use ordinary Save on the same file. Strategist demos are read-only.
+
 ### 1. Install the source-build tools
 
 - The **.NET 10 SDK**.
