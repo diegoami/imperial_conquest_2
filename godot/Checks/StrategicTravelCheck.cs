@@ -679,10 +679,9 @@ public partial class StrategicTravelCheck : Node
         main.StrategicTravel.Skip(); main.StrategicTravel.Skip();
         Require(saved && File.Exists(savePath) && main.Session.LastBattles.Count == 0,
             "real Save reentrancy replaces LastBattles during retained arrival completion");
-        Require(main.ActiveOverlay is BattleResultScreen && main.DisplayState.CityById("target")!.Owner == "north",
-            "arrival reconciles capture then opens exactly retained siege result across Save callback");
-        if (main.ActiveOverlay is BattleResultScreen result) result.Close();
-        Require(main.ActiveOverlay is not BattleResultScreen, "reentrant completion cannot duplicate siege result");
+        Require(main.ActiveOverlay is not BattleResultScreen && main.DisplayState.CityById("target")!.Owner == "north"
+            && main.CommandLog.History.Entries.Count(entry => entry.StartsWith("Siege ·")) == 1,
+            "arrival logs the siege exactly once without a siege dialog across Save callback");
         await Capture(_pack + "-siege-arrival", "Real siege/capture arrived; retained result was presented once despite Save replacing Last*.");
         File.Delete(savePath);
     }
@@ -728,7 +727,7 @@ public partial class StrategicTravelCheck : Node
         Require(saved && session.LastSeatFalls.Count == 0, "reentrant Save replaced mutable falls without losing retained output");
         var battles = 0;
         while (main.ActiveOverlay is BattleResultScreen result && battles++ < 10) result.Close();
-        Require(battles > 0 && main.ActiveOverlay is GameEndScreen, "arrival battle results precede the exact fallen-seat window");
+        Require(main.CommandLog.Text.Contains("Siege ·") && main.ActiveOverlay is GameEndScreen, "siege is logged before the fallen-seat window");
         if (main.ActiveOverlay is GameEndScreen fall) fall.Continue();
         Require(main.ActiveOverlay is HotseatHandoffScreen { Info.NextNationId: "east" },
             "fallen-seat window precedes exactly the next human handoff across Save reentrancy");

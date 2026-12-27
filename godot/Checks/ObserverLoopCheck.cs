@@ -49,8 +49,8 @@ public partial class ObserverLoopCheck : Control
             Check(main.ObserverPlayback.IsRunning && !main.ObserverPresentationPaused, "direct launch starts running");
             Check(main.ObserverLoopNation is not null && main.Session.State.Nations.Count(n => main.ObserverWatches(n.Id)) == 1,
                 "loop watches exactly one live civilization even when remembered list is empty");
-            Check(main.ObserverFollowChoice.ButtonPressed && main.ObserverFollowChoice.Disabled && main.ObserverSpeedChoice.GetSelectedId() == 50,
-                "loop applies slow follow without using remembered fast settings");
+            Check(main.ObserverFollowChoice.ButtonPressed && main.ObserverFollowChoice.Disabled && main.ObserverSpeedChoice.GetSelectedId() == 800 && !main.ObserverSpeedChoice.Disabled,
+                "loop follows moves and respects campaign speed");
             main.ObserverPause(); var state = main.Session.State;
             main._Process(20);
             Check(main.Session.State == state, "paused loop neither advances nor restarts");

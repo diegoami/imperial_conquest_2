@@ -26,6 +26,7 @@ public partial class NewsLogPanel : Control
         MouseFilter = MouseFilterEnum.Ignore;
 
         var panel = UiKit.MakePanel(AppTheme.NewsPanel);
+        if (!ShowHeader) panel.AddThemeStyleboxOverride("panel", new StyleBoxEmpty());
         panel.SetAnchorsPreset(LayoutPreset.FullRect);
         panel.MouseFilter = MouseFilterEnum.Stop;
         AddChild(panel);
@@ -43,10 +44,11 @@ public partial class NewsLogPanel : Control
             header.AddChild(UiKit.MakeButton("Dismiss", Dismiss, AppTheme.Button));
         }
 
-        _text = new RichTextLabel
+        _text = new ZoomableLog
         {
             CustomMinimumSize = new Vector2(0, 1),
             SizeFlagsVertical = SizeFlags.ExpandFill,
+            TooltipText = "News · Ctrl+wheel to resize text",
             ScrollActive = true,
             ScrollFollowing = false,
             BbcodeEnabled = false,
@@ -90,6 +92,6 @@ public partial class NewsLogPanel : Control
     {
         var lines = AppDiagnostics.Operation(DiagnosticEvent.Command, "news", () => Session.ReadNewsLines(newestFirst: true),
             command: "news", turn: Session.State.Calendar.TurnIndex, nation: Session.State.ActiveNationId);
-        _text.Text = string.Join('\n', lines);
+        _text.Text = string.Join('\n', lines.Where(line => !string.IsNullOrWhiteSpace(line) && line != "News log:").Select(line => line.Trim()));
     }
 }

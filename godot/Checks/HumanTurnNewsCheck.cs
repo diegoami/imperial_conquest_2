@@ -67,7 +67,7 @@ public partial class HumanTurnNewsCheck : Node
         var last = main.Session.State.NewsLog.Slots.Last(e => !string.IsNullOrWhiteSpace(e.Text)).Text;
         var bar = text.GetVScrollBar();
         Check(main.NewsLog.Visible && text.Text.Contains(last, StringComparison.Ordinal), "human view shows the latest reports");
-        Check(text.Text.StartsWith("News log:\n  " + main.Session.State.NewsLog.Slots.Last().Text, StringComparison.Ordinal),
+        Check(text.Text.StartsWith(last.Trim(), StringComparison.Ordinal),
             "newest entry is first without reversing its multiline detail");
         Check(bar.Value <= bar.MinValue + 1, "report view opens at the newest top");
     }
@@ -82,8 +82,13 @@ public partial class HumanTurnNewsCheck : Node
         await Settle();
         Latest(main);
         Check(session.State == before && events == 0, "initial presentation changes no state/RNG and publishes no command events");
-        ((Button)main.Panels.Frame("News").FindChild("NewsClose", true, false))
-            .EmitSignal(Button.SignalName.Pressed);
+        foreach (var log in new[] { Text(main), main.CommandLog })
+        {
+            var size = log.GetThemeFontSize("normal_font_size");
+            log._GuiInput(new InputEventMouseButton { CtrlPressed = true, Pressed = true, ButtonIndex = MouseButton.WheelUp });
+            Check(log.GetThemeFontSize("normal_font_size") == size + 1, "Ctrl+wheel enlarges each log");
+        }
+        main.Panels.Toggle("News").ButtonPressed = false;
         main.SubmitForCheck("status");
         Check(!main.NewsLog.Visible, "ordinary commands respect dismissal within the current turn");
         main.NewsLog.Toggle();

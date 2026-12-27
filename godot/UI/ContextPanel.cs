@@ -79,6 +79,7 @@ public partial class ContextPanel : Control
     public override void _Ready()
     {
         var panel = UiKit.MakePanel(UiKit.PanelColor);
+        panel.AddThemeStyleboxOverride("panel", new StyleBoxEmpty());
         panel.SetAnchorsPreset(LayoutPreset.FullRect);
         AddChild(panel);
 
@@ -96,6 +97,7 @@ public partial class ContextPanel : Control
 
     public void ShowNationOverview()
     {
+        _scroll.ScrollVertical = 0;
         _selection = Selection.None();
         Rebuild();
     }
@@ -109,6 +111,7 @@ public partial class ContextPanel : Control
     {
         _viewedNationId = nationId;
         _viewedNationSet = true;
+        _scroll.ScrollVertical = 0;
         _selection = Selection.None();
         Rebuild();
     }
@@ -138,18 +141,21 @@ public partial class ContextPanel : Control
 
     public void ShowCity(string cityId)
     {
+        _scroll.ScrollVertical = 0;
         _selection = Selection.ForCity(cityId);
         Rebuild();
     }
 
     public void ShowArmy(string armyId)
     {
+        _scroll.ScrollVertical = 0;
         _selection = Selection.ForArmy(armyId);
         Rebuild();
     }
 
     public void ShowFleet(string fleetId)
     {
+        _scroll.ScrollVertical = 0;
         _selection = Selection.ForFleet(fleetId);
         Rebuild();
     }
@@ -162,6 +168,7 @@ public partial class ContextPanel : Control
     /// </summary>
     public void ShowUnitList(MapEntityKind entity, string id)
     {
+        _scroll.ScrollVertical = 0;
         _selection = Selection.ForUnitList(entity, id);
         Rebuild();
     }
@@ -177,6 +184,7 @@ public partial class ContextPanel : Control
     /// </summary>
     public void ShowMercenariesAtCity(string cityId)
     {
+        _scroll.ScrollVertical = 0;
         _selection = Selection.ForUnitList(MapEntityKind.City, cityId);
         _showMercenariesForCity = true;
         Rebuild();
@@ -287,13 +295,8 @@ public partial class ContextPanel : Control
     private void Blank() => _content.AddChild(PanelLabel(string.Empty, AppTheme.Spacer, UiKit.TextColor));
 
     /// <summary>
-    /// T140 (bug #718): the viewed nation's status panel, populated from
-    /// <see cref="NationStatusModel.Build"/>. The own nation's panel carries the full list (Leader,
-    /// Capital, Cities, CityNames, Population, Unity, Tax rate, Mobilized, Treasury, the relations
-    /// matrix, the training section); the foreign panel adds Population/Unity/Tax rate and every
-    /// relation, but withholds Mobilized and Treasury. A relation row whose
-    /// <see cref="NationStatusLine.IsRed"/> is true (a conquered nation) is drawn in this class's
-    /// <see cref="ConqueredRowColor"/>.
+    /// Keep the full status model for the selected nation. In the compact panel group current
+    /// enemies and trading partners, preserving restrictions on foreign finances and mobilization.
     /// </summary>
     private void BuildViewedNationPanel()
     {
@@ -315,12 +318,25 @@ public partial class ContextPanel : Control
             return;
         }
 
-        Heading("Nation Overview");
-        Fact(nation.Name);
+        Heading(nation.Name);
         _viewedNationLines = NationStatusModel.Build(
             DisplayState, Session.Ruleset, viewed, viewerNationId: Session.IsObserverMode ? viewed : DisplayState.ActiveNationId);
         foreach (var line in _viewedNationLines)
         {
+            if (line.Key == NationStatusModel.RelationsSpacerKey
+                || line.Key.StartsWith(NationStatusModel.RelationKeyPrefix, StringComparison.Ordinal)) continue;
+            if (line.Key == "international_relations_header")
+            {
+                var codes = Session.Ruleset.Diplomacy.StateCodes;
+                var partners = DisplayState.Nations.Where(n => !n.Eliminated && n.Id != viewed
+                    && DisplayState.Relations.IndexOf(viewed) >= 0 && DisplayState.Relations.IndexOf(n.Id) >= 0)
+                    .Select(n => (n.Name, Code: DisplayState.Relations.Get(viewed, n.Id))).ToArray();
+                var wars = partners.Where(p => p.Code == codes.War).Select(p => p.Name);
+                var trade = partners.Where(p => p.Code == codes.Trade || p.Code == codes.Alliance).Select(p => p.Name);
+                if (wars.Any()) Fact("At war with: " + string.Join(", ", wars));
+                if (trade.Any()) Fact("Trading with: " + string.Join(", ", trade));
+                continue;
+            }
             var color = line.IsRed ? ConqueredRowColor : UiKit.TextColor;
             if (string.Equals(line.Key, NationStatusModel.TrainingHeaderKey, StringComparison.Ordinal))
             {
@@ -412,7 +428,7 @@ public partial class ContextPanel : Control
 
         // Keep the army's owner and total together at the top; the detailed model keeps its
         // original field order for callers that compare against the original information window.
-        Heading("Army");
+        Heading($"{UnitLabels.Army(DisplayState, army.Id)} · ({army.X}, {army.Y})");
         var ownerLine = lines.First(line => line.Key == InformationPanelModel.ArmyOfKey);
         Fact($"{ownerLine.Text} · {InformationWords.Grouped(army.TotalTroops)} troops");
         foreach (var line in lines)
@@ -450,7 +466,7 @@ public partial class ContextPanel : Control
             ? InformationPanelModel.OwnFleet(DisplayState, Session.World, Session.Ruleset, fleet, revealCarriedArmy: Session.IsObserverMode)
             : InformationPanelModel.ForeignFleet(DisplayState, Session.World, Session.Ruleset, fleet);
 
-        Heading("Fleet");
+        Heading($"{UnitLabels.Fleet(DisplayState, fleet.Id)} · ({fleet.X}, {fleet.Y})");
         var carriedArmy = fleet.CarriedArmyId is { } armyId ? DisplayState.ArmyById(armyId) : null;
         foreach (var line in lines)
         {

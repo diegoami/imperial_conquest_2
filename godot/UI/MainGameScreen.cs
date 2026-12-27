@@ -445,9 +445,15 @@ public partial class MainGameScreen : Control
             SizeFlagsHorizontal = SizeFlags.ShrinkCenter,
         };
         var overview = new VBoxContainer();
-        overview.AddChild(_areaMapView.BuildStrip());
+        var tools = _areaMapView.BuildStrip();
+        overview.AddChild(tools);
         overview.AddChild(_areaMapView);
         sideColumn.AddPanel("Overview", "Overview map", overview, 2f, scroll: true);
+
+        var filters = new Button { Name = "MapTools", Text = "Icons", ToggleMode = true, ButtonPressed = true };
+        UiKit.SetHint(filters, "Show or hide overview map controls", true);
+        filters.Toggled += visible => tools.Visible = visible;
+        sideColumn.Toggles.AddChild(filters);
 
         _contextPanel = new ContextPanel
         {
@@ -3027,11 +3033,7 @@ public partial class MainGameScreen : Control
             return; // AI observation never waits for automatic battle-result dialogs.
         }
 
-        // T25 (plan #474): every BattleResult this Submit call produced -- a human attack/siege, or any AI
-        // seat's own battle played within an "end" -- queues its own BattleResultScreen. Shown one at a
-        // time (ShowNextOverlay drains the queue as each is closed), so more than one battle in a single
-        // "end" never stacks silently.
-        //
+        // Drain routed reports in encounter order. Sieges go straight to the log.
         // T116: which of those battles are shown now is the router's call. A battle fought against a
         // human seat that is not active once this call returns is held for that seat and released at its
         // own turn start; a battle with no human side, a human's own attack, or one against the seat this
@@ -3232,11 +3234,7 @@ public partial class MainGameScreen : Control
         // unchanged: the hand-off first, then the battles routed to the seat it hands to.
         if (_pendingGameEndOverlays.Count > 0)
         {
-            if (_pendingBattleOverlays.Count > 0)
-            {
-                ShowBattleResultOverlay(_pendingBattleOverlays.Dequeue());
-                return;
-            }
+            if (ShowNextBattle()) return;
 
             ShowGameEndOverlay(_pendingGameEndOverlays.Dequeue());
             return;
@@ -3247,11 +3245,7 @@ public partial class MainGameScreen : Control
             return;
         }
 
-        if (_pendingBattleOverlays.Count > 0)
-        {
-            ShowBattleResultOverlay(_pendingBattleOverlays.Dequeue());
-            return;
-        }
+        if (ShowNextBattle()) return;
 
         // T139: the active seat's own offer of peace comes after its battle windows. An offer is raised
         // by the battle that precedes it, so by now the battle window has been shown and closed; one for
@@ -3467,6 +3461,39 @@ public partial class MainGameScreen : Control
             CompleteTacticalCommand(following);
         };
         ShowOverlay(ended);
+    }
+
+    private bool ShowNextBattle()
+    {
+        while (_pendingBattleOverlays.TryDequeue(out var battle))
+        {
+            if (battle.Kind == Engine.Battle.BattleKind.Siege)
+            {
+                ReportSiege(battle);
+                continue;
+            }
+            ShowBattleResultOverlay(battle);
+            return true;
+        }
+        return false;
+    }
+
+    private void ReportSiege(Engine.Battle.BattleResult battle)
+    {
+        var city = Session.State.CityById(battle.DefenderId)?.Name ?? battle.DefenderId;
+        var attacker = Session.State.NationById(battle.AttackerNationId)?.Name ?? battle.AttackerNationId;
+        var outcome = battle.AttackerWon ? $"{attacker} takes {city}" : $"{city} holds against {attacker}";
+        var report = BattleResultViewModel.FromResult(battle);
+        string NationName(string id) => Session.State.NationById(id)?.Name ?? id;
+        var details = new[]
+        {
+            report.WinnerCasualtiesText(NationName(report.WinnerNationId)),
+            report.LoserCasualtiesText(NationName(report.LoserNationId)),
+            report.FailedSiegeShortfallText() ?? report.EmptiedBesiegerText(),
+            report.SiegeCityText(city),
+        };
+        CommandLog.AppendResult($"Siege · {outcome} ({battle.AttackerPower:N0} vs {battle.DefenderPower:N0}).",
+            string.Join("\n", details.Where(line => line is not null)));
     }
 
     private void ShowBattleResultOverlay(Engine.Battle.BattleResult battle) =>

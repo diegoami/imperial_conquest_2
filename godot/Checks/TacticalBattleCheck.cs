@@ -976,12 +976,9 @@ public partial class TacticalBattleCheck : Node
         // A siege.
         var siege = Build(ToySiegeSession());
         siege.SubmitForCheck("besiege-city north-army-1 meridia");
-        Check(
-            siege.ActiveOverlay is BattleResultScreen,
-            $"a siege shows the battle-result window as on main (got {siege.ActiveOverlay?.GetType().Name ?? "null"})");
+        Check(siege.ActiveOverlay is null && siege.CommandLog.Text.Contains("Siege ·")
+            && siege.CommandLog.Text.Contains("Meridia"), "a siege logs the city and outcome without a popup");
         Check(siege.Session.OpenTacticalBattle is null, "a siege opens no battle screen");
-        if (siege.ActiveOverlay is BattleResultScreen report)
-            Check(report.ReportTitleLabel.Text == "Siege Result", "the actual siege popup is explicitly titled Siege Result");
         Free(siege);
 
         // An AI-versus-AI battle played within an end turn.

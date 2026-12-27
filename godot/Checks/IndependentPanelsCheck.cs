@@ -35,6 +35,13 @@ public partial class IndependentPanelsCheck : Control
                         GetWindow().Size = size == new Vector2I(1000, 650) ? new Vector2I(1500, 975) : size;
                     }
                     await Settle();
+                    game.Panels.SetOpen("Overview", true);
+                    var icons = (Button)game.Panels.Toggles.GetNode("MapTools");
+                    var cities = game.AreaMapView.StripButtonForCheck("area_map.show_cities")!;
+                    Check(cities.Size.X <= 24 && cities.Size.Y <= 24, "overview controls fit a single compact row");
+                    icons.ButtonPressed = false;
+                    Check(!cities.IsVisibleInTree() && game.AreaMapView.IsVisibleInTree(), "hide tools independently of map");
+                    icons.ButtonPressed = true;
                     var mapWithoutPanels = 0f;
                     foreach (var button in game.Toolbar.Buttons.Where(button => button.Icon is not null))
                         Check(button.Size.X <= 32.5f && button.Size.Y <= 32.5f

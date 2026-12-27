@@ -409,6 +409,15 @@ try {
             Fail "the packaged SAV export check failed. See $savLog."
         }
     }
+    # Exercise both playback clocks and the Strategist menu from the exported scene.
+    if (Test-Path -LiteralPath (Join-Path $GodotDir 'Checks/ObserverPlaybackCheck.tscn')) {
+        $playbackLog = Join-Path $VerifyRoot 'observer-playback-check.log'
+        Set-OverrideMainScene -GameDirectory $VerifyGame -ScenePath 'res://Checks/ObserverPlaybackCheck.tscn'
+        $code = Invoke-WithScrubbedEnvironment -Executable $VerifyExe -Arguments @('--headless') -LogPath $playbackLog
+        if ($code -ne 0 -or -not (Select-String -LiteralPath $playbackLog -Pattern 'ObserverPlaybackCheck: exiting with code 0' -Quiet)) {
+            Fail "the packaged observer playback check failed. See $playbackLog."
+        }
+    }
     # 2. Windowed: the screenshot tour loads the scenario and saves a frame to prove it rendered.
     if (Test-Path -LiteralPath $ScreenshotDir) { Remove-Item -LiteralPath $ScreenshotDir -Recurse -Force }
     New-Item -ItemType Directory -Force -Path $ScreenshotDir | Out-Null

@@ -68,9 +68,7 @@ public partial class AreaMapView : Control
 
     /// <summary>
     /// The Area-map strip's rows, in display order: the five Show entries, then the six Show
-    /// mercenaries entries (disabled until T113), then Find a city — the audit's §1.5 table order. Six
-    /// columns keep the strip inside the mini-map's own 320&#160;px (and the context panel's 340&#160;px
-    /// floor), so it can never widen the 1500&#160;px design viewport (the task entry's rule).
+    /// mercenaries entries, then Find a city.
     /// </summary>
     private static readonly string[] StripOrder =
     {
@@ -89,13 +87,9 @@ public partial class AreaMapView : Control
     };
 
     /// <summary>
-    /// The strip wraps at six columns. <strong>[designed]</strong>: the audit's §1.5 lists the entries
-    /// and §3.2 lists the original's 13 buttons as one sequence, with no column count (and marks only
-    /// the gold-coin button <c>[open]</c>); searched <c>docs/investigations/</c> for the Area-map toolbar
-    /// layout / column count and found none. Six columns keep the strip inside the mini-map's own
-    /// 320&#160;px (and the context panel's 340&#160;px floor).
+    /// Twelve 24px buttons plus 2px gaps fit within the 320px overview.
     /// </summary>
-    private const int StripColumns = 6;
+    private const int StripColumns = 12;
 
     /// <summary>The one command table the strip's buttons run, the same one the menus and toolbar run.</summary>
     public required GameCommandTable Table { get; init; }
@@ -381,9 +375,16 @@ public partial class AreaMapView : Control
         {
             // A missing texture falls back to the caption, never an empty button (T100's convention).
             button.Text = row.Caption;
+            button.ClipText = true;
+            button.CustomMinimumSize = new Vector2(24, 24);
         }
 
-        if (button.Icon is not null) CompactToolbar.Apply(button);
+        if (button.Icon is not null)
+        {
+            CompactToolbar.Apply(button);
+            button.AddThemeConstantOverride("icon_max_width", 16);
+            button.CustomMinimumSize = new Vector2(24, 24);
+        }
         var commandId = row.Id;
         button.Pressed += () => Table.TryInvoke(commandId);
         return button;

@@ -35,6 +35,20 @@ On development boards a human-side Focus v3 with player reports fought the origi
 
 The recruitment score uses these extra wins relative to heavy infantry for field value. Siege value counts men with archers weighted three times. Light cavalry did well in isolation. Its 7,000 men and price still kept it out of the selected training mix in development. The specialist arm proposed 4,796 archer, 3,364 heavy infantry, 102 heavy cavalry and 101 light infantry orders. These are decisions before order acceptance. Existing and hired units also contribute to army composition. These tests do not establish the best mix for large armies or a universal ranking.
 
+## Did specialization slow expansion?
+
+Yes. This follow-up uses the same confirmation games. Each value is the mean number of cities at the start of the named round across all 242 games per arm. Games that ended earlier retain their terminal count. The [per-game data](../../artifacts/experiments/adaptive/pace.csv) join to confirmation.csv by arm, nation and seed. We checked each journal's terminal hash against that file.
+
+| Policy | Round 100 | Round 200 | Round 300 | Final | Reached 100 cities | Wins | Seats lost |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Baseline | 66.9 | 92.9 | 126.9 | 179.2 | 162 | 45 | 85 |
+| Roles | 56.8 | 84.6 | 116.5 | 178.5 | 155 | 35 | 87 |
+| Specialists | 58.7 | 77.8 | 106.5 | 153.9 | 135 | 24 | 109 |
+
+Among the 131 pairs where both baseline and roles reached 100 cities, roles arrived a median 12 rounds later. For specialists the median delay was 10.5 rounds over 108 pairs. The subsets differ and exclude campaigns that never reached 100. Roles nearly caught up in mean cities but won fewer campaigns. Specialists also lost more seats.
+
+Hunting can draw armies away from towns. Avoiding a fight or arranging transfers can also delay the next siege. The tests below show that concentrating field strength leaves the siege force more vulnerable. The campaigns changed several decisions together, so we cannot assign the delay to one of them.
+
 ## Do the exchanges help?
 
 The two specialist development arms made 1,480 exchanges and 205 one-way transfers, including 117 direct and 88 split-and-join transfers. In 157 one-way cases the recipient had no moves left. From 68 runs we sampled 132 pairs of armies, up to two non-overlapping pairs per run with at least six units each. We held the pooled troops, quality and type counts fixed. Each formation faced the same opponents on both sides over eight seeds, with morale standardized. These 16,896 battles reuse armies and scenarios.

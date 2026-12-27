@@ -12,18 +12,17 @@ public partial class MainGameScreen
 {
     public ObserverDemo? Demo { get; init; }
     private sealed record ObserverEncounter(ObserverBattleReplay? Tactical, BattleResult? Quick, GameState Campaign);
-    public HBoxContainer ObserverViewControls { get; private set; } = null!;
     public Button ObserverWatchButton { get; private set; } = null!;
     public Button ObserverSkipButton { get; private set; } = null!;
     public OptionButton ObserverSpeedChoice { get; private set; } = null!;
-    private HBoxContainer _computerRules = null!;
+    public OptionButton ObserverBattleSpeedChoice { get; private set; } = null!;
     private OptionButton _computerMode = null!;
     private CheckBox _repeatTurn = null!;
     public OptionButton ObserverBattleChoice { get; private set; } = null!;
     public CheckBox ObserverFollowChoice { get; private set; } = null!;
     public bool ObserverPresentationPaused => _observerManuallyPaused;
     public int ObserverTacticalPresentations { get; private set; }
-    private double ObserverSpeed => ObserverLoopActive ? 0.5 : SettingsScreen.Current.ObserverSpeedPercent / 100.0;
+    private double ObserverSpeed => SettingsScreen.Current.ObserverSpeedPercent / 100.0;
     private bool _observerManuallyPaused = true, _observerConfigured, _openingObserverOverlay, _skippingObserverPresentation;
     private bool _observerFollowCurrentRoute;
     private Control? _observerAutomaticOverlay;
@@ -40,17 +39,19 @@ public partial class MainGameScreen
 
     private void BuildObserverPlaybackControls(VBoxContainer root)
     {
-        ObserverViewControls = new HBoxContainer { Name = "ObserverViewControls", Visible = Session.IsObserverMode };
-        ObserverViewControls.AddThemeConstantOverride("separation", AppTheme.DialogGap);
+        // The menu and tactical board share these settings bindings. Keep them out of the layout.
+        var bindings = new Control { Name = "ObserverMenuBindings", Visible = false };
+        root.AddChild(bindings);
         ObserverWatchButton = UiKit.MakeButton("Watch civilizations…", OpenObserverWatchChooser);
         QolCommandIcons.Apply(ObserverWatchButton, "watch", "Watch civilizations");
-        ObserverViewControls.AddChild(ObserverWatchButton);
-        ObserverViewControls.AddChild(UiKit.MakeLabel("Speed", AppTheme.Note, UiKit.TextColor));
+        bindings.AddChild(ObserverWatchButton);
         ObserverSpeedChoice = ObserverPlaybackControls.SpeedChoice();
-        ObserverViewControls.AddChild(ObserverSpeedChoice);
+        bindings.AddChild(ObserverSpeedChoice);
+        ObserverBattleSpeedChoice = ObserverPlaybackControls.SpeedChoice(tactical: true);
+        bindings.AddChild(ObserverBattleSpeedChoice);
         ObserverFollowChoice = new CheckBox { Text = "Follow moves", ButtonPressed = SettingsScreen.Current.ObserverFollowMoves };
         ObserverFollowChoice.Toggled += on => SettingsScreen.Commit(SettingsScreen.Current with { ObserverFollowMoves = on });
-        ObserverViewControls.AddChild(ObserverFollowChoice);
+        bindings.AddChild(ObserverFollowChoice);
         ObserverBattleChoice = new OptionButton { Name = "ObserverBattlePolicy" };
         ObserverBattleChoice.AddItem("Battles: quick results");
         var strategist = Session.ObserverStrategistNationId is not null;
@@ -69,8 +70,7 @@ public partial class MainGameScreen
             });
         };
         ObserverBattleChoice.Visible = strategist;
-        ObserverViewControls.AddChild(ObserverBattleChoice);
-        _computerRules = new HBoxContainer { Visible = Session.IsObserverMode };
+        bindings.AddChild(ObserverBattleChoice);
         _computerMode = new OptionButton { Name = "ComputerBattles" };
         _computerMode.AddItem("Computer vs computer: formula (original)");
         _computerMode.AddItem(Demo is null ? "Computer vs computer: map" : "Computer vs computer: map (historical)");
@@ -85,17 +85,15 @@ public partial class MainGameScreen
             if (CanEditObserverSelection)
                 SettingsScreen.Commit(SettingsScreen.Current with { ObserverRepeatTurn = on });
         };
-        _computerRules.AddChild(_computerMode);
-        _computerRules.AddChild(_repeatTurn);
-        root.AddChild(_computerRules);
+        bindings.AddChild(_computerMode);
+        bindings.AddChild(_repeatTurn);
         ObserverSkipButton = UiKit.MakeButton("Skip current activity", SkipObserverActivity);
         QolCommandIcons.Apply(ObserverSkipButton, "skip", "Skip current activity");
-        ObserverViewControls.AddChild(ObserverSkipButton);
+        ObserverControls.AddChild(ObserverSkipButton);
         ObserverLoopChoice = new CheckBox { Name = "ObserverLoop", Text = "Continuous loop",
             TooltipText = "Watch a random civilization, switch if eliminated, and start a fresh campaign after game end." };
         ObserverLoopChoice.Toggled += SetObserverLoop;
-        ObserverViewControls.AddChild(ObserverLoopChoice);
-        root.AddChild(ObserverViewControls);
+        bindings.AddChild(ObserverLoopChoice);
     }
 
     private bool CanEditObserverSelection => Demo is null && Session.IsObserverMode && !ObserverPlayback.IsRunning
@@ -129,11 +127,8 @@ public partial class MainGameScreen
             : Session.ObserverStrategistNationId is not null && Session.StrategistImprovedGeneral ? 2 : 1);
         ObserverFollowChoice.Disabled = ObserverLoopActive;
         ObserverFollowChoice.SetPressedNoSignal(ObserverLoopActive || SettingsScreen.Current.ObserverFollowMoves);
-        ObserverSpeedChoice.Disabled = ObserverLoopActive;
         ObserverPlaybackControls.Synchronize(ObserverSpeedChoice);
-        if (ObserverLoopActive)
-            for (var i = 0; i < ObserverSpeedChoice.ItemCount; i++)
-                if (ObserverSpeedChoice.GetItemId(i) == 50) ObserverSpeedChoice.Select(i);
+        ObserverPlaybackControls.Synchronize(ObserverBattleSpeedChoice, tactical: true);
         var watched = Session.State.Nations.Count(n => ObserverWatches(n.Id));
         QolCommandIcons.Apply(ObserverWatchButton, "watch", $"Watch civilizations ({watched})");
         if (QolCommandIcons.IsIllustrated(ObserverWatchButton.Icon)) ObserverWatchButton.Text = watched.ToString();
@@ -238,6 +233,12 @@ public partial class MainGameScreen
     private void ShowNextObserverEncounter()
     {
         if (ActiveOverlay is not null || _observerEncounterQueue.Count == 0 || _closing) return;
+        while (_observerEncounterQueue.TryPeek(out var item) && item.Quick is { Kind: BattleKind.Siege } siege)
+        {
+            _observerEncounterQueue.Dequeue();
+            ReportSiege(siege);
+        }
+        if (_observerEncounterQueue.Count == 0) return;
         var next = _observerEncounterQueue.Dequeue();
         StrategicTravel.Paused = true;
         Control screen;
@@ -247,7 +248,7 @@ public partial class MainGameScreen
             var board = new TacticalBattleScreen { Session = Session, RepositoryRoot = RepositoryRoot,
                 InitialView = replay.Frames[0].Before.View, InitialTimeline = replay.Frames, ObserverReplay = replay,
                 ObserverPerspectiveSide = ObserverWatches(replay.Frames[0].Before.View.AttackerNationId) ? 0 : 1,
-                ObserverPaused = () => _observerManuallyPaused, ObserverRate = () => ObserverSpeed };
+                ObserverPaused = () => _observerManuallyPaused, ObserverRate = () => SettingsScreen.Current.ObserverBattleSpeedPercent / 100.0 };
             var audio = new Audio.TacticalPlaybackAudio(Session.Ruleset, () => SettingsScreen.SoundEnabled && !_skippingObserverPresentation, _soundPlayer.PlayTactical);
             board.ExchangeEntered += audio.ExchangeEntered;
             board.ObserverPauseRequested += ToggleObserverPlayback;
