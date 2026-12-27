@@ -2,6 +2,14 @@
 
 [Living rebirth #2275](https://github.com/diegoami/imperial_conquest_2/issues/2275) · [Tactical stacks #2276](https://github.com/diegoami/imperial_conquest_2/issues/2276) · [Campaign counts and hashes](../../artifacts/experiments/living-rebirth/campaigns.csv)
 
+## Follow-up after #2277
+
+Improved now checks for surviving holdings before rebirth. Separately, surviving owners receive the normal quarterly nation update even at nonpositive unity. Classical-faithful keeps both original gates. The investigation below describes the earlier rules at [101923bb](https://github.com/diegoami/imperial_conquest_2/tree/101923bb).
+
+We reran the improved Greece opening, seed 2003116928, with the same campaign settings and probes through round 60. With only the rebirth correction the old hash matched. With recovery enabled as well, Macedonia went from −125 to 300 after round 53 and resumed play for rounds 54–57. Its unity fell to −20 in round 57. It missed turns 53 and 58 and fell in round 58, one round later. Greece still held 37 cities at the checkpoint. This case demonstrates recovery, not an overall improvement in survival. [Paired checkpoints](../../artifacts/experiments/living-rebirth/recovery.csv)
+
+## Original investigation
+
 **Both presets reset a living country. All of its cities remain accounted for.** A separate problem can leave that country idle even if no city rebels. In battle, friendly and opposing units can share a square. A hidden opponent can still be shot by Focus. There is no guarantee of a legal melee attack or a completed result.
 
 Investigation only. Engine, Strategist and data are unchanged between the owner's 65382b17, the audit base c8768964 and the test base d1e1ed2e. The [OpenIC2 report](https://github.com/diegoami/OpenIC2/blob/6a6e7a52ea6d6ee944d792d770fc0d5441c0e518/docs/strategist-v5.md#a-living-nation-that-rises-again) describes the emulation of the original. The tests below run this repository's engine.

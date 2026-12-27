@@ -403,6 +403,8 @@ public sealed record TerrainRules(
 /// False: retain the symmetric improved rule; omitted legacy fields default to false.
 /// The subsequent per-city cooldown remains symmetric under either policy.
 /// </param>
+/// <param name="RebirthRequiresNoCities">Only landless nations can be reborn at nonpositive unity.</param>
+/// <param name="RecoverUnityWithCities">Surviving city owners receive the normal quarterly tick even at nonpositive unity.</param>
 public sealed record EconomyRules(
     int TaxRateDivisor,
     int TaxRateMinPercent,
@@ -477,7 +479,9 @@ public sealed record EconomyRules(
     int BalanceSheetDebtLimitMidStep,
     int BalanceSheetDebtLimitHighStep,
     [property: JsonPropertyName("_provenance")] ProvenanceMap? Provenance = null,
-    bool RebirthPreservesInboundRelations = false);
+    bool RebirthPreservesInboundRelations = false,
+    bool RebirthRequiresNoCities = false,
+    bool RecoverUnityWithCities = false);
 
 /// <summary>
 /// Per-turn supply consumption (<c>docs/design-audit.md</c> §2.9a, <c>investigations/thracia-supply-morale.md</c>).

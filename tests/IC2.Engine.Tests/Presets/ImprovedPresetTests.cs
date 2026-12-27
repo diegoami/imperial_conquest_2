@@ -169,6 +169,8 @@ public class ImprovedPresetTests
             "flags.unitTableCompaction",
             "ai.resupplyStrengthTroopsDivisor",
             "economy.rebirthPreservesInboundRelations",
+            "economy.rebirthRequiresNoCities",
+            "economy.recoverUnityWithCities",
             "victory.defaultCondition",
             "victory.defaultTurnLimit",
             "combat.tactical.midBattleSave",

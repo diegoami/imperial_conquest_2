@@ -81,23 +81,15 @@ public static class Rebellion
     {
         var allegiance = state.NationById(city.Allegiance);
 
-        // (a) [confirmed: decompiled-quarterly-rebellion.md "Answer", 'the test is unity <= 0, the same
-        // "dead" the turn loop and the diplomacy use']: "dead" is unity <= 0 -- the same bare comparison
-        // the rest of the engine already uses for it (QuarterlyNationEconomySystem.cs,
-        // AiDepositionHandler.cs), not a ruleset field of its own. FUN_0044C360 (rebirth), T87
-        // (Rebirth.Run, see its own remarks): rebirth is final [confirmed: report "(a) is final... There
-        // is no fallback to (c) or (d)"] (no fallback to (c)/(d) when it declines) whether or not the
-        // nation's own qualifying-city count actually clears Rebirth.Run's own threshold -- Rebirth.Run
-        // itself returns state unchanged when it does not, which this branch simply returns as-is, same
-        // as always. allegiance is null only if city.Allegiance names no known nation, which never
-        // happens on a production path (every nation record persists for the scenario's life); treated
-        // the same as "dead" defensively rather than throwing.
+        // FUN_0044C204 uses unity alone. Rebirth is final even when too few cities
+        // qualify. Improved routes a surviving owner through ordinary defection first.
         if (allegiance is null)
         {
             return state;
         }
 
-        if (allegiance.Unity <= 0)
+        if (allegiance.Unity <= 0 &&
+            (!ruleset.Economy.RebirthRequiresNoCities || state.CountCitiesOwnedBy(allegiance.Id) == 0))
         {
             // T146: the reborn nation's own leader-name pool from the world, so Rebirth.Run's one draw
             // writes the name it selects; a world without a pool passes null and Rebirth.Run leaves the
