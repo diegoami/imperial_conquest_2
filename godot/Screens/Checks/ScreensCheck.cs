@@ -235,15 +235,9 @@ public partial class ScreensCheck : Node
     /// (Gaul) — a siege the attacker loses, 20,720 attack against 34,050 defense. A failed siege costs
     /// the besieger its own attrition through <c>BattleCasualties</c> (1,872 troops on this scenario's
     /// seed), but the unchanged screen printed only the winner's figure ("Gaul's casualties: 0"), never
-    /// the city's own before/after erosion, and never how far short the attack fell. This opens the real
-    /// <see cref="BattleResultScreen"/> through <see cref="MainGameScreen.SubmitForCheck"/> and reads
-    /// every rendered <see cref="Label"/>.
+    /// the city's own before/after erosion, and never how far short the attack fell. Read the same details
+    /// from the log tooltip after a real command.
     /// </summary>
-    /// <remarks>
-    /// Written to compile and run against the screen <em>before</em> this bug's fix — where the text
-    /// assertions below fail — and against the fixed screen, where they pass; that is why it walks the
-    /// labels generically instead of reading fields the fix adds.
-    /// </remarks>
     private void CheckAFailedSiegeShowsBothSidesAndTheCitysAttrition()
     {
         var resolved = GameDataContext.Repository.Resolve("classical-mediterranean");
@@ -282,19 +276,9 @@ public partial class ScreensCheck : Node
 
         mainGame.SubmitForCheck("besiege-city army-0 felsina");
 
-        Check(
-            mainGame.ActiveOverlay is BattleResultScreen,
-            $"bug #499: besieging Felsina through MainGameScreen opens the battle-result screen "
-            + $"(got {mainGame.ActiveOverlay?.GetType().Name ?? "null"})");
-
-        if (mainGame.ActiveOverlay is not BattleResultScreen screen)
-        {
-            RemoveChild(mainGame);
-            QueueFixtureFree(mainGame);
-            return;
-        }
-
-        var result = screen.Result;
+        Check(mainGame.ActiveOverlay is null && mainGame.CommandLog.LatestResult.Contains("Felsina holds"),
+            "bug #499: the siege outcome appears in the log without a popup");
+        var result = mainGame.Session.LastBattles.Single();
 
         Check(
             result.Kind == BattleKind.Siege && !result.AttackerWon,
@@ -306,14 +290,14 @@ public partial class ScreensCheck : Node
             + $"besieger's own attrition in LoserCasualties (army-0 lost {result.LoserCasualties}; the "
             + $"defending city's side lost {result.WinnerCasualties})");
 
-        var text = LabelText(screen);
-        var winnerName = screen.Session.State.NationById(result.WinnerNationId)?.Name ?? result.WinnerNationId;
-        var loserName = screen.Session.State.NationById(result.LoserNationId)?.Name ?? result.LoserNationId;
+        var text = mainGame.CommandLog.TooltipText;
+        var winnerName = mainGame.Session.State.NationById(result.WinnerNationId)?.Name ?? result.WinnerNationId;
+        var loserName = mainGame.Session.State.NationById(result.LoserNationId)?.Name ?? result.LoserNationId;
 
         Check(
             text.Contains($"{winnerName}'s casualties: {result.WinnerCasualties}", StringComparison.Ordinal)
             && text.Contains($"{loserName}'s casualties: {result.LoserCasualties}", StringComparison.Ordinal),
-            $"bug #499: the screen shows both sides' casualties "
+            $"bug #499: the tooltip shows both sides' casualties "
             + $"('{winnerName}'s casualties: {result.WinnerCasualties}' and "
             + $"'{loserName}'s casualties: {result.LoserCasualties}')");
 
@@ -322,7 +306,7 @@ public partial class ScreensCheck : Node
             + $"{result.AttackerPower} against {result.DefenderPower}.";
         Check(
             text.Contains(shortfallLine, StringComparison.Ordinal),
-            $"bug #499: the screen says the attack fell short, with both powers, as exactly "
+            $"bug #499: the tooltip says the attack fell short, with both powers, as exactly "
             + $"'{shortfallLine}'");
 
         Check(
@@ -333,12 +317,12 @@ public partial class ScreensCheck : Node
             && text.Contains(
                 $"population {result.CityPopulationThousandsBefore}k -> {result.CityPopulationThousandsAfter}k",
                 StringComparison.Ordinal),
-            $"bug #499: the screen shows the city's before/after loyalty, fortification and population "
+            $"bug #499: the tooltip shows the city's before/after loyalty, fortification and population "
             + $"({result.CityLoyaltyBefore} -> {result.CityLoyaltyAfter}, "
             + $"{result.CityFortificationPercentBefore}% -> {result.CityFortificationPercentAfter}%, "
             + $"{result.CityPopulationThousandsBefore}k -> {result.CityPopulationThousandsAfter}k)");
 
-        screen.Close();
+
         RemoveChild(mainGame);
         QueueFixtureFree(mainGame);
     }

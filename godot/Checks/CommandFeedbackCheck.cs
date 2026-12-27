@@ -361,7 +361,7 @@ public partial class CommandFeedbackCheck : Control
     }
 
     private void CheckTooltipCarriesTheWholeBlock() => Check(
-        _lastCommandLabel.TooltipText == _mainGame.LastCommandText, "the tooltip preserves the whole latest result");
+        _lastCommandLabel.TooltipText.EndsWith(_mainGame.LastCommandText, StringComparison.Ordinal), "the tooltip preserves the whole latest result");
 
     private string[] LatestResultTail() => _mainGame.LastCommandText.Split('\n').TakeLast(3).ToArray();
 

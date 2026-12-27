@@ -28,11 +28,12 @@ public partial class CommandHistoryPanel : ZoomableLog
 
     public override void _Process(double delta) => SynchronizeViewer();
 
-    public void AppendResult(string result)
+    public void AppendResult(string result, string? details = null)
     {
         SynchronizeViewer();
         History.Append(result);
         RefreshText();
+        if (details is not null) TooltipText += "\n" + details;
     }
 
     public void SynchronizeViewer()

@@ -16,7 +16,7 @@ Uncheck **Strategist → Show playback toolbar** to reclaim its row. The menu st
 
 Use **Map**, **Selection**, **News** and **Log** to open or close individual panels. **Icons** hides the overview controls without clearing highlights. Drag a divider to resize two panels. Hold Ctrl and scroll over Selection, News or Log to resize that panel's text. Selecting a different object returns to the top of its details. The nation summary groups current enemies and trading partners, including allies who provide trade income.
 
-Sieges appear in **Log** with the city, outcome and attack and defence strengths. They no longer pause play. Observers can still request the detailed report through **Latest battles**.
+Sieges appear in **Log** with the city, outcome and attack and defence strengths. Hover over the log while a siege is the latest result for casualties, shortfalls and city damage. Sieges no longer pause play. Observers can still request the detailed report through **Latest battles**.
 
 ### Reproduce a browser win in Godot
 

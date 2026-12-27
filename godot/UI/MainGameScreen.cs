@@ -3483,7 +3483,17 @@ public partial class MainGameScreen : Control
         var city = Session.State.CityById(battle.DefenderId)?.Name ?? battle.DefenderId;
         var attacker = Session.State.NationById(battle.AttackerNationId)?.Name ?? battle.AttackerNationId;
         var outcome = battle.AttackerWon ? $"{attacker} takes {city}" : $"{city} holds against {attacker}";
-        CommandLog.AppendResult($"Siege · {outcome} ({battle.AttackerPower:N0} vs {battle.DefenderPower:N0}).");
+        var report = BattleResultViewModel.FromResult(battle);
+        string NationName(string id) => Session.State.NationById(id)?.Name ?? id;
+        var details = new[]
+        {
+            report.WinnerCasualtiesText(NationName(report.WinnerNationId)),
+            report.LoserCasualtiesText(NationName(report.LoserNationId)),
+            report.FailedSiegeShortfallText() ?? report.EmptiedBesiegerText(),
+            report.SiegeCityText(city),
+        };
+        CommandLog.AppendResult($"Siege · {outcome} ({battle.AttackerPower:N0} vs {battle.DefenderPower:N0}).",
+            string.Join("\n", details.Where(line => line is not null)));
     }
 
     private void ShowBattleResultOverlay(Engine.Battle.BattleResult battle) =>
