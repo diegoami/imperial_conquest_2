@@ -39,6 +39,7 @@ public partial class PeaceOfferCheck : Node
             CheckHumanWinsThenNo();
             CheckAiPhaseOfferIsAnsweredAtTurnStart();
             CheckHotseatSaveAndOrder();
+            CheckObserverKeepsOfferForBot();
         }
         catch (Exception ex)
         {
@@ -213,6 +214,36 @@ public partial class PeaceOfferCheck : Node
     }
 
     // ---- Done-when 4(c) ----
+
+    private void CheckObserverKeepsOfferForBot()
+    {
+        // Same battle as (c). Leave Rome idle on its first turn so the AI attack is unchanged.
+        var session = AiAttacksSession(humanSeats: new[] { "rome" });
+        session.Submit("observe");
+        var answered = false;
+        session.SetObserverStrategist("rome", submit =>
+        {
+            if (session.PendingPeaceOfferFor("rome") is null) return;
+            submit("peace-no");
+            answered = !session.HasPendingPeaceOffers;
+        });
+        var (mainGame, _) = Build(session, "observer-peace");
+        session.ObserverTacticalBattles = false;
+        session.RepeatInterruptedTurn = false;
+        session.ComputerBattles = ComputerBattleMode.Formula;
+        for (var i = 0; i < session.State.Nations.Count; i++)
+        {
+            mainGame.SubmitForCheck("observer-step");
+            mainGame.StrategicTravel.Skip();
+            if (session.State.ActiveNationId == "rome") break;
+        }
+        Check(session.State.ActiveNationId == "rome" && session.PendingPeaceOfferFor("rome") is not null,
+            "the bot's turn begins with the real post-battle offer pending");
+        Check(mainGame.ActiveOverlay is not PeaceOfferScreen, "no peace decision for the spectator");
+        mainGame.SubmitForCheck("observer-step");
+        Check(answered, "the bot receives and answers the offer on its turn");
+        Dispose(mainGame);
+    }
 
     private void CheckAiPhaseOfferIsAnsweredAtTurnStart()
     {
