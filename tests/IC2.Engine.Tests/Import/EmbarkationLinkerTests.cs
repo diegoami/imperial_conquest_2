@@ -15,18 +15,29 @@ public class EmbarkationLinkerTests
     [Fact]
     public void LiveCargoImportsAtTheCarrierPosition()
     {
-        // #2294 reproduces the two validation gaps with CargoBytes(1, 40) and CargoBytes(0, 41).
         var state = ImportCargo(CargoBytes(0, 40));
         Assert.Equal(Assert.Single(state.Armies).Id, Assert.Single(state.Fleets).CarriedArmyId);
         Assert.Equal(2000, Assert.Single(state.Armies).TotalTroops);
         Naval.FleetCargoAuditTests.CheckCargo(state);
     }
 
+    [Theory]
+    [InlineData(1, 40, 11, "carthage at 40,11")]
+    [InlineData(0, 41, 11, "rome at 41,11")]
+    [InlineData(0, 40, 12, "rome at 40,12")]
+    public void ReusedCargoSlotRejectsTheSave(int owner, int x, int y, string carrier)
+    {
+        var error = Assert.Throws<MalformedGameDataException>(() => ImportCargo(CargoBytes(owner, x, y)));
+        Assert.Equal("cargo.sav", error.DocumentPath);
+        Assert.Contains($"fleet 'fleet-0' ({carrier})", error.Message);
+        Assert.Contains("army 'army-0' (rome at 40,11)", error.Message);
+    }
+
     private static IC2.Engine.Model.GameState ImportCargo(byte[] data) =>
         OriginalSaveImporter.Import(data, "cargo.sav", RealGameData.World,
             RealGameData.Ruleset, RealGameData.Scenario, "test-cargo", "Test cargo").Save.State;
 
-    private static byte[] CargoBytes(int owner, int x)
+    private static byte[] CargoBytes(int owner, int x, int y = 11)
     {
         var data = BuildMinimalSavWithATombstonedFleetCarryingASurvivingArmy();
         var fleet = WorldPrefix.SharedPrefixLength + 4 + SaveArmyTable.RecordLength;
@@ -35,7 +46,7 @@ public class EmbarkationLinkerTests
         WriteUInt16(data, unit + 6, 6);
         WriteAscii(data, unit + 8, "Cargo");
         WriteUInt16(data, fleet, (ushort)x);
-        WriteUInt16(data, fleet + 2, 11);
+        WriteUInt16(data, fleet + 2, (ushort)y);
         WriteUInt16(data, fleet + 8, (ushort)owner);
         WriteUInt16(data, fleet + 10, FleetRecord.LaunchedSentinel);
         WriteUInt16(data, fleet + 18, 40);

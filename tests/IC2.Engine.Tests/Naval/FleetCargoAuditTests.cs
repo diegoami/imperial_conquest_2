@@ -2,6 +2,8 @@ using IC2.Engine.Core;
 using IC2.Engine.Economy;
 using IC2.Engine.Model;
 using IC2.Engine.Naval;
+using IC2.Engine.Persistence;
+using IC2.Engine.Serialization;
 using IC2.Engine.Tests.Import;
 using Xunit;
 
@@ -64,6 +66,25 @@ public sealed class FleetCargoAuditTests
         };
         CheckCargo(loaded);
         return loaded;
+    }
+
+    [Fact]
+    public void NativeSavePreservesTwoLoadedFleetsOnOneSquareAndRejectsMismatchedCargo()
+    {
+        var state = Loaded();
+        var save = new SaveGame(state.SchemaVersion, "cargo", "Cargo", state.ScenarioId,
+            state.WorldId, state.RulesetId, state);
+        Assert.Equal(state, SaveManager.Load("cargo.json", SaveManager.Serialize(save)).State);
+
+        var second = state.Fleets[1];
+        foreach (var invalid in new[] { second with { Nation = "south" }, second with { Y = second.Y + 1 } })
+        {
+            var broken = save with { State = state with { Fleets = ValueList.Of(state.Fleets[0], invalid) } };
+            var error = Assert.Throws<MalformedGameDataException>(() =>
+                SaveManager.Load("cargo.json", SaveManager.Serialize(broken)));
+            Assert.Contains("fleet 'second'", error.Message);
+            Assert.Contains($"army '{second.CarriedArmyId}'", error.Message);
+        }
     }
 
     [Fact]
