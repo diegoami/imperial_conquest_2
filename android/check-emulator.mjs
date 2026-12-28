@@ -27,7 +27,8 @@ const selectCampaign = (page, id) => page.locator(`[data-campaign-thumbnail="${i
 const savedText = (page, id, slot = 0) => page.evaluate(async ({ id, slot }) =>
     (await ic2.saves.read(id, slot))?.text, { id, slot });
 const camera = page => page.locator(".map-viewport").evaluate(canvas => ic2Map.readCamera(canvas));
-assert.ok(device, "ADB has a booted emulator.");
+assert.ok(device, "Select a single booted emulator with ANDROID_SERIAL.");
+assert.ok(device.serial().startsWith("emulator-"), "This test clears app data. Use an emulator.");
 async function connect() {
     const pid = adb("shell", "pidof", app);
     const webView = await device.webView({ socketName: "webview_devtools_remote_" + pid }, { timeout: 90000 });
@@ -43,7 +44,7 @@ assert.equal(adb("shell", "settings", "get", "global", "airplane_mode_on"), "1")
 adb("shell", "wm", "user-rotation", "lock", "0");
 adb("shell", "wm", "size", "720x1560");
 adb("shell", "wm", "density", "320");
-console.log(adb("install", "-r", baselineApk));
+console.log(adb("install", "-r", "-d", baselineApk));
 assert.equal(adb("shell", "pm", "clear", app), "Success");
 console.log(adb("shell", "dumpsys", "webviewupdate"));
 const start = performance.now();
@@ -103,24 +104,50 @@ try {
     assert.equal(await page.evaluate(async () => (await ic2.saves.read("italy-500bc", 0)).text), saved);
     console.log("In-place APK upgrade preserved the exact campaign save.");
     assert.ok(await page.evaluate(() => ic2.isAndroid()), "The native save bridge is available.");
-    await checkAndroidEdition(page, saved);
+    const failures = [];
+    await check("phone-and-files", failures, () => checkPhoneAndFiles(page, saved));
+    await check("tactical-and-recovery", failures, async () => checkTactical(await restartGame(), saved));
+    await check("tablet-demo-and-catalog", failures, async () => checkTabletDemoAndCatalog(await restartGame()));
     assert.deepEqual(pageErrors, [], "WebView JavaScript errors");
+    if (failures.length) throw new AggregateError(failures, "Android emulator checks failed");
 } catch (error) {
-    if (currentPage && !currentPage.isClosed()) {
-        try {
-            captureDisplay("failure.png");
-        } catch {
-            // The emulator or the current activity may already have exited.
-        }
-        const status = await currentPage.locator(".tactical-header, .start-screen > [role='status'], #result")
-            .allTextContents().catch(() => []);
-        console.error("Visible game status", status.filter(Boolean).slice(0, 5));
-    }
-    console.error("WebView diagnostics", pageErrors, adb("logcat", "-d", "-t", "150", "-s", "chromium", "AndroidRuntime"));
+    await reportFailure("emulator");
     throw error;
 } finally {
     writeFileSync(resolve(evidence, "metrics.json"), JSON.stringify(metrics, null, 2) + "\n");
     await device.close();
+}
+
+async function check(name, failures, run) {
+    try {
+        await run();
+    } catch (error) {
+        console.error(name, error);
+        failures.push(error);
+        await reportFailure(name);
+    }
+}
+
+async function reportFailure(name) {
+    if (!currentPage || currentPage.isClosed())
+        return;
+    try {
+        captureDisplay(`failure-${name}.png`);
+        const status = await currentPage.locator(".tactical-header, .start-screen > [role='status'], #result")
+            .allTextContents({ timeout: 5000 });
+        console.error("Game status", status.filter(Boolean).slice(0, 5), "JavaScript errors", pageErrors);
+    } catch {
+        // Preserve the original test error if the emulator or the activity has already exited.
+    }
+}
+
+async function restartGame() {
+    adb("shell", "wm", "user-rotation", "lock", "0");
+    adb("shell", "am", "force-stop", app);
+    adb("shell", "am", "start", "-W", "-n", appActivity);
+    const page = await connect();
+    await button(page, "Begin").waitFor();
+    return page;
 }
 
 async function dimensions(page) {
@@ -146,7 +173,7 @@ async function waitForMapPaint(page) {
     });
 }
 
-async function checkAndroidEdition(page, italyOpening) {
+async function checkPhoneAndFiles(page, italyOpening) {
     await button(page, "Menu").click();
     const menu = page.getByRole("dialog", { name: "Save and load" });
     await menu.getByLabel("Map turn playback").selectOption("0");
@@ -205,18 +232,31 @@ async function checkAndroidEdition(page, italyOpening) {
     await button(page, "Quit to campaign start").click();
     await button(page, "Load a saved game").click();
     await page.locator('label[for="save-import"]').click();
-    await tapSystemFilePicker(node => /text="italy-500bc-turn-\d+\.json"/.test(node));
-    await page.getByText("Saved game imported.", { exact: true }).waitFor();
+    const exportedFile = node => /text="italy-500bc-turn-\d+\.json"/.test(node);
+    const imported = page.getByText("Saved game imported.", { exact: true }).filter({ visible: true });
+    await tapSystemFilePicker(exportedFile);
+    try {
+        await imported.waitFor({ timeout: 12000 });
+    } catch (error) {
+        const activity = adb("shell", "dumpsys", "activity", "activities");
+        if (!/(?:mResumedActivity|topResumedActivity).*documentsui/i.test(activity))
+            throw error;
+        await tapSystemFilePicker(exportedFile);
+        await imported.waitFor({ timeout: 12000 });
+    }
     assert.equal(await savedText(page, "italy-500bc"), afterTurn);
     console.log("Native export and re-import matched the played campaign save.");
+}
 
-    await button(page, "Menu").click();
+async function checkTactical(page, italyOpening) {
+    await button(page, "Load a saved game").click();
+    const menu = page.getByRole("dialog", { name: "Save and load" });
     await page.locator("#save-import").setInputFiles({
         name: "authored-tactical-proof.json",
         mimeType: "application/json",
         buffer: Buffer.from(JSON.stringify(threatenedRome(italyOpening)))
     });
-    await menu.waitFor({ state: "hidden" });
+    await page.getByRole("dialog", { name: "Load a saved game" }).waitFor({ state: "hidden" });
     await page.getByText("Saved game imported.", { exact: true }).filter({ visible: true }).waitFor();
     await page.waitForFunction(async () => {
         const save = await ic2.saves.read("italy-500bc", 0);
@@ -281,12 +321,14 @@ async function checkAndroidEdition(page, italyOpening) {
     await button(page, "Quit to campaign start").click();
     await page.getByRole("button", { name: /^Recover last safe state ·/ }).click();
     await page.getByText("Saved campaign reloaded.", { exact: true }).waitFor();
-    await page.locator(".map-viewport").waitFor();
-    await button(page, "Menu").click();
-    await menu.getByLabel("Human field battles").selectOption("Instant");
-    await button(page, "Quit to campaign start").click();
-    await checkCatalog(page);
+    await waitForMapPaint(page);
+    console.log("Explicit recovery loaded the last safe campaign state.");
+}
 
+async function checkTabletDemoAndCatalog(page) {
+    await page.evaluate(() => ic2.battleMode.put("Instant"));
+    await page.reload();
+    await button(page, "Begin").waitFor();
     adb("shell", "wm", "size", "1200x1920");
     adb("shell", "wm", "density", "240");
     await page.waitForFunction(() => innerWidth >= 768);
@@ -323,6 +365,7 @@ async function checkAndroidEdition(page, italyOpening) {
     await button(page, "Play a campaign").click();
     await button(page, "Begin").waitFor();
     console.log("Strategist demo advanced offline and exposes independent presentation speeds.");
+    await checkCatalog(page);
 }
 
 async function checkCatalog(page) {
@@ -407,7 +450,11 @@ async function tapSystemFilePicker(matches) {
     for (let attempt = 0; attempt < 10; attempt++) {
         const dump = "/data/local/tmp/ic2-file-picker.xml";
         try {
-            adb("shell", "uiautomator", "dump", dump);
+            const result = adb("shell", "uiautomator", "dump", dump);
+            if (!result.includes("dumped")) {
+                await delay(500);
+                continue;
+            }
             const nodes = adb("shell", "cat", dump).match(/<node\b[^>]+>/g) ?? [];
             const node = nodes.find(matches);
             const bounds = node?.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
