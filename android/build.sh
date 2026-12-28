@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+node scripts/generate-web-campaign-catalog.mjs --check
+dotnet publish web/IC2.Web/IC2.Web.csproj -c Release -o rendered/android-web --nologo
+node scripts/check-web-publish.mjs rendered/android-web/wwwroot
+if (( $# == 0 )); then
+    set -- assembleDebug
+fi
+exec android/gradlew -p android "$@"

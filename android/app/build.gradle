@@ -1,0 +1,66 @@
+plugins {
+    id 'com.android.application' version '8.9.2'
+}
+
+android {
+    namespace 'io.github.diegoami.openimperialconquest'
+    compileSdk 35
+    buildToolsVersion '35.0.0'
+
+    defaultConfig {
+        applicationId 'io.github.diegoami.openimperialconquest'
+        minSdk 26
+        targetSdk 35
+        versionCode providers.gradleProperty('ic2VersionCode').getOrElse('15000').toInteger()
+        versionName '0.15.0'
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    androidResources {
+        // AAPT's default ignore pattern omits Blazor's _framework directory.
+        ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:<dir>CVS:!thumbs.db:!picasa.ini:!*~'
+    }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.12.1'
+}
+
+def webPublish = layout.projectDirectory.dir('../../rendered/android-web/wwwroot')
+
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        def stage = tasks.register("stage${variant.name.capitalize()}WebAssets", StageWebAssets) {
+            sourceDirectory.set(webPublish)
+            outputDirectory.set(layout.buildDirectory.dir("generated/webAssets/${variant.name}"))
+        }
+        variant.sources.assets.addGeneratedSourceDirectory(stage) { it.outputDirectory }
+    }
+}
+
+abstract class StageWebAssets extends DefaultTask {
+    @InputDirectory
+    @PathSensitive(PathSensitivity.RELATIVE)
+    abstract DirectoryProperty getSourceDirectory()
+
+    @OutputDirectory
+    abstract DirectoryProperty getOutputDirectory()
+
+    @Inject
+    abstract FileSystemOperations getFiles()
+
+    @TaskAction
+    void stage() {
+        files.sync {
+            from(sourceDirectory) {
+                into 'wwwroot'
+                exclude '**/*.br', '**/*.gz'
+            }
+            into outputDirectory
+        }
+    }
+}
