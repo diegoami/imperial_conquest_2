@@ -34,7 +34,7 @@ python3 android/check-package.py android/app/build/outputs/bundle/release/app-re
 
 The Gradle wrapper verifies Gradle 8.11.1 against its pinned distribution checksum. The build publishes into a fresh output directory, runs the existing web payload audit and packages the uncompressed publish entries. The APK gets the local Android debug certificate. CI builds the lower-version upgrade fixture and its replacement on the same runner so both use the same test certificate. CI artifacts from separate runs can use different debug certificates. Android's release AAB is unsigned and has no WebView debugging enabled.
 
-Use a release or upload key from outside the repository. Increment `ic2VersionCode` for subsequent release builds, then sign the AAB on your release machine with `jarsigner` or the existing release signing infrastructure. For example, with `IC2_ANDROID_KEYSTORE` pointing to the private keystore and `IC2_ANDROID_KEY_ALIAS` set to the alias:
+Use a release or upload key from outside the repository. Increment `ic2VersionCode` for subsequent release builds, then sign the AAB on your release machine with `jarsigner` or the existing release signing infrastructure. Set `IC2_ANDROID_KEYSTORE` to the private keystore path and `IC2_ANDROID_KEY_ALIAS` to the alias.
 
 ```sh
 android/build.sh bundleRelease -Pic2VersionCode=15001

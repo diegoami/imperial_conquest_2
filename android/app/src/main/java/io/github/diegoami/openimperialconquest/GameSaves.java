@@ -2,8 +2,8 @@ package io.github.diegoami.openimperialconquest;
 
 import android.util.AtomicFile;
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.FileNotFoundException;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
@@ -51,15 +51,19 @@ final class GameSaves {
             for (int slot = 0; slot <= 3; slot++) {
                 String name = slotName(campaigns.getString(i), slot);
                 JSONObject metadata = summaries.get(name);
-                if (metadata == null) {
+                if (!summaries.containsKey(name)) {
                     try {
                         metadata = metadata(readSlot(name));
                         summaries.put(name, metadata);
+                    } catch (FileNotFoundException missing) {
+                        summaries.put(name, null);
                     } catch (IOException | JSONException unreadable) {
                         continue;
                     }
                 }
-                entries.put(metadata);
+                if (metadata != null) {
+                    entries.put(metadata);
+                }
             }
         }
         return entries;

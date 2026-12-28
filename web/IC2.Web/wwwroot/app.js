@@ -102,7 +102,7 @@
     function androidBack() {
         const actions = [
             '.save-menu [data-save="close"]',
-            '[data-battle="cancel-surrender"]',
+            '[data-battle="cancel-modal"]',
             '.battle-overlay [data-save="open"]',
             '[data-android-action="leave-demo"]',
             '[data-turn="close"]',
@@ -111,11 +111,11 @@
             '[data-save="open"]'
         ];
         if (document.querySelector(".battle-overlay, .turn-progress") &&
-            !document.querySelector(".save-menu, .battle-overlay [data-save='open']:enabled, [data-battle='cancel-surrender']"))
+            !document.querySelector(".save-menu, .battle-overlay [data-save='open']:enabled, [data-battle='cancel-modal']"))
             return true;
         for (const selector of actions) {
             const button = document.querySelector(selector);
-            if (button && !button.disabled && button.getClientRects().length) {
+            if (button && !button.disabled && !button.closest("[inert]") && button.getClientRects().length) {
                 button.click();
                 return true;
             }

@@ -32,6 +32,7 @@ async function connect() {
     const pid = adb("shell", "pidof", app);
     const webView = await device.webView({ socketName: "webview_devtools_remote_" + pid }, { timeout: 90000 });
     const page = await webView.page();
+    currentPage = page;
     page.setDefaultTimeout(90000);
     page.on("pageerror", error => pageErrors.push(error.message));
     return page;
@@ -39,8 +40,7 @@ async function connect() {
 adb("shell", "cmd", "connectivity", "airplane-mode", "enable");
 adb("shell", "svc", "wifi", "disable");
 assert.equal(adb("shell", "settings", "get", "global", "airplane_mode_on"), "1");
-adb("shell", "settings", "put", "system", "accelerometer_rotation", "0");
-adb("shell", "settings", "put", "system", "user_rotation", "0");
+adb("shell", "wm", "user-rotation", "lock", "0");
 adb("shell", "wm", "size", "720x1560");
 adb("shell", "wm", "density", "320");
 console.log(adb("install", "-r", baselineApk));
@@ -48,9 +48,9 @@ assert.equal(adb("shell", "pm", "clear", app), "Success");
 console.log(adb("shell", "dumpsys", "webviewupdate"));
 const start = performance.now();
 console.log(adb("shell", "am", "start", "-W", "-n", appActivity));
-let page;
+let currentPage;
 try {
-    page = await connect();
+    let page = await connect();
     await page.getByRole("button", { name: "Begin", exact: true }).waitFor({ timeout: 180000 });
     metrics.coldLaunchMs = Math.round(performance.now() - start);
     metrics.phone = await dimensions(page);
@@ -101,17 +101,16 @@ try {
     await page.getByText("Saved campaign reloaded.", { exact: true }).waitFor();
     assert.equal(await page.evaluate(async () => (await ic2.saves.read("italy-500bc", 0)).text), saved);
     console.log("In-place APK upgrade preserved the exact campaign save.");
-    if (await page.evaluate(() => ic2.isAndroid())) {
-        await checkAndroidEdition(page, saved);
-        assert.deepEqual(pageErrors, [], "WebView JavaScript errors");
-    }
-    writeFileSync(resolve(evidence, "metrics.json"), JSON.stringify(metrics, null, 2) + "\n");
+    assert.ok(await page.evaluate(() => ic2.isAndroid()), "The native save bridge is available.");
+    await checkAndroidEdition(page, saved);
+    assert.deepEqual(pageErrors, [], "WebView JavaScript errors");
 } catch (error) {
-    if (page && !page.isClosed())
-        await page.screenshot({path: resolve(evidence, "failure.png")}).catch(() => {});
+    if (currentPage && !currentPage.isClosed())
+        await currentPage.screenshot({path: resolve(evidence, "failure.png"), timeout: 5000}).catch(() => {});
     console.error("WebView diagnostics", pageErrors, adb("logcat", "-d", "-t", "150", "-s", "chromium", "AndroidRuntime"));
     throw error;
 } finally {
+    writeFileSync(resolve(evidence, "metrics.json"), JSON.stringify(metrics, null, 2) + "\n");
     await device.close();
 }
 
@@ -136,15 +135,17 @@ async function checkAndroidEdition(page, italyOpening) {
     await button(page, "Close dock").click();
     await page.locator("#campaign-dock").waitFor({ state: "hidden" });
     await checkTouchMap(page);
+    console.log("Phone-sized WebView passed system Back, two-finger pan and pinch.");
     const phone = await dimensions(page);
-    adb("shell", "settings", "put", "system", "user_rotation", "1");
-    await page.waitForFunction(() => innerWidth > innerHeight);
+    adb("shell", "wm", "user-rotation", "lock", "1");
+    await page.waitForFunction(() => innerWidth > innerHeight, null, { timeout: 20000 });
     await noOverflow(page);
     assert.equal(await savedText(page, "italy-500bc"), italyOpening);
     metrics.landscape = await dimensions(page);
     await page.screenshot({ path: resolve(evidence, "phone-landscape.png") });
-    adb("shell", "settings", "put", "system", "user_rotation", "0");
-    await page.waitForFunction(width => innerWidth === width && innerHeight > innerWidth, phone.width);
+    adb("shell", "wm", "user-rotation", "lock", "0");
+    await page.waitForFunction(width => innerWidth === width && innerHeight > innerWidth, phone.width, { timeout: 20000 });
+    console.log("Phone rotated through the safe-area layout with its exact save intact.", metrics.landscape);
 
     await button(page, "Next idle army").click();
     await button(page, "Close dock").click();
@@ -228,13 +229,20 @@ async function checkAndroidEdition(page, italyOpening) {
     await page.getByRole("button", { name: /^Continue ·/ }).click();
     await page.getByRole("grid", { name: "Battlefield" }).waitFor();
     assert.equal(await savedText(page, "italy-500bc", 2), battleSave);
-    await button(page, "Surrender").click();
-    await button(page, "Confirm surrender").click();
+    const phase = await page.locator(".tactical-header [role='status']").first().textContent();
+    await button(page, "End half-round").click();
+    await page.waitForFunction(before =>
+        !document.querySelector(".tactical-header") ||
+        document.querySelector(".tactical-header [role='status']")?.textContent !== before, phase);
+    if (await button(page, "Surrender").isVisible()) {
+        await button(page, "Surrender").click();
+        await button(page, "Confirm surrender").click();
+    }
     await page.getByRole("heading", { name: "Battle ended", exact: true }).waitFor();
     const result = page.getByRole("dialog", { name: "Tactical battle" });
     await result.getByRole("button", { name: "Continue", exact: true }).click();
     await result.waitFor({ state: "hidden" });
-    console.log("Placed a unit, backgrounded the battle, reloaded a named tactical save and resolved the battle.");
+    console.log("Placed a unit, backgrounded the battle, reloaded a named tactical save, and played a half-round.");
 
     await button(page, "Menu").click();
     await button(page, "Quit to campaign start").click();

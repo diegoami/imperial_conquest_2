@@ -14,7 +14,7 @@ def main():
         for file in published.rglob("*")
         if file.is_file() and file.suffix not in (".br", ".gz")
     }
-    assert "_framework" in {(published / name).parent.name for name in expected}, (
+    assert any(name.startswith("_framework/") and name.endswith(".wasm") for name in expected), (
         "The reference publish must contain the WASM framework"
     )
     with ZipFile(apk) as archive:
