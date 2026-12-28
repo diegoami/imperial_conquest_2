@@ -129,7 +129,7 @@
             <section class="tactical-dialog" role="alertdialog" aria-modal="true" aria-labelledby="tactical-surrender">
                 <h2 id="tactical-surrender">Surrender the battle?</h2>
                 <p>Your army loses the battle.</p>
-                <button @ref="_cancelSurrenderButton" type="button" @onclick="CancelSurrender">Keep fighting</button>
+                <button @ref="_cancelSurrenderButton" type="button" data-battle="cancel-surrender" @onclick="CancelSurrender">Keep fighting</button>
                 <button type="button" class="danger" @onclick="Surrender">Confirm surrender</button>
             </section>
         </div>

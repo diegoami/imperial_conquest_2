@@ -13,7 +13,7 @@
             <button type="button" class="icon-action" @onclick="ToggleDemo" disabled="@_session!.IsGameOver">
                 @(_demoPlayback is null ? "Resume" : "Pause")
             </button>
-            <button type="button" class="primary icon-action" @onclick="ReturnToCampaigns">Play a campaign</button>
+            <button type="button" class="primary icon-action" data-android-action="leave-demo" @onclick="ReturnToCampaigns">Play a campaign</button>
         }
         else if (_session is not null)
         {
@@ -59,9 +59,12 @@
         <main class="start-screen" aria-label="Campaign start">
             <div class="start-heading">
                 <h1>Choose a campaign</h1>
-                <a class="desktop-download icon-action" href="https://github.com/diegoami/imperial_conquest_2/releases">
-                    <CommandIcon Name="download" /> Download desktop game
-                </a>
+                @if (!_android)
+                {
+                    <a class="desktop-download icon-action" href="https://github.com/diegoami/imperial_conquest_2/releases">
+                        <CommandIcon Name="download" /> Download desktop game
+                    </a>
+                }
             </div>
             @if (_loadingCampaigns || _starting || !string.IsNullOrEmpty(_message))
             {
@@ -70,6 +73,12 @@
             @if (_resume is { } resume)
             {
                 <button class="icon-action" @onclick="ContinueOpening" disabled="@_starting"><CommandIcon Name="load" /> Continue · @resume.Nation · Turn @resume.Turn · @resume.Year BC</button>
+            }
+            @if (_lastSafeSave is { } safe)
+            {
+                <button class="icon-action" @onclick="RecoverLastSafeSave" disabled="@(_starting || _saveBusy)">
+                    <CommandIcon Name="load" /> Recover last safe state · @safe.Nation · Turn @safe.Turn
+                </button>
             }
             <div class="campaign-cards">
                 @foreach (var campaign in Campaigns)
@@ -622,7 +631,7 @@
                     <div class="save-slot">
                         @if (index == 0)
                         {
-                            <strong>Autosave</strong>
+                            <strong>@(_android ? "Last safe state" : "Autosave")</strong>
                         }
                         else
                         {
@@ -634,7 +643,7 @@
                         {
                             <button class="icon-action" @onclick="() => StoreSave(index, true)" disabled="@(_saveBusy || _session.IsGameOver)"><CommandIcon Name="save" /> Save slot @index</button>
                         }
-                        <button class="icon-action" @onclick="() => LoadSlot(index, _campaign.Id)" disabled="@(saved is null || _saveBusy)"><CommandIcon Name="load" /> Load @(index == 0 ? "autosave" : $"slot {index}")</button>
+                        <button class="icon-action" @onclick="() => LoadSlot(index, _campaign.Id)" disabled="@(saved is null || _saveBusy)"><CommandIcon Name="load" /> @(index != 0 ? $"Load slot {index}" : _android ? "Recover last safe state" : "Load autosave")</button>
                     </div>
                 }
                 <div class="save-actions">
@@ -680,6 +689,17 @@
                         <option value="Off">Off</option>
                     </select>
                 </div>
+                @if (_android)
+                {
+                    <div class="scheme-choice">
+                        <label for="map-turn-delay">Map turn playback</label>
+                        <select id="map-turn-delay" value="@_mapTurnDelay" @onchange="ChooseMapTurnDelay">
+                            <option value="0">Skip display</option>
+                            <option value="65">Normal</option>
+                            <option value="130">Slow</option>
+                        </select>
+                    </div>
+                }
                 <div class="scheme-choice">
                     <label for="battle-shot-pause">Shot pause (seconds)</label>
                     <input id="battle-shot-pause" type="number" min="0" max="3" step="0.01"
@@ -704,7 +724,7 @@
                 </div>
                 @if (_allSaves.Length == 0)
                 {
-                    <p>This browser holds no saved game yet.</p>
+                    <p>@(_android ? "This device holds no saved game yet." : "This browser holds no saved game yet.")</p>
                 }
                 @foreach (var group in _allSaves.GroupBy(save => save.Campaign))
                 {
@@ -821,6 +841,7 @@
     private ElementReference _map;
     private ElementReference _cameraControls;
     private bool _mapReady;
+    private bool _android;
     private string _message = "Loading the campaign…";
     private string _scheme = "";
     // The desktop's four schemes, under the names of godot/UI/UserSettings.cs ColorSchemes (#2041).
@@ -933,9 +954,12 @@
             await _canvas.FocusAsync(preventScroll: true);
         }
         // A peace reply triggers another render. Keep the turn-start save queued until then.
-        if (_writeAutoOnDraw && !_session.HasPendingPeaceOffers && !_saveBusy)
+        var newSafeState = _android && !DemoActive && !_session.IsGameOver &&
+            !ReferenceEquals(state, _androidCheckpoint);
+        if ((_writeAutoOnDraw || newSafeState) && !_session.HasPendingPeaceOffers && !_saveBusy)
         {
             _writeAutoOnDraw = false;
+            _androidCheckpoint = state;
             await StoreSave(0, false);
             await InvokeAsync(StateHasChanged);
         }

@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { performance } from "node:perf_hooks";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
+import { threatenedRome, selectTacticalTarget } from "../scripts/check-web-tactical-fixture.mjs";
 
 const [modules, baselineApk, testApk, evidence] = process.argv.slice(2);
 if (!modules || !baselineApk || !testApk || !evidence)
@@ -13,30 +15,51 @@ mkdirSync(evidence, { recursive: true });
 
 const app = "io.github.diegoami.openimperialconquest";
 const adb = (...args) => execFileSync("adb", args, { encoding: "utf8", timeout: 90000 }).trim();
-const [device] = await _android.devices();
+const devices = await _android.devices();
+const device = process.env.ANDROID_SERIAL
+    ? devices.find(device => device.serial() === process.env.ANDROID_SERIAL)
+    : devices.length === 1 ? devices[0] : null;
+const metrics = {};
+const pageErrors = [];
+const appActivity = app + "/.GameActivity";
+const button = (page, name) => page.getByRole("button", { name, exact: true });
+const selectCampaign = (page, id) => page.locator(`[data-campaign-thumbnail="${id}"]`).locator("..").click();
+const savedText = (page, id, slot = 0) => page.evaluate(async ({ id, slot }) =>
+    (await ic2.saves.read(id, slot))?.text, { id, slot });
+const camera = page => page.locator(".map-viewport").evaluate(canvas => ic2Map.readCamera(canvas));
 assert.ok(device, "ADB has a booted emulator.");
 async function connect() {
-    const webView = await device.webView({ pkg: app }, { timeout: 90000 });
+    const pid = adb("shell", "pidof", app);
+    const webView = await device.webView({ socketName: "webview_devtools_remote_" + pid }, { timeout: 90000 });
     const page = await webView.page();
-    page.on("pageerror", error => console.error("WebView:", error.message));
+    page.setDefaultTimeout(90000);
+    page.on("pageerror", error => pageErrors.push(error.message));
     return page;
 }
 adb("shell", "cmd", "connectivity", "airplane-mode", "enable");
 adb("shell", "svc", "wifi", "disable");
 assert.equal(adb("shell", "settings", "get", "global", "airplane_mode_on"), "1");
+adb("shell", "settings", "put", "system", "accelerometer_rotation", "0");
+adb("shell", "settings", "put", "system", "user_rotation", "0");
+adb("shell", "wm", "size", "720x1560");
+adb("shell", "wm", "density", "320");
 console.log(adb("install", "-r", baselineApk));
 assert.equal(adb("shell", "pm", "clear", app), "Success");
 console.log(adb("shell", "dumpsys", "webviewupdate"));
 const start = performance.now();
-console.log(adb("shell", "am", "start", "-W", "-n", app + "/.GameActivity"));
+console.log(adb("shell", "am", "start", "-W", "-n", appActivity));
 let page;
 try {
     page = await connect();
     await page.getByRole("button", { name: "Begin", exact: true }).waitFor({ timeout: 180000 });
-    console.log("Cold launch to chooser ms", Math.round(performance.now() - start), await page.evaluate(() => [innerWidth, innerHeight, navigator.userAgent]));
+    metrics.coldLaunchMs = Math.round(performance.now() - start);
+    metrics.phone = await dimensions(page);
+    metrics.userAgent = await page.evaluate(() => navigator.userAgent);
+    console.log("Cold launch to chooser", metrics.coldLaunchMs, "ms", metrics.phone, metrics.userAgent);
     assert.equal(await page.locator(".campaign-card").count(), 20);
     const wasmAndTypes = await page.evaluate(async () => {
         const entry = performance.getEntriesByType("resource").find(r => /dotnet\.native\..*\.wasm/.test(r.name));
+        if (!entry) throw new Error("The .NET native WASM request was not observed.");
         const result = await fetch(entry.name);
         const types = Object.fromEntries(await Promise.all(
             ["app.css", "app.js", "data/campaign-catalog.json", "battle/ground.bmp", "sfx/battle.wav", "fonts/Cinzel.ttf"]
@@ -48,34 +71,313 @@ try {
     assert(wasmAndTypes.secure && wasmAndTypes.wasm);
     assert.match(wasmAndTypes.type, /^application\/wasm/);
     assert.match(wasmAndTypes.types["app.css"], /^text\/css/);
+    assert.match(wasmAndTypes.types["app.js"], /^text\/javascript/);
     assert.match(wasmAndTypes.types["data/campaign-catalog.json"], /^application\/json/);
+    assert.match(wasmAndTypes.types["battle/ground.bmp"], /^image\/bmp/);
+    assert.match(wasmAndTypes.types["sfx/battle.wav"], /^audio\/wav/);
+    assert.match(wasmAndTypes.types["fonts/Cinzel.ttf"], /^font\/ttf/);
+    assert.equal(await page.evaluate(async () => (await fetch("/outside-assets")).status), 403);
     console.log("Local assets", wasmAndTypes);
-    await page.locator('[data-campaign-thumbnail="italy-500bc"]').locator("..").click();
+    await selectCampaign(page, "italy-500bc");
     const opening = performance.now();
     await page.getByRole("button", { name: "Begin", exact: true }).click();
     await page.getByRole("heading", { name: "Realm", exact: true }).waitFor();
     await page.waitForFunction(async () => !!await ic2.saves.read("italy-500bc", 0));
+    metrics.italyOpeningMs = Math.round(performance.now() - opening);
     await page.screenshot({ path: resolve(evidence, "phone-campaign.png") });
     const saved = await page.evaluate(async () => (await ic2.saves.read("italy-500bc", 0)).text);
     console.log("Italy and autosave ms", Math.round(performance.now() - opening), "save bytes", saved.length);
     adb("shell", "am", "force-stop", app);
-    adb("shell", "am", "start", "-W", "-n", app + "/.GameActivity");
+    adb("shell", "am", "start", "-W", "-n", appActivity);
     page = await connect();
     await page.getByRole("button", { name: /^Continue ·/ }).click({ timeout: 180000 });
     await page.getByText("Saved campaign reloaded.", { exact: true }).waitFor();
     assert.equal(await page.evaluate(async () => (await ic2.saves.read("italy-500bc", 0)).text), saved);
     console.log("Process-death reload passed.");
     console.log(adb("install", "-r", testApk));
-    adb("shell", "am", "start", "-W", "-n", app + "/.GameActivity");
+    adb("shell", "am", "start", "-W", "-n", appActivity);
     page = await connect();
     await page.getByRole("button", { name: /^Continue ·/ }).click({ timeout: 180000 });
     await page.getByText("Saved campaign reloaded.", { exact: true }).waitFor();
     assert.equal(await page.evaluate(async () => (await ic2.saves.read("italy-500bc", 0)).text), saved);
     console.log("In-place APK upgrade preserved the exact campaign save.");
+    if (await page.evaluate(() => ic2.isAndroid())) {
+        await checkAndroidEdition(page, saved);
+        assert.deepEqual(pageErrors, [], "WebView JavaScript errors");
+    }
+    writeFileSync(resolve(evidence, "metrics.json"), JSON.stringify(metrics, null, 2) + "\n");
 } catch (error) {
     if (page && !page.isClosed())
         await page.screenshot({path: resolve(evidence, "failure.png")}).catch(() => {});
+    console.error("WebView diagnostics", pageErrors, adb("logcat", "-d", "-t", "150", "-s", "chromium", "AndroidRuntime"));
     throw error;
 } finally {
     await device.close();
+}
+
+async function dimensions(page) {
+    return page.evaluate(() => ({ width: innerWidth, height: innerHeight, dpr: devicePixelRatio }));
+}
+
+async function checkAndroidEdition(page, italyOpening) {
+    await button(page, "Menu").click();
+    const menu = page.getByRole("dialog", { name: "Save and load" });
+    await menu.getByLabel("Map turn playback").selectOption("0");
+    await menu.getByLabel("Shot pause (seconds)").fill("0.3");
+    await menu.getByLabel("Shot pause (seconds)").press("Tab");
+    assert.equal(await menu.getByLabel("Map turn playback").inputValue(), "0");
+    await menu.getByRole("button", { name: "Save slot 1", exact: true }).click();
+    await menu.getByText("Saved on this device.").waitFor();
+    assert.equal(await savedText(page, "italy-500bc", 1), italyOpening);
+    adb("shell", "input", "keyevent", "4");
+    await menu.waitFor({ state: "hidden" });
+    assert.ok(await button(page, "Menu").isVisible(), "Back closes the menu");
+
+    await button(page, "Close dock").click();
+    await page.locator("#campaign-dock").waitFor({ state: "hidden" });
+    await checkTouchMap(page);
+    const phone = await dimensions(page);
+    adb("shell", "settings", "put", "system", "user_rotation", "1");
+    await page.waitForFunction(() => innerWidth > innerHeight);
+    await noOverflow(page);
+    assert.equal(await savedText(page, "italy-500bc"), italyOpening);
+    metrics.landscape = await dimensions(page);
+    await page.screenshot({ path: resolve(evidence, "phone-landscape.png") });
+    adb("shell", "settings", "put", "system", "user_rotation", "0");
+    await page.waitForFunction(width => innerWidth === width && innerHeight > innerWidth, phone.width);
+
+    await button(page, "Next idle army").click();
+    await button(page, "Close dock").click();
+    await page.locator("#campaign-dock").waitFor({ state: "hidden" });
+    const map = page.locator(".map-viewport");
+    const box = await map.boundingBox();
+    const view = await camera(page);
+    const destination = [box.x + box.width / 2 + (101.5 - view.x) * view.scale,
+        box.y + box.height / 2 + (105.5 - view.y) * view.scale];
+    const cdp = await page.context().newCDPSession(page);
+    await touch(cdp, [destination], []);
+    await page.locator("#order-cost").waitFor();
+    await touch(cdp, [destination], []);
+    await page.waitForFunction(async () => {
+        const save = await ic2.saves.read("italy-500bc", 0);
+        const army = JSON.parse(save.text).save.state.armies.find(army => army.id === "army-rome");
+        return army.x === 101 && army.y === 105;
+    });
+    await cdp.detach();
+    await page.getByRole("button", { name: /^End turn/ }).click();
+    await page.waitForFunction(async () => (await ic2.saves.read("italy-500bc", 0))?.summary.turn > 0);
+    const afterTurn = await savedText(page, "italy-500bc");
+    await button(page, "Menu").click();
+    await button(page, "Export save").click();
+    await tapSystemFilePicker(node => /resource-id="[^"]+:id\/action_menu_save"/.test(node) ||
+        /text="Save"[^>]*clickable="true"/i.test(node));
+    await menu.getByText("Saved game exported.").waitFor();
+    await button(page, "Quit to campaign start").click();
+    await button(page, "Load a saved game").click();
+    await page.locator('label[for="save-import"]').click();
+    await tapSystemFilePicker(node => /text="italy-500bc-turn-\d+\.json"/.test(node));
+    await page.getByText("Saved game imported.", { exact: true }).waitFor();
+    assert.equal(await savedText(page, "italy-500bc"), afterTurn);
+    console.log("Native export and re-import matched the played campaign save.");
+
+    await button(page, "Menu").click();
+    await page.locator("#save-import").setInputFiles({
+        name: "authored-tactical-proof.json",
+        mimeType: "application/json",
+        buffer: Buffer.from(JSON.stringify(threatenedRome(italyOpening)))
+    });
+    await page.getByText("Saved game imported.", { exact: true }).waitFor();
+    await page.waitForFunction(async () => {
+        const save = await ic2.saves.read("italy-500bc", 0);
+        const army = JSON.parse(save.text).save.state.armies.find(army => army.id === "army-rome");
+        return army.units[0].troops === 1000;
+    });
+    const beforeBattle = await savedText(page, "italy-500bc");
+    await selectTacticalTarget(page);
+    await button(page, "Attack Etruscans").click();
+    const battle = page.getByRole("dialog", { name: "Tactical battle" });
+    const grid = battle.getByRole("grid", { name: "Battlefield" });
+    await grid.waitFor();
+    const friendly = grid.getByRole("button", { name: /Friendly:/ }).first();
+    const cell = await friendly.boundingBox();
+    assert.ok(cell.width >= 44 && cell.height >= 44, "the battlefield uses touch-sized tiles");
+    await friendly.click();
+    await grid.getByRole("button", { name: "Column 2, row 3, empty", exact: true }).click();
+    await battle.getByText(/placed at \(1,2\)/).waitFor();
+    const occupied = grid.getByRole("button", { name: /^Column 2, row 3, Friendly: .*selected$/ });
+    await occupied.waitFor();
+    await page.screenshot({ path: resolve(evidence, "phone-tactical-battle.png") });
+    const pid = adb("shell", "pidof", app);
+    adb("shell", "input", "keyevent", "3");
+    await delay(700);
+    const resumedActivity = adb("shell", "dumpsys", "activity", "activities")
+        .split("\n").findLast(line => line.includes("mResumedActivity"));
+    assert.ok(!resumedActivity?.includes(app), "Home backgrounds the game");
+    adb("shell", "am", "start", "-W", "-n", appActivity);
+    await occupied.waitFor();
+    assert.equal(adb("shell", "pidof", app), pid);
+    assert.equal(await savedText(page, "italy-500bc"), beforeBattle,
+        "backgrounding combat retains the last safe campaign checkpoint");
+    await button(page, "Save and load").click();
+    await button(page, "Save slot 2").click();
+    await menu.getByText("Saved on this device.").waitFor();
+    const battleSave = await savedText(page, "italy-500bc", 2);
+    adb("shell", "am", "force-stop", app);
+    adb("shell", "am", "start", "-W", "-n", appActivity);
+    page = await connect();
+    await page.getByRole("button", { name: /^Continue ·/ }).click();
+    await page.getByRole("grid", { name: "Battlefield" }).waitFor();
+    assert.equal(await savedText(page, "italy-500bc", 2), battleSave);
+    await button(page, "Surrender").click();
+    await button(page, "Confirm surrender").click();
+    await page.getByRole("heading", { name: "Battle ended", exact: true }).waitFor();
+    const result = page.getByRole("dialog", { name: "Tactical battle" });
+    await result.getByRole("button", { name: "Continue", exact: true }).click();
+    await result.waitFor({ state: "hidden" });
+    console.log("Placed a unit, backgrounded the battle, reloaded a named tactical save and resolved the battle.");
+
+    await button(page, "Menu").click();
+    await button(page, "Quit to campaign start").click();
+    await page.getByRole("button", { name: /^Recover last safe state ·/ }).click();
+    await page.getByText("Saved campaign reloaded.", { exact: true }).waitFor();
+    await page.locator(".map-viewport").waitFor();
+    await button(page, "Menu").click();
+    await menu.getByLabel("Human field battles").selectOption("Instant");
+    await button(page, "Quit to campaign start").click();
+    await checkCatalog(page);
+
+    adb("shell", "wm", "size", "1200x1920");
+    adb("shell", "wm", "density", "240");
+    await page.waitForFunction(() => innerWidth >= 768);
+    metrics.tablet = await dimensions(page);
+    await selectCampaign(page, "classical-mediterranean");
+    const started = performance.now();
+    await button(page, "Begin").click();
+    await page.getByRole("heading", { name: "Realm", exact: true }).waitFor();
+    await page.waitForFunction(() => !!ic2Map.readCamera(document.querySelector(".map-viewport")));
+    metrics.tabletClassicalOpeningMs = Math.round(performance.now() - started);
+    await noOverflow(page);
+    await page.screenshot({ path: resolve(evidence, "tablet-campaign.png") });
+    if (await button(page, "Close dock").isVisible())
+        await button(page, "Close dock").click();
+    metrics.tabletMapFrame = await mapFrameSample(page);
+    await button(page, "Menu").click();
+    await button(page, "Quit to campaign start").click();
+
+    await button(page, "Watch Strategist demo").click();
+    await button(page, "Pause").waitFor();
+    const progress = page.getByRole("region", { name: "Strategist progress" });
+    const turn = Number(await progress.locator("#turn").textContent());
+    await page.waitForFunction(previous => Number(document.querySelector(".demo-progress #turn")?.textContent) > previous, turn);
+    await button(page, "Pause").click();
+    await button(page, "Resume").waitFor();
+    const turnDelay = await progress.locator(".demo-pace output").textContent();
+    await progress.locator(".demo-settings summary").click();
+    await progress.getByLabel("Battle speed").selectOption("200");
+    assert.equal(await progress.locator(".demo-pace output").textContent(), turnDelay);
+    await button(page, "Increase turn delay").click();
+    assert.equal(await progress.getByLabel("Battle speed").inputValue(), "200");
+    await page.screenshot({ path: resolve(evidence, "tablet-strategist.png") });
+    await button(page, "Play a campaign").click();
+    await button(page, "Begin").waitFor();
+    console.log("Strategist demo advanced offline and exposes independent presentation speeds.");
+}
+
+async function checkCatalog(page) {
+    const { campaigns, files } = await page.evaluate(async () => (await fetch("data/campaign-catalog.json")).json());
+    const loaded = new Set();
+    const record = request => {
+        const input = new URL(request.url()).pathname.match(/\/data\/(?:worlds|scenarios|rulesets)\/[^/]+$/);
+        if (input) loaded.add(input[0].slice(1));
+    };
+    page.on("request", record);
+    for (const campaign of campaigns) {
+        await selectCampaign(page, campaign.id);
+        const seats = await page.locator("#seat option").evaluateAll(options => options.map(option => option.value));
+        assert.deepEqual(seats, campaign.seats.map(seat => seat.id));
+        await button(page, "Begin").click();
+        await page.getByRole("heading", { name: "Realm", exact: true }).waitFor();
+        await page.waitForFunction(async id => !!await ic2.saves.read(id, 0), campaign.id);
+        const save = JSON.parse(await savedText(page, campaign.id)).save;
+        assert.deepEqual([save.scenarioId, save.worldId, save.rulesetId], [campaign.id, campaign.worldId, campaign.rulesetId]);
+        await button(page, "Menu").click();
+        await button(page, "Quit to campaign start").click();
+        console.log("Opened offline:", campaign.title);
+    }
+    page.off("request", record);
+    const statuses = await page.evaluate(async files => Promise.all(files.map(async file =>
+        (await fetch(file)).status)), files);
+    assert.ok(statuses.every(status => status === 200));
+    metrics.campaigns = campaigns.length;
+    metrics.campaignRequestsObserved = loaded.size;
+}
+
+async function noOverflow(page) {
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth),
+        "The game fits the safe WebView viewport");
+}
+
+async function checkTouchMap(page) {
+    await noOverflow(page);
+    const before = await camera(page);
+    const box = await page.locator(".map-viewport").boundingBox();
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 3;
+    const cdp = await page.context().newCDPSession(page);
+    await touch(cdp, [[x - 45, y], [x + 45, y]], [[x - 65, y], [x + 65, y]]);
+    const zoomed = await camera(page);
+    assert.ok(zoomed.scale > before.scale, "pinch zooms");
+    await touch(cdp, [[x - 45, y], [x + 45, y]], [[x - 10, y + 18], [x + 80, y + 18]]);
+    const panned = await camera(page);
+    assert.ok(panned.x < zoomed.x && panned.y < zoomed.y, "two-finger drag pans");
+    assert.ok(Math.abs(panned.scale - zoomed.scale) < 0.01);
+    await cdp.detach();
+    await button(page, "Previous view").click();
+    await button(page, "Previous view").click();
+    assert.deepEqual(await camera(page), before);
+    metrics.phoneMapFrame = await mapFrameSample(page);
+}
+
+async function touch(cdp, start, end) {
+    const send = (type, points) => cdp.send("Input.dispatchTouchEvent", {
+        type, touchPoints: points.map(([x, y], id) => ({ x, y, id }))
+    });
+    await send("touchStart", start);
+    if (end.length) await send("touchMove", end);
+    await send("touchEnd", []);
+}
+
+async function mapFrameSample(page) {
+    return page.evaluate(async () => {
+        const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
+        const gaps = [];
+        for (let i = 0; i < 10; i++) {
+            const start = await frame();
+            document.querySelector(i % 2 ? '[data-camera="out"]' : '[data-camera="in"]').click();
+            gaps.push(await frame() - start);
+        }
+        gaps.sort((a, b) => a - b);
+        return { medianMs: gaps[5], slowestMs: gaps.at(-1), samples: gaps.length };
+    });
+}
+
+async function tapSystemFilePicker(matches) {
+    for (let attempt = 0; attempt < 10; attempt++) {
+        const dump = "/data/local/tmp/ic2-file-picker.xml";
+        try {
+            adb("shell", "uiautomator", "dump", dump);
+            const nodes = adb("shell", "cat", dump).match(/<node\b[^>]+>/g) ?? [];
+            const node = nodes.find(matches);
+            const bounds = node?.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
+            if (bounds) {
+                const [, x1, y1, x2, y2] = bounds.map(Number);
+                adb("shell", "input", "tap", Math.floor((x1 + x2) / 2), Math.floor((y1 + y2) / 2));
+                return;
+            }
+        } catch {
+            // The picker can be changing windows as Android opens it.
+        }
+        await delay(500);
+    }
+    throw new Error("Android Files picker control was not found");
 }
