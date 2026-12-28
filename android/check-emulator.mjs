@@ -187,7 +187,8 @@ async function checkAndroidEdition(page, italyOpening) {
         mimeType: "application/json",
         buffer: Buffer.from(JSON.stringify(threatenedRome(italyOpening)))
     });
-    await page.getByText("Saved game imported.", { exact: true }).waitFor();
+    await menu.waitFor({ state: "hidden" });
+    await page.getByText("Saved game imported.", { exact: true }).filter({ visible: true }).waitFor();
     await page.waitForFunction(async () => {
         const save = await ic2.saves.read("italy-500bc", 0);
         const army = JSON.parse(save.text).save.state.armies.find(army => army.id === "army-rome");
