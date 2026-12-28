@@ -1069,6 +1069,16 @@ public static class GameDataValidation
                         $"fleet '{fleet.Id}' carries army '{armyId}', but that army is aboard "
                         + $"'{carried.AboardFleetId ?? "no fleet"}'.");
                 }
+
+                // A stale original slot can resolve to a different live army even when both IDs agree.
+                if (carried.Nation != fleet.Nation || carried.X != fleet.X || carried.Y != fleet.Y)
+                {
+                    throw new MalformedGameDataException(
+                        documentPath,
+                        $"fleet '{fleet.Id}' ({fleet.Nation} at {fleet.X},{fleet.Y}) cannot carry "
+                        + $"army '{armyId}' ({carried.Nation} at {carried.X},{carried.Y}). "
+                        + "The fleet and its passenger must belong to the same nation and occupy the same square.");
+                }
             }
 
             if (fleet.BuildCityId is { } cityId && state.CityById(cityId) is null)

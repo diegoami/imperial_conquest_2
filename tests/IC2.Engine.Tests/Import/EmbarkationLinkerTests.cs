@@ -13,6 +13,73 @@ namespace IC2.Engine.Tests.Import;
 public class EmbarkationLinkerTests
 {
     [Fact]
+    public void LiveCargoImportsAtTheCarrierPosition()
+    {
+        var state = ImportCargo(CargoBytes(0, 40));
+        Assert.Equal(Assert.Single(state.Armies).Id, Assert.Single(state.Fleets).CarriedArmyId);
+        Assert.Equal(2000, Assert.Single(state.Armies).TotalTroops);
+        Naval.FleetCargoAuditTests.CheckCargo(state);
+    }
+
+    [Theory]
+    [InlineData(1, 40, 11, "carthage at 40,11")]
+    [InlineData(0, 41, 11, "rome at 41,11")]
+    [InlineData(0, 40, 12, "rome at 40,12")]
+    public void ReusedCargoSlotRejectsTheSave(int owner, int x, int y, string carrier)
+    {
+        var error = Assert.Throws<MalformedGameDataException>(() => ImportCargo(CargoBytes(owner, x, y)));
+        Assert.Equal("cargo.sav", error.DocumentPath);
+        Assert.Contains($"fleet 'fleet-0' ({carrier})", error.Message);
+        Assert.Contains("army 'army-0' (rome at 40,11)", error.Message);
+    }
+
+    private static IC2.Engine.Model.GameState ImportCargo(byte[] data) =>
+        OriginalSaveImporter.Import(data, "cargo.sav", RealGameData.World,
+            RealGameData.Ruleset, RealGameData.Scenario, "test-cargo", "Test cargo").Save.State;
+
+    private static byte[] CargoBytes(int owner, int x, int y = 11)
+    {
+        var data = BuildMinimalSavWithATombstonedFleetCarryingASurvivingArmy();
+        var fleet = WorldPrefix.SharedPrefixLength + 4 + SaveArmyTable.RecordLength;
+        var unit = WorldPrefix.SharedPrefixLength + 2 + SaveArmyTable.HeaderLength;
+        WriteUInt16(data, unit + 4, 2000);
+        WriteUInt16(data, unit + 6, 6);
+        WriteAscii(data, unit + 8, "Cargo");
+        WriteUInt16(data, fleet, (ushort)x);
+        WriteUInt16(data, fleet + 2, (ushort)y);
+        WriteUInt16(data, fleet + 8, (ushort)owner);
+        WriteUInt16(data, fleet + 10, FleetRecord.LaunchedSentinel);
+        WriteUInt16(data, fleet + 18, 40);
+        WriteUInt16(data, fleet + 20, 100);
+        return data;
+    }
+
+    [Fact]
+    public void UnknownCargoIndexRejectsTheSave()
+    {
+        var data = CargoBytes(0, 40);
+        WriteUInt16(data, WorldPrefix.SharedPrefixLength + 4 + SaveArmyTable.RecordLength + 22, 7);
+        Assert.Contains("army 7", Assert.Throws<InvalidDataException>(() => ImportCargo(data)).Message);
+    }
+
+    [Fact]
+    public void TombstonedCargoIsClearedWithoutRetargetingTheSurvivingArmy()
+    {
+        var data = CargoBytes(0, 40);
+        int start = WorldPrefix.SharedPrefixLength + 2;
+        int next = start + SaveArmyTable.RecordLength;
+        // Prepend a tombstone. Fleet 0 still claims slot 0, while slot 1 is on land.
+        data = data[..next].Concat(data[start..]).ToArray();
+        WriteUInt16(data, start - 2, 2);
+        WriteUInt16(data, start + 4, ArmyRecord.TombstoneOwnerSentinel);
+        WriteUInt16(data, next + 8, 4);
+        var state = ImportCargo(data);
+        Assert.Null(Assert.Single(state.Fleets).CarriedArmyId);
+        Assert.Null(Assert.Single(state.Armies).AboardFleetId);
+        Naval.FleetCargoAuditTests.CheckCargo(state);
+    }
+
+    [Fact]
     public void A_fleet_carrying_a_surviving_army_links_both_ways()
     {
         var result = EmbarkationLinker.Resolve(
