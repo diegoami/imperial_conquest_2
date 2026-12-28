@@ -52,6 +52,7 @@ public sealed class ObserverStrategist(GameSession session, string nationId, boo
     {
         _seq++;
         // A paused observer can change generals. Keep campaign memory across switches.
+        _player.HistoricalShowcase = session.LegacyMapPeace;
         _player.FocusPlanning = UsesV3(session);
         _player.UseFocusV3 = _player.FocusPlanning && session.StrategistTacticalPolicy is FocusV3;
         _player.Turn(new Seat(_reads ??= new StrategistReads(Snapshot, nationId, playerReports), "", nationId, (verb, arguments) => Order(submit, verb, arguments)));

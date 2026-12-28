@@ -172,7 +172,7 @@ public sealed partial class Strategist(StrategistSettings settings, bool tactica
     {
         ArmyPreservation.Conservative => "3-conservative-focus-v3",
         ArmyPreservation.Guarded => "3-guarded-focus-v3",
-        _ => "3-focus-v3",
+        _ => Guard ? "3-guard-focus-v3" : "3-focus-v3",
     } : Reinforcements ? "4-focus-v2" : FocusPlanning ? "3-focus-v2" : tactical ? "2-focus" : "2";
 
     public PlayerInfo Info => new("strategist", Version, settings.ToString());
@@ -333,6 +333,10 @@ public sealed partial class Strategist(StrategistSettings settings, bool tactica
         {
             json[name] = value;
         }
+
+        if (Guard && verb == "transfer-money" && json["via_fleet_id"] is null &&
+            json["unit_id"] is JsonNode id && !TownInReach(id.ToString()))
+            return false;
 
         var outcome = _seat.Order(verb, json);
         if (FocusPlanning && outcome.Accepted && verb is "join-units" or "hire-mercenary" or "join-armies" or "disband-unit")

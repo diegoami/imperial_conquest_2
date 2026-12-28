@@ -268,6 +268,7 @@ public sealed partial class Strategist
             }
 
             _reserved.Add(army.Id);
+            if (Interrupt(army, "ferry")) return;
             _boarding.Add(army.Id);
             wanted--;
             if (Embark(army, fleet, route, together ? at : -1) && route.Board != route.Land)

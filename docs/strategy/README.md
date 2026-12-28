@@ -1,5 +1,7 @@
 # Winning campaigns
 
+[Guard in live Focus v3 campaigns](guard.md)
+
 [Armies caught between turns and the rescue experiment](rescue.md)
 
 [Strategist v5 study](adaptive.md) · [OpenIC2 porting prompt](openic2-prompt.md)

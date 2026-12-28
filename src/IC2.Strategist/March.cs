@@ -155,6 +155,12 @@ public sealed partial class Strategist
             return true;
         }
 
+        if (Guard && ready.RemoveAll(step => ProjectedDanger(army, town, step.Key)) > 0 && ready.Count == 0)
+        {
+            Tally(army, "guard siege veto");
+            return false;
+        }
+
         var safe = ready.Where(step => !Threatened(step.Key, army)).ToList();
         if (ready.Count > 0 && (safe.Count > 0 || Value(town, army.Siege) >= 9))
         {
