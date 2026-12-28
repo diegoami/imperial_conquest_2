@@ -166,9 +166,12 @@ async function waitForMapPaint(page) {
         if (!canvas || canvas.width !== Math.round(canvas.clientWidth * devicePixelRatio) ||
             canvas.height !== Math.round(canvas.clientHeight * devicePixelRatio))
             return false;
-        const ctx = canvas.getContext("2d");
-        const samples = new Set([0.2, 0.4, 0.6, 0.8].flatMap(x => [0.2, 0.5, 0.8].map(y =>
-            ctx.getImageData(Math.floor(canvas.width * x), Math.floor(canvas.height * y), 1, 1).data.join(","))));
+        const { width, height } = canvas;
+        const { data } = canvas.getContext("2d").getImageData(0, 0, width, height);
+        const samples = new Set([0.2, 0.4, 0.6, 0.8].flatMap(x => [0.2, 0.5, 0.8].map(y => {
+            const index = 4 * (Math.floor(y * height) * width + Math.floor(x * width));
+            return data.subarray(index, index + 4).join(",");
+        })));
         return samples.size > 1 && !samples.has("0,0,0,0");
     });
 }

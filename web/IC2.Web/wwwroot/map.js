@@ -1012,6 +1012,7 @@
 
     window.ic2Map = {
         init(root, canvas, width, height, terrain, tileTypes, interop, cameraControls, startFitted = false) {
+            window.ic2Map.destroy(canvas);
             readChrome();
             const tiles = new Map(tileTypes.map(tile => [tile.code, tile]));
             const controls = cameraControls ?? root.querySelector(".map-controls");
@@ -1080,6 +1081,8 @@
         },
         update(canvas, state) {
             const view = views.get(canvas);
+            if (!view)
+                return;
             view.state = state;
             const capitalFirst = [...state.cities].sort((a, b) =>
                 Number(b.capital) - Number(a.capital) || a.id.localeCompare(b.id));

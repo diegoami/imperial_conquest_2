@@ -161,12 +161,14 @@ public partial class App
     {
         PauseDemo();
         _startDemoOnDraw = false;
-        if (_mapReady)
-            await JS.InvokeVoidAsync("ic2Map.destroy", _canvas);
+        var destroyMap = _mapReady;
+        var canvas = _canvas;
         _session = null;
         ResetBattleFlow();
         _mapReady = false;
         _thumbnailPending = true;
+        if (destroyMap)
+            await JS.InvokeVoidAsync("ic2Map.destroy", canvas);
         await RefreshSaves();
         _message = string.Empty;
     }

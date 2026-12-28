@@ -860,7 +860,8 @@
             _scheme = await JS.InvokeAsync<string>("ic2.scheme.read");
             await LoadSoundPreference();
         }
-        if (_session is null)
+        var session = _session;
+        if (session is null)
         {
             await RenderThumbnails();
             return;
@@ -877,32 +878,41 @@
         if (_turnInProgress)
             return;
 
+        var canvas = _canvas;
         if (_revealReportEntry && _reportOpen && _dockOpen)
         {
             _revealReportEntry = false;
             await JS.InvokeVoidAsync("ic2.revealReportEntry");
+            if (!ReferenceEquals(session, _session))
+                return;
         }
 
         if (!_mapReady)
         {
-            var world = _session.World;
+            var world = session.World;
             var terrain = world.Terrain.Decode(world.Width, world.Height).Select(code => checked((byte)code)).ToArray();
             var tiles = world.TileTypes.Select(tile => new
             {
                 tile.Code, tile.Id, tile.Name, Water = tile.PassableByFleets && !tile.PassableByArmies,
-                Cost = tile.Id == "sea_rough" ? _session.Ruleset.Economy.Weather.RoughSeaMoveCost : _session.Ruleset.MoveCostFor(tile.Id)
+                Cost = tile.Id == "sea_rough" ? session.Ruleset.Economy.Weather.RoughSeaMoveCost : session.Ruleset.MoveCostFor(tile.Id)
             }).ToArray();
             _mapInterop ??= DotNetObjectReference.Create(this);
-            await JS.InvokeVoidAsync("ic2Map.init", _map, _canvas, world.Width, world.Height, terrain, tiles,
+            await JS.InvokeVoidAsync("ic2Map.init", _map, canvas, world.Width, world.Height, terrain, tiles,
                 DemoActive ? null : _mapInterop, _cameraControls, DemoActive);
+            if (!ReferenceEquals(session, _session))
+            {
+                if (_session is null || !_canvas.Equals(canvas))
+                    await JS.InvokeVoidAsync("ic2Map.destroy", canvas);
+                return;
+            }
             _mapReady = true;
         }
 
-        var state = _session.State;
+        var state = session.State;
         var capitalIds = state.Nations.Select(nation => nation.CapitalCityId).ToHashSet();
         var capitalId = state.Nations.First(nation => nation.Id == HumanNation).CapitalCityId;
         var capital = state.Cities.FirstOrDefault(city => city.Id == capitalId);
-        await JS.InvokeVoidAsync("ic2Map.update", _canvas, new
+        await JS.InvokeVoidAsync("ic2Map.update", canvas, new
         {
             Capital = capital is null ? null : new { capital.X, capital.Y },
             SelectedId = _selected?.Id,
@@ -917,7 +927,7 @@
             CurrentPin = _currentPin,
             // The world's own colours, as the desktop's MarkerTint reads them (#2170, #2177): the session
             // state keeps only the colour a save was written with, and no figure colour at all.
-            Nations = _session.World.Nations.Select(nation => new
+            Nations = session.World.Nations.Select(nation => new
             {
                 nation.Id, nation.Name, nation.ColorHex, nation.GlyphColorHex
             }).ToArray(),
@@ -937,6 +947,8 @@
             }).ToArray(),
             RoughSeaCells = state.RoughSeaCells?.ToArray()
         });
+        if (!ReferenceEquals(session, _session))
+            return;
         if (_startDemoOnDraw)
         {
             _startDemoOnDraw = false;
@@ -946,17 +958,21 @@
         if (_pendingCamera is { } camera)
         {
             _pendingCamera = null;
-            await JS.InvokeVoidAsync("ic2Map.restoreCamera", _canvas, camera);
+            await JS.InvokeVoidAsync("ic2Map.restoreCamera", canvas, camera);
         }
+        if (!ReferenceEquals(session, _session))
+            return;
         if (_restoreMapFocus)
         {
             _restoreMapFocus = false;
-            await _canvas.FocusAsync(preventScroll: true);
+            await canvas.FocusAsync(preventScroll: true);
         }
+        if (!ReferenceEquals(session, _session))
+            return;
         // A peace reply triggers another render. Keep the turn-start save queued until then.
-        var newSafeState = _android && !DemoActive && !_session.IsGameOver &&
+        var newSafeState = _android && !DemoActive && !session.IsGameOver &&
             !ReferenceEquals(state, _androidCheckpoint);
-        if ((_writeAutoOnDraw || newSafeState) && !_session.HasPendingPeaceOffers && !_saveBusy)
+        if ((_writeAutoOnDraw || newSafeState) && !session.HasPendingPeaceOffers && !_saveBusy)
         {
             _writeAutoOnDraw = false;
             _androidCheckpoint = state;
