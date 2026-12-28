@@ -214,6 +214,7 @@ public sealed partial class Strategist(StrategistSettings settings, bool tactica
         }
 
         ReadArmies();
+        if (Guard) FundMercenariesAtTowns();
         _held = [.. Homes.Select(home => home.Id)];
         _before = Mine.ToDictionary(army => army.Id, StringComparer.Ordinal);
         _dangers = Mine.ToDictionary(army => army.Id, army => $"{_did.GetValueOrDefault(army.Id, "-")}; enemies in 11: " + string.Join(' ', _armies.Values
@@ -738,7 +739,37 @@ public sealed partial class Strategist(StrategistSettings settings, bool tactica
         }
     }
 
-    /// <summary>Before the quarter ends every purse holds the mercenaries' pay; an empty one loses them.</summary>
+    private static int MercenaryWages(IReadOnlyList<UnitView> units) => units.Where(unit => unit.Mercenary)
+        .Sum(unit => unit.Troops / 200 * Kinds[unit.UnitTypeId].Pay * unit.Quality / 5);
+
+    /// <summary>One quarter in the purse with a small supply allowance. Never withdraw excess funds.</summary>
+    public static int MercenaryTopUp(IReadOnlyList<UnitView> units, int purse, int available)
+    {
+        var wages = MercenaryWages(units);
+        return wages == 0 ? 0 : Math.Max(0, Math.Min(available, Math.Min(1000, wages + 20) - purse));
+    }
+
+    // March may have brought a force into range after the last chance to pay it before departure.
+    // Use current purses and the current credit line, including towns captured during this turn.
+    private void FundMercenariesAtTowns()
+    {
+        var finances = _seat.Reads.Nation(_seat.Token, Me)!;
+        var available = finances.Nation.Treasury + (int)(finances.DebtLimit * settings.Credit);
+        foreach (var army in Mine)
+        {
+            if (available <= 0) break;
+            if (army.Money >= 1000 || !TownBeside(army.Tile)) continue;
+            var units = _seat.Reads.Force(_seat.Token, army.Id)!.Units;
+            var amount = MercenaryTopUp(units, army.Money, available);
+            if (amount > 0 && Order("transfer-money", ("unit_id", army.Id), ("amount", amount)))
+            {
+                available -= amount;
+                Say($"  {army.Id}: reserve {amount} for mercenary pay beside town");
+            }
+        }
+    }
+
+    /// <summary>Keep the original pre-march payday pass, including the historical showcase orders.</summary>
     private void Pay()
     {
         if (_turn % 6 != 5)
@@ -748,8 +779,7 @@ public sealed partial class Strategist(StrategistSettings settings, bool tactica
 
         foreach (var army in Mine)
         {
-            var due = _seat.Reads.Force(_seat.Token, army.Id)!.Units.Where(unit => unit.Mercenary)
-                .Sum(unit => unit.Troops / 200 * Kinds[unit.UnitTypeId].Pay * unit.Quality / 5);
+            var due = MercenaryWages(_seat.Reads.Force(_seat.Token, army.Id)!.Units);
             if (due > 0 && army.Money < due + 20)
             {
                 Order("transfer-money", ("unit_id", army.Id), ("amount", Math.Min(1000, due + 20 - army.Money)));
