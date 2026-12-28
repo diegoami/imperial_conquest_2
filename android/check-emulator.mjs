@@ -105,8 +105,12 @@ try {
     await checkAndroidEdition(page, saved);
     assert.deepEqual(pageErrors, [], "WebView JavaScript errors");
 } catch (error) {
-    if (currentPage && !currentPage.isClosed())
+    if (currentPage && !currentPage.isClosed()) {
         await currentPage.screenshot({path: resolve(evidence, "failure.png"), timeout: 5000}).catch(() => {});
+        const status = await currentPage.locator(".tactical-header, .start-screen > [role='status'], #result")
+            .allTextContents().catch(() => []);
+        console.error("Visible game status", status.filter(Boolean).slice(0, 5));
+    }
     console.error("WebView diagnostics", pageErrors, adb("logcat", "-d", "-t", "150", "-s", "chromium", "AndroidRuntime"));
     throw error;
 } finally {
@@ -200,10 +204,13 @@ async function checkAndroidEdition(page, italyOpening) {
     const battle = page.getByRole("dialog", { name: "Tactical battle" });
     const grid = battle.getByRole("grid", { name: "Battlefield" });
     await grid.waitFor();
+    await battle.getByRole("button", { name: "End half-round", exact: true })
+        .and(page.locator("button:enabled")).waitFor();
     const friendly = grid.getByRole("button", { name: /Friendly:/ }).first();
     const cell = await friendly.boundingBox();
     assert.ok(cell.width >= 44 && cell.height >= 44, "the battlefield uses touch-sized tiles");
     await friendly.click();
+    await grid.getByRole("button", { name: /Friendly: .*selected$/ }).waitFor();
     await grid.getByRole("button", { name: "Column 2, row 3, empty", exact: true }).click();
     await battle.getByText(/placed at \(1,2\)/).waitFor();
     const occupied = grid.getByRole("button", { name: /^Column 2, row 3, Friendly: .*selected$/ });
