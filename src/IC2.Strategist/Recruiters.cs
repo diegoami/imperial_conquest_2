@@ -26,7 +26,7 @@ public sealed partial class Strategist
         {
             if (_armies.TryGetValue(id, out var army))
             {
-                GoRound(army);
+                if (!Interrupt(army, "hire")) GoRound(army);
             }
         }
     }

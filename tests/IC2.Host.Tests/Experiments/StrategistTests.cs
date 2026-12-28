@@ -10,6 +10,20 @@ public sealed class StrategistTests : IDisposable
 
     public void Dispose() => Directory.Delete(_root, recursive: true);
 
+    [Fact]
+    public void Guard_reproduces_the_labs_recruiter_escapes_and_siege_decisions()
+    {
+        // Lab #6, Guard arm. Two recruiter escapes and 22 siege vetoes in 58 rounds.
+        var log = Path.Combine(_root, "guard.jsonl");
+        Assert.Equal(0, Cli.Main(["observe-strategist", "--seat", "macedonia", "--seed", "770287591",
+            "--information", "player", "--battles", "focus-v3", "--computer-battles", "formula",
+            "--repeat-turn", "on", "--out", log]));
+        using var result = System.Text.Json.JsonDocument.Parse(File.ReadLines(log).Last());
+        Assert.Equal(298, result.RootElement.GetProperty("orders").GetInt32());
+        Assert.Equal("8a8a611c3ae49d20c1ce67d05489a763cae8f61e8f1c865893d9502726f19489",
+            result.RootElement.GetProperty("finalStateHash").GetString());
+    }
+
     [Theory]
     [InlineData("rome")]
     [InlineData("dacia")]
