@@ -83,8 +83,9 @@ try {
     await page.getByRole("button", { name: "Begin", exact: true }).click();
     await page.getByRole("heading", { name: "Realm", exact: true }).waitFor();
     await page.waitForFunction(async () => !!await ic2.saves.read("italy-500bc", 0));
+    await waitForMapPaint(page);
     metrics.italyOpeningMs = Math.round(performance.now() - opening);
-    await page.screenshot({ path: resolve(evidence, "phone-campaign.png") });
+    captureDisplay("phone-campaign.png");
     const saved = await page.evaluate(async () => (await ic2.saves.read("italy-500bc", 0)).text);
     console.log("Italy and autosave ms", Math.round(performance.now() - opening), "save bytes", saved.length);
     adb("shell", "am", "force-stop", app);
@@ -106,7 +107,11 @@ try {
     assert.deepEqual(pageErrors, [], "WebView JavaScript errors");
 } catch (error) {
     if (currentPage && !currentPage.isClosed()) {
-        await currentPage.screenshot({path: resolve(evidence, "failure.png"), timeout: 5000}).catch(() => {});
+        try {
+            captureDisplay("failure.png");
+        } catch {
+            // The emulator or the current activity may already have exited.
+        }
         const status = await currentPage.locator(".tactical-header, .start-screen > [role='status'], #result")
             .allTextContents().catch(() => []);
         console.error("Visible game status", status.filter(Boolean).slice(0, 5));
@@ -120,6 +125,25 @@ try {
 
 async function dimensions(page) {
     return page.evaluate(() => ({ width: innerWidth, height: innerHeight, dpr: devicePixelRatio }));
+}
+
+function captureDisplay(name) {
+    const png = execFileSync("adb", ["exec-out", "screencap", "-p"], { timeout: 15000, maxBuffer: 8 * 1024 * 1024 });
+    assert.equal(png.subarray(0, 8).toString("hex"), "89504e470d0a1a0a", "Android display screenshot is a PNG");
+    writeFileSync(resolve(evidence, name), png);
+}
+
+async function waitForMapPaint(page) {
+    await page.waitForFunction(() => {
+        const canvas = document.querySelector(".map-viewport");
+        if (!canvas || canvas.width !== Math.round(canvas.clientWidth * devicePixelRatio) ||
+            canvas.height !== Math.round(canvas.clientHeight * devicePixelRatio))
+            return false;
+        const ctx = canvas.getContext("2d");
+        const samples = new Set([0.2, 0.4, 0.6, 0.8].flatMap(x => [0.2, 0.5, 0.8].map(y =>
+            ctx.getImageData(Math.floor(canvas.width * x), Math.floor(canvas.height * y), 1, 1).data.join(","))));
+        return samples.size > 1 && !samples.has("0,0,0,0");
+    });
 }
 
 async function checkAndroidEdition(page, italyOpening) {
@@ -146,7 +170,8 @@ async function checkAndroidEdition(page, italyOpening) {
     await noOverflow(page);
     assert.equal(await savedText(page, "italy-500bc"), italyOpening);
     metrics.landscape = await dimensions(page);
-    await page.screenshot({ path: resolve(evidence, "phone-landscape.png") });
+    await waitForMapPaint(page);
+    captureDisplay("phone-landscape.png");
     adb("shell", "wm", "user-rotation", "lock", "0");
     await page.waitForFunction(width => innerWidth === width && innerHeight > innerWidth, phone.width, { timeout: 20000 });
     console.log("Phone rotated through the safe-area layout with its exact save intact.", metrics.landscape);
@@ -215,7 +240,7 @@ async function checkAndroidEdition(page, italyOpening) {
     await battle.getByText(/placed at \(1,2\)/).waitFor();
     const occupied = grid.getByRole("button", { name: /^Column 2, row 3, Friendly: .*selected$/ });
     await occupied.waitFor();
-    await page.screenshot({ path: resolve(evidence, "phone-tactical-battle.png") });
+    captureDisplay("phone-tactical-battle.png");
     const pid = adb("shell", "pidof", app);
     adb("shell", "input", "keyevent", "3");
     await delay(700);
@@ -270,10 +295,10 @@ async function checkAndroidEdition(page, italyOpening) {
     const started = performance.now();
     await button(page, "Begin").click();
     await page.getByRole("heading", { name: "Realm", exact: true }).waitFor();
-    await page.waitForFunction(() => !!ic2Map.readCamera(document.querySelector(".map-viewport")));
+    await waitForMapPaint(page);
     metrics.tabletClassicalOpeningMs = Math.round(performance.now() - started);
     await noOverflow(page);
-    await page.screenshot({ path: resolve(evidence, "tablet-campaign.png") });
+    captureDisplay("tablet-campaign.png");
     if (await button(page, "Close dock").isVisible())
         await button(page, "Close dock").click();
     metrics.tabletMapFrame = await mapFrameSample(page);
@@ -293,7 +318,8 @@ async function checkAndroidEdition(page, italyOpening) {
     assert.equal(await progress.locator(".demo-pace output").textContent(), turnDelay);
     await button(page, "Increase turn delay").click();
     assert.equal(await progress.getByLabel("Battle speed").inputValue(), "200");
-    await page.screenshot({ path: resolve(evidence, "tablet-strategist.png") });
+    await waitForMapPaint(page);
+    captureDisplay("tablet-strategist.png");
     await button(page, "Play a campaign").click();
     await button(page, "Begin").waitFor();
     console.log("Strategist demo advanced offline and exposes independent presentation speeds.");
