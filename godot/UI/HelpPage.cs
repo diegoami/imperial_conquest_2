@@ -49,7 +49,7 @@ public partial class HelpPage : Control
         outer.AddThemeConstantOverride("separation", AppTheme.DialogGap);
         panel.AddChild(outer);
 
-        outer.AddChild(UiKit.MakeLabel("Help", AppTheme.Header, UiKit.AccentColor));
+        outer.AddChild(UiKit.MakeLabel("Help", AppTheme.Header, UiKit.TextColor));
 
         // #1289: "How to play" first (a new player's question), then the original controls-and-menus page.
         Tabs = new TabContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
@@ -133,7 +133,7 @@ public partial class HelpPage : Control
     }
 
     private static void AddSection(VBoxContainer column, string text) =>
-        column.AddChild(UiKit.MakeLabel(text, AppTheme.Header, UiKit.AccentColor));
+        column.AddChild(UiKit.MakeLabel(text, AppTheme.Header, UiKit.TextColor));
 
     private static void AddLine(VBoxContainer column, string text)
     {
