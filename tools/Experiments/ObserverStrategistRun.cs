@@ -68,12 +68,14 @@ internal static class ObserverStrategistRun
         });
         using var trace = options.Get("staging-trace") is { } tracePath
             ? new StreamWriter(new FileStream(tracePath, FileMode.CreateNew)) : null;
+        using var reasons = options.Get("trace") is { } reasonsPath
+            ? new StreamWriter(new FileStream(reasonsPath, FileMode.CreateNew)) : null;
         var decisions = new List<StagingDecision>();
         var recruits = new List<IC2.Engine.Recruitment.Commands.RecruitMobilized>();
         ObserverStrategist.Attach(session, nation, reinforcements: candidate,
             recordOrder: replay is null ? null : pending.Add, preservation: preservation, playerReports: playerReports,
             campaignOnly: campaignOnly, observeStaging: trace == null ? null : decisions.Add,
-            observeRecruit: trace == null ? null : recruits.Add);
+            observeRecruit: trace == null ? null : recruits.Add, trace: reasons);
         var path = options.Need("out");
         using var output = new StreamWriter(new FileStream(path, FileMode.CreateNew));
         var strategist = preservation switch
