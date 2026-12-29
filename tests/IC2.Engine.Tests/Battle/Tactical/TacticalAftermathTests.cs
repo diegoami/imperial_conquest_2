@@ -13,6 +13,44 @@ namespace IC2.Engine.Tests.Battle.Tactical;
 public sealed class TacticalAftermathTests
 {
     [Theory]
+    [InlineData(false, 0, false)]
+    [InlineData(true, 0, true)]
+    [InlineData(true, 80, false)]
+    public void Empty_defender_is_removed_only_after_improved_survivors_return(bool improved, int returned, bool removed)
+    {
+        var rules = ToyRuleset;
+        rules = rules with { Combat = rules.Combat with { Tactical = rules.Combat.Tactical with
+        {
+            RetreatLosses = improved, WinnerRoutedUnitsRejoin = improved,
+        } } };
+        var unit = new UnitSlot(0, "light_infantry", 100, 5, "unit");
+        var armies = new[]
+        {
+            TacticalSessionTestbed.Army("north-army-1", "north", 3, 2, 68, unit),
+            TacticalSessionTestbed.Army("south-army-1", "south", 4, 2, 59, unit),
+        };
+        var session = TacticalSessionTestbed.ToySession(HumanBattleMode.Tactical, rules, armies);
+        var battle = Arena((0, Unit(LI, 3, 3, 0)),
+            (D0, Unit(LI, 3, 4, 0) with { RoutedTroops = returned })) with
+        {
+            AttackerArmyId = "north-army-1", DefenderArmyId = "south-army-1", IsOver = true,
+        };
+        var context = TacticalContext.From(rules);
+        var draws = new ScriptedDraws(1, 0);
+        var initial = TacticalWriteBack.Apply(session.State, battle, context, draws, NullEventSink.Instance);
+        var result = TacticalWriteBack.CompleteSurvivors(initial, session.State, context, draws, session.World, NullEventSink.Instance);
+        Assert.Equal(battle.DefenderArmyId, result.Report.WinnerArmyId);
+        Assert.Null(result.Game.ArmyById(battle.AttackerArmyId));
+        var defender = result.Game.ArmyById(battle.DefenderArmyId);
+        Assert.Equal(removed, defender is null);
+        Assert.Equal(returned, defender?.TotalTroops ?? 0);
+        Assert.Equal(returned, result.Report.WinnerFinishTotal);
+        var facts = Assert.IsType<TacticalBattleAftermath>(result.Report.Aftermath);
+        Assert.Equal(removed, facts.Winner.ArmyRemoved);
+        Assert.True(facts.Loser.ArmyRemoved);
+    }
+
+    [Theory]
     [InlineData("faithful")]
     [InlineData("escape")]
     [InlineData("pursuit")]
