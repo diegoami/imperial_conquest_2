@@ -597,6 +597,36 @@ The independent review checks the following claims.
 
 Outside this release: T324, remote sessions in the web client ([#2086](https://github.com/diegoami/imperial_conquest_2/issues/2086)), which waits for the owner's approval of its addendum; the rest of T322's play evidence ([#2084](https://github.com/diegoami/imperial_conquest_2/issues/2084)); the waiting behaviour of model sessions ([#2152](https://github.com/diegoami/imperial_conquest_2/issues/2152)); an ahead-of-time publish ([#2138](https://github.com/diegoami/imperial_conquest_2/issues/2138)); the replay export over HTTP ([#2132](https://github.com/diegoami/imperial_conquest_2/issues/2132)); the strength preview for sieges and naval battles ([#2100](https://github.com/diegoami/imperial_conquest_2/issues/2100)); the first-time play sessions deferred from v0.13.0 ([#1926](https://github.com/diegoami/imperial_conquest_2/issues/1926)); mercenary templates for the authored worlds, which have none, so no mercenary is offered in any authored campaign ([#2198](https://github.com/diegoami/imperial_conquest_2/issues/2198)); and the Help page's heading contrast and its missing transport-by-sea text ([#2199](https://github.com/diegoami/imperial_conquest_2/issues/2199)).
 
+### 2.24 v0.15.0 · Strategist and offline play (working scope)
+
+The release is in preparation. This is a checklist for the candidate. Record the
+tested commit and evidence against each item before freezing the independent review.
+
+| Area | Evidence to collect |
+| --- | --- |
+| [Classical Strategist](https://github.com/diegoami/imperial_conquest_2/issues/2175) | Start a desktop observer campaign with one Strategist. Observe through victory, defeat or deadline. Report the winning seats and replay hashes by rules and information profile. Keep the Faithful quick-battle benchmark separate from tactical Guard with Focus v3 and player reports. A Classical conquest means all 334 cities. |
+| [Browser and desktop demos](strategy/recording.md) | Check autoplay, pause, takeover into a separate game, player save isolation and the direct chooser at `/play/?play=1`. Reproduce the advertised wins on the candidate. Check campaign-only, full and player reference hashes separately (#2290). |
+| [Regional campaigns](https://github.com/diegoami/imperial_conquest_2/issues/2292) | Check new-game offers and an existing empty Epirus save through the first quarterly restock. Record verified starts by actual scenario objective and deadline. Refresh regional demos from the new results. |
+| Desktop and combat | Check Help contrast and sea transport (#2199), inherited and explicit interrupted-turn settings (#2289) and the last-man tactical outcome under both presets (#2286). Exercise cargo removal with co-located fleets and check save import. |
+| [Android](https://github.com/diegoami/imperial_conquest_2/issues/2291) | Verify first launch offline, a playable campaign, a field battle and Strategist playback on the Android build. Record device and package details. Repeat desktop and Pages checks. |
+
+**Save compatibility.** The owner chose an in-place update for #2198. The 19
+regional world files keep their IDs. Existing saves keep their pool on load and
+may draw new offers at the next restock. Publish this warning with the release.
+Keep old data with historical runs. The original Classical table stays unchanged.
+
+**Strategy evidence.** The baseline is Guard with quarterly pay. In the
+[development comparison](https://github.com/diegoami/open_imperial_conquest_lab/blob/main/results/issue-32/README.md)
+advance orders did not improve on-time landings, cost two Ptolemaic wins and
+added a Macedonian seat loss. Keep the prior ferry scheduling (#2298). The
+confirmation reserve remains unused. This result is specific to the tested pay policy.
+
+The [released walkthrough](https://github.com/diegoami/open_imperial_conquest_lab/blob/main/results/issue-30/README.md)
+covered 289 seats across 20 choices with five replayed wins. One start per seat
+cannot establish a win rate. Keep [payroll diagnosis](https://github.com/diegoami/open_imperial_conquest_lab/issues/36)
+on its pinned baseline and [repeat the walkthrough](https://github.com/diegoami/open_imperial_conquest_lab/issues/37)
+on updated data. List any other engine differences alongside the results.
+
 ## 3. Tag and GitHub Release conventions
 
 ### 3.1 Naming and placement — **DECIDED**
