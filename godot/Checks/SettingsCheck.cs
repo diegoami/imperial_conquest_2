@@ -65,6 +65,15 @@ public partial class SettingsCheck : Control
             _game.MenuBar.PressItemForCheck("game.settings");
             Check(_game.ActiveOverlay is SettingsScreen { InGame: true }, "Game → Settings opens the Settings screen over the game");
             var settings = (SettingsScreen)_game.ActiveOverlay!;
+            var repeat = (OptionButton)settings.FindChild("InterruptedTurn", owned: false);
+            Check(repeat.Selected == 0, "playing inherits the campaign turn policy");
+            repeat.EmitSignal(OptionButton.SignalName.ItemSelected, 1);
+            Check(UserSettings.Load(_file).RepeatInterruptedTurn == true, "repeat is explicit");
+            repeat.EmitSignal(OptionButton.SignalName.ItemSelected, 2);
+            Check(UserSettings.Load(_file).RepeatInterruptedTurn == false, "continue is explicit");
+            repeat.EmitSignal(OptionButton.SignalName.ItemSelected, 0);
+            Check(UserSettings.Load(_file).RepeatInterruptedTurn is null, "campaign default clears the override");
+
             var general = (OptionButton)settings.FindChild("DelegatedGeneral", owned: false);
             Check(general.Selected == 0, "human delegation defaults to Original");
             general.EmitSignal(OptionButton.SignalName.ItemSelected, 1);

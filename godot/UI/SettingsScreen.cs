@@ -347,9 +347,10 @@ public partial class SettingsScreen : Control
             value => Commit(Current with { ComputerBattlesOnMap = value == modes[1] }));
         Picker(Row(column, "Observing"), modes, s => s, Current.ObserverComputerBattlesOnMap ? 1 : 0,
             value => Commit(Current with { ObserverComputerBattlesOnMap = value == modes[1] }));
-        var repeat = new CheckBox { Text = "Repeat interrupted AI turn (original)", ButtonPressed = Current.RepeatInterruptedTurn ?? true };
-        repeat.Toggled += on => Commit(Current with { RepeatInterruptedTurn = on });
-        Row(column, "Playing").AddChild(repeat);
+        Picker(Row(column, "Interrupted AI turn"), new bool?[] { null, true, false },
+            value => value switch { true => "Repeat (original)", false => "Continue", _ => "Campaign default" },
+            Current.RepeatInterruptedTurn switch { true => 1, false => 2, _ => 0 },
+            value => Commit(Current with { RepeatInterruptedTurn = value })).Name = "InterruptedTurn";
         var watchRepeat = new CheckBox { Text = "Repeat after attacking Strategist (original)", ButtonPressed = Current.ObserverRepeatTurn };
         watchRepeat.Toggled += on => Commit(Current with { ObserverRepeatTurn = on });
         Row(column, "Observing").AddChild(watchRepeat);
