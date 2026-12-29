@@ -11,7 +11,7 @@ namespace IC2.Web;
 public partial class App
 {
     private const string DemoScenario = "classical-mediterranean";
-    private sealed record DemoOpening(string Nation, ulong Seed, int Round, string FinalStateHash);
+    private sealed record DemoOpening(string Nation, ulong Seed, int Round, string? FinalStateHash);
     private DemoOpening[] _demoOpenings = [];
     private DemoOpening _demo = default!;
     private string? _demoFinalHash;
@@ -101,7 +101,7 @@ public partial class App
             var opening = await LoadOpening(campaign);
             _playerReports = await JS.InvokeAsync<bool>("ic2.playerReports");
             _campaignOnly = await JS.InvokeAsync<bool>("ic2.campaignOnly");
-            var catalog = _playerReports && !_campaignOnly ? "strategist-demos" : "strategist-historical";
+            var catalog = _campaignOnly ? "strategist-campaign" : _playerReports ? "strategist-demos" : "strategist-historical";
             _demoOpenings = await Http.GetFromJsonAsync<DemoOpening[]>($"data/{catalog}.json")
                 ?? throw new InvalidOperationException("The demo catalog is unavailable.");
             var requested = await JS.InvokeAsync<string?>("ic2.demoNation");
