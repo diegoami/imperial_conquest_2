@@ -37,10 +37,11 @@ public sealed partial class Strategist
 
     private void ReadFleets() => _fleets = _seat.Reads.Fleets(_seat.Token, Me).ToDictionary(fleet => fleet.Id, StringComparer.Ordinal);
 
-    private void Ferry()
+    private void Ferry(Route? advance)
     {
         ReadFleets();
         PlanRoutes();
+        PrepareCrossing(advance);
         _landings = _routes.Concat(_missions.Select(mission => mission.Route).OfType<Route>()).Select(route => route.Land).ToHashSet();
         foreach (var route in _routes)
         {
@@ -63,7 +64,7 @@ public sealed partial class Strategist
         var shores = Shores();
         var carrying = _routes.Where(route => route.Fleet is not null && _fleets.TryGetValue(route.Fleet, out var fleet) && fleet.CarriedArmyId is not null).ToHashSet();
         _routes.RemoveAll(route => !carrying.Contains(route) && (Wanted(shores, route.To) == 0
-            || (!LeavesSoon(shores, route.From) && !Mine.Any(army => _boarding.Contains(army.Id) && Landmass(army) == route.From))));
+            || (!KeepsPreparation(route) && !LeavesSoon(shores, route.From) && !Mine.Any(army => _boarding.Contains(army.Id) && Landmass(army) == route.From))));
         _boarding.RemoveWhere(id => !_armies.ContainsKey(id) || _routes.All(route => route.From != Landmass(_armies[id])));
         if (Unity < settings.HoldUnity)
         {
