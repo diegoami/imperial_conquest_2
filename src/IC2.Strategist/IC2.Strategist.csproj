@@ -6,7 +6,6 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
-    <InternalsVisibleTo Include="IC2.Host.Tests" />
     <ProjectReference Include="../IC2.Host/IC2.Host.csproj" />
   </ItemGroup>
 </Project>

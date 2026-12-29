@@ -193,7 +193,6 @@ public sealed partial class Strategist(StrategistSettings settings, bool tactica
         _seat = seat;
         Open();
         Diplomacy();
-        var advance = ForecastCrossing();
         Tax();
         Mobilize();
         Merge();
@@ -201,7 +200,7 @@ public sealed partial class Strategist(StrategistSettings settings, bool tactica
         Recruit();
         Strikes();
         Recruiters();
-        Ferry(advance);
+        Ferry();
         Pay();
         _money = Status().You.Treasury;
         Solvency();
