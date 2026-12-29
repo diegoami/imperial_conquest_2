@@ -99,6 +99,7 @@ try {
     console.log(adb("install", "-r", testApk));
     adb("shell", "am", "start", "-W", "-n", appActivity);
     page = await connect();
+    await checkPickerBack(page);
     await page.getByRole("button", { name: /^Continue ·/ }).click({ timeout: 180000 });
     await page.getByText("Saved campaign reloaded.", { exact: true }).waitFor();
     assert.equal(await page.evaluate(async () => (await ic2.saves.read("italy-500bc", 0)).text), saved);
@@ -150,6 +151,32 @@ async function restartGame() {
     return page;
 }
 
+async function checkPickerBack(page) {
+    const resumedActivity = () => adb("shell", "dumpsys", "activity", "activities")
+        .match(/^\s*(?:topResumedActivity|mResumedActivity)\s*[:=]\s*(ActivityRecord\{[^\n]+)/m)?.[1];
+    const loadDialog = page.getByRole("dialog", { name: "Load a saved game" });
+    await button(page, "Load a saved game").click();
+    await loadDialog.getByText("Last safe state", { exact: true }).waitFor();
+    await button(loadDialog, "Recover last safe state").waitFor();
+    adb("shell", "input", "keyevent", "4");
+    await loadDialog.waitFor({ state: "hidden" });
+    assert.ok(resumedActivity()?.includes(appActivity), "Back closes the load dialog within the game.");
+
+    adb("shell", "input", "keyevent", "4");
+    const deadline = performance.now() + 10000;
+    let activity;
+    do {
+        activity = resumedActivity();
+        if (activity && !activity.includes(appActivity)) break;
+        await delay(250);
+    } while (performance.now() < deadline);
+    assert.ok(activity && !activity.includes(appActivity), "Back at the campaign picker backgrounds the game.");
+    adb("shell", "am", "start", "-W", "-n", appActivity);
+    await button(page, "Begin").waitFor();
+    assert.ok(await loadDialog.isHidden(), "Returning from Android keeps the campaign picker open.");
+    console.log("Back dismissed the load dialog, then returned to Android from the campaign picker.");
+}
+
 async function dimensions(page) {
     return page.evaluate(() => ({ width: innerWidth, height: innerHeight, dpr: devicePixelRatio }));
 }
@@ -186,6 +213,7 @@ async function checkPhoneAndFiles(page, italyOpening) {
     await menu.getByRole("button", { name: "Save slot 1", exact: true }).click();
     await menu.getByText("Saved on this device.").waitFor();
     assert.equal(await savedText(page, "italy-500bc", 1), italyOpening);
+    await checkSaveCommitFailure(menu);
     adb("shell", "input", "keyevent", "4");
     await menu.waitFor({ state: "hidden" });
     assert.ok(await button(page, "Menu").isVisible(), "Back closes the menu");
@@ -249,6 +277,21 @@ async function checkPhoneAndFiles(page, italyOpening) {
     }
     assert.equal(await savedText(page, "italy-500bc"), afterTurn);
     console.log("Native export and re-import matched the played campaign save.");
+}
+
+async function checkSaveCommitFailure(menu) {
+    const slot = "files/campaign-saves/italy-500bc.3.json";
+    const blocker = slot + "/block-rename";
+    // A nonempty directory at the destination lets the write succeed and makes AtomicFile's rename fail.
+    adb("shell", "run-as", app, "mkdir", "-p", blocker);
+    try {
+        await button(menu, "Save slot 3").click();
+        await menu.getByText(/^Could not save on this device\./).waitFor();
+        assert.ok(await button(menu, "Load slot 3").isDisabled());
+    } finally {
+        adb("shell", "run-as", app, "rmdir", blocker, slot);
+    }
+    console.log("A failed save rename reported an error and left the slot empty.");
 }
 
 async function checkTactical(page, italyOpening) {

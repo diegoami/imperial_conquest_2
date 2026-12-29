@@ -6,6 +6,7 @@ import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.regex.Pattern;
@@ -75,17 +76,22 @@ final class GameSaves {
         validateSize(entry.getString("text"));
         entry.put("savedAt", System.currentTimeMillis());
         JSONObject metadata = metadata(entry);
+        byte[] bytes = entry.toString().getBytes(StandardCharsets.UTF_8);
         AtomicFile file = new AtomicFile(new File(directory, name));
         FileOutputStream stream = file.startWrite();
         try {
-            stream.write(entry.toString().getBytes(StandardCharsets.UTF_8));
-            // Report write failures before the WebView can display a successful save.
+            stream.write(bytes);
             stream.getFD().sync();
         } catch (IOException error) {
             file.failWrite(stream);
             throw error;
         }
         file.finishWrite(stream);
+        // AtomicFile logs commit failures internally. Confirm the committed slot before reporting success.
+        summaries.remove(name);
+        if (!Arrays.equals(bytes, file.readFully())) {
+            throw new IOException("Could not verify the committed save.");
+        }
         summaries.put(name, metadata);
     }
 

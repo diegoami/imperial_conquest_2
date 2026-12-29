@@ -108,7 +108,7 @@
             '[data-turn="close"]',
             '[data-order="cancel-landing"]',
             '.dock-open [data-dock="close"]',
-            '[data-save="open"]'
+            '.topbar [data-save="open"]'
         ];
         if (document.querySelector(".battle-overlay, .turn-progress") &&
             !document.querySelector(".save-menu, .battle-overlay [data-save='open']:enabled, [data-battle='cancel-modal']"))

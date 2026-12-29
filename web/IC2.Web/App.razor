@@ -631,7 +631,7 @@
                     <div class="save-slot">
                         @if (index == 0)
                         {
-                            <strong>@(_android ? "Last safe state" : "Autosave")</strong>
+                            <strong>@CheckpointLabel</strong>
                         }
                         else
                         {
@@ -643,7 +643,7 @@
                         {
                             <button class="icon-action" @onclick="() => StoreSave(index, true)" disabled="@(_saveBusy || _session.IsGameOver)"><CommandIcon Name="save" /> Save slot @index</button>
                         }
-                        <button class="icon-action" @onclick="() => LoadSlot(index, _campaign.Id)" disabled="@(saved is null || _saveBusy)"><CommandIcon Name="load" /> @(index != 0 ? $"Load slot {index}" : _android ? "Recover last safe state" : "Load autosave")</button>
+                        <button class="icon-action" @onclick="() => LoadSlot(index, _campaign.Id)" disabled="@(saved is null || _saveBusy)"><CommandIcon Name="load" /> @(index == 0 ? CheckpointAction : $"Load slot {index}")</button>
                     </div>
                 }
                 <div class="save-actions">
@@ -733,9 +733,9 @@
                         @foreach (var save in group.OrderBy(save => save.Slot == 0 ? 0 : 1).ThenBy(save => save.Slot))
                         {
                             <div class="save-slot start-load-slot">
-                                <strong>@(save.Slot == 0 ? "Autosave" : save.Name)</strong>
+                                <strong>@(save.Slot == 0 ? CheckpointLabel : save.Name)</strong>
                                 <span>@($"{save.Nation} · Turn {save.Turn} · {save.Year} BC{(save.Battle ? " · Battle" : "")}")</span>
-                                <button class="icon-action" @onclick="() => LoadSlot(save.Slot, save.Campaign)" disabled="@_saveBusy"><CommandIcon Name="load" /> @(save.Slot == 0 ? "Load autosave" : save.Slot < 0 ? "Load earlier save" : $"Load slot {save.Slot}")</button>
+                                <button class="icon-action" @onclick="() => LoadSlot(save.Slot, save.Campaign)" disabled="@_saveBusy"><CommandIcon Name="load" /> @(save.Slot == 0 ? CheckpointAction : save.Slot < 0 ? "Load earlier save" : $"Load slot {save.Slot}")</button>
                             </div>
                         }
                     </section>

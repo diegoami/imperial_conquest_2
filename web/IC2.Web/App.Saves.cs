@@ -162,6 +162,8 @@ public partial class App
 
     private Task Save() => StoreSave(1, true);
     private Task Reload() => LoadSlot(_slots.FirstOrDefault()?.Slot ?? 0, _campaign.Id);
+    private string CheckpointLabel => _android ? "Last safe state" : "Autosave";
+    private string CheckpointAction => _android ? "Recover last safe state" : "Load autosave";
     private Task ContinueOpening() => _resume is { } resume ? LoadSlot(resume.Slot, resume.Campaign) : Task.CompletedTask;
     private Task RecoverLastSafeSave() => _lastSafeSave is { } save ? LoadSlot(0, save.Campaign) : Task.CompletedTask;
 
