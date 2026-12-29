@@ -59,7 +59,9 @@ function generate(source) {
         .replace('\n  "cities": [', table + '\n  "cities": [')
         .replace('\n  "_provenance": {', '\n  "_provenance": {' + note);
     assert.equal(JSON.parse(result).mercenaryTemplates.length, 200);
-    return result;
+    // The browser catalog generator also emits this derived world with two-space indentation.
+    return JSON.parse(result).id === "mediterranean-270bc-classical"
+        ? JSON.stringify(JSON.parse(result), null, 2) + "\n" : result;
 }
 
 for (const id of worlds) {
