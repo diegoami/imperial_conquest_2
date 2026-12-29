@@ -14,9 +14,13 @@ const root = resolve(target);
 const campaignCatalog = "data/campaign-catalog.json";
 const catalogSource = `web/IC2.Web/wwwroot/${campaignCatalog}`;
 const { files: campaignFiles } = JSON.parse(readFileSync(join(repo, catalogSource), "utf8"));
+const campaignRuns = JSON.parse(readFileSync(join(repo, "artifacts/experiments/staging/player-reports.json"), "utf8"));
+assert.deepEqual(JSON.parse(readFileSync(join(repo, "web/IC2.Web/wwwroot/data/strategist-campaign.json"), "utf8")),
+    campaignRuns.map(({ nation, seed, round, won, finalStateHash }) =>
+        ({ nation, seed, round, finalStateHash: won ? finalStateHash : null })));
 const campaignSources = new Set(campaignFiles);
 const appSources = new Set([
-    "index.html", "app.css", "app.js", "map.js", "nation-marks.js", "battle-art.js", "sound.js", campaignCatalog, "data/strategist-demos.json", "data/strategist-historical.json",
+    "index.html", "app.css", "app.js", "map.js", "nation-marks.js", "battle-art.js", "sound.js", campaignCatalog, "data/strategist-demos.json", "data/strategist-historical.json", "data/strategist-campaign.json",
     // The desktop interface fonts, shipped with their licence and provenance (#2040, AC-25).
     "fonts/Cinzel.ttf", "fonts/SourceSans3.ttf", "fonts/OFL.txt"
 ]);
