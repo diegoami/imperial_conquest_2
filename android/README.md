@@ -4,7 +4,7 @@ The v0.15.0 Android edition packages the published IC2.Web Blazor client and sha
 
 ## Install the test APK
 
-1. Download **android-test-apk-and-unsigned-aab** from the verified Android workflow run. Unzip it and copy **OpenImperialConquest-0.15.0-test.apk** to the device. [Android build artifact](https://github.com/diegoami/imperial_conquest_2/actions/runs/52397655107/artifacts/18091628224)
+1. Download **android-test-apk-and-unsigned-aab** from the verified Android workflow run. Unzip it and copy **OpenImperialConquest-0.15.0-test.apk** to the device. [Android build artifact](https://github.com/diegoami/imperial_conquest_2/actions/runs/52510548919/artifacts/18140461736)
 2. Open the APK in Files. If Android prompts, allow installs from that particular app and complete the install. Alternatively, with USB debugging enabled, run `adb install -r OpenImperialConquest-0.15.0-test.apk`.
 3. Turn on airplane mode and turn Wi-Fi off, then open Open Imperial Conquest. Select **Italy, 500 BC**, **Rome**, and **Begin**. Tap an army to select it. Tap a destination to preview it, then tap it again to issue the move. Pinch to zoom and drag two fingers to pan. **Dock** opens the command sheet. Use **End turn** to play the other nations' turns.
 4. **Menu** exposes three named save slots, **Export save**, **Import save file** and **Recover last safe state**. File transfers use Android's Files picker. Use a location under **Downloads** or **Documents** to make the file available offline.
