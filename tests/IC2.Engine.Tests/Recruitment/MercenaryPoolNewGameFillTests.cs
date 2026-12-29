@@ -41,6 +41,63 @@ public sealed class MercenaryPoolNewGameFillTests
             Classical.Ruleset,
             Classical.World);
 
+    [Fact]
+    public void Regional_tables_support_new_games_and_empty_pools_from_older_campaigns()
+    {
+        var data = GameDataRepository.Load(ModelTestPaths.DataRoot);
+        var epirus = data.Resolve("mediterranean-280bc");
+        var empty = GameStateFactory.CreateInitial(epirus.World, epirus.Ruleset, epirus.Scenario);
+        Assert.Empty(empty.MercenaryPool);
+
+        string[] ids =
+        {
+            "china-230bc",
+            "china-350bc",
+            "diadochi-301bc",
+            "diadochi-323bc",
+            "india-185bc",
+            "india-325bc",
+            "italy-500bc-barbarians",
+            "italy-500bc",
+            "mediterranean-218bc",
+            "mediterranean-270bc-classical",
+            "mediterranean-270bc",
+            "mediterranean-280bc",
+            "mediterranean-431bc",
+            "near-east-1350bc-r2",
+            "near-east-750bc-r2",
+            "persia-480bc",
+            "persia-550bc",
+            "near-east-1350bc",
+            "near-east-750bc",
+        };
+        foreach (var id in ids)
+        {
+            var world = data.WorldById(id)!;
+            var templates = world.MercenaryTemplates!;
+            Assert.Equal(200, templates.Count);
+            Assert.Equal(5, templates.Select(t => t.UnitTypeId).Distinct().Count());
+            foreach (var template in templates)
+            {
+                Assert.Contains(world.Cities, c => c.X == template.X && c.Y == template.Y);
+            }
+        }
+
+        foreach (var scenario in data.Scenarios)
+        {
+            var game = data.Resolve(scenario.Id);
+            if (!ids.Contains(game.World.Id)) continue;
+            var initial = GameStateFactory.CreateInitial(game.World, game.Ruleset, scenario);
+            var fresh = MercenaryPoolRestock.FillNewGamePool(initial, game.Ruleset, game.World);
+            Assert.NotEmpty(fresh.MercenaryPool);
+        }
+
+        var restocked = MercenaryPoolRestock.Apply(empty, epirus.Ruleset, epirus.World,
+            SplitMix64Rng.ForStream(empty.RandomSeed, "test.quarter"));
+        Assert.NotEmpty(restocked.MercenaryPool);
+        Assert.Empty(empty.MercenaryPool);
+    }
+
     // ---- Done-when 9: a new game fills its pool with one restock pass ----
 
     [Fact]
