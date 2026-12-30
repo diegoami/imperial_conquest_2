@@ -626,8 +626,34 @@ public partial class MenuBarCheck : Control
             + $"(got {_mainGame.ActiveOverlay?.GetType().Name ?? "null"})");
     }
 
+    private void CheckHelpContrast(HelpPage help)
+    {
+        var panel = help.Tabs.GetThemeStylebox("panel") as StyleBoxFlat;
+        Check(panel is not null && panel.BgColor == UiKit.PanelColorRaised, "Help tabs paint the raised surface");
+        if (panel is null) return;
+        var surface = panel.BgColor;
+        var scroll = help.Tabs.GetCurrentTabControl();
+        var column = scroll.GetChild<VBoxContainer>(0);
+        if (DisplayServer.GetName() != "headless")
+        {
+            // Sample inside the tab's left padding, clear of the text and scroll bar.
+            var image = GetViewport().GetTexture().GetImage();
+            var point = scroll.GetGlobalRect().Position + new Vector2(-5, 12);
+            var pixel = GetViewport().GetFinalTransform() * point;
+            surface = image.GetPixel((int)pixel.X, (int)pixel.Y);
+        }
+        foreach (var label in column.GetChildren().OfType<Label>().Take(2))
+        {
+            var ink = label.GetThemeColor("font_color").SrgbToLinear().GetLuminance();
+            var paper = surface.SrgbToLinear().GetLuminance();
+            var ratio = (Math.Max(ink, paper) + 0.05) / (Math.Min(ink, paper) + 0.05);
+            Check(ratio >= 4.5, $"Help text contrast {ratio:F2} on {surface}");
+        }
+    }
+
     private void AssertShiftXBlockedByHelpPage()
     {
+        if (_mainGame.ActiveOverlay is HelpPage help) CheckHelpContrast(help);
         _beforeCleared = _selectionsCleared;
         _beforeIssued = _mainGame.CommandTable.IssuedCount;
         PushShiftX();

@@ -53,6 +53,13 @@ public partial class HelpPage : Control
 
         // #1289: "How to play" first (a new player's question), then the original controls-and-menus page.
         Tabs = new TabContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        // The tab body paints over the outer panel. Never inherit the editor's dark surface.
+        Tabs.AddThemeStyleboxOverride("panel", new StyleBoxFlat
+        {
+            BgColor = UiKit.PanelColorRaised,
+            ContentMarginLeft = 10, ContentMarginRight = 10,
+            ContentMarginTop = 8, ContentMarginBottom = 8,
+        });
         outer.AddChild(Tabs);
         var tabHeight = Mathf.Max(260f, GetViewportRect().Size.Y * 0.62f);
 
