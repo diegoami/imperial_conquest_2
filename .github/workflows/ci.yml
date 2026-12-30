@@ -262,6 +262,12 @@ jobs:
       # is listed below as one "<Name>=<reason>" line and skipped. The list is empty: every scene
       # runs from this checkout alone, building its state from the committed world. The list is in
       # the merging PR's body.
+      # The dummy headless renderer cannot catch inherited dark Help backgrounds (#2304).
+      - name: Render the Help tab and check text contrast
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: |
+          timeout 150s xvfb-run -a -s "-screen 0 1920x1080x24" godot --rendering-method gl_compatibility --path godot res://Checks/MenuBarCheck.tscn
       - name: Every headless check scene
         run: |
           set -uo pipefail
