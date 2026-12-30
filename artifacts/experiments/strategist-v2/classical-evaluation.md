@@ -50,12 +50,26 @@ Set `IC2_EVAL_OUT` and `IC2_VERIFY_OUT` to output directories outside the checko
 
 ## Watch the recorded Macedonia win
 
-From the repository root, build the tool and export the verified original record.
+This is a historical Classical Faithful **quick battle** journal. The Strategist's
+orders were recorded at `036f5122`, but other nations play their turns again.
+On `f5d62714` the state hash diverged at round 12 despite matching displayed
+metrics ([#2305](https://github.com/diegoami/imperial_conquest_2/issues/2305)).
+Use the [evaluation revision](https://github.com/diegoami/imperial_conquest_2/commit/61c8ea10583cf8d6566f6abbc5b3351719e3afab)
+that includes the HTML exporter. Keep the published journal and hashes unchanged.
 
-```bash
-dotnet run --project tools/Experiments -c Release --no-build -- verify \
-  artifacts/experiments/strategist-macedonia-2002 --visual-out macedonia-2002.html
+From the repository root with .NET 10, run these commands in PowerShell or Bash.
+Use a fresh sibling directory and an unused output filename. The worktree leaves
+your current branch and uncommitted changes alone.
+
+```sh
+git worktree add --detach ../ic2-macedonia-v2 61c8ea10583cf8d6566f6abbc5b3351719e3afab
+cd ../ic2-macedonia-v2
+dotnet run --project tools/Experiments -c Release -- verify artifacts/experiments/strategist-macedonia-2002 --visual-out ../macedonia-2002.html
 ```
+
+The expected result is round 389 with all 334 cities. The export is beside the
+two checkouts. Return to your original checkout. After a successful run, use `git worktree remove ../ic2-macedonia-v2`
+from your original checkout to remove the temporary worktree.
 
 Open the HTML in a browser. Pause, step through the recorded orders, change speed or focus, or jump to one of these rounds.
 
