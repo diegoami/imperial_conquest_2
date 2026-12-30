@@ -163,6 +163,7 @@ public sealed partial class Strategist(StrategistSettings settings, bool tactica
     private sealed record UnitFacts(int Size, int Price, int Pay, double Worth, int Weight);
 
     internal ArmyPreservation Preservation { get; init; }
+    internal bool ReserveForCityLoss { get; set; }
     internal bool UseFocusV3 { get; set; }
     internal bool FocusPlanning { get; set; } = focusPlanning;
 
@@ -553,6 +554,15 @@ public sealed partial class Strategist(StrategistSettings settings, bool tactica
             : number % 2 == 0 ? "heavy_infantry" : _money > 0 ? "light_infantry" : "archers";
     }
 
+    // Estimate lost borrowing capacity using the reported limit, never the engine's exact wealth.
+    // One average town per enemy or the last quarter's losses, bounded for small kingdoms.
+    public static int CityLossReserve(int borrowingTarget, int cities, int enemies, int recentLosses, bool hasArmy)
+    {
+        if (!hasArmy || enemies == 0 || cities <= 0) return 0;
+        var exposed = Math.Min(3, Math.Max(enemies, recentLosses));
+        return Math.Min(borrowingTarget / 4, borrowingTarget * exposed / cities);
+    }
+
     private void Recruit()
     {
         var towns = RecruitingTowns();
@@ -566,6 +576,10 @@ public sealed partial class Strategist(StrategistSettings settings, bool tactica
         var bills = 0;
         int Left() => _money - _floor + (ahead == 0 ? 2 * Math.Min(0, Net) : Math.Min(2, ahead) * Math.Min(0, Net - bills)) - (ahead == 3 ? bills : 0);
         var free = 40 - _seat.Reads.Nation(_seat.Token, Me)!.Training.Count;
+        var reserve = ReserveForCityLoss
+            ? CityLossReserve(-_floor, _own.Nation.Cities,
+                _nations.Values.Count(n => !n.Eliminated && Hostile(n.Id)), _raids.Count, Mine.Any())
+            : 0;
         for (var i = 0; i < free; i++)
         {
             var kind = NextKind();
@@ -587,7 +601,14 @@ public sealed partial class Strategist(StrategistSettings settings, bool tactica
                 cost = Kinds[kind].Size / 200 * Kinds[kind].Price;
             }
 
-            if (Left() < cost + (ahead * Kinds[kind].Size / 200 * Kinds[kind].Pay) || !Order("recruit-standing", ("city_id", towns[_recruited / 20 % towns.Count].Id), ("unit_type_id", kind), ("troops", Kinds[kind].Size)))
+            var remaining = Left() - cost - ahead * Kinds[kind].Size / 200 * Kinds[kind].Pay;
+            if (remaining < 0) break;
+            if (remaining < reserve)
+            {
+                Say($"  city-loss reserve: turn {_turn}, defer {kind}, price {cost}, remaining {remaining}, reserve {reserve}");
+                break;
+            }
+            if (!Order("recruit-standing", ("city_id", towns[_recruited / 20 % towns.Count].Id), ("unit_type_id", kind), ("troops", Kinds[kind].Size)))
             {
                 break;
             }

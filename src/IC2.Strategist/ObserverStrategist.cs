@@ -23,7 +23,8 @@ public sealed class ObserverStrategist(GameSession session, string nationId, boo
     public static void Attach(GameSession session, string nationId, bool reinforcements = false,
         Action<string>? recordOrder = null, ArmyPreservation preservation = ArmyPreservation.Standard, bool playerReports = false,
         bool campaignOnly = false, Action<StagingDecision>? observeStaging = null,
-        Action<IC2.Engine.Recruitment.Commands.RecruitMobilized>? observeRecruit = null, TextWriter? trace = null)
+        Action<IC2.Engine.Recruitment.Commands.RecruitMobilized>? observeRecruit = null, TextWriter? trace = null,
+        bool reserveForCityLoss = false)
     {
         if (playerReports && !campaignOnly)
             session.StrategistTacticalPolicy = session.StrategistTacticalPolicy switch
@@ -34,6 +35,7 @@ public sealed class ObserverStrategist(GameSession session, string nationId, boo
             };
         var driver = new ObserverStrategist(session, nationId, reinforcements, preservation, playerReports);
         driver._player.Trace = trace;
+        driver._player.ReserveForCityLoss = reserveForCityLoss;
         driver._player.ObserveStaging = observeStaging;
         session.SetObserverStrategist(nationId, submit => driver.Turn(line =>
         {

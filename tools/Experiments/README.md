@@ -118,6 +118,19 @@ with [separate odds and loss estimates](../../docs/strategy/focus-v3-campaigns.m
 Quick battles keep the v2 strategy. The [v3 comparison](../../docs/strategy/strategist-v3.md)
 explains training, the development trials, the paired runs and replay checks.
 
+## City-loss reserve diagnostic
+
+Use `observe-strategist --player strategist-reserve --information player --battles focus-v3`
+with the current automatic peace policy. Compare against `--player strategist` on
+the same seat and seed. Both use Guard. Give each run fresh `--out`, `--trace`
+and `--verify-orders` paths. The trace marks deferred orders with `city-loss reserve`.
+
+The candidate sets aside part of the borrowing target when training regular units
+during a war with an army already in the field. It estimates the share at risk
+from the larger of the number of enemies and the last six turns' city losses,
+up to three average cities and at most one quarter of the target. It leaves
+the desktop defaults, army purses and mercenary budget unchanged.
+
 ## Strategist v4 experiment
 
 Use `run --player strategist-v4 --battles focus-v2` to record a human-seat

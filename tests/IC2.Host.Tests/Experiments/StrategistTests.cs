@@ -10,6 +10,24 @@ public sealed class StrategistTests : IDisposable
 
     public void Dispose() => Directory.Delete(_root, recursive: true);
 
+    [Theory]
+    [InlineData(0, 3, true, 0)]   // Peace, even after losses.
+    [InlineData(2, 1, false, 0)]  // Do not block the first army.
+    [InlineData(1, 0, true, 200)]
+    [InlineData(1, 2, true, 400)]
+    [InlineData(4, 6, true, 600)] // At most three average cities.
+    public void Recruitment_reserve_uses_the_larger_of_wars_and_recent_losses(
+        int enemies, int losses, bool hasArmy, int expected)
+    {
+        Assert.Equal(expected, Strategist.CityLossReserve(4000, 20, enemies, losses, hasArmy));
+    }
+
+    [Fact]
+    public void Small_nations_keep_at_least_three_quarters_of_their_borrowing_target()
+    {
+        Assert.Equal(250, Strategist.CityLossReserve(1000, 4, 3, 1, true));
+    }
+
     [Fact]
     public void Guard_reproduces_the_labs_recruiter_escapes_and_siege_decisions()
     {

@@ -14,6 +14,7 @@ internal static class ObserverStrategistRun
         var nation = options.Need("seat");
         var seed = ulong.Parse(options.Need("seed"), System.Globalization.CultureInfo.InvariantCulture);
         var player = options.Get("player") ?? "strategist";
+        var reserve = player == "strategist-reserve";
         // Keep the original v4 experiment reproducible when no general is specified.
         var battles = options.Get("battles") ?? (player == "strategist-v4" ? "focus-v2" : "focus-v3");
         if (battles is not ("instant" or Runner.ComputerGenerals or "focus-v2" or "focus-v3"))
@@ -22,6 +23,7 @@ internal static class ObserverStrategistRun
         {
             "strategist" => true,
             "strategist-v3" => battles is "focus-v2" or "focus-v3",
+            "strategist-reserve" => battles == "focus-v3" && !options.LegacyPeace && options.Get("information") == "player",
             "strategist-conservative" or "strategist-guarded" => battles == "focus-v3",
             "strategist-v4" => battles == "focus-v2",
             _ => false,
@@ -75,13 +77,14 @@ internal static class ObserverStrategistRun
         ObserverStrategist.Attach(session, nation, reinforcements: candidate,
             recordOrder: replay is null ? null : pending.Add, preservation: preservation, playerReports: playerReports,
             campaignOnly: campaignOnly, observeStaging: trace == null ? null : decisions.Add,
-            observeRecruit: trace == null ? null : recruits.Add, trace: reasons);
+            observeRecruit: trace == null ? null : recruits.Add, trace: reasons, reserveForCityLoss: reserve);
         var path = options.Need("out");
         using var output = new StreamWriter(new FileStream(path, FileMode.CreateNew));
         var strategist = preservation switch
         {
             ArmyPreservation.Conservative => "3-conservative",
             ArmyPreservation.Guarded => "3-guarded",
+            _ when reserve => "3-reserve",
             _ => candidate ? "4" : ObserverStrategist.UsesV3(session) ? "3" : "2",
         };
         var header = Json.Compact(new
@@ -123,6 +126,8 @@ internal static class ObserverStrategistRun
             }
 
             var turn = session.Submit("observer-step");
+            if (reasons != null && session.IsGameOver)
+                foreach (var line in turn.Lines) reasons.WriteLine($"  terminal: {line}");
             if (trace != null)
             {
                 if (state.ActiveNationId == nation)
