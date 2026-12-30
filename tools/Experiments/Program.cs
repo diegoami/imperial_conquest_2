@@ -19,7 +19,7 @@ namespace IC2.Experiments
             field-study --out <new JSONL file> --general computer|focus|focus-v2|focus-v3 --split development|evaluation|evaluation-v3
             arena   --out <dir> [--split all|development|evaluation] [--attacker computer|focus|focus-v2|focus-v3|pass] [--defender computer|focus|focus-v2|focus-v3|pass] [--limit 400]
             replay-strategist --orders <observer JSONL journal>
-            observe-strategist [--trace <file>] [--staging-trace <file>] [--information full|player|campaign] [--computer-battles formula|map] [--repeat-turn on|off] [--map-peace auto|legacy] [--verify-orders <file>] [--player strategist|strategist-v3|strategist-v4|strategist-conservative|strategist-guarded|strategist-reserve|strategist-surplus|strategist-pressure] --seat <nation> --seed <seed> --out <new JSONL file> [--scenario classical-mediterranean] [--battles instant|computer-generals|focus-v2|focus-v3]
+            observe-strategist [--trace <file>] [--staging-trace <file>] [--information full|player|campaign] [--computer-battles formula|map] [--repeat-turn on|off] [--map-peace auto|legacy] [--verify-orders <file>] [--player strategist|strategist-v3|strategist-v4|strategist-conservative|strategist-guarded|strategist-reserve|strategist-surplus|strategist-pressure|strategist-defence] --seat <nation> --seed <seed> --out <new JSONL file> [--scenario classical-mediterranean] [--battles instant|computer-generals|focus-v2|focus-v3]
 
             run plays and records one campaign. adopt makes the same record from a campaign that was played through the host (tools/McpPlay).
             verify plays a record again from the opening and compares every round, and every order of an external seat. compare prints runs

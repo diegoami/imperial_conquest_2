@@ -148,6 +148,14 @@ The check runs before regular recruitment. The trace records the inputs and
 whether the reserve applies. On recovery normal recruitment resumes immediately.
 As with the other variants, peace and forming the first army are exempt.
 
+The `strategist-defence` experiment (D) rechecks each otherwise affordable order
+that `strategist-pressure` (C) would defer. It permits the order during net
+expansion over six turns, or if a town within ten tiles of the recruiting town
+has a stronger enemy than its strongest friendly field army within ten tiles.
+Both armies and both towns must have access to the same landmass. Distance
+is a proxy for reach, not a path or a prediction of training time. The trace
+records the exception, local strengths or growth, price and order acceptance.
+
 ## Strategist v4 experiment
 
 Use `run --player strategist-v4 --battles focus-v2` to record a human-seat

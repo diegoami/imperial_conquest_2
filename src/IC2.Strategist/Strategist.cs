@@ -158,7 +158,7 @@ public sealed partial class Strategist(StrategistSettings settings, bool tactica
     private int _turn;
     private int _money;
     private int _debtLimit;
-    private readonly Queue<(int Turn, int Limit)> _recentLimits = new();
+    private readonly Queue<(int Turn, int Limit, int Cities)> _recentLimits = new();
     private int _floor;
 
     private sealed record UnitFacts(int Size, int Price, int Pay, double Worth, int Weight);
@@ -260,11 +260,11 @@ public sealed partial class Strategist(StrategistSettings settings, bool tactica
         ReadArmies();
         _money = _own.Nation.Treasury;
         _debtLimit = _own.DebtLimit;
-        if (ReservePolicy == RecruitmentReserve.UnderPressure)
+        if (ReservePolicy is RecruitmentReserve.UnderPressure or RecruitmentReserve.ProtectDefence)
         {
             while (_recentLimits.TryPeek(out var oldest) && oldest.Turn < _turn - 6)
                 _recentLimits.Dequeue();
-            _recentLimits.Enqueue((_turn, _debtLimit));
+            _recentLimits.Enqueue((_turn, _debtLimit, _own.Nation.Cities));
         }
         _floor = -(int)(_debtLimit * settings.Credit);
         _claimed = [];
@@ -588,7 +588,7 @@ public sealed partial class Strategist(StrategistSettings settings, bool tactica
         var cities = _own.Nation.Cities;
         var reserve = CityLossReserve(-_floor, cities, enemies.Length, _raids.Count, Mine.Any(),
             ReservePolicy == RecruitmentReserve.CityLossAfterSurplus ? Net : 0);
-        if (ReservePolicy != RecruitmentReserve.UnderPressure) return reserve;
+        if (ReservePolicy is not (RecruitmentReserve.UnderPressure or RecruitmentReserve.ProtectDefence)) return reserve;
 
         var peak = _recentLimits.Max(entry => entry.Limit);
         var largest = enemies.Select(n => n.Cities).DefaultIfEmpty().Max();
@@ -596,6 +596,35 @@ public sealed partial class Strategist(StrategistSettings settings, bool tactica
             _raids.Count, Net, cities, largest);
         Say($"  pressure: turn {_turn}, active={active}, treasury={_money}, limit={_debtLimit}, peak={peak}, losses={_raids.Count}, net={Net}, cities={cities}, largestEnemy={largest}");
         return active ? reserve : 0;
+    }
+
+    // D only considers orders that the normal budget permits and C would defer.
+    // Distances are a proximity test, not a promise that a recruit can arrive in time.
+    private string? RecruitmentException(CityFact origin)
+    {
+        if (ReservePolicy != RecruitmentReserve.ProtectDefence) return null;
+        var then = _recentLimits.Peek().Cities;
+        if (_own.Nation.Cities > then) return $"growth from={then} to={_own.Nation.Cities}";
+
+        var source = Tile(origin);
+        var shores = _map.Shores(source).ToHashSet();
+        foreach (var home in Homes)
+        {
+            var tile = Tile(home);
+            if (_map.Distance(source, tile) > 10) continue;
+            foreach (var land in _map.Shores(tile).Where(shores.Contains))
+            {
+                int friendly = 0, enemy = 0;
+                foreach (var army in _armies.Values)
+                {
+                    if (_map.Landmass(army.Tile) != land || _map.Distance(tile, army.Tile) > 10) continue;
+                    if (army.Nation == Me) friendly = Math.Max(friendly, army.Field);
+                    else if (Hostile(army.Nation)) enemy = Math.Max(enemy, army.Field);
+                }
+                if (enemy > friendly) return $"defence town={home.Id} enemy={enemy} friendly={friendly}";
+            }
+        }
+        return null;
     }
 
     private void Recruit()
@@ -635,15 +664,17 @@ public sealed partial class Strategist(StrategistSettings settings, bool tactica
 
             var remaining = Left() - cost - ahead * Kinds[kind].Size / 200 * Kinds[kind].Pay;
             if (remaining < 0) break;
-            if (remaining < reserve)
+            var origin = towns[_recruited / 20 % towns.Count];
+            var reason = remaining < reserve ? RecruitmentException(origin) : null;
+            if (remaining < reserve && reason is null)
             {
                 Say($"  city-loss reserve: turn {_turn}, defer {kind}, price {cost}, remaining {remaining}, reserve {reserve}");
                 break;
             }
-            if (!Order("recruit-standing", ("city_id", towns[_recruited / 20 % towns.Count].Id), ("unit_type_id", kind), ("troops", Kinds[kind].Size)))
-            {
-                break;
-            }
+            var accepted = Order("recruit-standing", ("city_id", origin.Id), ("unit_type_id", kind), ("troops", Kinds[kind].Size));
+            if (reason != null)
+                Say($"  reserve exception: turn {_turn} {reason} origin={origin.Id} price={cost} remaining={remaining} reserve={reserve} accepted={accepted}");
+            if (!accepted) break;
 
             _money -= cost;
             bills += Kinds[kind].Size / 200 * Kinds[kind].Pay;

@@ -7,6 +7,33 @@ namespace IC2.Host.Tests.Experiments;
 
 public sealed class ObserverStrategistTests
 {
+    [Theory]
+    [InlineData("bithynia", 73109202, RecruitmentReserve.UnderPressure, "city-loss reserve: turn 25, defer archers")]
+    [InlineData("bithynia", 73109202, RecruitmentReserve.ProtectDefence, "reserve exception: turn 25 growth")]
+    [InlineData("macedonia", 73109308, RecruitmentReserve.ProtectDefence, "reserve exception: turn 24 defence town=abdera")]
+    public void Growth_and_weak_local_defence_can_override_the_reserve(
+        string nation, int seed, RecruitmentReserve policy, string expected)
+    {
+        var data = Runner.Resolve("classical-mediterranean");
+        var scenario = data.Scenario with
+        {
+            Seats = ValueList.From(data.Scenario.Seats.Select(s => s with { Control = SeatControl.Ai })),
+        };
+        var session = new GameSession(data.World, data.Ruleset, scenario, seedOverride: (ulong)seed)
+        {
+            ObserverTacticalBattles = true,
+            ComputerBattles = ComputerBattleMode.Map,
+            RepeatInterruptedTurn = false,
+        };
+        using var trace = new StringWriter();
+        ObserverStrategist.Attach(session, nation, playerReports: true, trace: trace, recruitmentReserve: policy);
+        for (var i = 0; i < 26 * scenario.Seats.Count && session.State.Calendar.TurnIndex <= 25 && !session.IsGameOver; i++)
+            session.Submit("observer-step");
+        Assert.Contains(expected, trace.ToString());
+        if (policy == RecruitmentReserve.ProtectDefence)
+            Assert.Contains(trace.ToString().Split('\n'), line => line.Contains(expected) && line.Contains("accepted=True"));
+    }
+
     [Fact]
     public void Live_planning_follows_the_selected_battle_mode()
     {
