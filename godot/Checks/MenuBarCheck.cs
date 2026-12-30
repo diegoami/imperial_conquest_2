@@ -642,10 +642,15 @@ public partial class MenuBarCheck : Control
             var pixel = GetViewport().GetFinalTransform() * point;
             surface = image.GetPixel((int)pixel.X, (int)pixel.Y);
         }
+        static double Luminance(Color color)
+        {
+            var linear = color.SrgbToLinear();
+            return 0.2126 * linear.R + 0.7152 * linear.G + 0.0722 * linear.B;
+        }
         foreach (var label in column.GetChildren().OfType<Label>().Take(2))
         {
-            var ink = label.GetThemeColor("font_color").SrgbToLinear().GetLuminance();
-            var paper = surface.SrgbToLinear().GetLuminance();
+            var ink = Luminance(label.GetThemeColor("font_color"));
+            var paper = Luminance(surface);
             var ratio = (Math.Max(ink, paper) + 0.05) / (Math.Min(ink, paper) + 0.05);
             Check(ratio >= 4.5, $"Help text contrast {ratio:F2} on {surface}");
         }
