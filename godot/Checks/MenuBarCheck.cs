@@ -652,6 +652,7 @@ public partial class MenuBarCheck : Control
             var ink = Luminance(label.GetThemeColor("font_color"));
             var paper = Luminance(surface);
             var ratio = (Math.Max(ink, paper) + 0.05) / (Math.Min(ink, paper) + 0.05);
+            GD.Print($"Help contrast: ink {label.GetThemeColor("font_color")}, surface {surface}, ratio {ratio:F2}");
             Check(ratio >= 4.5, $"Help text contrast {ratio:F2} on {surface}");
         }
     }
