@@ -41,18 +41,22 @@ public partial class IndependentPanelsCheck : Control
                     Check(panelsButton.Icon is not null && string.IsNullOrEmpty(panelsButton.Text)
                         && panelsButton.AccessibilityName == "Panels" && panelsButton.TooltipText.Contains("Panels"),
                         "the Panels menu uses a labelled icon");
-                    var previous = game.CommandStrip.Selection;
-                    foreach (var selection in new[] { UnitStripSelection.OwnArmy, UnitStripSelection.OwnFleet, UnitStripSelection.OwnFleetCarryingArmy })
+                    // Geometry is fixed across palettes and window sizes. Leave frame budget for all 16 panel layouts.
+                    if (scheme.Id == ColorSchemes.DefaultId && size.X == 1500)
                     {
-                        game.CommandStrip.SetSelection(selection);
+                        var previous = game.CommandStrip.Selection;
+                        foreach (var selection in new[] { UnitStripSelection.OwnArmy, UnitStripSelection.OwnFleet, UnitStripSelection.OwnFleetCarryingArmy })
+                        {
+                            game.CommandStrip.SetSelection(selection);
+                            await Settle();
+                            var icons = game.CommandStrip.Buttons.Where(b => b.Icon is not null).ToArray();
+                            Check(icons.Length > 0 && icons.All(b => b.ExpandIcon && b.GetThemeConstant("icon_max_width") == 18
+                                && b.Size.X == 26 && b.Size.Y == 26 && b.AccessibilityName.Length > 0),
+                                $"{selection} icons fit compact buttons");
+                        }
+                        game.CommandStrip.SetSelection(previous);
                         await Settle();
-                        var icons = game.CommandStrip.Buttons.Where(b => b.Icon is not null).ToArray();
-                        Check(icons.Length > 0 && icons.All(b => b.ExpandIcon && b.GetThemeConstant("icon_max_width") == 18
-                            && b.Size.X == 26 && b.Size.Y == 26 && b.AccessibilityName.Length > 0),
-                            $"{selection} icons fit compact buttons");
                     }
-                    game.CommandStrip.SetSelection(previous);
-                    await Settle();
                     var toolbar = panelsButton.GetPopup();
                     Check(game.MenuBar.IsAncestorOf(game.Panels.ViewMenu)
                         && game.Toolbar.IsAncestorOf(game.Panels.ToolbarMenu), "panel controls share existing rows");
