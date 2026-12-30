@@ -361,16 +361,19 @@ public partial class MainGameScreen : Control
         root.AddChild(_commandStrip);
 
         _retreatSupplyRow = new HBoxContainer { Visible = false };
+        _retreatSupplyRow.AddThemeConstantOverride("separation", 2);
         _retreatSupplyLabel = UiKit.MakeLabel(string.Empty, AppTheme.Note, UiKit.MutedTextColor);
         _retreatSupplyLabel.Visible = false;
         _retreatSupplyLabel.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         _retreatSupplyRow.AddChild(_retreatSupplyLabel);
         _retreatSupplyButton = new Button { FocusMode = FocusModeEnum.None, ToggleMode = true };
         QolCommandIcons.Apply(_retreatSupplyButton, "recover", "Retreat and supply");
+        if (_retreatSupplyButton.Icon is not null) CompactToolbar.Apply(_retreatSupplyButton, UnitCommandStrip.IconSize);
         _retreatSupplyButton.Pressed += ToggleRetreatSupplyMode;
         _retreatSupplyRow.AddChild(_retreatSupplyButton);
         _retreatSplitButton = new Button { Text = "Suggest split", FocusMode = FocusModeEnum.None };
         QolCommandIcons.Apply(_retreatSplitButton, "split", "Suggest a balanced split for supply");
+        if (_retreatSplitButton.Icon is not null) CompactToolbar.Apply(_retreatSplitButton, UnitCommandStrip.IconSize);
         _retreatSplitButton.Pressed += () => OpenSplitArmyDialog(suggestBalanced: true);
         _retreatSupplyRow.AddChild(_retreatSplitButton);
         _commandStrip.AddExtraAction(_retreatSupplyRow);

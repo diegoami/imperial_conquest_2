@@ -7,11 +7,13 @@ public partial class StrategicPanels : VBoxContainer
 {
     private readonly Dictionary<string, (Control Frame, string Title, Action<bool>? Change, PanelResizeHandle? Divider)> _panels = new();
     public MenuButton ViewMenu { get; } = new() { Text = "View", SwitchOnHover = true };
-    public MenuButton ToolbarMenu { get; } = new() { Text = "Panels", Flat = false };
+    public MenuButton ToolbarMenu { get; } = new() { Flat = false };
 
     public void BuildMenus(Control mapTools)
     {
-        UiKit.SetHint(ToolbarMenu, "Show or hide side panels and overview icons", true);
+        QolCommandIcons.Apply(ToolbarMenu, "panels", "Panels");
+        if (ToolbarMenu.Icon is not null) CompactToolbar.Apply(ToolbarMenu);
+        UiKit.SetHint(ToolbarMenu, "Panels\nShow or hide side panels and overview icons", true);
         foreach (var button in new[] { ViewMenu, ToolbarMenu })
         {
             var popup = button.GetPopup();

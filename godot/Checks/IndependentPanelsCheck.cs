@@ -37,7 +37,23 @@ public partial class IndependentPanelsCheck : Control
                     await Settle();
                     game.Panels.SetOpen("Overview", true);
                     var view = game.Panels.ViewMenu.GetPopup();
-                    var toolbar = game.Panels.ToolbarMenu.GetPopup();
+                    var panelsButton = game.Panels.ToolbarMenu;
+                    Check(panelsButton.Icon is not null && string.IsNullOrEmpty(panelsButton.Text)
+                        && panelsButton.AccessibilityName == "Panels" && panelsButton.TooltipText.Contains("Panels"),
+                        "the Panels menu uses a labelled icon");
+                    var previous = game.CommandStrip.Selection;
+                    foreach (var selection in new[] { UnitStripSelection.OwnArmy, UnitStripSelection.OwnFleet, UnitStripSelection.OwnFleetCarryingArmy })
+                    {
+                        game.CommandStrip.SetSelection(selection);
+                        await Settle();
+                        var icons = game.CommandStrip.Buttons.Where(b => b.Icon is not null).ToArray();
+                        Check(icons.Length > 0 && icons.All(b => b.ExpandIcon && b.GetThemeConstant("icon_max_width") == 18
+                            && b.Size.X == 26 && b.Size.Y == 26 && b.AccessibilityName.Length > 0),
+                            $"{selection} icons fit compact buttons");
+                    }
+                    game.CommandStrip.SetSelection(previous);
+                    await Settle();
+                    var toolbar = panelsButton.GetPopup();
                     Check(game.MenuBar.IsAncestorOf(game.Panels.ViewMenu)
                         && game.Toolbar.IsAncestorOf(game.Panels.ToolbarMenu), "panel controls share existing rows");
                     foreach (var id in Ids)
