@@ -75,6 +75,9 @@ public partial class MenuBarCheck : Control
             (int)ProjectSettings.GetSetting("display/window/size/viewport_height"));
         Size = GetViewport().GetVisibleRect().Size;
 
+        // The bare check scene otherwise uses the dark palette baked into AppTheme.
+        Theme = AppTheme.Current;
+        Appearance.ApplyColors(ColorSchemes.ById("parchment"), this);
         var resolved = GameDataContext.Repository.Resolve("classical-mediterranean");
         var session = new GameSession(
             resolved.World,
@@ -632,6 +635,7 @@ public partial class MenuBarCheck : Control
         Check(panel is not null && panel.BgColor == UiKit.PanelColorRaised, "Help tabs paint the raised surface");
         if (panel is null) return;
         var surface = panel.BgColor;
+        Check(surface.ToHtml(false).Equals("dccba6", StringComparison.OrdinalIgnoreCase), "Parchment Help surface");
         var scroll = help.Tabs.GetCurrentTabControl();
         var column = scroll.GetChild<VBoxContainer>(0);
         if (DisplayServer.GetName() != "headless")
