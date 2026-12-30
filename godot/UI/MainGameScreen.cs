@@ -1208,7 +1208,7 @@ public partial class MainGameScreen : Control
         _hintsEnabled = !_hintsEnabled;
         MenuBar.SetHintsEnabled(_hintsEnabled);
         Toolbar.SetHintsEnabled(_hintsEnabled);
-        UiKit.SetHint(Panels.ToolbarMenu, "Show or hide side panels and overview icons", _hintsEnabled);
+        Panels.SetToolbarHint(_hintsEnabled);
         _areaMapView.SetHintsEnabled(_hintsEnabled);
         _commandStrip.SetHintsEnabled(_hintsEnabled);
         UpdateCommandStrip();

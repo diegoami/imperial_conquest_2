@@ -9,11 +9,14 @@ public partial class StrategicPanels : VBoxContainer
     public MenuButton ViewMenu { get; } = new() { Text = "View", SwitchOnHover = true };
     public MenuButton ToolbarMenu { get; } = new() { Flat = false };
 
+    public void SetToolbarHint(bool enabled) =>
+        UiKit.SetHint(ToolbarMenu, "Panels\nShow or hide side panels and overview icons", enabled);
+
     public void BuildMenus(Control mapTools)
     {
         QolCommandIcons.Apply(ToolbarMenu, "panels", "Panels");
         if (ToolbarMenu.Icon is not null) CompactToolbar.Apply(ToolbarMenu);
-        UiKit.SetHint(ToolbarMenu, "Panels\nShow or hide side panels and overview icons", true);
+        SetToolbarHint(true);
         foreach (var button in new[] { ViewMenu, ToolbarMenu })
         {
             var popup = button.GetPopup();
