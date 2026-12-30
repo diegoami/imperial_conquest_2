@@ -9,6 +9,7 @@ using IC2.Host.Orders;
 namespace IC2.Experiments;
 
 public enum ArmyPreservation { Standard, Conservative, Guarded }
+public enum RecruitmentReserve { None, CityLoss, CityLossAfterSurplus }
 
 /// <summary>Connects the benchmark player to the observer's live session without exposing game internals to it.</summary>
 public sealed class ObserverStrategist(GameSession session, string nationId, bool reinforcements = false, ArmyPreservation preservation = ArmyPreservation.Standard, bool playerReports = false)
@@ -24,7 +25,7 @@ public sealed class ObserverStrategist(GameSession session, string nationId, boo
         Action<string>? recordOrder = null, ArmyPreservation preservation = ArmyPreservation.Standard, bool playerReports = false,
         bool campaignOnly = false, Action<StagingDecision>? observeStaging = null,
         Action<IC2.Engine.Recruitment.Commands.RecruitMobilized>? observeRecruit = null, TextWriter? trace = null,
-        bool reserveForCityLoss = false)
+        RecruitmentReserve recruitmentReserve = RecruitmentReserve.None)
     {
         if (playerReports && !campaignOnly)
             session.StrategistTacticalPolicy = session.StrategistTacticalPolicy switch
@@ -35,7 +36,7 @@ public sealed class ObserverStrategist(GameSession session, string nationId, boo
             };
         var driver = new ObserverStrategist(session, nationId, reinforcements, preservation, playerReports);
         driver._player.Trace = trace;
-        driver._player.ReserveForCityLoss = reserveForCityLoss;
+        driver._player.ReservePolicy = recruitmentReserve;
         driver._player.ObserveStaging = observeStaging;
         session.SetObserverStrategist(nationId, submit => driver.Turn(line =>
         {

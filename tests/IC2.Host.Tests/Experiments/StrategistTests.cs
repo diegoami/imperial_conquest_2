@@ -28,6 +28,17 @@ public sealed class StrategistTests : IDisposable
         Assert.Equal(250, Strategist.CityLossReserve(1000, 4, 3, 1, true));
     }
 
+    [Theory]
+    [InlineData(4000, 26, 2, 218, 89)]   // Rome can afford the order with 194 left.
+    [InlineData(2960, 18, 1, 46, 118)]   // Macedonia still cannot with 67 left.
+    [InlineData(1920, 11, 1, -17, 174)]  // The ordinary budget already allows for deficits.
+    [InlineData(4000, 26, 2, 500, 0)]    // A surplus cannot increase the original budget.
+    public void Only_positive_quarterly_income_offsets_the_extra_reserve(
+        int target, int cities, int enemies, int income, int expected)
+    {
+        Assert.Equal(expected, Strategist.CityLossReserve(target, cities, enemies, 0, true, income));
+    }
+
     [Fact]
     public void Guard_reproduces_the_labs_recruiter_escapes_and_siege_decisions()
     {

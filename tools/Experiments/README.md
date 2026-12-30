@@ -131,6 +131,11 @@ from the larger of the number of enemies and the last six turns' city losses,
 up to three average cities and at most one quarter of the target. It leaves
 the desktop defaults, army purses and mercenary budget unchanged.
 
+The alternative `--player strategist-surplus` reduces the extra reserve by the
+positive part of the reported quarterly balance. Even a large surplus cannot
+raise the ordinary recruitment budget. This is a forecast at the start of
+the recruitment batch. A subsequent city loss can still reduce that income.
+
 ## Strategist v4 experiment
 
 Use `run --player strategist-v4 --battles focus-v2` to record a human-seat

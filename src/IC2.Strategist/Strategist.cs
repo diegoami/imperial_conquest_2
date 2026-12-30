@@ -163,7 +163,7 @@ public sealed partial class Strategist(StrategistSettings settings, bool tactica
     private sealed record UnitFacts(int Size, int Price, int Pay, double Worth, int Weight);
 
     internal ArmyPreservation Preservation { get; init; }
-    internal bool ReserveForCityLoss { get; set; }
+    internal RecruitmentReserve ReservePolicy { get; set; }
     internal bool UseFocusV3 { get; set; }
     internal bool FocusPlanning { get; set; } = focusPlanning;
 
@@ -556,11 +556,14 @@ public sealed partial class Strategist(StrategistSettings settings, bool tactica
 
     // Estimate lost borrowing capacity using the reported limit, never the engine's exact wealth.
     // One average town per enemy or the last quarter's losses, bounded for small kingdoms.
-    public static int CityLossReserve(int borrowingTarget, int cities, int enemies, int recentLosses, bool hasArmy)
+    public static int CityLossReserve(int borrowingTarget, int cities, int enemies, int recentLosses, bool hasArmy,
+        int quarterlyNet = 0)
     {
         if (!hasArmy || enemies == 0 || cities <= 0) return 0;
         var exposed = Math.Min(3, Math.Max(enemies, recentLosses));
-        return Math.Min(borrowingTarget / 4, borrowingTarget * exposed / cities);
+        var target = Math.Min(borrowingTarget / 4, borrowingTarget * exposed / cities);
+        // A projected surplus can offset this extra precaution, never fund extra spending.
+        return Math.Max(0, target - Math.Max(0, quarterlyNet));
     }
 
     private void Recruit()
@@ -576,9 +579,10 @@ public sealed partial class Strategist(StrategistSettings settings, bool tactica
         var bills = 0;
         int Left() => _money - _floor + (ahead == 0 ? 2 * Math.Min(0, Net) : Math.Min(2, ahead) * Math.Min(0, Net - bills)) - (ahead == 3 ? bills : 0);
         var free = 40 - _seat.Reads.Nation(_seat.Token, Me)!.Training.Count;
-        var reserve = ReserveForCityLoss
+        var reserve = ReservePolicy != RecruitmentReserve.None
             ? CityLossReserve(-_floor, _own.Nation.Cities,
-                _nations.Values.Count(n => !n.Eliminated && Hostile(n.Id)), _raids.Count, Mine.Any())
+                _nations.Values.Count(n => !n.Eliminated && Hostile(n.Id)), _raids.Count, Mine.Any(),
+                ReservePolicy == RecruitmentReserve.CityLossAfterSurplus ? Net : 0)
             : 0;
         for (var i = 0; i < free; i++)
         {
