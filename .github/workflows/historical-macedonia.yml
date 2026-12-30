@@ -1,0 +1,39 @@
+name: Historical Macedonia replay
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/historical-macedonia.yml'
+      - 'artifacts/experiments/strategist-macedonia-2002/**'
+      - 'artifacts/experiments/strategist-v2/classical-evaluation.md'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: artifacts/experiments/strategist-macedonia-2002
+          path: candidate
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: 61c8ea10583cf8d6566f6abbc5b3351719e3afab
+          path: evaluation
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Replay the candidate journal under the evaluation engine
+        working-directory: evaluation
+        run: |
+          record=artifacts/experiments/strategist-macedonia-2002
+          for file in manifest.json journal.jsonl rounds.jsonl; do
+            cmp "$record/$file" "../candidate/$record/$file"
+          done
+          dotnet run --project tools/Experiments -c Release -- verify "$record" --visual-out ../macedonia-2002.html
+          test -s ../macedonia-2002.html
