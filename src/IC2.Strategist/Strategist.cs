@@ -158,6 +158,7 @@ public sealed partial class Strategist(StrategistSettings settings, bool tactica
     private int _turn;
     private int _money;
     private int _debtLimit;
+    private readonly Queue<(int Turn, int Limit)> _recentLimits = new();
     private int _floor;
 
     private sealed record UnitFacts(int Size, int Price, int Pay, double Worth, int Weight);
@@ -259,6 +260,12 @@ public sealed partial class Strategist(StrategistSettings settings, bool tactica
         ReadArmies();
         _money = _own.Nation.Treasury;
         _debtLimit = _own.DebtLimit;
+        if (ReservePolicy == RecruitmentReserve.UnderPressure)
+        {
+            while (_recentLimits.TryPeek(out var oldest) && oldest.Turn < _turn - 6)
+                _recentLimits.Dequeue();
+            _recentLimits.Enqueue((_turn, _debtLimit));
+        }
         _floor = -(int)(_debtLimit * settings.Credit);
         _claimed = [];
         _reserved = [];
@@ -566,6 +573,31 @@ public sealed partial class Strategist(StrategistSettings settings, bool tactica
         return Math.Max(0, target - Math.Max(0, quarterlyNet));
     }
 
+    // Only the reported balance sheet and visible city counts enter this decision.
+    public static bool UnderRecruitmentPressure(int treasury, int limit, int recentPeak,
+        int losses, int net, int cities, int largestEnemy)
+    {
+        if (limit <= 0 || -2L * treasury < limit || cities <= 0 || largestEnemy <= 0) return false;
+        return (losses > 0 && limit < recentPeak) || (net < 0 && largestEnemy >= 2L * cities);
+    }
+
+    private int RecruitmentBuffer()
+    {
+        if (ReservePolicy == RecruitmentReserve.None) return 0;
+        var enemies = _nations.Values.Where(n => !n.Eliminated && Hostile(n.Id)).ToArray();
+        var cities = _own.Nation.Cities;
+        var reserve = CityLossReserve(-_floor, cities, enemies.Length, _raids.Count, Mine.Any(),
+            ReservePolicy == RecruitmentReserve.CityLossAfterSurplus ? Net : 0);
+        if (ReservePolicy != RecruitmentReserve.UnderPressure) return reserve;
+
+        var peak = _recentLimits.Max(entry => entry.Limit);
+        var largest = enemies.Select(n => n.Cities).DefaultIfEmpty().Max();
+        var active = reserve > 0 && UnderRecruitmentPressure(_money, _debtLimit, peak,
+            _raids.Count, Net, cities, largest);
+        Say($"  pressure: turn {_turn}, active={active}, treasury={_money}, limit={_debtLimit}, peak={peak}, losses={_raids.Count}, net={Net}, cities={cities}, largestEnemy={largest}");
+        return active ? reserve : 0;
+    }
+
     private void Recruit()
     {
         var towns = RecruitingTowns();
@@ -579,11 +611,7 @@ public sealed partial class Strategist(StrategistSettings settings, bool tactica
         var bills = 0;
         int Left() => _money - _floor + (ahead == 0 ? 2 * Math.Min(0, Net) : Math.Min(2, ahead) * Math.Min(0, Net - bills)) - (ahead == 3 ? bills : 0);
         var free = 40 - _seat.Reads.Nation(_seat.Token, Me)!.Training.Count;
-        var reserve = ReservePolicy != RecruitmentReserve.None
-            ? CityLossReserve(-_floor, _own.Nation.Cities,
-                _nations.Values.Count(n => !n.Eliminated && Hostile(n.Id)), _raids.Count, Mine.Any(),
-                ReservePolicy == RecruitmentReserve.CityLossAfterSurplus ? Net : 0)
-            : 0;
+        var reserve = RecruitmentBuffer();
         for (var i = 0; i < free; i++)
         {
             var kind = NextKind();

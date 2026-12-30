@@ -9,7 +9,7 @@ using IC2.Host.Orders;
 namespace IC2.Experiments;
 
 public enum ArmyPreservation { Standard, Conservative, Guarded }
-public enum RecruitmentReserve { None, CityLoss, CityLossAfterSurplus }
+public enum RecruitmentReserve { None, CityLoss, CityLossAfterSurplus, UnderPressure }
 
 /// <summary>Connects the benchmark player to the observer's live session without exposing game internals to it.</summary>
 public sealed class ObserverStrategist(GameSession session, string nationId, bool reinforcements = false, ArmyPreservation preservation = ArmyPreservation.Standard, bool playerReports = false)

@@ -39,6 +39,22 @@ public sealed class StrategistTests : IDisposable
         Assert.Equal(expected, Strategist.CityLossReserve(target, cities, enemies, 0, true, income));
     }
 
+    [Theory]
+    // At war, but neither a shrinking limit after losses nor a deficit against a dominant rival.
+    [InlineData(-3000, 4000, 4000, 0, 50, 20, 45, false)]
+    [InlineData(-3000, 4000, 4000, 0, -50, 20, 39, false)]
+    [InlineData(-3000, 4000, 4000, 0, -50, 20, 40, true)]
+    [InlineData(-2000, 4000, 4300, 1, 50, 20, 10, true)]
+    [InlineData(-1999, 4000, 4300, 1, -50, 20, 50, false)]
+    [InlineData(-3000, 4000, 4300, 0, 50, 20, 10, false)]
+    [InlineData(-3000, 4000, 4000, 1, 50, 20, 10, false)]
+    [InlineData(-3000, 4000, 4300, 1, -50, 20, 0, false)]
+    public void Pressure_requires_financial_exposure_and_a_current_threat(
+        int money, int limit, int peak, int losses, int net, int cities, int enemy, bool expected)
+    {
+        Assert.Equal(expected, Strategist.UnderRecruitmentPressure(money, limit, peak, losses, net, cities, enemy));
+    }
+
     [Fact]
     public void Guard_reproduces_the_labs_recruiter_escapes_and_siege_decisions()
     {

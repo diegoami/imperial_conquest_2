@@ -18,6 +18,7 @@ internal static class ObserverStrategistRun
         {
             "strategist-reserve" => RecruitmentReserve.CityLoss,
             "strategist-surplus" => RecruitmentReserve.CityLossAfterSurplus,
+            "strategist-pressure" => RecruitmentReserve.UnderPressure,
             _ => RecruitmentReserve.None,
         };
         // Keep the original v4 experiment reproducible when no general is specified.
@@ -91,6 +92,7 @@ internal static class ObserverStrategistRun
             ArmyPreservation.Guarded => "3-guarded",
             _ when reserve == RecruitmentReserve.CityLoss => "3-reserve",
             _ when reserve == RecruitmentReserve.CityLossAfterSurplus => "3-surplus",
+            _ when reserve == RecruitmentReserve.UnderPressure => "3-pressure",
             _ => candidate ? "4" : ObserverStrategist.UsesV3(session) ? "3" : "2",
         };
         var header = Json.Compact(new

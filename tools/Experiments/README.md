@@ -136,6 +136,18 @@ positive part of the reported quarterly balance. Even a large surplus cannot
 raise the ordinary recruitment budget. This is a forecast at the start of
 the recruitment batch. A subsequent city loss can still reduce that income.
 
+Use `--player strategist-pressure` to apply the original extra reserve only
+when debt reaches half the reported limit and either condition holds.
+
+- A city was lost in the last six turns and the reported limit is below its
+  highest value in the preceding six turns.
+- The projected quarter runs a deficit and a single enemy holds at least twice
+  as many cities as the Strategist.
+
+The check runs before regular recruitment. The trace records the inputs and
+whether the reserve applies. On recovery normal recruitment resumes immediately.
+As with the other variants, peace and forming the first army are exempt.
+
 ## Strategist v4 experiment
 
 Use `run --player strategist-v4 --battles focus-v2` to record a human-seat
