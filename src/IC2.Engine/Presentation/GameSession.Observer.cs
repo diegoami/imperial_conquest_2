@@ -7,10 +7,14 @@ namespace IC2.Engine.Presentation;
 public sealed partial class GameSession
 {
     public sealed record StrategistOrderResult(CommandResult? Command, IReadOnlyList<string> Lines);
+    /// <summary>The Strategist's seat loss and the figures recorded when it happened.</summary>
+    public sealed record StrategistFall(SeatFall Seat, int Round, int Unity, int DebtLimit);
+
     private Action<Func<string, StrategistOrderResult>>? _observerStrategistTurn;
     private bool _issuingStrategistOrder;
     public string? ObserverStrategistNationId { get; private set; }
     public string? ObserverStrategistEnding { get; private set; }
+    public StrategistFall? ObserverStrategistFall { get; private set; }
 
     /// <summary>Assign one observer seat to a local strategy using the same seat rules as the benchmark.</summary>
     public void SetObserverStrategist(string nationId, Action<Func<string, StrategistOrderResult>> play)
@@ -112,7 +116,18 @@ public sealed partial class GameSession
             _ when Scenario.TurnLimit is { } limit && State.Calendar.TurnIndex >= limit
                 => "The campaign reached its turn limit.",
             _ when State.NationById(id) is not { Control: SeatControl.Human, Eliminated: false }
-                => $"The Strategist lost control of {NationDisplay(id)}.",
+                => ObserverStrategistFall?.Seat switch
+                {
+                    { Reason: SeatFallReason.Unpaid }
+                        => $"The Strategist was deposed by the unpaid army of {NationDisplay(id)}.",
+                    { Reason: SeatFallReason.Unpopularity }
+                        => $"The Strategist was overthrown for low unity in {NationDisplay(id)}.",
+                    { Reason: SeatFallReason.Conquered, ConquerorNationId: { } conqueror }
+                        => $"{NationDisplay(id)} was conquered by {NationDisplay(conqueror)}.",
+                    { Reason: SeatFallReason.Conquered }
+                        => $"{NationDisplay(id)} was eliminated.",
+                    _ => $"The Strategist lost control of {NationDisplay(id)}.",
+                },
             _ => null,
         };
         if (ObserverStrategistEnding is not { } ending) return;
@@ -131,6 +146,7 @@ public sealed partial class GameSession
             Control = n.Id == nation.Id ? SeatControl.Human : SeatControl.Ai })) };
         ObserverStrategistNationId = null;
         ObserverStrategistEnding = null;
+        ObserverStrategistFall = null;
         _observerStrategistTurn = null;
         _humanSeatNationId = nation.Id;
         _isWatchMode = false;

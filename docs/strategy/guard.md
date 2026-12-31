@@ -20,3 +20,9 @@ dotnet run -c Release --project tools/Experiments -- observe-strategist --seat p
 ```
 
 The Macedonia regression checks 298 orders and the final state hash. The Ptolemaic reference reaches 334 cities in round 348 with 7,052 orders and hash `56efd4a6b3e13f449da9d84e7fdc58e7d752a245afb4c6de7c52597f4089440a`. The second session checks each step independently using the recorded orders.
+
+## Advance fleet experiment
+
+The separate [advance fleet trial](https://github.com/diegoami/open_imperial_conquest_lab/blob/main/results/issue-32/README.md) under quarterly pay found 9 wins against 11 and 31 lost seats against 30 in 110 development pairs. Only four of thirteen advance orders carried a passenger. The independent confirmation seeds were left unused. Live Guard keeps its ordinary ferry scheduling, including advance construction when a land campaign is nearly finished.
+
+To inspect the decision log, add `--trace decisions.log` to the observer command above. The trace is separate from the order journal used for verification.

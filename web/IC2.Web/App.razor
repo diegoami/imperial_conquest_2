@@ -248,7 +248,7 @@
                         <p>@_message</p>
                         @if (DemoActive)
                         {
-                            @if (!_campaignOnly && _demoFinalHash == _demo.FinalStateHash)
+                            @if (_demo.FinalStateHash is not null && _demoFinalHash == _demo.FinalStateHash)
                             {
                                 <p>Verified conquest · 334 cities in @_demo.Round turns</p>
                             }

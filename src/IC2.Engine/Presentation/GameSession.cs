@@ -531,7 +531,7 @@ public sealed partial class GameSession
         var (reason, conqueror) = classified ?? FallReasonOf(fallen);
         var endCityCount = State.Cities.Count(
             c => string.Equals(c.Owner, fallen.Id, StringComparison.Ordinal));
-        _pendingSeatFalls.Add(new SeatFall(
+        var fall = new SeatFall(
             fallen.Id,
             reason,
             conqueror,
@@ -540,7 +540,13 @@ public sealed partial class GameSession
             State.Calendar.YearBc,
             fallen.Wealth,
             endCityCount,
-            endTreasury));
+            endTreasury);
+        _pendingSeatFalls.Add(fall);
+        if (fallen.Id == ObserverStrategistNationId
+            && reason is SeatFallReason.Unpaid or SeatFallReason.Unpopularity or SeatFallReason.Conquered)
+        {
+            ObserverStrategistFall ??= new(fall, State.Calendar.TurnIndex, fallen.Unity, Deposition.DebtLimit(fallen, Ruleset));
+        }
         return true;
     }
 
@@ -1037,6 +1043,7 @@ public sealed partial class GameSession
     {
         ObserverStrategistNationId = null;
         ObserverStrategistEnding = null;
+        ObserverStrategistFall = null;
         _observerStrategistTurn = null;
         ArgumentNullException.ThrowIfNull(save);
         ClearStrategicUndo();

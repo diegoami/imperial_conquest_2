@@ -12,11 +12,20 @@ public sealed class HowToPlayTests
     private static readonly GameDataRepository Repository = GameDataRepository.Load(ModelTestPaths.DataRoot);
 
     [Fact]
+    public void Sea_transport_quotes_the_current_capacity()
+    {
+        var ruleset = Repository.Resolve("classical-mediterranean").Ruleset;
+        var custom = ruleset with { Naval = ruleset.Naval with { TransportTroopsPerShip = 321 } };
+        var section = HowToPlay.Sections(custom).Single(s => s.Title == "Transport by sea");
+        Assert.Contains("321 troops per ship", section.Lines[0], StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void It_covers_the_goal_a_turn_moving_attacking_battles_supply_diplomacy_and_how_a_reign_ends()
     {
         var titles = HowToPlay.Sections(null).Select(s => s.Title).ToArray();
         Assert.Equal(
-            new[] { "The goal", "A turn", "Moving", "Attacking and sieges", "Field battles", "Supply and money", "Retreat and supply", "Diplomacy", "How a reign ends" },
+            new[] { "The goal", "A turn", "Moving", "Transport by sea", "Attacking and sieges", "Field battles", "Supply and money", "Retreat and supply", "Diplomacy", "How a reign ends" },
             titles);
         Assert.All(HowToPlay.Sections(null), s => Assert.NotEmpty(s.Lines));
     }

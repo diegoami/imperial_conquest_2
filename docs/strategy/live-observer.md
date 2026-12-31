@@ -93,7 +93,7 @@ To reproduce that run, open the campaign from the repository root in Godot .NET 
 godot --path godot -- --observe --observe-scenario=classical-mediterranean --observe-seed=2006 --observe-strategist=greece
 ```
 
-The headless observer defaults to `--battles focus-v3`. Select `--battles focus-v2` for the previous general and forecasts or `--player strategist-conservative` for the [army preservation experiment](conservative-campaigns.md). Specify `--battles computer-generals` for the two original generals used in the example below. The runner takes the same observer turns and writes round-by-round city counts and the engine's final victory verdict. Choose a new output file for each run.
+The headless observer defaults to `--battles focus-v3`. Select `--battles focus-v2` for the previous general and forecasts or `--player strategist-conservative` for the [army preservation experiment](conservative-campaigns.md). Specify `--battles computer-generals` for the two original generals used in the example below. The runner takes the same observer turns and writes round-by-round city counts and the engine's final victory verdict. When the Strategist loses its seat, `seatFall` identifies unpaid upkeep, low unity or conquest and reports the treasury, debt limit, wealth, unity and city count at the fall. The top-level city count and hash describe the final simulation state. Choose a new output file for each run.
 
 ```bash
 dotnet run --project tools/Experiments -c Release -- observe-strategist --seat greece --seed 2006 --battles computer-generals --out /tmp/greece-2006.jsonl

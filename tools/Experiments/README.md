@@ -48,12 +48,9 @@ nations before it. Orders of the production AI are counted, not listed: replayin
 
 ## Watch a verified replay
 
-From the repository root, build the tool and export the recorded Macedonia win to a new file.
-
-```bash
-dotnet run --project tools/Experiments -c Release --no-build -- verify \
-  artifacts/experiments/strategist-macedonia-2002 --visual-out macedonia-2002.html
-```
+Use the [pinned v2 replay instructions](../../artifacts/experiments/strategist-v2/classical-evaluation.md#watch-the-recorded-macedonia-win)
+for Macedonia 2002. That quick-battle record needs the historical engine to reproduce
+the computer nations' orders. The commands export the HTML without switching branches.
 
 Open the HTML in a browser. Use play/pause, the order buttons, the timeline, speed, and nation focus.
 Circles mark towns, triangles mark armies, and diamonds mark fleets. With all nations selected, the map shows forces

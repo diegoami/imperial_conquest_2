@@ -72,6 +72,7 @@ public static class QolCommandIcons
         // supplies and a return arrow; rally variants share a standard and base.
         var artwork = name switch
         {
+            "panels" => "<rect x='2' y='4' width='28' height='24' rx='2'/><path d='M19 4V28M19 16H30'/><path d='M20 5H29V15H20Z' fill='white' fill-opacity='.35'/>",
             "undo" => "<path d='M12 5L4 12L12 19M5 12H20C31 12 31 28 19 28H13'/>",
             "split" or "fleet_split" => "<circle cx='16' cy='4' r='2'/><path d='M16 6V10H7V13M16 10H25V13M4 11L7 14L10 11M22 11L25 14L28 11'/><path d='M2 17H12V23Q12 27 7 30Q2 27 2 23ZM20 17H30V23Q30 27 25 30Q20 27 20 23Z' fill='white' fill-opacity='.16'/>",
             "travel" => "<circle cx='5' cy='27' r='2'/><path d='M7 27H12V17H23V5M18 10L23 5L28 10'/>",

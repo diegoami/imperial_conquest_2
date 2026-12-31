@@ -37,6 +37,7 @@ public partial class UnitCommandStrip : PanelContainer
     /// <summary>Every button currently shown, in strip order — exposed for the headless checks.</summary>
     public IReadOnlyList<Button> Buttons { get; private set; } = Array.Empty<Button>();
 
+    internal const int IconSize = 18;
     private HBoxContainer _row = null!;
     private readonly HBoxContainer _extraActions = new() { Name = "UnitExtraActions" };
 
@@ -55,7 +56,7 @@ public partial class UnitCommandStrip : PanelContainer
     public override void _Ready()
     {
         _row = new HBoxContainer();
-        _row.AddThemeConstantOverride("separation", AppTheme.DialogGap);
+        _row.AddThemeConstantOverride("separation", 2);
         AddChild(_row);
         Rebuild();
     }
@@ -155,6 +156,7 @@ public partial class UnitCommandStrip : PanelContainer
             button.Text = row.Caption;
         }
 
+        if (button.Icon is not null) CompactToolbar.Apply(button, IconSize);
         var commandId = row.Id;
         button.Pressed += () => Table.TryInvoke(commandId);
         return button;
