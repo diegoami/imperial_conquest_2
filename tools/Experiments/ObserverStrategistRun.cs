@@ -110,11 +110,19 @@ internal static class ObserverStrategistRun
             if (session.IsGameOver)
             {
                 var verdict = VictoryEvaluator.Evaluate(state, session.Ruleset, session.Scenario);
+                var fall = session.ObserverStrategistFall;
                 var report = Json.Compact(new
                 {
                     round, yearBc = calendar.YearBc, cities, totalCities = state.Cities.Count,
                     ending = session.ObserverStrategistEnding, victoryStatus = verdict.Status.ToString(),
                     winner = verdict.WinningNationId, orders, fieldBattles, finalStateHash = GameStateHash.Compute(state),
+                    seatFall = fall is null ? null : new
+                    {
+                        reason = fall.Seat.Reason.ToString(), conqueror = fall.Seat.ConquerorNationId,
+                        round = fall.Round, yearBc = fall.Seat.YearBc, cities = fall.Seat.EndCityCount,
+                        treasury = fall.Seat.EndTreasury, wealth = fall.Seat.EndWealth,
+                        unity = fall.Unity, debtLimit = fall.DebtLimit,
+                    },
                 });
                 output.WriteLine(report);
                 journal?.WriteLine(report);
@@ -153,6 +161,7 @@ internal static class ObserverStrategistRun
                 var repeated = replay.Submit("observer-step");
                 var hash = GameStateHash.Compute(session.State);
                 if (GameStateHash.Compute(replay.State) != hash || replay.IsGameOver != session.IsGameOver
+                    || session.ObserverStrategistFall != replay.ObserverStrategistFall
                     || !turn.Lines.SequenceEqual(repeated.Lines))
                     throw new DivergedException($"observer round {round}, seat {state.ActiveNationId}");
                 journal!.WriteLine(Json.Compact(new { round, seat = state.ActiveNationId, commands = pending, hash }));
