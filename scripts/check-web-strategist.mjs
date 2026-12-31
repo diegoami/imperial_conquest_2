@@ -100,6 +100,9 @@ try {
     await page.waitForFunction(
         () => Number(document.querySelector("#demo-tactical-battles")?.textContent) > 0,
         null, { timeout: 90000 });
+    // Pause before changing settings so a new tactical replay cannot cover the controls.
+    await button("Pause").click();
+    await button("Resume").waitFor();
     await progress.locator("summary").click();
     const pace = progress.getByLabel("Battle speed");
     assert.equal(await pace.inputValue(), "100");
