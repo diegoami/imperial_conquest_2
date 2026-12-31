@@ -165,6 +165,12 @@ dispatch; the workflow never publishes a Release or creates a tag.
 
 ## Testing a Windows preview
 
+Run **release-assets** against the candidate branch with **preview** enabled and an artifact
+version label such as `v0.15.0-preview`. The workflow builds the selected commit, smoke-tests
+the exported package, and silently installs, smoke-tests and uninstalls the installer on the
+Windows runner. Download the **release-assets** workflow artifact. The preview uses no Git
+tag and has no GitHub Release attachment step.
+
 When the release workflow runs on a pull request, the **windows-preview-pr-N** artifact contains the installer and portable ZIP built from the PR head. It expires after three days. The separate release-assets artifact tests the historical tag. Neither publishes a release. Extract the preview artifact and run the setup executable, or extract the inner portable ZIP and open `ic2/game/IC2.MapViewer.exe`. Keep the adjacent data and assets folders intact. Choose **Watch Strategist** on the main menu to verify the showcase.
 
 For builds that contain the SAV check, `-Verify` exercises the exported Save As flow with no configured template, a configured profile, rejected inputs and overwrite protection. The check creates its own temporary data.

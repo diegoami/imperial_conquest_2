@@ -4,8 +4,8 @@
 # Triggers
 #   push of a v* tag      builds the tag, then attaches the two files to its Release (creating a
 #                         draft pre-release when none exists).
-#   workflow_dispatch     the same for an older tag (the `tag` input), e.g. a maintenance-line tag
-#                         or v0.4.0's re-run.
+#   workflow_dispatch     rebuild and attach an existing tag, or build an artifact-only preview
+#                         of the selected branch when the preview input is enabled.
 #   pull_request          limited to the files that make up this workflow; builds v0.4.0's assets
 #                         and keeps them as workflow artifacts only. It exists because GitHub
 #                         dispatches a workflow_dispatch workflow only once its file is on the
@@ -25,9 +25,14 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "The existing tag to build and attach (for example v0.4.0)"
+        description: "Existing release tag, or an artifact version label in preview mode"
         required: true
         type: string
+      preview:
+        description: "Build this branch as a Windows review artifact without publishing"
+        required: false
+        default: false
+        type: boolean
   pull_request:
     paths:
       - ".github/workflows/release.yml"
@@ -140,21 +145,26 @@ jobs:
 
       - name: Build the tag's assets
         shell: pwsh
-        run: >
-          pwsh scripts/release-assets.ps1 -Tag $env:TAG
-          -Godot 'C:\godot\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe'
+        env:
+          PREVIEW_BUILD: ${{ github.event_name == 'workflow_dispatch' && inputs.preview }}
+        run: |
+          $options = @{
+            Tag = $env:TAG
+            Godot = 'C:\godot\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe'
+          }
+          if ($env:PREVIEW_BUILD -eq 'true') { $options.Preview = $true }
+          & ./scripts/release-assets.ps1 @options
+          if ($LASTEXITCODE -ne 0) { throw "release-assets.ps1 exited with code $LASTEXITCODE" }
 
       # pull_request lane only: v0.4.0 has no check scene, so it never exercises package.ps1 -Verify.
-      # This builds the PR's own tree under a LOCAL tag (never pushed) so -Verify, including its
-      # windowed screenshot tour, runs on the hosted runner. Keep this preview separate from tagged assets.
-      - name: Build the PR head with -Verify (local tag, never pushed)
+      # Build the PR's own tree so -Verify, including its windowed screenshot tour, runs
+      # on the hosted runner. Keep this preview separate from tagged assets.
+      - name: Build and verify the PR head
         if: github.event_name == 'pull_request'
         shell: pwsh
         run: |
           Write-Host "PR head under test: $(git rev-parse HEAD) (expected ${{ github.event.pull_request.head.sha }})"
-          git -c user.name=ci -c user.email=ci@example.invalid tag -a t131-pr-head -m ci HEAD
-          if ($LASTEXITCODE -ne 0) { throw 'could not create the local tag' }
-          pwsh scripts/release-assets.ps1 -Tag t131-pr-head -SkipInstallerTest -Godot 'C:\godot\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe'
+          pwsh scripts/release-assets.ps1 -Tag t131-pr-head -Preview -Godot 'C:\godot\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe'
           if ($LASTEXITCODE -ne 0) { throw "release-assets.ps1 exited with code $LASTEXITCODE" }
 
       - name: Keep the tested Windows preview for review
@@ -195,7 +205,7 @@ jobs:
 
   attach:
     needs: build
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && !inputs.preview)
     runs-on: ubuntu-latest
     # [designed] 15 minutes bounds the attach job (a checkout, a download of about 133 MB and one gh
     # upload). Searched the T131 entry, docs/packaging.md and ci.yml (20 minutes there, for a different

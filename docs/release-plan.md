@@ -597,35 +597,25 @@ The independent review checks the following claims.
 
 Outside this release: T324, remote sessions in the web client ([#2086](https://github.com/diegoami/imperial_conquest_2/issues/2086)), which waits for the owner's approval of its addendum; the rest of T322's play evidence ([#2084](https://github.com/diegoami/imperial_conquest_2/issues/2084)); the waiting behaviour of model sessions ([#2152](https://github.com/diegoami/imperial_conquest_2/issues/2152)); an ahead-of-time publish ([#2138](https://github.com/diegoami/imperial_conquest_2/issues/2138)); the replay export over HTTP ([#2132](https://github.com/diegoami/imperial_conquest_2/issues/2132)); the strength preview for sieges and naval battles ([#2100](https://github.com/diegoami/imperial_conquest_2/issues/2100)); the first-time play sessions deferred from v0.13.0 ([#1926](https://github.com/diegoami/imperial_conquest_2/issues/1926)); mercenary templates for the authored worlds, which have none, so no mercenary is offered in any authored campaign ([#2198](https://github.com/diegoami/imperial_conquest_2/issues/2198)); and the Help page's heading contrast and its missing transport-by-sea text ([#2199](https://github.com/diegoami/imperial_conquest_2/issues/2199)).
 
-### 2.24 v0.15.0 · Strategist and offline play (working scope)
+### 2.24 v0.15.0 · Strategist and offline play
 
-The release is in preparation. This is a checklist for the candidate. Record the
-tested commit and evidence against each item before freezing the independent review.
+Watch the Strategist contest Classical campaigns on desktop and in the browser, and play the public campaigns offline on Android.
 
-| Area | Evidence to collect |
+The [milestone](https://github.com/diegoami/imperial_conquest_2/milestone/31) covers the Classical Strategist (#2175), the regional campaign baseline and mercenary data (#2292, #2198), and offline Android play (#2291). Check eligibility and actual objectives for each regional scenario. The existing regional walkthrough is historical evidence. A refreshed ranking, further tuning and new regional demos depend on the lab follow-up and can ship separately.
+
+| Claim | Evidence required at the candidate |
 | --- | --- |
-| [Classical Strategist](https://github.com/diegoami/imperial_conquest_2/issues/2175) | Start a desktop observer campaign with one Strategist. Observe through victory, defeat or deadline. Report the winning seats and replay hashes by rules and information profile. Keep the Faithful quick-battle benchmark separate from tactical Guard with Focus v3 and player reports. A Classical conquest means all 334 cities. |
-| [Browser and desktop demos](strategy/recording.md) | Check autoplay, pause, takeover into a separate game, player save isolation and the direct chooser at `/play/?play=1`. Reproduce the advertised wins on the candidate. Check campaign-only, full and player reference hashes separately (#2290). |
-| [Regional campaigns](https://github.com/diegoami/imperial_conquest_2/issues/2292) | Check new-game offers and an existing empty Epirus save through the first quarterly restock. Record verified starts by actual scenario objective and deadline. Refresh regional demos from the new results. |
-| Desktop and combat | Check Help contrast and sea transport (#2199), inherited and explicit interrupted-turn settings (#2289) and the last-man tactical outcome under both presets (#2286). Exercise cargo removal with co-located fleets and check save import. |
-| [Android](https://github.com/diegoami/imperial_conquest_2/issues/2291) | Verify first launch offline, a playable campaign, a field battle and Strategist playback on the Android build. Record device and package details. Repeat desktop and Pages checks. |
+| C1 — Classical Strategist | Watch a locked showcase from the desktop menu. Start a custom observer campaign with one Strategist and verify it plays until conquest, defeat or deadline. Verify Guard with the restored ferry scheduling (#2298), Focus v3, quarterly mercenary pay, and player-visible campaign and tactical information. The Strategist keeps human privileges in both tactical roles. Check the Guard regression and replay the recorded orders of a live Guard run. |
+| C2 — Showcases and historical replay | Check the round and terminal hash of every shipped player, full-information and campaign-only reference using its historical map and peace settings. A Classical win holds all 334 cities. Campaign-only outcomes include deadlines. Verify the separate Macedonia 2002 Strategist v2 quick-battle recording with the pinned exporter at `61c8ea10583cf8d6566f6abbc5b3351719e3afab` through round 389. Preserve the historical records. |
+| C3 — Web playback | Run Browser proof on the candidate. Verify autoplay, pause, separate campaign and battle speeds, tactical visibility and battle skipping. Check takeover or a separate player campaign, save isolation and the direct chooser at `/play/?play=1`. |
+| C4 — Regional pools and saves | Verify manual and headless pool creation, all 19 regional world tables, and an older Epirus save through the first restock. Verify native saves, fleet cargo cleanup across co-located fleets, and original SAV import. Run the fixture-backed import, cargo and mercenary tests. |
+| C5 — Desktop and packaging | Verify Help contrast and sea transport, inherited and explicit interrupted-turn settings, last-man tactical outcomes under both presets, and the compact army, fleet and panels controls. Build the Windows portable package and installer and record the install, save, Help, observer and strategic and tactical UI results. Record the exact build checked by the owner. |
+| C6 — Android | On the integrated app, run the emulator checks for first launch in airplane mode, the public catalog, a field battle and Strategist playback with separate speeds. Check touch, rotation, Back, save import and export, process death, upgrade and recovery. Verify APK and AAB contents and state any outstanding physical-device coverage. |
+| C7 — Seat-loss diagnostics | Reproduce #2309 for Armenia and Macedonia. Confirm the pre-fall treasury, debt limit, wealth, unity and city count, and compare the command stream, state hashes and final hash with the baseline. Test low unity and elimination independently. |
 
-**Save compatibility.** The owner chose an in-place update for #2198. The 19
-regional world files keep their IDs. Existing saves keep their pool on load and
-may draw new offers at the next restock. Publish this warning with the release.
-Keep old data with historical runs. The original Classical table stays unchanged.
+**Save compatibility.** The owner approved updating the 19 regional tables in place (#2198). Existing saves load with their existing offers. The updated table can first affect them at quarterly restock. Later offers and outcomes can differ. The native save format and original Classical mercenary table are unchanged. Keep historical runs and their data together.
 
-**Strategy evidence.** The baseline is Guard with quarterly pay. In the
-[development comparison](https://github.com/diegoami/open_imperial_conquest_lab/blob/main/results/issue-32/README.md)
-advance orders did not improve on-time landings, cost two Ptolemaic wins and
-added a Macedonian seat loss. Keep the prior ferry scheduling (#2298). The
-confirmation reserve remains unused. This result is specific to the tested pay policy.
-
-The [released walkthrough](https://github.com/diegoami/open_imperial_conquest_lab/blob/main/results/issue-30/README.md)
-covered 289 seats across 20 choices with five replayed wins. One start per seat
-cannot establish a win rate. Keep [payroll diagnosis](https://github.com/diegoami/open_imperial_conquest_lab/issues/36)
-on its pinned baseline and [repeat the walkthrough](https://github.com/diegoami/open_imperial_conquest_lab/issues/37)
-on updated data. List any other engine differences alongside the results.
+**Scope limits.** The paid-army transfer eligibility investigation (#2280), Save As tooltip wording (#2252), tactical AI research (#2207), hosted web campaigns and real model play (#2086, #2084, #2152), MCP diagnostic-page browser coverage and HTTP replay export (#2155, #2132), and the timing investigation in #2120 can be tracked independently of these claims. The existing IC2 Exp queue owns the payroll experiment and updated regional walkthrough. Keep the [payroll experiment](https://github.com/diegoami/open_imperial_conquest_lab/issues/36) on its pinned data and run the [regional refresh](https://github.com/diegoami/open_imperial_conquest_lab/issues/37) in lab Actions. The [historical walkthrough](https://github.com/diegoami/open_imperial_conquest_lab/blob/main/results/issue-30/README.md) measured one start per seat and cannot establish win rates. Experimental payroll and logistics policies are outside this release. The [Classical recruitment trial](https://github.com/diegoami/open_imperial_conquest_lab/tree/main/results/issue-40) retained one pilot win but lost one additional seat and finished with fewer cities on average. Keep the live recruitment policy.
 
 ## 3. Tag and GitHub Release conventions
 
