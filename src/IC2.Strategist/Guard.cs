@@ -10,9 +10,11 @@ public sealed partial class Strategist
     private bool TownInReach(string id)
     {
         var force = _seat.Reads.Force(_seat.Token, id);
-        return force != null && _map.Near(_map.At(force.X, force.Y))
-            .Any(t => _townAt.TryGetValue(t, out var c) && (c.Owner == Me || !Hostile(c.Owner)));
+        return force != null && TownBeside(_map.At(force.X, force.Y));
     }
+
+    private bool TownBeside(int tile) => _map.Near(tile)
+        .Any(t => _townAt.TryGetValue(t, out var c) && (c.Owner == Me || !Hostile(c.Owner)));
 
     private bool ProjectedDanger(Stack army, CityFact town, int tile)
     {

@@ -86,7 +86,8 @@ internal static class ObserverStrategistRun
         };
         var header = Json.Compact(new
         {
-            scenario = scenario.Id, nation, seed, strategist, guard = battles == "focus-v3" && !legacyPeace, battles, computerBattles, repeatTurn,
+            scenario = scenario.Id, nation, seed, strategist, guard = battles == "focus-v3" && !legacyPeace,
+            earlyPayments = battles == "focus-v3" && !legacyPeace, battles, computerBattles, repeatTurn,
             mapPeace = legacyPeace ? "legacy" : "auto", information = playerReports ? "player" : "full",
             battleInformation = battleReports ? "player" : "full",
             engine = Identity.Engine(),

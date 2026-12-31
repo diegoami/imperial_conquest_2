@@ -8,11 +8,22 @@ Guard runs in live Focus v3 observer campaigns. No player switch is needed. Quic
 * Before a siege the planner estimates 1–15% attrition from the two visible strengths. It rejects positions where the depleted army has under 55% estimated win probability or under 25% expected retention against a nearby opponent. The gathered assault target remains exempt.
 * Direct treasury transfers require a neighbouring friendly or non-hostile town. Fleet transfers are unchanged. This is a planner constraint. Engine eligibility remains tracked in [#2280](https://github.com/diegoami/imperial_conquest_2/issues/2280).
 
-## Reproduce the comparison
+## Mercenary pay after marching
+
+At the end of each live Guard turn the planner reads the surviving land armies again. Beside an owned or non-hostile town it tops up each mercenary purse to estimated quarterly wages plus 20 talents, capped at 1,000. It spends only the gap and stops at the existing credit reserve. The ordinary pre-march payday remains in place. Fleets, embarked troops and armies passing a town without ending their turn there do not receive this extra transfer. The observer log records `earlyPayments`.
+
+For example, in the Macedonia opening below the planner moves army-8 on round 6 and ends the turn with a transfer of 335 talents. The new run loses the seat in round 241 with 25 cities. The previous planner lost it in round 58. This single regression example cannot establish a campaign benefit. The planned [lab study](https://github.com/diegoami/open_imperial_conquest_lab/issues/15) tests pay and field recovery separately. Check its exact budget rule before comparing outcomes.
+
+```sh
+dotnet test tests/IC2.Host.Tests --filter FullyQualifiedName~Strategist
+dotnet run -c Release --project tools/Experiments -- observe-strategist --seat macedonia --seed 770287591 --information player --battles focus-v3 --computer-battles formula --repeat-turn on --out paid.jsonl --verify-orders paid.orders
+```
+
+## Reproduce the original Guard comparison at 1f7b3c63
 
 The [lab replication](https://github.com/diegoami/open_imperial_conquest_lab/tree/main/results/issue-6) compared Guard to the same local payment rule alone. Across 240 pairs field army losses per 100 rounds went from 2.966 to 2.401. Desertions rose, and Macedonia finished with fewer cities. The comparison does not isolate the effect of replacing unrestricted payments in earlier live games. Ordinary field army recovery and experimental recruitment schedules are excluded.
 
-Run in the repository root with fresh output paths.
+Use commit `1f7b3c63` for both commands below. Later versions generate different orders. Run in the repository root with fresh output paths.
 
 ```sh
 dotnet test tests/IC2.Host.Tests --filter FullyQualifiedName~Guard_reproduces

@@ -1,3 +1,5 @@
+using IC2.Engine.Model;
+using IC2.Engine.Presentation;
 using IC2.Experiments;
 using Xunit;
 
@@ -11,17 +13,50 @@ public sealed class StrategistTests : IDisposable
     public void Dispose() => Directory.Delete(_root, recursive: true);
 
     [Fact]
-    public void Guard_reproduces_the_labs_recruiter_escapes_and_siege_decisions()
+    public void Guard_funds_mercenaries_after_marching_between_paydays()
     {
-        // Lab #6, Guard arm. Two recruiter escapes and 22 siege vetoes in 58 rounds.
-        var log = Path.Combine(_root, "guard.jsonl");
-        Assert.Equal(0, Cli.Main(["observe-strategist", "--seat", "macedonia", "--seed", "770287591",
-            "--information", "player", "--battles", "focus-v3", "--computer-battles", "formula",
-            "--repeat-turn", "on", "--out", log]));
-        using var result = System.Text.Json.JsonDocument.Parse(File.ReadLines(log).Last());
-        Assert.Equal(298, result.RootElement.GetProperty("orders").GetInt32());
-        Assert.Equal("8a8a611c3ae49d20c1ce67d05489a763cae8f61e8f1c865893d9502726f19489",
-            result.RootElement.GetProperty("finalStateHash").GetString());
+        // Lab #6 ended this opening in round 58. With town payments it diverges before then.
+        var game = Runner.Resolve("classical-mediterranean");
+        var scenario = game.Scenario with
+        {
+            Seats = ValueList.From(game.Scenario.Seats.Select(seat => seat with { Control = SeatControl.Ai })),
+        };
+        var session = new GameSession(game.World, game.Ruleset, scenario, seedOverride: 770287591)
+        {
+            ObserverTacticalBattles = true,
+            ComputerBattles = ComputerBattleMode.Formula,
+            RepeatInterruptedTurn = true,
+            StrategistTacticalPolicy = new IC2.Engine.Battle.Tactical.General.FocusV3(playerReports: true),
+        };
+        var orders = new List<string>();
+        ObserverStrategist.Attach(session, "macedonia", recordOrder: orders.Add, playerReports: true);
+        for (var i = 0; i < 58 * scenario.Seats.Count && session.State.Calendar.TurnIndex < 58; i++)
+        {
+            var state = session.State;
+            orders.Clear();
+            session.Submit("observer-step");
+            if (state.Calendar.TurnIndex == 6 && state.ActiveNationId == "macedonia")
+            {
+                Assert.Contains("move army-8 152 39", orders);
+                Assert.Equal("transfer-money army-8 335", orders.Last());
+            }
+        }
+        Assert.Equal(58, session.State.Calendar.TurnIndex);
+        Assert.Equal("0004a7629899a0023519ccf7ae71b190abcc31a8aea23e4b965d07c420c8ee70",
+            IC2.Engine.Core.GameStateHash.Compute(session.State));
+    }
+
+    [Fact]
+    public void Early_pay_only_fills_the_gap_and_respects_purse_and_credit_limits()
+    {
+        var regular = new IC2.Host.Observation.UnitView("heavy_infantry", 6000, 5, null, false);
+        var hired = regular with { Mercenary = true };
+        Assert.Equal(0, Strategist.MercenaryTopUp([regular], 0, 500));
+        Assert.Equal(50, Strategist.MercenaryTopUp([regular, hired], 30, 500));
+        Assert.Equal(0, Strategist.MercenaryTopUp([hired], 80, 500));
+        Assert.Equal(25, Strategist.MercenaryTopUp([hired], 0, 25));
+        Assert.Equal(0, Strategist.MercenaryTopUp([hired], 0, -10));
+        Assert.Equal(10, Strategist.MercenaryTopUp(Enumerable.Repeat(hired, 20).ToArray(), 990, 500));
     }
 
     [Theory]
