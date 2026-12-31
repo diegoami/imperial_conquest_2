@@ -26,6 +26,10 @@
 .PARAMETER Tag
     The git tag to build or attach.
 
+.PARAMETER Preview
+    Build the checked-out commit. Tag supplies the artifact label and installer version.
+    Preview cannot be used with Upload.
+
 .PARAMETER Godot
     The Godot 4.7.2 .NET console executable, passed to package.ps1 -Godot. Defaults to package.ps1's
     own lookup (godot.cmd, then godot, on PATH).
@@ -56,6 +60,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$Tag,
+    [switch]$Preview,
     [string]$Godot,
     [string]$Iscc,
     [switch]$SmokeOnly,
@@ -70,6 +75,9 @@ $ErrorActionPreference = 'Stop'
 $RepoRoot = Split-Path -Parent $PSScriptRoot
 if (-not $RepoRoot -or -not (Test-Path -LiteralPath (Join-Path $RepoRoot 'IC2.sln'))) {
     throw "release-assets: could not find the repository root from '$PSScriptRoot'."
+}
+if ($Preview -and $Upload) {
+    throw 'release-assets: a preview cannot be attached to a release.'
 }
 if ($Tag -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]*$') {
     throw "release-assets: '$Tag' is not a usable tag name."
@@ -324,18 +332,18 @@ try {
             'Its silent uninstall would remove the real install. Pass -SkipInstallerTest to build without it.')
     }
 
-    & git -C $RepoRoot rev-parse -q --verify "refs/tags/$Tag" *> $null
-    if ($LASTEXITCODE -ne 0) { throw "the tag '$Tag' does not exist in $RepoRoot." }
+    $sourceRef = if ($Preview) { 'HEAD' } else { "refs/tags/$Tag" }
+    $sourceCommit = Invoke-Git @('-C', $RepoRoot, 'rev-parse', '--verify', "${sourceRef}^{commit}")
 
     $isccExe = Resolve-Iscc
     Write-Step "using ISCC at $isccExe"
 
-    # 1. The tag's tree, in a scratch worktree.
+    # 1. The selected commit, in a scratch worktree.
     if (Test-Path -LiteralPath $OutDir) { Remove-Item -LiteralPath $OutDir -Recurse -Force }
     & git -C $RepoRoot worktree prune *> $null
     New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
-    Write-Step "checking out $Tag into $worktree"
-    Invoke-Git @('-C', $RepoRoot, 'worktree', 'add', '--detach', $worktree, "refs/tags/$Tag^{commit}") | Out-Null
+    Write-Step "checking out $sourceCommit into $worktree"
+    Invoke-Git @('-C', $RepoRoot, 'worktree', 'add', '--detach', $worktree, $sourceCommit) | Out-Null
     $worktreeAdded = $true
 
     # 2. Overlay the packaging files a tag predates.
