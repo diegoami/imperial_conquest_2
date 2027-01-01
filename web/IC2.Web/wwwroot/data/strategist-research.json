@@ -43,6 +43,121 @@
       "peakTowns": 323,
       "replayStatus": "Verified",
       "engine": "cc7f725a08ce5b406eb6f3e7921d62280b824def"
+    },
+    {
+      "nation": "dacia",
+      "seed": 60182,
+      "round": 419,
+      "finalStateHash": "29df43c48950c0c34c7de72cfbca66c75a21d65089861a1c224e759082a10c1f",
+      "key": "dacia-60182-standard-historical",
+      "profile": {
+        "name": "standard",
+        "preservation": "standard",
+        "tune": null
+      },
+      "rules": {
+        "computerBattles": "map",
+        "information": "full",
+        "repeatTurn": false,
+        "computerPeace": "legacy"
+      },
+      "outcome": "Conquered",
+      "finalTowns": 0,
+      "peakTowns": 8,
+      "replayStatus": "Verified",
+      "engine": "4bc4fb9863ddff8cb8eade993ef1f98da0fbd4ee"
+    },
+    {
+      "nation": "galatia",
+      "seed": 60182,
+      "round": 480,
+      "finalStateHash": "56484a026b9c2dd2f25e4dafcbd87fcfd377ae22979e701fbb436c47409fa4e7",
+      "key": "galatia-60182-conservative-historical",
+      "profile": {
+        "name": "conservative",
+        "preservation": "conservative",
+        "tune": null
+      },
+      "rules": {
+        "computerBattles": "map",
+        "information": "full",
+        "repeatTurn": false,
+        "computerPeace": "legacy"
+      },
+      "outcome": "Deadline",
+      "finalTowns": 244,
+      "peakTowns": 244,
+      "replayStatus": "Verified",
+      "engine": "4bc4fb9863ddff8cb8eade993ef1f98da0fbd4ee"
+    },
+    {
+      "nation": "gaul",
+      "seed": 60410,
+      "round": 480,
+      "finalStateHash": "fbb5d86545501571580d649fece494fdde929415750d6d643ea0d8a88f8bf338",
+      "key": "gaul-60410-budget-historical",
+      "profile": {
+        "name": "budget",
+        "preservation": "guarded",
+        "tune": "Credit=0.3,PayrollDebtFraction=0.75,RecruitmentReserveLimit=5500,RetreatWhileStaging=false"
+      },
+      "rules": {
+        "computerBattles": "map",
+        "information": "full",
+        "repeatTurn": false,
+        "computerPeace": "legacy"
+      },
+      "outcome": "Deadline",
+      "finalTowns": 222,
+      "peakTowns": 222,
+      "replayStatus": "Verified",
+      "engine": "f9d980321a21ae86cb0a544c1a0c0bde515145fe"
+    },
+    {
+      "nation": "numidia",
+      "seed": 60604,
+      "round": 480,
+      "finalStateHash": "191e1cc954e10e89efe5004c3770ffd1f68c5202072a4bc87eeb657dcc3e3d72",
+      "key": "numidia-60604-archers-then-saving-historical",
+      "profile": {
+        "name": "archers-then-saving",
+        "preservation": "standard",
+        "tune": "Credit=0.3,PayrollDebtFraction=0.75,RecruitmentReserveLimit=5500,OpeningArcherOrders=8,OpeningCreditOrders=5,RetreatWhileStaging=false"
+      },
+      "rules": {
+        "computerBattles": "map",
+        "information": "full",
+        "repeatTurn": false,
+        "computerPeace": "legacy"
+      },
+      "outcome": "Deadline",
+      "finalTowns": 320,
+      "peakTowns": 320,
+      "replayStatus": "Verified",
+      "engine": "f9d980321a21ae86cb0a544c1a0c0bde515145fe"
+    },
+    {
+      "nation": "illyria",
+      "seed": 60605,
+      "round": 177,
+      "finalStateHash": "e17e14f7ae8185ccadbb5dc5ee4b812ea02e891d7da4bc6f551d5ccb0fcfa1ae",
+      "key": "illyria-60605-saving-historical",
+      "profile": {
+        "name": "saving",
+        "preservation": "standard",
+        "tune": "Credit=0.3,PayrollDebtFraction=0.75,RecruitmentReserveLimit=5500,RetreatWhileStaging=false"
+      },
+      "rules": {
+        "computerBattles": "map",
+        "information": "full",
+        "repeatTurn": false,
+        "computerPeace": "legacy"
+      },
+      "outcome": "Conquered",
+      "finalTowns": 0,
+      "peakTowns": 12,
+      "replayStatus": "Verified",
+      "engine": "f9d980321a21ae86cb0a544c1a0c0bde515145fe"
     }
   ],
   "jointStarts": []

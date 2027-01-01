@@ -19,6 +19,20 @@ Choose **Two-seat campaigns** from the desktop main menu, or choose the pair und
 
 **Joint alliance** keeps the two seats allied while both are under player control. It shares opening and newly declared wars, including declarations caused by other alliances. A separate treaty with an enemy leaves the pact and the other seat's war in force. Native saves carry the pact.
 
+## Preserved Watch results
+
+| Civilization | Seed | Profile | Ending | Turn | Final towns | Peak towns |
+|---|---:|---|---|---:|---:|---:|
+| Thracia | 60406 | Conservative | Deadline | 480 | 323 | 323 |
+| Numidia | 60604 | Archers then saving | Deadline | 480 | 320 | 320 |
+| Celtiberia | 60407 | Conservative | Deadline | 480 | 270 | 272 |
+| Galatia | 60182 | Conservative | Deadline | 480 | 244 | 244 |
+| Gaul | 60410 | Budget | Deadline | 480 | 222 | 222 |
+| Dacia | 60182 | Standard | Conquered by Illyria | 419 | 0 | 8 |
+| Illyria | 60605 | Saving | Conquered by Greece | 177 | 0 | 12 |
+
+These historical starts reproduce the previously published terminal hashes from recorded orders. The budget profiles keep the old staging behavior that produced the original finishes. The two existing conquest checks reproduced Armenia's 334 towns at turn 402 and Carthage's 334 at turn 355. The [Lab replay receipts](https://github.com/diegoami/open_imperial_conquest_lab/blob/campaign-research-runner/results/classical-catalogue/replays.json) give the exact configurations, build revisions and end states.
+
 ## Reproduction
 
 The Lab runs and publishes the scored grids. The [Lab setup PR](https://github.com/diegoami/open_imperial_conquest_lab/pull/45) contains the plans for the matched survival pilot and the fixed three-arm two-seat pilot. The plans reserve sixteen seeds for confirmation. OpenIC2 seeds 157, 165 and 171 are reference cases only. The campaigns in the matched remake grid use fresh seeds.
