@@ -53,6 +53,7 @@ public static class RelationTransitions
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(ruleset);
 
+        if (CampaignPair.Protects(state, a, b)) return state;
         var current = state.Relations.Get(a, b);
         var cooldown = CooldownForBrokenRelation(current, ruleset) ?? current;
 
@@ -225,19 +226,12 @@ public static class RelationTransitions
         ArgumentNullException.ThrowIfNull(ruleset);
 
         var codes = ruleset.Diplomacy.StateCodes;
-        if (state.Relations.Get(decreeing, target) == codes.War)
+        if (CampaignPair.Protects(state, decreeing, target) || state.Relations.Get(decreeing, target) == codes.War)
         {
             return state;
         }
 
-        state = state with { Relations = state.Relations.WithRelation(decreeing, target, codes.War) };
-
-        var decreeingNation = state.NationById(decreeing);
-        var targetNation = state.NationById(target);
-        var involvesHuman = decreeingNation?.Control == SeatControl.Human || targetNation?.Control == SeatControl.Human;
-
-        state = AppendWarDeclarationNews(
-            state, ruleset, decreeingNation?.Name ?? decreeing, targetNation?.Name ?? target, involvesHuman);
+        state = DeclareSharedWar(state, ruleset, decreeing, target);
 
         // The cascade: every nation already allied to the target, that the decreeing nation is not already
         // at war with, becomes an enemy of the decreeing nation too ("A declaration on B also makes A
@@ -274,6 +268,35 @@ public static class RelationTransitions
     /// </summary>
     private static GameState DeclareWarWithoutFurtherCascade(
         GameState state, Ruleset ruleset, string decreeing, string target)
+    {
+        return DeclareSharedWar(state, ruleset, decreeing, target);
+    }
+
+    private static GameState DeclareSharedWar(GameState state, Ruleset ruleset, string first, string second)
+    {
+        var war = ruleset.Diplomacy.StateCodes.War;
+        if (CampaignPair.Protects(state, first, second) || state.Relations.Get(first, second) == war)
+            return state;
+        state = WriteWar(state, ruleset, first, second);
+        if (CampaignPair.Partner(state, first) is { } firstPartner)
+            state = WriteWar(state, ruleset, firstPartner, second);
+        if (CampaignPair.Partner(state, second) is { } secondPartner)
+            state = WriteWar(state, ruleset, first, secondPartner);
+        return state;
+    }
+
+    internal static GameState ShareOpeningWars(GameState state, Ruleset ruleset, CampaignPair pair)
+    {
+        var war = ruleset.Diplomacy.StateCodes.War;
+        foreach (var enemy in state.Relations.NationIds.Where(id => !pair.Includes(id)))
+        {
+            if (state.Relations.Get(pair.First, enemy) == war) state = WriteWar(state, ruleset, pair.Second, enemy);
+            if (state.Relations.Get(pair.Second, enemy) == war) state = WriteWar(state, ruleset, pair.First, enemy);
+        }
+        return state;
+    }
+
+    private static GameState WriteWar(GameState state, Ruleset ruleset, string decreeing, string target)
     {
         var codes = ruleset.Diplomacy.StateCodes;
         if (state.Relations.Get(decreeing, target) == codes.War)

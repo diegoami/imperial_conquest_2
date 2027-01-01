@@ -99,17 +99,34 @@ public sealed record StrategistSettings
     /// <summary>Most men in a stack. The rules allow 100,000, but no region feeds them, and a hungry stack is a quarter weaker and slower.</summary>
     public int StackMen { get; init; } = 100_000;
 
+    public int AllianceOpeningTurns { get; init; }
+
+    public int PeaceOpeningTurns { get; init; }
+
     /// <summary>The settings with some of them changed: "Name=value,Name=value".</summary>
     public StrategistSettings With(string changes)
     {
         var json = System.Text.Json.JsonSerializer.SerializeToNode(this)!.AsObject();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (var change in changes.Split(',', StringSplitOptions.RemoveEmptyEntries))
         {
-            var (name, value) = (change.Split('=')[0], change.Split('=')[1]);
-            json[name] = json.ContainsKey(name) ? JsonNode.Parse(value) : throw new ArgumentException($"There is no setting '{name}'.");
+            var fields = change.Split('=', 2, StringSplitOptions.TrimEntries);
+            var name = fields[0];
+            if (fields.Length != 2 || !json.ContainsKey(name) || !seen.Add(name))
+                throw new ArgumentException($"Invalid or repeated strategist setting '{change}'.");
+            json[name] = JsonNode.Parse(fields[1]) ?? throw new ArgumentException($"Missing value for '{name}'.");
         }
 
-        return System.Text.Json.JsonSerializer.Deserialize<StrategistSettings>(json)!;
+        var settings = System.Text.Json.JsonSerializer.Deserialize<StrategistSettings>(json)!;
+        if (settings.Credit is < 0 or > 1 || settings.HoldUnity is < 0 or > 1000 || settings.WallUnity is < 0 or > 1000
+            || settings.SiegeMargin <= 0 || settings.AttackRatio <= 0 || settings.AvoidRatio <= 0
+            || settings.AvoidTiles < 0 || settings.MarchUnits is < 1 or > 20 || settings.StackMen is < 1 or > 100_000
+            || settings.PrizeTowns < 0 || settings.Strikes < 0 || settings.Voyage < 0 || settings.SmallShore < 0
+            || settings.Muster < 1 || settings.RaidTurns < 0 || settings.Recruiters < 0 || settings.RecruiterMen < 1
+            || settings.RecruiterReach < 0 || settings.PayQuarters < 0 || settings.PoorHeavy < 0 || settings.Leftover < 0
+            || settings.AllianceOpeningTurns < 0 || settings.PeaceOpeningTurns < 0)
+            throw new ArgumentException("Strategist tuning value outside its supported range.");
+        return settings;
     }
 
     /// <summary>Rival towns left on a landmass at which stacks leave it.</summary>
@@ -320,6 +337,8 @@ public sealed partial class Strategist(StrategistSettings settings, bool tactica
 
     private int Tile(CityFact city) => _map.At(city.X, city.Y);
 
+    private bool CanOpenHostilities(string nation) => Hostile(nation) || _turn >= settings.PeaceOpeningTurns;
+
     private bool Hostile(string nation) => _nations.TryGetValue(nation, out var row) && row.RelationToYou == "war";
 
     private CityFact? CapitalOf(string nation) => _cities.Values.FirstOrDefault(city => city.Capital && city.Owner == nation);
@@ -393,6 +412,27 @@ public sealed partial class Strategist(StrategistSettings settings, bool tactica
                 var good = decision.Text.Contains("trade", StringComparison.Ordinal) || decision.Text.Contains("peace", StringComparison.Ordinal);
                 Order(good && !refused ? "accept-offer" : "decline-offer");
             }
+        }
+
+        if (_turn < settings.AllianceOpeningTurns && !_nations.Values.Any(nation => Hostile(nation.Id))
+            && !_nations.Values.Any(nation => nation.RelationToYou == "alliance"))
+        {
+            // Prefer a nearby partner with visible holdings. The player report exposes only our relations.
+            var homes = Homes.ToArray();
+            var partnersByDistance = _nations.Values.Where(nation => nation.RelationToYou is "peace" or "trade"
+                    && !nation.Eliminated && nation.Cities > 0)
+                .Select(nation => (nation.Id, Distance: _cities.Values.Where(town => town.Owner == nation.Id)
+                    .SelectMany(town => homes.Select(home => Geography.Distance(home.X, home.Y, town.X, town.Y)))
+                    .DefaultIfEmpty(99).Min(), nation.Cities))
+                .Where(partner => partner.Distance <= 18)
+                .OrderBy(partner => partner.Distance).ThenByDescending(partner => partner.Cities)
+                .ThenBy(partner => partner.Id, StringComparer.Ordinal);
+            foreach (var partner in partnersByDistance)
+                if (Order("propose-alliance", ("nation_id", partner.Id)))
+                {
+                    ReadNations();
+                    break;
+                }
         }
 
         if (_turn % 6 != 0)

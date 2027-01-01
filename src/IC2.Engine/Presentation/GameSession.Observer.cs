@@ -10,31 +10,42 @@ public sealed partial class GameSession
     /// <summary>The Strategist's seat loss and the figures recorded when it happened.</summary>
     public sealed record StrategistFall(SeatFall Seat, int Round, int Unity, int DebtLimit);
 
-    private Action<Func<string, StrategistOrderResult>>? _observerStrategistTurn;
+    private readonly Dictionary<string, Action<Func<string, StrategistOrderResult>>> _observerStrategistTurns = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, StrategistFall> _observerStrategistFalls = new(StringComparer.Ordinal);
+    public IReadOnlyDictionary<string, StrategistFall> ObserverStrategistFalls => _observerStrategistFalls;
     private bool _issuingStrategistOrder;
     public string? ObserverStrategistNationId { get; private set; }
     public string? ObserverStrategistEnding { get; private set; }
-    public StrategistFall? ObserverStrategistFall { get; private set; }
+    public StrategistFall? ObserverStrategistFall => ObserverStrategistNationId is { } id ? _observerStrategistFalls.GetValueOrDefault(id) : null;
+    private void ResetObserverStrategists()
+    {
+        ObserverStrategistNationId = null;
+        ObserverStrategistEnding = null;
+        _observerStrategistFalls.Clear();
+        _observerStrategistTurns.Clear();
+    }
 
-    /// <summary>Assign one observer seat to a local strategy using the same seat rules as the benchmark.</summary>
+    /// <summary>Assign an observer seat to a local strategy using the same seat rules as the benchmark.</summary>
     public void SetObserverStrategist(string nationId, Action<Func<string, StrategistOrderResult>> play)
     {
         ArgumentNullException.ThrowIfNull(play);
-        if (!IsObserverMode || ObserverStrategistNationId is not null || HumanBattles != HumanBattleMode.Instant)
+        if (!IsObserverMode || _observerStrategistTurns.ContainsKey(nationId) || HumanBattles != HumanBattleMode.Instant)
             throw new InvalidOperationException("An advanced computer player needs a fresh observer session with automatic battles.");
         if (Scenario.Seats.All(seat => seat.Nation != nationId) ||
             State.NationById(nationId) is not { Eliminated: false, IsBarbarian: false })
             throw new ArgumentException("Choose a playable strategist nation.", nameof(nationId));
-        ObserverStrategistNationId = nationId;
-        _observerStrategistTurn = play;
+        ObserverStrategistNationId ??= nationId;
+        _observerStrategistTurns.Add(nationId, play);
         // The benchmark lets the strategy issue the same orders as a human seat.
         State = State with { Nations = ValueList.From(State.Nations.Select(n =>
             n.Id == nationId ? n with { Control = SeatControl.Human } : n)) };
     }
 
+    internal bool IsProgrammedObserverSeat(string nationId) => _observerStrategistTurns.ContainsKey(nationId);
+
     /// <summary>An automated session that stays in observer mode even with a programmed seat.</summary>
     public bool IsObserverMode => _isWatchMode
-        && !State.Nations.Any(n => n.Control == SeatControl.Human && !n.Eliminated && n.Id != ObserverStrategistNationId);
+        && !State.Nations.Any(n => n.Control == SeatControl.Human && !n.Eliminated && !_observerStrategistTurns.ContainsKey(n.Id));
 
     private IReadOnlyList<string> HandleObserve()
     {
@@ -59,16 +70,17 @@ public sealed partial class GameSession
         var lines = new List<string>();
         var before = State;
         int? strategistOrders = null;
-        if (State.ActiveNationId == ObserverStrategistNationId && State.NationById(State.ActiveNationId)?.Control == SeatControl.Human)
+        var nation = State.ActiveNationId;
+        if (_observerStrategistTurns.TryGetValue(nation, out var play) && State.NationById(nation)?.Control == SeatControl.Human)
         {
             DepositActiveHumanSeatIfItShouldFallAtTurnStart(lines);
             if (State.NationById(State.ActiveNationId)?.Control == SeatControl.Human)
             {
                 lines.Add($"Advanced computer player: {NationDisplay(State.ActiveNationId)}.");
                 var accepted = 0;
-                _observerStrategistTurn!(line =>
+                play(line =>
                 {
-                    if (_gameOver || State.ActiveNationId != ObserverStrategistNationId ||
+                    if (_gameOver || State.ActiveNationId != nation ||
                         State.NationById(State.ActiveNationId) is not { Eliminated: false, Control: SeatControl.Human })
                         return new StrategistOrderResult(null, ["No further strategist orders are available."]);
                     if (line.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()?.ToLowerInvariant() is
@@ -107,7 +119,7 @@ public sealed partial class GameSession
         var outcome = VictoryEvaluator.Evaluate(State, Ruleset, Scenario);
         ObserverStrategistEnding = outcome switch
         {
-            { Status: VictoryStatus.Won, WinningNationId: { } winner } when winner == id
+            { Status: VictoryStatus.Won, WinningNationId: { } winner } when _observerStrategistTurns.ContainsKey(winner) && !_observerStrategistFalls.ContainsKey(winner)
                 => $"{NationDisplay(id)} wins as the Strategist.",
             { Status: VictoryStatus.Won, WinningNationId: { } winner }
                 => $"{NationDisplay(winner)} wins the campaign.",
@@ -115,7 +127,7 @@ public sealed partial class GameSession
                 => "The campaign reached its time limit.",
             _ when Scenario.TurnLimit is { } limit && State.Calendar.TurnIndex >= limit
                 => "The campaign reached its turn limit.",
-            _ when State.NationById(id) is not { Control: SeatControl.Human, Eliminated: false }
+            _ when !_observerStrategistTurns.Keys.Any(nation => State.NationById(nation) is { Control: SeatControl.Human, Eliminated: false })
                 => ObserverStrategistFall?.Seat switch
                 {
                     { Reason: SeatFallReason.Unpaid }
@@ -144,10 +156,7 @@ public sealed partial class GameSession
         ClearStrategicUndo();
         State = State with { Nations = ValueList.From(State.Nations.Select(n => n with {
             Control = n.Id == nation.Id ? SeatControl.Human : SeatControl.Ai })) };
-        ObserverStrategistNationId = null;
-        ObserverStrategistEnding = null;
-        ObserverStrategistFall = null;
-        _observerStrategistTurn = null;
+        ResetObserverStrategists();
         _humanSeatNationId = nation.Id;
         _isWatchMode = false;
         _seatLost = false;

@@ -59,6 +59,9 @@ public sealed class DeclareWarCommandHandler : ICommandHandler<DeclareWarCommand
                 $"'{target.Name}' has been eliminated and cannot be declared war on.");
         }
 
+        if (CampaignPair.Protects(state, command.IssuingNationId, command.TargetNationId))
+            return CommandOutcome.Reject(new("diplomacy.joint-alliance"), "Joint allies cannot declare war on each other.");
+
         state = RelationTransitions.DeclareWar(state, context.Ruleset, command.IssuingNationId, command.TargetNationId);
         return CommandOutcome.Accept(state);
     }

@@ -66,10 +66,15 @@ public sealed partial class GameSession
             var capture = false;
             try { capture = owner.CaptureObserverBattle?.Invoke(attacker.Nation, defender.Nation) == true; }
             catch { /* A failed view filter cannot change the simulation. */ }
+            var strategistAttacks = owner.StrategistImprovedGeneral && owner.IsProgrammedObserverSeat(attacker.Nation)
+                && state.NationById(attacker.Nation)?.Control == SeatControl.Human;
+            var strategistDefends = owner.StrategistImprovedGeneral && owner.IsProgrammedObserverSeat(defender.Nation)
+                && state.NationById(defender.Nation)?.Control == SeatControl.Human;
             var battle = TacticalBattleSession.Open(state, attacker.Id, defender.Id, owner.Ruleset, out var opened,
                 identity, captureTimeline: capture, automaticHalfRoundLimit: Math.Max(1, owner.ObserverAutomaticHalfRoundLimit),
                 bothComputerControlled: !owner.StrategistImprovedGeneral || owner.ObserverStrategistNationId is null,
-                improvedObserverNation: owner.StrategistImprovedGeneral ? owner.ObserverStrategistNationId : null,
+                improvedObserverNation: strategistAttacks ? attacker.Nation : strategistDefends ? defender.Nation : null,
+                bothObserverSides: strategistAttacks && strategistDefends,
                 observerPolicy: owner.StrategistTacticalPolicy);
             if (interrupt)
             {
