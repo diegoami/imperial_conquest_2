@@ -83,7 +83,7 @@ public sealed partial class Strategist
         if (Staging(army))
         {
             var from = army.Tile;
-            var danger = Threatened(from, army);
+            var danger = settings.RetreatWhileStaging && Threatened(from, army);
             Tally(army, danger ? "staging, retreats" : "staging");
             if (danger) Idle(army, reach);
             ObserveStaging?.Invoke(new(army.Id, army.Units, from, army.Tile, danger, RecruitingSites(from)));

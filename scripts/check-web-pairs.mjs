@@ -48,6 +48,23 @@ try {
             assert.equal(await label.textContent(), second);
             await end.click();
             await page.waitForFunction(previous => document.querySelector(".campaign-seat")?.textContent === previous, first);
+            if (pair === "dacia-thracia" && joint) {
+                await page.evaluate(({ initial, nextSeat }) => {
+                    const envelope = JSON.parse(initial.text);
+                    envelope.save.state.nations.find(nation => nation.id === nextSeat).treasury = -10000;
+                    window.ic2.saves.put({ ...initial, text: JSON.stringify(envelope) });
+                }, { initial: saved, nextSeat: order[1] });
+                await page.reload();
+                await page.getByRole("button", { name: /^Continue ·/ }).click({ timeout: 60000 });
+                await end.click({ timeout: 60000 });
+                await page.waitForFunction(deposed => {
+                    const save = window.ic2.saves.read("classical-mediterranean", 0);
+                    const nation = JSON.parse(save.text).save.state.nations.find(nation => nation.id === deposed);
+                    return nation.control === "ai";
+                }, order[1]);
+                assert.equal(await label.textContent(), first);
+                assert.ok(await end.isEnabled());
+            }
             assert.deepEqual(errors, []);
             await page.close();
             console.log(`${pair} ${joint ? "joint" : "normal"}: started, handed off, reloaded and handed back`);

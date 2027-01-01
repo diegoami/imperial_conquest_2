@@ -111,6 +111,9 @@ public sealed record StrategistSettings
     /// <summary>Maximum credit limit for explicitly costing the next three bills when recruiting.</summary>
     public int RecruitmentReserveLimit { get; init; } = 2_500;
 
+    /// <summary>Allow a staging force to leave a threatened training site.</summary>
+    public bool RetreatWhileStaging { get; init; } = true;
+
     public int AllianceOpeningTurns { get; init; }
 
     public int PeaceOpeningTurns { get; init; }

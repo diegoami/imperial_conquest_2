@@ -231,7 +231,7 @@ public static class RelationTransitions
             return state;
         }
 
-        state = DeclareSharedWar(state, ruleset, decreeing, target);
+        state = DeclareWarWithoutFurtherCascade(state, ruleset, decreeing, target);
 
         // The cascade: every nation already allied to the target, that the decreeing nation is not already
         // at war with, becomes an enemy of the decreeing nation too ("A declaration on B also makes A
@@ -263,25 +263,20 @@ public static class RelationTransitions
     /// never a re-entry into the setter itself (T88, bug #383). Both <see cref="DeclareWar"/>'s own
     /// cascade loop and <see cref="FormAlliance"/>'s call this for exactly the nations their loops select,
     /// so a nation dragged in by one hop never drags a further nation in — the one-step behaviour DoD 1
-    /// pins with the report's own chain-of-four-allies example. Never called for the transition's own
-    /// direct declaration (that is <see cref="DeclareWar"/>'s own body), only for a cascade hop.
+    /// pins with the report's own chain-of-four-allies example. An active joint pact also receives
+    /// the new war on either side while keeping ordinary allies at their usual one-step reach.
     /// </summary>
     private static GameState DeclareWarWithoutFurtherCascade(
         GameState state, Ruleset ruleset, string decreeing, string target)
     {
-        return DeclareSharedWar(state, ruleset, decreeing, target);
-    }
-
-    private static GameState DeclareSharedWar(GameState state, Ruleset ruleset, string first, string second)
-    {
         var war = ruleset.Diplomacy.StateCodes.War;
-        if (CampaignPair.Protects(state, first, second) || state.Relations.Get(first, second) == war)
+        if (CampaignPair.Protects(state, decreeing, target) || state.Relations.Get(decreeing, target) == war)
             return state;
-        state = WriteWar(state, ruleset, first, second);
-        if (CampaignPair.Partner(state, first) is { } firstPartner)
-            state = WriteWar(state, ruleset, firstPartner, second);
-        if (CampaignPair.Partner(state, second) is { } secondPartner)
-            state = WriteWar(state, ruleset, first, secondPartner);
+        state = WriteWar(state, ruleset, decreeing, target);
+        if (CampaignPair.Partner(state, decreeing) is { } decreeingPartner)
+            state = WriteWar(state, ruleset, decreeingPartner, target);
+        if (CampaignPair.Partner(state, target) is { } targetPartner)
+            state = WriteWar(state, ruleset, decreeing, targetPartner);
         return state;
     }
 

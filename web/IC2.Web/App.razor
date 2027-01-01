@@ -415,6 +415,10 @@
                                                 <button class="icon-action" @onclick="() => Diplomacy(choice.Verb, nation.Id)"><CommandIcon Name="confirm" /> @(choice.Verb == "declare-war" ? "Confirm war" : "Confirm alliance and enter war")</button>
                                                 <button class="icon-action" @onclick="() => _diplomacyConfirmation = null"><CommandIcon Name="close" /> Cancel</button>
                                             }
+                                            else if (RelationTo(nation.Id) == "Joint alliance")
+                                            {
+                                                <p>Joint alliance is in force while both seats are player-controlled.</p>
+                                            }
                                             else if (RelationTo(nation.Id) == "At war")
                                             {
                                                 <button class="icon-action" @onclick='() => Diplomacy("make-peace", nation.Id)'><CommandIcon Name="alliance" /> Propose peace</button>

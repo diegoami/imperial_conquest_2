@@ -49,6 +49,8 @@ public sealed record CampaignTrial(string Nation, ulong Seed, CampaignProfile Pr
 {
     public string[] Nations()
     {
+        ArgumentNullException.ThrowIfNull(Profile);
+        ArgumentNullException.ThrowIfNull(Rules);
         var pair = Pair is null ? null : CampaignPair.Find(Pair);
         if (Seed == 0 || string.IsNullOrWhiteSpace(Profile.Name) || pair is not null && pair.First != Nation
             || pair is null && (Solo || JointAlliance) || Solo && JointAlliance)

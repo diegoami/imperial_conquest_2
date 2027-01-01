@@ -1,4 +1,5 @@
 using IC2.Engine.Core;
+using IC2.Engine.Diplomacy;
 using IC2.Engine.Model;
 using IC2.Engine.Victory;
 
@@ -13,6 +14,7 @@ public sealed partial class GameSession
     private readonly Dictionary<string, Action<Func<string, StrategistOrderResult>>> _observerStrategistTurns = new(StringComparer.Ordinal);
     private readonly Dictionary<string, StrategistFall> _observerStrategistFalls = new(StringComparer.Ordinal);
     public IReadOnlyDictionary<string, StrategistFall> ObserverStrategistFalls => _observerStrategistFalls;
+    private CampaignPair? _observerCampaignPair;
     private bool _issuingStrategistOrder;
     public string? ObserverStrategistNationId { get; private set; }
     public string? ObserverStrategistEnding { get; private set; }
@@ -29,7 +31,9 @@ public sealed partial class GameSession
     public void SetObserverStrategist(string nationId, Action<Func<string, StrategistOrderResult>> play)
     {
         ArgumentNullException.ThrowIfNull(play);
-        if (!IsObserverMode || _observerStrategistTurns.ContainsKey(nationId) || HumanBattles != HumanBattleMode.Instant)
+        if (!IsObserverMode || HumanBattles != HumanBattleMode.Instant
+            || _observerStrategistTurns.ContainsKey(nationId)
+            || (_observerCampaignPair is { } pair ? !pair.Includes(nationId) : _observerStrategistTurns.Count > 0))
             throw new InvalidOperationException("An advanced computer player needs a fresh observer session with automatic battles.");
         if (Scenario.Seats.All(seat => seat.Nation != nationId) ||
             State.NationById(nationId) is not { Eliminated: false, IsBarbarian: false })

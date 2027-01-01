@@ -16,7 +16,12 @@ internal static class CampaignTrialRun
         var nations = config.Nations();
         var opening = Runner.Resolve("classical-mediterranean");
         var orderFile = options.Need("orders");
-        var replay = options.Get("replay") == "yes";
+        var replay = options.Get("replay") switch
+        {
+            null => false,
+            "yes" => true,
+            _ => throw new ArgumentException("--replay expects yes."),
+        };
         var orders = new List<string>();
         var session = config.CreateObserver(opening, replay ? null : (_, line) => orders.Add(line),
             replay ? _ => orders : null);
@@ -52,7 +57,7 @@ internal static class CampaignTrialRun
             {
                 var step = Json.Read<Step>(input.ReadLine() ?? throw new DivergedException("truncated trial journal"));
                 if (step.Seat != active || step.Round != round || step.Orders is null
-                    || step.Orders.Length > 0 && !nations.Contains(active))
+                    || step.Orders.Length > 0 && (!nations.Contains(active) || before.NationById(active)?.Control != SeatControl.Human))
                     throw new DivergedException($"turn order at step {hashes}");
                 orders.AddRange(step.Orders);
                 var actual = Advance();

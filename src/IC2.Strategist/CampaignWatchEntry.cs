@@ -9,7 +9,7 @@ public sealed record CampaignWatchEntry(string Nation, ulong Seed, int Round, st
     string ReplayStatus = "Verified", string? Engine = null)
 {
     public string Id => Key ?? Nation;
-    public bool IsVerifiedWin => Outcome == "Won" && ReplayStatus == "Verified";
+    public bool IsVerifiedWin => Outcome == "Won" && FinalStateHash is not null && ReplayStatus == "Verified";
 
     public CampaignTrial Start(string information = "player") => new(Nation, Seed, Profile ?? new("standard"),
         Rules ?? new("map", information, false, "legacy"));

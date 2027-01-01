@@ -301,7 +301,7 @@ public partial class App
         if (relation == codes.War)
             return "At war";
         if (relation == codes.Alliance)
-            return "Alliance";
+            return CampaignPair.Protects(_session.State, HumanNation, id) ? "Joint alliance" : "Alliance";
         return relation == codes.Trade ? "Trade" : "Peace";
     }
 

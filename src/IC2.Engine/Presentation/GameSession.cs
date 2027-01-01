@@ -821,6 +821,7 @@ public sealed partial class GameSession
 
         _humanSeatNationId = humanSeatNationId;
         _isWatchMode = humanSeatNationId is null && !scenario.Seats.Any(s => s.Control == SeatControl.Human);
+        _observerCampaignPair = _isWatchMode ? pair : null;
 
         if (humanSeatNationId is not null)
         {
@@ -1048,6 +1049,7 @@ public sealed partial class GameSession
     private void ResumeFrom(SaveGame save)
     {
         ResetObserverStrategists();
+        _observerCampaignPair = null;
         ArgumentNullException.ThrowIfNull(save);
         ClearStrategicUndo();
 

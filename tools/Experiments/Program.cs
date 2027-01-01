@@ -61,7 +61,7 @@ namespace IC2.Experiments
                 Console.WriteLine("DIVERGED at " + error.Message);
                 return 1;
             }
-            catch (Exception error) when (error is ArgumentException or FormatException or DirectoryNotFoundException or FileNotFoundException)
+            catch (Exception error) when (error is ArgumentException or FormatException or DirectoryNotFoundException or FileNotFoundException or System.Text.Json.JsonException)
             {
                 Console.Error.WriteLine(error.Message + "\n\n" + Usage);
                 return 2;
