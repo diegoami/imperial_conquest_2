@@ -14,8 +14,10 @@ const demoNations = ["armenia", "bithynia", "carthage", "greece", "macedonia", "
 const catalog = JSON.parse(readFileSync(new URL("../web/IC2.Web/wwwroot/data/strategist-demos.json", import.meta.url)));
 const victories = JSON.parse(readFileSync(new URL("../artifacts/experiments/staging/player-victories.json", import.meta.url)));
 assert.deepEqual(catalog.map(d => d.nation).sort(), demoNations);
-assert.deepEqual(catalog, victories.map(({ nation, seed, round, finalStateHash }) => ({ nation, seed, round, finalStateHash })));
+assert.deepEqual(catalog.map(({ nation, seed, round, finalStateHash }) => ({ nation, seed, round, finalStateHash })), victories.map(({ nation, seed, round, finalStateHash }) => ({ nation, seed, round, finalStateHash })));
 assert.ok(victories.every(v => v.information === "player" && v.battleInformation === "player" && v.verifiedSeatSteps > 0 && v.milestones["334"] === v.round));
+const research = JSON.parse(readFileSync(new URL("../web/IC2.Web/wwwroot/data/strategist-research.json", import.meta.url)));
+const demoKeys = [...demoNations, ...research.campaigns.map(entry => entry.key)].sort();
 const browser = await chromium.launch({
     channel: process.env.IC2_BROWSER_CHANNEL,
     executablePath: process.env.IC2_BROWSER_EXECUTABLE
@@ -37,7 +39,7 @@ try {
     const nation = await progress.locator("[data-nation-mark]").getAttribute("data-nation-mark");
     assert.equal(nation, "carthage");
     const selector = progress.getByRole("combobox", { name: "Watch another civilization" });
-    assert.deepEqual((await selector.locator("option").evaluateAll(options => options.map(o => o.value))).sort(), demoNations);
+    assert.deepEqual((await selector.locator("option").evaluateAll(options => options.map(o => o.value))).sort(), demoKeys);
     assert.equal(await progress.locator(".demo-seed").innerText(), "Seed 58172");
     assert.match(await progress.locator(".demo-cities").textContent(), /\d+\s*\/\s*334 cities/);
     assert.equal(await button("Save").count(), 0, "the demo is read-only");

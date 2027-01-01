@@ -147,8 +147,7 @@
             put: delay => localStorage.setItem("ic2.web.android-map-delay", delay)
         },
         demoNation: () => new URLSearchParams(location.search).get("demo"),
-        playerReports: () => new URLSearchParams(location.search).get("information") !== "full",
-        campaignOnly: () => new URLSearchParams(location.search).get("information") === "campaign",
+        demoInformation: () => new URLSearchParams(location.search).get("information"),
         showBattles: () => new URLSearchParams(location.search).get("show-battles") === "on",
         demoPace() {
             try {
@@ -172,15 +171,20 @@
         demoRules: () => {
             const params = new URLSearchParams(location.search);
             const mode = params.get("computer-battles");
-            return [mode === "formula" ? "formula" : mode === "map" ? "map" : "showcase",
-                params.get("repeat-turn") === "on" ? "on" : "off"];
+            const repeat = params.get("repeat-turn");
+            return [mode === "formula" || mode === "map" || mode === "showcase" ? mode : "recorded",
+                repeat === "on" || repeat === "off" ? repeat : "recorded"];
         },
-        openDemo(nation, playerReports, mode, repeat) {
+        openDemo(nation, playerReports, mode, repeat, resetInformation) {
             const url = new URL(location.href);
             url.searchParams.delete("play");
+            if (resetInformation) url.searchParams.delete("information");
             if (playerReports === true) url.searchParams.set("information", "player");
             if (playerReports === false) url.searchParams.set("information", "full");
-            if (mode === "showcase") url.searchParams.delete("computer-battles");
+            if (mode === "recorded") {
+                url.searchParams.delete("computer-battles");
+                url.searchParams.delete("repeat-turn");
+            }
             else if (mode) url.searchParams.set("computer-battles", mode);
             if (repeat) url.searchParams.set("repeat-turn", repeat);
             url.searchParams.set("demo", nation);

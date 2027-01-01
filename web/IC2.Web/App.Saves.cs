@@ -208,16 +208,17 @@ public partial class App
         var opening = await LoadOpening(campaign);
         var save = SaveManager.Load(SavePath, text, opening.World, opening.Ruleset);
         var human = save.State.Nations.Where(nation => nation.Control == SeatControl.Human).ToArray();
-        if (human.Length != 1)
-            throw new InvalidOperationException("This save needs one human player.");
+        if (human.Length == 0)
+            throw new InvalidOperationException("This save needs a player seat.");
         var session = new GameSession(opening.World, opening.Ruleset, opening.Scenario, save) { HumanBattles = _humanBattleMode, ComputerBattles = _computerMode, RepeatInterruptedTurn = RepeatTurn };
         var replaceMap = _mapReady && _campaign.Id != campaign.Id;
         var canvas = _canvas;
         if (replaceMap)
             _mapReady = false;
         _campaign = campaign;
-        _seat = HumanNation = human[0].Id;
+        _seat = HumanNation = human.FirstOrDefault(nation => nation.Id == session.State.ActiveNationId)?.Id ?? human[0].Id;
         AttachSession(session, preferences);
+        ViewActiveBattleSeat(session.OpenTacticalBattle);
         // Loading a named slot must not overwrite the recovery point until play resumes.
         if (_android && !importing)
             _androidCheckpoint = session.State;

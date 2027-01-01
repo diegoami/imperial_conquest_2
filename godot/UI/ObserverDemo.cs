@@ -5,29 +5,38 @@ using IC2.Engine.Presentation;
 namespace IC2.Slice.UI;
 
 /// <summary>The desktop and browser build from the same player-report showcase catalog.</summary>
-public sealed record ObserverDemo(string Nation, ulong Seed, int Round, string FinalStateHash)
+public sealed record ObserverDemo(IC2.Experiments.CampaignWatchEntry Entry)
 {
-    public static ObserverDemo[] Catalog()
+    private sealed record Research(IC2.Experiments.CampaignWatchEntry[] Campaigns, IC2.Experiments.JointCampaignStart[] JointStarts);
+
+    public string Nation => Entry.Nation;
+    public ulong Seed => Entry.Seed;
+    public int Round => Entry.Round;
+
+    private static T Read<T>(string resource)
     {
-        using var stream = typeof(ObserverDemo).Assembly.GetManifestResourceStream("IC2.StrategistDemos.json")!;
-        return JsonSerializer.Deserialize<ObserverDemo[]>(stream, JsonSerializerOptions.Web)!;
+        using var stream = typeof(ObserverDemo).Assembly.GetManifestResourceStream(resource)!;
+        return JsonSerializer.Deserialize<T>(stream, JsonSerializerOptions.Web)!;
     }
+
+    private static Research PublishedResearch() => Read<Research>("IC2.StrategistResearch.json");
+
+    public static ObserverDemo[] Catalog() => IC2.Experiments.CampaignWatchEntry.WatchOrder(
+        Read<IC2.Experiments.CampaignWatchEntry[]>("IC2.StrategistDemos.json").Concat(PublishedResearch().Campaigns))
+        .Select(entry => new ObserverDemo(entry)).ToArray();
+
+    public static IC2.Experiments.JointCampaignStart[] JointStarts() => PublishedResearch().JointStarts;
 
     public static ObserverDemo Load(string nation)
     {
         var demos = Catalog();
-        return demos.SingleOrDefault(d => d.Nation == nation)
-            ?? throw new ArgumentException($"Unknown showcase '{nation}'. Choose {string.Join(", ", demos.Select(d => d.Nation))}.");
+        return demos.SingleOrDefault(d => d.Entry.Id == nation)
+            ?? throw new ArgumentException($"Unknown showcase '{nation}'. Choose {string.Join(", ", demos.Select(d => d.Entry.Id))}.");
     }
 
     public void Configure(GameSession session)
     {
-        session.ObserverTacticalBattles = true;
-        session.StrategistImprovedGeneral = true;
-        session.ComputerBattles = ComputerBattleMode.Map;
-        session.LegacyMapPeace = true;
-        session.RepeatInterruptedTurn = false;
-        session.StrategicUndoEnabled = false;
+        Entry.Start().Rules.Apply(session);
     }
 
     public bool Matches(GameSession session, out string summary)
@@ -36,7 +45,7 @@ public sealed record ObserverDemo(string Nation, ulong Seed, int Round, string F
         var cities = session.State.Cities.Count(c => c.Owner == Nation);
         var round = session.State.Calendar.TurnIndex;
         summary = $"{Nation} seed={Seed} round={round} cities={cities} hash={hash}";
-        return session.IsGameOver && round == Round && hash == FinalStateHash;
+        return Entry.Matches(session, hash);
     }
 
     public bool Verify(GameSession session)

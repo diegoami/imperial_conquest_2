@@ -99,6 +99,18 @@ public sealed record StrategistSettings
     /// <summary>Most men in a stack. The rules allow 100,000, but no region feeds them, and a hungry stack is a quarter weaker and slower.</summary>
     public int StackMen { get; init; } = 100_000;
 
+    /// <summary>Standing archer orders before the ordinary training mix takes over.</summary>
+    public int OpeningArcherOrders { get; init; }
+
+    /// <summary>Standing orders that use the standard credit ceiling before applying a lower ceiling.</summary>
+    public int OpeningCreditOrders { get; init; }
+
+    /// <summary>Share of the debt limit that triggers preparation for an upcoming payroll shortfall.</summary>
+    public double PayrollDebtFraction { get; init; } = 0.96;
+
+    /// <summary>Maximum credit limit for explicitly costing the next three bills when recruiting.</summary>
+    public int RecruitmentReserveLimit { get; init; } = 2_500;
+
     public int AllianceOpeningTurns { get; init; }
 
     public int PeaceOpeningTurns { get; init; }
@@ -124,7 +136,9 @@ public sealed record StrategistSettings
             || settings.PrizeTowns < 0 || settings.Strikes < 0 || settings.Voyage < 0 || settings.SmallShore < 0
             || settings.Muster < 1 || settings.RaidTurns < 0 || settings.Recruiters < 0 || settings.RecruiterMen < 1
             || settings.RecruiterReach < 0 || settings.PayQuarters < 0 || settings.PoorHeavy < 0 || settings.Leftover < 0
-            || settings.AllianceOpeningTurns < 0 || settings.PeaceOpeningTurns < 0)
+            || settings.AllianceOpeningTurns < 0 || settings.PeaceOpeningTurns < 0
+            || settings.OpeningArcherOrders < 0 || settings.OpeningCreditOrders < 0
+            || settings.PayrollDebtFraction is < 0 or > 1 || settings.RecruitmentReserveLimit < 0)
             throw new ArgumentException("Strategist tuning value outside its supported range.");
         return settings;
     }
@@ -275,7 +289,7 @@ public sealed partial class Strategist(StrategistSettings settings, bool tactica
         ReadArmies();
         _money = _own.Nation.Treasury;
         _debtLimit = _own.DebtLimit;
-        _floor = -(int)(_debtLimit * settings.Credit);
+        _floor = -(int)(_debtLimit * (_recruited < settings.OpeningCreditOrders ? 0.8 : settings.Credit));
         _claimed = [];
         _reserved = [];
         _hired = 0;
@@ -483,7 +497,7 @@ public sealed partial class Strategist(StrategistSettings settings, bool tactica
     /// </summary>
     private void Solvency()
     {
-        var short_ = (int)(-0.96 * _debtLimit) - (_money + Net);
+        var short_ = (int)(-settings.PayrollDebtFraction * _debtLimit) - (_money + Net);
         if (_turn % 6 != 5 || short_ <= 0)
         {
             return;
@@ -571,6 +585,7 @@ public sealed partial class Strategist(StrategistSettings settings, bool tactica
     /// </summary>
     private string NextKind()
     {
+        if (_recruited < settings.OpeningArcherOrders) return "archers";
         var rich = _debtLimit >= 15_000;
         (string Kind, int Count)[] batches = rich
             ? [("heavy_infantry", 10), ("archers", 22), ("heavy_infantry", 10), ("archers", 20), ("heavy_infantry", 8), ("archers", 20)]
@@ -602,7 +617,7 @@ public sealed partial class Strategist(StrategistSettings settings, bool tactica
         }
 
         // A small nation cannot outgrow its bills in time, so what a recruit will cost each quarter counts from the start.
-        var ahead = _debtLimit < 2_500 ? 3 : 0;
+        var ahead = _debtLimit < settings.RecruitmentReserveLimit ? 3 : 0;
         var bills = 0;
         int Left() => _money - _floor + (ahead == 0 ? 2 * Math.Min(0, Net) : Math.Min(2, ahead) * Math.Min(0, Net - bills)) - (ahead == 3 ? bills : 0);
         var free = 40 - _seat.Reads.Nation(_seat.Token, Me)!.Training.Count;

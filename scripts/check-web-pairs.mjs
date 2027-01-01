@@ -1,0 +1,58 @@
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { resolve } from "node:path";
+
+const [url, modulesRoot] = process.argv.slice(2);
+if (!url || !modulesRoot)
+    throw new Error("Usage: node scripts/check-web-pairs.mjs <url> <playwright-root>");
+
+const require = createRequire(resolve(modulesRoot, "package.json"));
+const { chromium } = require("playwright");
+const browser = await chromium.launch({ executablePath: process.env.IC2_BROWSER_EXECUTABLE });
+try {
+    for (const pair of ["dacia-thracia", "galatia-bithynia", "illyria-greece"]) {
+        for (const joint of [false, true]) {
+            const page = await browser.newPage();
+            const errors = [];
+            page.on("pageerror", error => errors.push(error.message));
+            const start = new URL(url);
+            start.searchParams.set("play", "1");
+            await page.goto(start.href);
+            await page.getByLabel("Seats", { exact: true }).selectOption(pair, { timeout: 60000 });
+            await page.getByLabel("Joint alliance", { exact: true }).setChecked(joint);
+            await page.getByRole("button", { name: "Begin", exact: true }).click();
+            const end = page.getByRole("button", { name: /^End turn/ });
+            await end.waitFor({ timeout: 60000 });
+            const label = page.locator(".campaign-seat");
+            const first = await label.textContent();
+            const readAutosave = () => window.ic2.saves.read("classical-mediterranean", 0);
+            await page.waitForFunction(readAutosave);
+            const saved = await page.evaluate(readAutosave);
+            const state = JSON.parse(saved.text).save.state;
+            const order = state.turnOrder.filter(nation => pair.split("-").includes(nation));
+            assert.equal(state.nations.filter(nation => nation.control === "human").length, 2);
+            assert.equal(state.jointAlliance?.id ?? null, joint ? pair : null);
+
+            await end.click();
+            await page.waitForFunction(previous => document.querySelector(".campaign-seat")?.textContent !== previous, first);
+            const second = await label.textContent();
+            assert.notEqual(first, second);
+            await page.waitForFunction(previous => window.ic2.saves.read("classical-mediterranean", 0)?.text !== previous, saved.text);
+            const handedOff = await page.evaluate(readAutosave);
+            const next = JSON.parse(handedOff.text).save.state;
+            assert.equal(next.turnOrder[next.activeSeatIndex], order[1]);
+
+            await page.reload();
+            await page.getByRole("button", { name: /^Continue ·/ }).click({ timeout: 60000 });
+            await end.waitFor({ timeout: 60000 });
+            assert.equal(await label.textContent(), second);
+            await end.click();
+            await page.waitForFunction(previous => document.querySelector(".campaign-seat")?.textContent === previous, first);
+            assert.deepEqual(errors, []);
+            await page.close();
+            console.log(`${pair} ${joint ? "joint" : "normal"}: started, handed off, reloaded and handed back`);
+        }
+    }
+} finally {
+    await browser.close();
+}

@@ -50,11 +50,24 @@ public partial class App
         _turnInProgress = false;
     }
 
+    private void ViewActiveBattleSeat(TacticalBattleView? view)
+    {
+        if (view is null || _session is not { } session) return;
+        var acting = view.SideToMove == 0 ? view.AttackerNationId : view.DefenderNationId;
+        if (session.State.NationById(acting)?.Control == SeatControl.Human)
+            HumanNation = acting;
+        else if (session.State.NationById(view.DefenderNationId)?.Control == SeatControl.Human)
+            HumanNation = view.DefenderNationId;
+        else if (session.State.NationById(view.AttackerNationId)?.Control == SeatControl.Human)
+            HumanNation = view.AttackerNationId;
+    }
+
     private async Task<bool> OpenStartingBattle()
     {
         var session = _session!;
         if (session.OpenTacticalBattle is null)
             return false;
+        ViewActiveBattleSeat(session.OpenTacticalBattle);
         _turnInProgress = true;
         _actionLabel = "Campaign opening";
         var action = _campaignAction = new CampaignAction(session);
@@ -71,6 +84,7 @@ public partial class App
     {
         var action = _campaignAction;
         _latestActionOutput = output;
+        ViewActiveBattleSeat(output.OpenBattleView);
         if (action is not null)
             await PlayCues(action, output);
         await PlayBattleFrames(FramesBeforeResult(output), output.TacticalRewound);
@@ -178,11 +192,24 @@ public partial class App
         var completedLap = _turnInProgress;
         if (completedLap || action.Events.Count > 0)
             AddReport(TurnReport.Build(session, HumanNation, action, _actionLabel!));
-        if (completedLap && !session.IsGameOver && session.State.ActiveNationId == HumanNation)
+        if (!session.IsGameOver && session.State.NationById(session.State.ActiveNationId)?.Control == SeatControl.Human)
         {
-            _turnStartForces = TurnStartForces(session.State);
-            _turnStartTreasury = CurrentTreasury;
-            _writeAutoOnDraw = true;
+            if (HumanNation != session.State.ActiveNationId)
+            {
+                HumanNation = session.State.ActiveNationId;
+                _selected = null;
+                _inspected = null;
+                _inspectingNation = null;
+                _diplomacyConfirmation = null;
+                _answeredOfferTurn = -1;
+                _moveMaximum = 0;
+            }
+            if (completedLap)
+            {
+                _turnStartForces = TurnStartForces(session.State);
+                _turnStartTreasury = CurrentTreasury;
+                _writeAutoOnDraw = true;
+            }
         }
         _message = output.GameOver ? string.Join('\n', output.Lines) : string.Empty;
         _restoreMapFocus = _battleMessage is not null;

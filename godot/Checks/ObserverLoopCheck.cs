@@ -23,8 +23,8 @@ public partial class ObserverLoopCheck : Control
             var menu = (MainMenu)root.CurrentScreen!;
             menu.FindChild("WatchStrategist", owned: false).EmitSignal(Button.SignalName.Pressed);
             var choice = (OptionButton)menu.FindChild("ShowcaseNation", owned: false);
-            Check(choice.ItemCount == 9 && choice.GetItemText(choice.Selected) == "Macedonia",
-                "menu offers all nine campaigns and selects Macedonia");
+            Check(choice.ItemCount == ObserverDemo.Catalog().Length && choice.GetItemText(choice.Selected).StartsWith("Macedonia · Win"),
+                "menu offers the current catalogue and selects Macedonia");
             ((CheckBox)menu.FindChild("ShowcasePaused", owned: false)).ButtonPressed = true;
             menu.FindChild("StartShowcase", owned: false).EmitSignal(Button.SignalName.Pressed);
             var demo = (MainGameScreen)root.CurrentScreen!;
@@ -40,6 +40,18 @@ public partial class ObserverLoopCheck : Control
                 && demo.Session.RepeatInterruptedTurn == false && demo.ObserverBattleChoice.Disabled
                 && demo.ObserverLoopChoice.Disabled && !demo.ObserverSpeedChoice.Disabled && SettingsScreen.Current == unusual,
                 "showcase locks historical rules but leaves speed adjustable and preferences intact");
+            root.ShowMainMenu();
+            var pairs = (MainMenu)root.CurrentScreen!;
+            pairs.FindChild("TwoSeatCampaigns", owned: false).EmitSignal(Button.SignalName.Pressed);
+            var pairChoice = (OptionButton)pairs.FindChild("CampaignPair", owned: false);
+            Check(pairChoice.ItemCount == 3, "menu lists the three pair starts");
+            pairChoice.Select(2);
+            ((CheckBox)pairs.FindChild("JointAlliance", owned: false)).ButtonPressed = true;
+            pairs.FindChild("BeginTwoSeatCampaign", owned: false).EmitSignal(Button.SignalName.Pressed);
+            var paired = (MainGameScreen)root.CurrentScreen!;
+            Check(paired.Session.State.JointAlliance?.Id == "illyria-greece"
+                && paired.Session.State.Nations.Count(nation => nation.Control == SeatControl.Human) == 2,
+                "menu starts Illyria and Greece with the joint alliance");
             root.StartObserverCampaign(true);
             var main = (MainGameScreen)root.CurrentScreen!;
             main.SetProcess(false);

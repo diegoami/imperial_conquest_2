@@ -1,4 +1,5 @@
 using Godot;
+using IC2.Engine.Diplomacy;
 
 namespace IC2.Slice.UI;
 
@@ -17,6 +18,7 @@ public partial class MainMenu : Control
     public event Action? NewGameRequested;
 
     public event Action<ObserverDemo, bool>? ShowcaseRequested;
+    public event Action<CampaignPair, bool, ulong?>? PairRequested;
 
     public event Action? LoadRequested;
 
@@ -45,6 +47,9 @@ public partial class MainMenu : Control
         column.AddChild(new Control { CustomMinimumSize = new Vector2(0, 20) });
 
         column.AddChild(UiKit.MakeButton("New Game", OnNewGamePressed, AppTheme.Button));
+        var pairs = UiKit.MakeButton("Two-seat campaigns", () => ShowPairs(center, column), AppTheme.Button);
+        pairs.Name = "TwoSeatCampaigns";
+        column.AddChild(pairs);
         column.AddChild(UiKit.MakeButton("Load", OnLoadPressed, AppTheme.Button));
         var watch = UiKit.MakeButton("Watch Strategist", () => ShowShowcases(center, column), AppTheme.Button);
         watch.Name = "WatchStrategist";
@@ -58,27 +63,27 @@ public partial class MainMenu : Control
     {
         var world = GameDataContext.Repository.Resolve("classical-mediterranean").World;
         string NameOf(ObserverDemo game) => world.NationById(game.Nation)!.Name;
-        var games = ObserverDemo.Catalog().OrderBy(NameOf, StringComparer.Ordinal).ToArray();
+        var games = ObserverDemo.Catalog().OrderByDescending(game => game.Entry.IsVerifiedWin).ThenBy(NameOf, StringComparer.Ordinal).ToArray();
         var panel = new VBoxContainer { CustomMinimumSize = new Vector2(420, 0) };
         panel.AddThemeConstantOverride("separation", AppTheme.DialogGap);
         panel.AddChild(UiKit.MakeLabel("Watch Strategist", AppTheme.Title, UiKit.AccentColor));
         panel.AddChild(UiKit.MakeLabel("Choose a civilization", AppTheme.Body, UiKit.TextColor));
         var choice = new OptionButton { Name = "ShowcaseNation" };
-        foreach (var game in games) choice.AddItem(NameOf(game));
+        foreach (var game in games)
+            choice.AddItem($"{NameOf(game)} · {(game.Entry.IsVerifiedWin ? "Win" : "Best finish")}"
+                + (game.Entry.Key is null ? "" : $" · {game.Entry.Profile?.Name} · {game.Seed}"));
         panel.AddChild(choice);
         var details = UiKit.MakeLabel("", AppTheme.Body, UiKit.AccentColor);
         panel.AddChild(details);
         void Describe(long index)
         {
             var game = games[index];
-            details.Text = $"Seed {game.Seed}   ·   Conquest in round {game.Round}";
+            details.Text = $"Seed {game.Seed} · {game.Entry.RuleLabel} · {game.Entry.FinalTowns} towns at turn {game.Round}";
         }
         choice.ItemSelected += Describe;
         choice.Select(Math.Max(0, Array.FindIndex(games, game => game.Nation == "macedonia")));
         Describe(choice.Selected);
         panel.AddChild(UiKit.MakeLabel("Strategist v3  ·  Focus v3  ·  Player reports", AppTheme.Body, UiKit.TextColor));
-        panel.AddChild(UiKit.MakeLabel("Watch field battles for your chosen nation.\nOther nations fight offscreen under historical map rules.",
-            AppTheme.Note, UiKit.MutedTextColor));
         var paused = new CheckBox { Text = "Start paused for recording", Name = "ShowcasePaused" };
         panel.AddChild(paused);
         var start = UiKit.MakeButton("Watch campaign", () => ShowcaseRequested?.Invoke(games[choice.Selected], paused.ButtonPressed), AppTheme.Button);
@@ -94,6 +99,39 @@ public partial class MainMenu : Control
         menu.Hide();
         center.AddChild(panel);
         choice.GrabFocus();
+    }
+
+    private void ShowPairs(CenterContainer center, VBoxContainer menu)
+    {
+        var world = GameDataContext.Repository.Resolve("classical-mediterranean").World;
+        string PairName(CampaignPair pair) => $"{world.NationById(pair.First)!.Name}–{world.NationById(pair.Second)!.Name}";
+        var panel = new VBoxContainer { CustomMinimumSize = new Vector2(420, 0) };
+        panel.AddThemeConstantOverride("separation", AppTheme.DialogGap);
+        panel.AddChild(UiKit.MakeLabel("Two-seat campaigns", AppTheme.Title, UiKit.AccentColor));
+        var choose = new OptionButton { Name = "CampaignPair" };
+        foreach (var pair in CampaignPair.Presets) choose.AddItem(PairName(pair));
+        panel.AddChild(choose);
+        var joint = new CheckBox { Text = "Joint alliance", Name = "JointAlliance" };
+        panel.AddChild(joint);
+        var begin = UiKit.MakeButton("Begin", () => PairRequested?.Invoke(
+            CampaignPair.Presets[choose.Selected], joint.ButtonPressed, null), AppTheme.Button);
+        begin.Name = "BeginTwoSeatCampaign";
+        panel.AddChild(begin);
+        foreach (var start in ObserverDemo.JointStarts())
+        {
+            var pair = CampaignPair.Find(start.Pair);
+            panel.AddChild(UiKit.MakeButton($"Play {PairName(pair)} · Joint alliance · Seed {start.Seed}",
+                () => PairRequested?.Invoke(pair, true, start.Seed), AppTheme.Button));
+        }
+        panel.AddChild(UiKit.MakeButton("Back", () =>
+        {
+            center.RemoveChild(panel);
+            panel.QueueFree();
+            menu.Show();
+        }, AppTheme.Button));
+        menu.Hide();
+        center.AddChild(panel);
+        choose.GrabFocus();
     }
 
     private void OnNewGamePressed() => NewGameRequested?.Invoke();
