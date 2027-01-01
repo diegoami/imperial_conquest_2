@@ -2973,7 +2973,7 @@ public partial class MainGameScreen : Control
 
         _newsEntriesBeforeCommand = Session.State.NewsLog.Slots;
 
-        CommandLog.AppendResult(outcome);
+        CommandLog.AppendResult(CommandOutcomeText.WithoutRoutineTurnDetails(outcome));
         ShowRefusalNotice(lines);
 
         // T127: the battle screen covers the map, so it shows the engine's answer itself (a refused Save during an

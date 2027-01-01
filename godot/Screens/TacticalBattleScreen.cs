@@ -30,6 +30,7 @@ public partial class TacticalBattleScreen : Control
 {
     /// <summary>The board's cell side: 32 px, as the original's (T127's entry) and as the 32 x 32 battle assets are drawn.</summary>
     private const int CellPixels = 32;
+    private const int ToolbarIconWidth = 16;
 
     // The application's 1500px canvas scales down at practical window sizes. Battle values and role
     // cues need a readable local text size; preserve the approved font family, theme and nation colours.
@@ -258,6 +259,7 @@ public partial class TacticalBattleScreen : Control
                 Icon = _loader?.TryGetTexture(BattleAssetKeys.ToolbarGlyph(id)),
                 Name = id,
             };
+            button.AddThemeConstantOverride("icon_max_width", ToolbarIconWidth);
             if (button.Icon is null)
             {
                 button.Text = TacticalBattleViewModel.ToolbarTooltips[i];
@@ -272,6 +274,7 @@ public partial class TacticalBattleScreen : Control
         UndoButton = UiKit.MakeButton("Undo", UndoLastAction, BattleBodySize);
         UndoButton.Name = "TacticalUndo";
         QolCommandIcons.Apply(UndoButton, "undo", "Experimental: undo actions in your current tactical turn (Ctrl+Z).");
+        UndoButton.AddThemeConstantOverride("icon_max_width", ToolbarIconWidth);
         UndoButton.CustomMinimumSize = new Vector2(44, 36);
         toolbar.AddChild(UndoButton);
         UndoButton.Visible = ObserverReplay is null;

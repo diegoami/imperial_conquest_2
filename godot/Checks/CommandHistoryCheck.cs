@@ -29,16 +29,29 @@ public partial class CommandHistoryCheck : Control
                 && game.CommandLog.History.Entries[0].Contains("invalid-history-5", StringComparison.Ordinal)
                 && game.CommandLog.History.Entries[^1].Contains("invalid-history-104", StringComparison.Ordinal), "only the latest 100 real result blocks remain in order");
             var scroll = game.CommandLog.GetVScrollBar();
-            Check(scroll.MaxValue > scroll.Page && scroll.Value + scroll.Page >= scroll.MaxValue - 1, "history scrolls and newest result is at bottom");
-            scroll.Value = 0;
+            Check(game.CommandLog.Text.StartsWith(game.CommandLog.LatestResult, StringComparison.Ordinal)
+                && game.CommandLog.Text.EndsWith(game.CommandLog.History.Entries[0], StringComparison.Ordinal)
+                && scroll.MaxValue > scroll.Page && scroll.Value == 0, "history opens at the newest result above older results");
+            scroll.Value = scroll.MaxValue;
             await Settle();
-            Check(scroll.Value == 0, "older retained results can be read by scrolling back");
+            Check(scroll.Value > 0 && scroll.Value + scroll.Page >= scroll.MaxValue - 1,
+                "the oldest retained results can be read by scrolling down");
+            const string completeResult = "New result\nFirst detail\nSecond detail";
+            game.CommandLog.AppendResult(completeResult);
+            await Settle();
+            Check(scroll.Value == 0 && game.CommandLog.Text.StartsWith(completeResult + "\n", StringComparison.Ordinal),
+                "new activity scrolls up and keeps multiline results in reading order");
+            scroll.Value = scroll.MaxValue;
+            game.Panels.SetOpen("Log", false);
+            game.Panels.SetOpen("Log", true);
+            await Settle();
+            Check(scroll.Value == 0, "reopening the log returns to the newest result");
             game.Panels.SetOpen("Log", false);
             game.SubmitForCheck("hidden-result");
             Check(!game.Panels.IsOpen("Log") && game.CommandLog.LatestResult.Contains("hidden-result", StringComparison.Ordinal), "new output updates hidden log without reopening it");
             game.Panels.SetOpen("Log", true);
             await Settle();
-            Check(game.CommandLog.Text.EndsWith(game.CommandLog.LatestResult, StringComparison.Ordinal), "reopened log has current complete content");
+            Check(game.CommandLog.Text.StartsWith(game.CommandLog.LatestResult, StringComparison.Ordinal), "reopened log has current complete content");
             game.SubmitForCheck("end");
             await Settle();
             Check(session.State.ActiveNationId == "south" && game.CommandLog.History.Entries.Count == 0

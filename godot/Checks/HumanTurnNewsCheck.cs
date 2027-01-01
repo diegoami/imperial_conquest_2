@@ -1,5 +1,6 @@
 using Godot;
 using IC2.Engine.Model;
+using IC2.Engine.News;
 using IC2.Engine.Presentation;
 using IC2.Slice.Screens;
 using IC2.Slice.UI;
@@ -9,6 +10,7 @@ namespace IC2.Slice.Checks;
 /// <summary>T260: persistent dismissal, newest-first reports, date and real scroll geometry.</summary>
 public partial class HumanTurnNewsCheck : Node
 {
+    private static readonly string WeekHeading = NewsLogWriter.RenderWeekHeader(11, "Summer", 270);
     private bool _ok = true;
 
     public override async void _Ready()
@@ -29,7 +31,12 @@ public partial class HumanTurnNewsCheck : Node
         var data = GameDataContext.Repository.Resolve("toy-3city");
         var initial = new GameSession(data.World, data.Ruleset, data.Scenario, seedOverride: 1, humanSeatNationId: "north");
         var log = NewsLog.Empty;
-        for (var i = 0; i < 40; i++) log = log.Append(new NewsEntry($"Report {i}\n  Detail {i}"), data.Ruleset.NewsLog);
+        for (var i = 0; i < 40; i++) log = log.Append(new NewsEntry(i switch
+        {
+            0 => "272 BC",
+            1 => WeekHeading,
+            _ => $"Report {i}\n  Detail {i} [b]"
+        }), data.Ruleset.NewsLog);
         var state = initial.State with {
             Calendar = initial.State.Calendar with { SeasonIndex = season, Week = week,
                 TurnIndex = turnIndex ?? initial.State.Calendar.TurnIndex },
@@ -66,9 +73,10 @@ public partial class HumanTurnNewsCheck : Node
         var text = Text(main);
         var last = main.Session.State.NewsLog.Slots.Last(e => !string.IsNullOrWhiteSpace(e.Text)).Text;
         var bar = text.GetVScrollBar();
-        Check(main.NewsLog.Visible && text.Text.Contains(last, StringComparison.Ordinal), "human view shows the latest reports");
-        Check(text.Text.StartsWith(last.Trim(), StringComparison.Ordinal),
-            "newest entry is first without reversing its multiline detail");
+        var visible = text.GetParsedText();
+        Check(main.NewsLog.Visible && visible.Contains(last, StringComparison.Ordinal), "human view shows the latest reports");
+        Check(visible.StartsWith(last.Trim(), StringComparison.Ordinal),
+            "newest entry is first and retains its multiline detail and literal brackets");
         Check(bar.Value <= bar.MinValue + 1, "report view opens at the newest top");
     }
 
@@ -150,6 +158,18 @@ public partial class HumanTurnNewsCheck : Node
         await Settle();
         Check(bar.Page > 0 && bar.Value >= bar.MaxValue - bar.Page - 1,
             "long wrapped news scrolls fully to its last entry");
+        Check(HasDateColors(text), "both week and year headings use the current theme accent");
+        var previousColors = Appearance.AppliedColors;
+        var nextColors = ColorSchemes.ById(previousColors.Id == "slate" ? "parchment" : "slate");
+        try
+        {
+            var position = bar.Value;
+            Appearance.ApplyColors(nextColors, GetTree().Root);
+            await Settle();
+            Check(HasDateColors(text) && Math.Abs(bar.Value - position) <= 1,
+                "changing theme updates visible date headings at the current reading position");
+        }
+        finally { Appearance.ApplyColors(previousColors, GetTree().Root); }
         main.SubmitForCheck("end");
         await Settle();
         Check(date.Text.Contains("Autumn", StringComparison.Ordinal), "season updates when a turn crosses the boundary");
@@ -160,6 +180,13 @@ public partial class HumanTurnNewsCheck : Node
             "date still leads with global turn 74 after seasonal week resets to 1");
         RemoveChild(main); main.QueueFree();
         await Settle();
+    }
+
+    private static bool HasDateColors(RichTextLabel text)
+    {
+        var color = UiKit.AccentColor.ToHtml(false);
+        return text.Text.Contains($"[color=#{color}]{WeekHeading}[/color]", StringComparison.Ordinal)
+            && text.Text.Contains($"[color=#{color}]272 BC[/color]", StringComparison.Ordinal);
     }
 
     private void Check(bool condition, string message)

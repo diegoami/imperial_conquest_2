@@ -134,6 +134,11 @@ public static class CommandOutcomeText
         return string.Empty;
     }
 
+    /// <summary>Omit routine round bookkeeping from the desktop activity log.</summary>
+    public static string WithoutRoutineTurnDetails(string block) => string.Join('\n', block.Split('\n').Where(line =>
+        !line.TrimStart().StartsWith("Weather: ", StringComparison.Ordinal)
+        && !line.TrimEnd().EndsWith(" takes its turn: 0 orders issued.", StringComparison.Ordinal)));
+
     /// <summary>
     /// T147 (bug #781 point 4): the news entries <paramref name="current"/> holds that the command did
     /// not have before it ran — the entries an order added to <see cref="NewsLog"/>, in order, trimmed,
