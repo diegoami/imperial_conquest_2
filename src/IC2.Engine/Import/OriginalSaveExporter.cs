@@ -112,6 +112,9 @@ public static class OriginalSaveExporter
         void Refuse(string code, string field, string detail) => refusals.Add(new(code, field, detail));
         var state = save.State;
 
+        if (state.JointAlliance is not null)
+            Refuse(OriginalSaveExportRefusal.UnsupportedFeature, "jointAlliance", "save in the native format to keep the joint alliance rule");
+
         if (state.Nations.Any(n => n.IsBarbarian || n.LastBarbarianArrivalTurn is not null))
             Refuse(OriginalSaveExportRefusal.UnsupportedFeature, "nations", "barbarian roles and arrivals have no original SAV representation");
 

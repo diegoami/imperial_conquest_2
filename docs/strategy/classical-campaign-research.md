@@ -17,7 +17,7 @@ The remake baseline is [ec4da948](https://github.com/diegoami/imperial_conquest_
 
 Choose **Two-seat campaigns** from the desktop main menu, or choose the pair under **Seats** in the browser's Classical campaign. Each pair takes its turns in the normal seed-drawn order and each seat has its own total-conquest objective. The surviving seat retains control if the other is deposed or conquered.
 
-**Joint alliance** keeps the two seats allied while both are under player control. It shares opening and newly declared wars, including declarations caused by other alliances. A separate treaty with an enemy leaves the pact and the other seat's war in force. Native saves carry the pact.
+**Joint alliance** keeps the two seats allied while both are under player control. It shares opening and newly declared wars, including declarations caused by other alliances. A separate treaty with an enemy leaves the pact and the other seat's war in force. Use a native save to keep the pact. The original SAV export refuses this rule because its format has no field for it.
 
 The direct menu starts are Dacia–Thracia on 73611001, Galatia–Bithynia on 73611004 and Illyria–Greece on 73611005. Every start replayed both order streams. The menu favors retaining both seats, followed by the weaker seat's survival turn and towns. These are replay-checked starts from local gameplay checks. The registered matched comparison uses Actions. [Joint start checks and seat endings](https://github.com/diegoami/open_imperial_conquest_lab/blob/4ece31c974b69d6fbb76e3e634b3026b79ed018b/results/classical-catalogue/README.md#replay-checked-two-seat-menu-starts)
 

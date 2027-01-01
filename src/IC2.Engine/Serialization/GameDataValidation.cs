@@ -966,6 +966,11 @@ public static class GameDataValidation
             }
         }
 
+        if (state.JointAlliance is { } pair
+            && (pair.First == pair.Second || !state.TurnOrder.Contains(pair.First) || !state.TurnOrder.Contains(pair.Second)
+                || !state.Relations.NationIds.Contains(pair.First) || !state.Relations.NationIds.Contains(pair.Second)))
+            throw new MalformedGameDataException(documentPath, "A joint alliance needs two distinct seats in the turn order and relations.");
+
         // The ring buffer's index and its payload have to agree, or NewsLog.Append would be deciding
         // fullness from one and writing the other.
         if (!state.NewsLog.IsConsistent())

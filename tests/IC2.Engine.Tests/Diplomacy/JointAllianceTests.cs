@@ -1,10 +1,13 @@
+using IC2.Engine.Battle;
 using IC2.Engine.Core;
 using IC2.Engine.Diplomacy;
+using IC2.Engine.Import;
 using IC2.Engine.Model;
 using IC2.Engine.Persistence;
 using IC2.Engine.Presentation;
 using IC2.Engine.Serialization;
 using IC2.Engine.Tests.Model;
+using IC2.Engine.Tests.Import;
 using Xunit;
 
 namespace IC2.Engine.Tests.Diplomacy;
@@ -65,6 +68,35 @@ public sealed class JointAllianceTests
         state = RelationTransitions.DeclareWar(state, rules, "dacia", "thracia");
         state = RelationTransitions.BreakToPeace(state, rules, "dacia", "thracia");
         Assert.Equal(codes.Alliance, state.Relations.Get("dacia", "thracia"));
+    }
+
+    [Fact]
+    public void Post_battle_peace_leaves_the_joint_partner_at_war()
+    {
+        var (scenario, world, rules) = Classical;
+        var pair = CampaignPair.Find("dacia-thracia");
+        var game = new GameSession(world, rules, scenario, pair: pair, jointAlliance: true);
+        game.SetObserverStrategist("dacia", _ => { });
+        game.SetObserverStrategist("thracia", _ => { });
+        var before = RelationTransitions.DeclareWar(game.State, rules, "rome", "dacia");
+        var treaty = new PeaceTreatyTriggered("rome", "dacia", LoserUnity: 100, LoserCityCount: 8);
+        var after = PeaceTreatySystem.Apply(before, rules, world, treaty, DiplomacyTestbed.Rng());
+
+        Assert.Equal(rules.Diplomacy.CooldownAfterEndedWar, after.Relations.Get("rome", "dacia"));
+        Assert.Equal(rules.Diplomacy.StateCodes.War, after.Relations.Get("rome", "thracia"));
+        Assert.Equal(rules.Diplomacy.StateCodes.Alliance, after.Relations.Get("dacia", "thracia"));
+    }
+
+    [Fact]
+    public void Original_save_export_refuses_to_drop_the_joint_rule()
+    {
+        var (scenario, world, rules) = Classical;
+        var pair = CampaignPair.Find("dacia-thracia");
+        var game = new GameSession(world, rules, pair.Playable(scenario), pair: pair, jointAlliance: true);
+        var exception = Assert.Throws<OriginalSaveExportException>(() => OriginalSaveExporter.ToDocument(game, OriginalSaveExportTests.Ui));
+
+        Assert.Contains(exception.Refusals, refusal => refusal.Field == "jointAlliance"
+            && refusal.Code == OriginalSaveExportRefusal.UnsupportedFeature);
     }
 
     [Fact]
