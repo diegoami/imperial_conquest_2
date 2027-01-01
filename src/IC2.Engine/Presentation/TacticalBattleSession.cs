@@ -287,7 +287,7 @@ public sealed class TacticalBattleSession
     public static TacticalBattleSession Open(
         GameState game, string attackerArmyId, string defenderArmyId, Ruleset ruleset, out GameState opened, string? battleId = null,
         bool captureTimeline = true, int? automaticHalfRoundLimit = null, bool bothComputerControlled = false,
-        string? improvedObserverNation = null, ITacticalGeneral? observerPolicy = null)
+        string? improvedObserverNation = null, ITacticalGeneral? observerPolicy = null, bool bothObserverSides = false)
     {
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(ruleset);
@@ -314,9 +314,9 @@ public sealed class TacticalBattleSession
         // Focus submits human orders. Only the opponent gets Computer morale, sorting and slow advance.
         int? humanSide = improvedObserverNation == attacker.Nation ? 0 : improvedObserverNation == defender.Nation ? 1 : null;
         var start = TacticalCopyIn.Start(spent, attackerArmyId, defenderArmyId, context, draws, bothComputerControlled);
-        var mask = humanSide is int side ? 1 << side : 0;
+        var mask = bothObserverSides ? 3 : humanSide is int side ? 1 << side : 0;
         var generals = Generals(mask, observerPolicy);
-        var battle = TacticalDriver.Run(start.Battle, context, draws, generals, automaticHalfRoundLimit, humanSide);
+        var battle = TacticalDriver.Run(start.Battle, context, draws, generals, automaticHalfRoundLimit, humanSide, bothObserverSides);
 
         if (captureTimeline) timeline.Observe(battle, null, new TacticalCaptureBoundary(TacticalFrameKind.Reconciliation));
         opened = start.Game;

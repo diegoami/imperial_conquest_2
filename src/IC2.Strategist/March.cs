@@ -83,7 +83,7 @@ public sealed partial class Strategist
         if (Staging(army))
         {
             var from = army.Tile;
-            var danger = Threatened(from, army);
+            var danger = settings.RetreatWhileStaging && Threatened(from, army);
             Tally(army, danger ? "staging, retreats" : "staging");
             if (danger) Idle(army, reach);
             ObserveStaging?.Invoke(new(army.Id, army.Units, from, army.Tile, danger, RecruitingSites(from)));
@@ -176,7 +176,7 @@ public sealed partial class Strategist
 
     private bool Besiege(Stack army, CityFact town)
     {
-        if (!Order("besiege-city", ("army_id", army.Id), ("city_id", town.Id)))
+        if (!CanOpenHostilities(town.Owner) || !Order("besiege-city", ("army_id", army.Id), ("city_id", town.Id)))
         {
             return false;
         }
@@ -439,7 +439,7 @@ public sealed partial class Strategist
             && (Hostile(aim) || aim == _aims[0]));
         void Consider(CityFact town, Func<string, double> weigh)
         {
-            if (town.Owner == Me || !_nations.ContainsKey(town.Owner))
+            if (town.Owner == Me || !_nations.ContainsKey(town.Owner) || !CanOpenHostilities(town.Owner))
             {
                 return;
             }

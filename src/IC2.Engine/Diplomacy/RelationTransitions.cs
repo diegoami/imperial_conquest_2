@@ -53,6 +53,7 @@ public static class RelationTransitions
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(ruleset);
 
+        if (CampaignPair.Protects(state, a, b)) return state;
         var current = state.Relations.Get(a, b);
         var cooldown = CooldownForBrokenRelation(current, ruleset) ?? current;
 
@@ -225,19 +226,12 @@ public static class RelationTransitions
         ArgumentNullException.ThrowIfNull(ruleset);
 
         var codes = ruleset.Diplomacy.StateCodes;
-        if (state.Relations.Get(decreeing, target) == codes.War)
+        if (CampaignPair.Protects(state, decreeing, target) || state.Relations.Get(decreeing, target) == codes.War)
         {
             return state;
         }
 
-        state = state with { Relations = state.Relations.WithRelation(decreeing, target, codes.War) };
-
-        var decreeingNation = state.NationById(decreeing);
-        var targetNation = state.NationById(target);
-        var involvesHuman = decreeingNation?.Control == SeatControl.Human || targetNation?.Control == SeatControl.Human;
-
-        state = AppendWarDeclarationNews(
-            state, ruleset, decreeingNation?.Name ?? decreeing, targetNation?.Name ?? target, involvesHuman);
+        state = DeclareWarWithoutFurtherCascade(state, ruleset, decreeing, target);
 
         // The cascade: every nation already allied to the target, that the decreeing nation is not already
         // at war with, becomes an enemy of the decreeing nation too ("A declaration on B also makes A
@@ -269,11 +263,35 @@ public static class RelationTransitions
     /// never a re-entry into the setter itself (T88, bug #383). Both <see cref="DeclareWar"/>'s own
     /// cascade loop and <see cref="FormAlliance"/>'s call this for exactly the nations their loops select,
     /// so a nation dragged in by one hop never drags a further nation in — the one-step behaviour DoD 1
-    /// pins with the report's own chain-of-four-allies example. Never called for the transition's own
-    /// direct declaration (that is <see cref="DeclareWar"/>'s own body), only for a cascade hop.
+    /// pins with the report's own chain-of-four-allies example. An active joint pact also receives
+    /// the new war on either side while keeping ordinary allies at their usual one-step reach.
     /// </summary>
     private static GameState DeclareWarWithoutFurtherCascade(
         GameState state, Ruleset ruleset, string decreeing, string target)
+    {
+        var war = ruleset.Diplomacy.StateCodes.War;
+        if (CampaignPair.Protects(state, decreeing, target) || state.Relations.Get(decreeing, target) == war)
+            return state;
+        state = WriteWar(state, ruleset, decreeing, target);
+        if (CampaignPair.Partner(state, decreeing) is { } decreeingPartner)
+            state = WriteWar(state, ruleset, decreeingPartner, target);
+        if (CampaignPair.Partner(state, target) is { } targetPartner)
+            state = WriteWar(state, ruleset, decreeing, targetPartner);
+        return state;
+    }
+
+    internal static GameState ShareOpeningWars(GameState state, Ruleset ruleset, CampaignPair pair)
+    {
+        var war = ruleset.Diplomacy.StateCodes.War;
+        foreach (var enemy in state.Relations.NationIds.Where(id => !pair.Includes(id)))
+        {
+            if (state.Relations.Get(pair.First, enemy) == war) state = WriteWar(state, ruleset, pair.Second, enemy);
+            if (state.Relations.Get(pair.Second, enemy) == war) state = WriteWar(state, ruleset, pair.First, enemy);
+        }
+        return state;
+    }
+
+    private static GameState WriteWar(GameState state, Ruleset ruleset, string decreeing, string target)
     {
         var codes = ruleset.Diplomacy.StateCodes;
         if (state.Relations.Get(decreeing, target) == codes.War)

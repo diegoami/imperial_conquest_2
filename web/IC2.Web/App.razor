@@ -97,16 +97,40 @@
             @if (Campaigns.Length > 0 && !_loadingCampaigns)
             {
                 <div class="new-game-actions">
-                    <label for="seat">Nation</label>
-                    <select id="seat" @bind="_seat" disabled="@_starting">
-                        @foreach (var nation in Seats)
-                        {
-                            <option value="@nation.Id">@nation.Name</option>
-                        }
-                    </select>
+                    @if (_campaign.Id == DemoScenario)
+                    {
+                        <label for="pair-start">Seats</label>
+                        <select id="pair-start" @bind="_pair" disabled="@_starting">
+                            <option value="">One seat</option>
+                            @foreach (var pair in IC2.Engine.Diplomacy.CampaignPair.Presets)
+                            {
+                                <option value="@pair.Id">@PairName(pair)</option>
+                            }
+                        </select>
+                    }
+                    @if (string.IsNullOrEmpty(_pair))
+                    {
+                        <label for="seat">Nation</label>
+                        <select id="seat" @bind="_seat" disabled="@_starting">
+                            @foreach (var nation in Seats)
+                            {
+                                <option value="@nation.Id">@nation.Name</option>
+                            }
+                        </select>
+                    }
+                    else
+                    {
+                        <label><input type="checkbox" @bind="_jointAlliance" /> Joint alliance</label>
+                    }
                     <button class="primary icon-action" @onclick="Begin" disabled="@_starting"><CommandIcon Name="end" /> Begin</button>
                     <button class="icon-action start-load" @onclick="OpenLoadMenu" data-save="open" disabled="@(_starting || _saveBusy)"><CommandIcon Name="load" /> Load a saved game</button>
                     <button class="icon-action start-demo" @onclick="StartDemo" disabled="@_starting">Watch Strategist demo</button>
+                    @foreach (var start in _research.JointStarts)
+                    {
+                        <button class="icon-action" @onclick="() => BeginJoint(start)" disabled="@_starting">
+                            Play @PairName(IC2.Engine.Diplomacy.CampaignPair.Find(start.Pair)) · Joint alliance · Seed @start.Seed
+                        </button>
+                    }
                 </div>
             }
         </main>
@@ -145,13 +169,14 @@
                         <Title>Turn <strong id="turn">@_session.State.Calendar.TurnIndex</strong> · @_session.State.Calendar.YearBc BC</Title>
                         <ChildContent>
                             <strong data-nation-mark="@HumanNation" class="nation-mark" aria-hidden="true"></strong>
-                            <select class="demo-choice" aria-label="Watch another civilization" value="@HumanNation" @onchange="ChangeDemo">
+                            <select class="demo-choice" aria-label="Watch another civilization" value="@_demo.Id" @onchange="ChangeDemo">
                                 @foreach (var entry in _demoOpenings)
                                 {
-                                    <option value="@entry.Nation">@NationName(entry.Nation)</option>
+                                    <option value="@entry.Id">@NationName(entry.Nation) · @(entry.IsVerifiedWin ? "Win" : entry.FinalStateHash is null ? "Example" : "Verified finish")@(entry.Key is not null ? $" · {entry.Profile?.Name} · {entry.Seed}" : "")</option>
                                 }
                             </select>
                             <span class="demo-seed">Seed @_demo.Seed</span>
+                            <span>@_demo.RuleLabel</span>
                             <span class="demo-cities">@_session.State.CountCitiesOwnedBy(HumanNation) / @_session.State.Cities.Count cities</span>
                             <span>Field battles <strong id="demo-tactical-battles">@_demoTacticalBattles</strong></span>
                             <div class="demo-pace">
@@ -248,9 +273,9 @@
                         <p>@_message</p>
                         @if (DemoActive)
                         {
-                            @if (_demo.FinalStateHash is not null && _demoFinalHash == _demo.FinalStateHash)
+                            @if (_demoFinalHash is not null && _demo.Matches(_session, _demoFinalHash))
                             {
-                                <p>Verified conquest · 334 cities in @_demo.Round turns</p>
+                                <p>@_demo.ResultLabel · @_demo.FinalTowns cities in @_demo.Round turns</p>
                             }
                             <a class="icon-action" href="@DemoReplayLink">Watch again</a>
                         }
@@ -389,6 +414,10 @@
                                                 <p>@choice.Warning</p>
                                                 <button class="icon-action" @onclick="() => Diplomacy(choice.Verb, nation.Id)"><CommandIcon Name="confirm" /> @(choice.Verb == "declare-war" ? "Confirm war" : "Confirm alliance and enter war")</button>
                                                 <button class="icon-action" @onclick="() => _diplomacyConfirmation = null"><CommandIcon Name="close" /> Cancel</button>
+                                            }
+                                            else if (RelationTo(nation.Id) == "Joint alliance")
+                                            {
+                                                <p>Joint alliance is in force while both seats are player-controlled.</p>
                                             }
                                             else if (RelationTo(nation.Id) == "At war")
                                             {

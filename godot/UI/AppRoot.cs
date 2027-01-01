@@ -1,4 +1,6 @@
 using IC2.Slice.Diagnostics;
+using IC2.Engine.Diplomacy;
+using IC2.Engine.Presentation;
 using System;
 using Godot;
 
@@ -132,7 +134,7 @@ public partial class AppRoot : Control
             scenarioId = "classical-mediterranean";
             seedOverride = demo.Seed;
             strategistNationId = demo.Nation;
-            playerReports = true;
+            playerReports = demo.Entry.Start().Rules.PlayerReports;
         }
         var seed = seedOverride ?? (ulong)Random.Shared.NextInt64();
         if (seedOverride is null && seed == _lastObserverSeed) seed++;
@@ -144,7 +146,13 @@ public partial class AppRoot : Control
         if (followNationId is not null && session.Scenario.Seats.All(s => s.Nation != followNationId))
             throw new ArgumentException($"--observe-follow names '{followNationId}', which is not a seat of scenario '{session.Scenario.Id}'.");
         demo?.Configure(session);
-        if (strategistNationId is not null) IC2.Experiments.ObserverStrategist.Attach(session, strategistNationId, playerReports: playerReports);
+        if (strategistNationId is not null)
+        {
+            var profile = demo?.Entry.Start().Profile;
+            IC2.Experiments.ObserverStrategist.Attach(session, strategistNationId, playerReports: playerReports,
+                preservation: profile?.Mode ?? IC2.Experiments.ArmyPreservation.Standard, tune: profile?.Tune,
+                campaignOnly: demo?.Entry.Start().Rules.Information == "campaign");
+        }
         if (demo is not null && verifyDemo)
         {
             GetTree().Quit(demo.Verify(session) ? 0 : 1);
@@ -220,10 +228,28 @@ public partial class AppRoot : Control
     {
         var menu = new MainMenu();
         menu.NewGameRequested += ShowNewGameFlow;
+        menu.PairRequested += StartPair;
         menu.ShowcaseRequested += (demo, paused) => StartObserverCampaign(false, demo: demo, playDemo: !paused);
         menu.LoadRequested += ShowLoadGame;
         menu.SettingsRequested += ShowSettings;
         SwapTo(menu);
+    }
+
+    private void StartPair(CampaignPair pair, bool joint, ulong? seed)
+    {
+        var opening = GameDataContext.Repository.Resolve("classical-mediterranean");
+        var session = new GameSession(opening.World, opening.Ruleset, pair.Playable(opening.Scenario),
+            seed ?? (ulong)Random.Shared.NextInt64(1, int.MaxValue), humanBattles: HumanBattleMode.Tactical,
+            pair: pair, jointAlliance: joint);
+        var screen = new MainGameScreen { Session = session, RepositoryRoot = GameDataContext.RepositoryRoot,
+            StartAtCapital = true };
+        WireObserverRestart(screen);
+        SwapTo(screen);
+        if (seed is not null)
+        {
+            session.ComputerBattles = ComputerBattleMode.Formula;
+            session.RepeatInterruptedTurn = true;
+        }
     }
 
     public void ShowNewGameFlow()

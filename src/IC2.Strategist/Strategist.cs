@@ -99,17 +99,51 @@ public sealed record StrategistSettings
     /// <summary>Most men in a stack. The rules allow 100,000, but no region feeds them, and a hungry stack is a quarter weaker and slower.</summary>
     public int StackMen { get; init; } = 100_000;
 
+    /// <summary>Standing archer orders before the ordinary training mix takes over.</summary>
+    public int OpeningArcherOrders { get; init; }
+
+    /// <summary>Standing orders that use the standard credit ceiling before applying a lower ceiling.</summary>
+    public int OpeningCreditOrders { get; init; }
+
+    /// <summary>Share of the debt limit that triggers preparation for an upcoming payroll shortfall.</summary>
+    public double PayrollDebtFraction { get; init; } = 0.96;
+
+    /// <summary>Maximum credit limit for explicitly costing the next three bills when recruiting.</summary>
+    public int RecruitmentReserveLimit { get; init; } = 2_500;
+
+    /// <summary>Allow a staging force to leave a threatened training site.</summary>
+    public bool RetreatWhileStaging { get; init; } = true;
+
+    public int AllianceOpeningTurns { get; init; }
+
+    public int PeaceOpeningTurns { get; init; }
+
     /// <summary>The settings with some of them changed: "Name=value,Name=value".</summary>
     public StrategistSettings With(string changes)
     {
         var json = System.Text.Json.JsonSerializer.SerializeToNode(this)!.AsObject();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (var change in changes.Split(',', StringSplitOptions.RemoveEmptyEntries))
         {
-            var (name, value) = (change.Split('=')[0], change.Split('=')[1]);
-            json[name] = json.ContainsKey(name) ? JsonNode.Parse(value) : throw new ArgumentException($"There is no setting '{name}'.");
+            var fields = change.Split('=', 2, StringSplitOptions.TrimEntries);
+            var name = fields[0];
+            if (fields.Length != 2 || !json.ContainsKey(name) || !seen.Add(name))
+                throw new ArgumentException($"Invalid or repeated strategist setting '{change}'.");
+            json[name] = JsonNode.Parse(fields[1]) ?? throw new ArgumentException($"Missing value for '{name}'.");
         }
 
-        return System.Text.Json.JsonSerializer.Deserialize<StrategistSettings>(json)!;
+        var settings = System.Text.Json.JsonSerializer.Deserialize<StrategistSettings>(json)!;
+        if (settings.Credit is < 0 or > 1 || settings.HoldUnity is < 0 or > 1000 || settings.WallUnity is < 0 or > 1000
+            || settings.SiegeMargin <= 0 || settings.AttackRatio <= 0 || settings.AvoidRatio <= 0
+            || settings.AvoidTiles < 0 || settings.MarchUnits is < 1 or > 20 || settings.StackMen is < 1 or > 100_000
+            || settings.PrizeTowns < 0 || settings.Strikes < 0 || settings.Voyage < 0 || settings.SmallShore < 0
+            || settings.Muster < 1 || settings.RaidTurns < 0 || settings.Recruiters < 0 || settings.RecruiterMen < 1
+            || settings.RecruiterReach < 0 || settings.PayQuarters < 0 || settings.PoorHeavy < 0 || settings.Leftover < 0
+            || settings.AllianceOpeningTurns < 0 || settings.PeaceOpeningTurns < 0
+            || settings.OpeningArcherOrders < 0 || settings.OpeningCreditOrders < 0
+            || settings.PayrollDebtFraction is < 0 or > 1 || settings.RecruitmentReserveLimit < 0)
+            throw new ArgumentException("Strategist tuning value outside its supported range.");
+        return settings;
     }
 
     /// <summary>Rival towns left on a landmass at which stacks leave it.</summary>
@@ -258,7 +292,7 @@ public sealed partial class Strategist(StrategistSettings settings, bool tactica
         ReadArmies();
         _money = _own.Nation.Treasury;
         _debtLimit = _own.DebtLimit;
-        _floor = -(int)(_debtLimit * settings.Credit);
+        _floor = -(int)(_debtLimit * (_recruited < settings.OpeningCreditOrders ? 0.8 : settings.Credit));
         _claimed = [];
         _reserved = [];
         _hired = 0;
@@ -319,6 +353,8 @@ public sealed partial class Strategist(StrategistSettings settings, bool tactica
     }
 
     private int Tile(CityFact city) => _map.At(city.X, city.Y);
+
+    private bool CanOpenHostilities(string nation) => Hostile(nation) || _turn >= settings.PeaceOpeningTurns;
 
     private bool Hostile(string nation) => _nations.TryGetValue(nation, out var row) && row.RelationToYou == "war";
 
@@ -395,6 +431,27 @@ public sealed partial class Strategist(StrategistSettings settings, bool tactica
             }
         }
 
+        if (_turn < settings.AllianceOpeningTurns && !_nations.Values.Any(nation => Hostile(nation.Id))
+            && !_nations.Values.Any(nation => nation.RelationToYou == "alliance"))
+        {
+            // Prefer a nearby partner with visible holdings. The player report exposes only our relations.
+            var homes = Homes.ToArray();
+            var partnersByDistance = _nations.Values.Where(nation => nation.RelationToYou is "peace" or "trade"
+                    && !nation.Eliminated && nation.Cities > 0)
+                .Select(nation => (nation.Id, Distance: _cities.Values.Where(town => town.Owner == nation.Id)
+                    .SelectMany(town => homes.Select(home => Geography.Distance(home.X, home.Y, town.X, town.Y)))
+                    .DefaultIfEmpty(99).Min(), nation.Cities))
+                .Where(partner => partner.Distance <= 18)
+                .OrderBy(partner => partner.Distance).ThenByDescending(partner => partner.Cities)
+                .ThenBy(partner => partner.Id, StringComparer.Ordinal);
+            foreach (var partner in partnersByDistance)
+                if (Order("propose-alliance", ("nation_id", partner.Id)))
+                {
+                    ReadNations();
+                    break;
+                }
+        }
+
         if (_turn % 6 != 0)
         {
             return;
@@ -443,7 +500,7 @@ public sealed partial class Strategist(StrategistSettings settings, bool tactica
     /// </summary>
     private void Solvency()
     {
-        var short_ = (int)(-0.96 * _debtLimit) - (_money + Net);
+        var short_ = (int)(-settings.PayrollDebtFraction * _debtLimit) - (_money + Net);
         if (_turn % 6 != 5 || short_ <= 0)
         {
             return;
@@ -531,6 +588,7 @@ public sealed partial class Strategist(StrategistSettings settings, bool tactica
     /// </summary>
     private string NextKind()
     {
+        if (_recruited < settings.OpeningArcherOrders) return "archers";
         var rich = _debtLimit >= 15_000;
         (string Kind, int Count)[] batches = rich
             ? [("heavy_infantry", 10), ("archers", 22), ("heavy_infantry", 10), ("archers", 20), ("heavy_infantry", 8), ("archers", 20)]
@@ -562,7 +620,7 @@ public sealed partial class Strategist(StrategistSettings settings, bool tactica
         }
 
         // A small nation cannot outgrow its bills in time, so what a recruit will cost each quarter counts from the start.
-        var ahead = _debtLimit < 2_500 ? 3 : 0;
+        var ahead = _debtLimit < settings.RecruitmentReserveLimit ? 3 : 0;
         var bills = 0;
         int Left() => _money - _floor + (ahead == 0 ? 2 * Math.Min(0, Net) : Math.Min(2, ahead) * Math.Min(0, Net - bills)) - (ahead == 3 ? bills : 0);
         var free = 40 - _seat.Reads.Nation(_seat.Token, Me)!.Training.Count;
