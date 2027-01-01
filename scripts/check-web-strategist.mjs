@@ -195,6 +195,20 @@ try {
     await button("Begin").waitFor();
     assert.equal(await progress.count(), 0, "the direct play URL opens the chooser");
     assert.deepEqual(await autosave(), saved, "loading the chooser preserves a player autosave");
+
+    const scored = research.campaigns.find(entry => entry.rules?.computerBattles === "formula" && entry.rules.repeatTurn);
+    if (scored) {
+        await page.goto(url);
+        await selector.selectOption(scored.key, { timeout: 60000 });
+        await page.waitForURL(address => address.searchParams.get("demo") === scored.key);
+        await waitForRestartedSettings();
+        assert.equal(await selector.inputValue(), scored.key);
+        assert.equal(await progress.locator(".demo-seed").innerText(), `Seed ${scored.seed}`);
+        assert.equal(await modes.inputValue(), "formula");
+        assert.ok(await page.getByRole("checkbox", { name: /Repeat interrupted AI turn/ }).isChecked());
+        assert.equal(await reports.isChecked(), scored.rules.information === "player");
+    }
+
     assert.deepEqual(errors, []);
     console.log("Strategist demo auto-start, live turns, pause, and switch to player campaign verified.");
 }

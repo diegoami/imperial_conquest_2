@@ -70,7 +70,7 @@ public partial class MainMenu : Control
         panel.AddChild(UiKit.MakeLabel("Choose a civilization", AppTheme.Body, UiKit.TextColor));
         var choice = new OptionButton { Name = "ShowcaseNation" };
         foreach (var game in games)
-            choice.AddItem($"{NameOf(game)} · {(game.Entry.IsVerifiedWin ? "Win" : "Best finish")}"
+            choice.AddItem($"{NameOf(game)} · {(game.Entry.IsVerifiedWin ? "Win" : "Verified finish")}"
                 + (game.Entry.Key is null ? "" : $" · {game.Entry.Profile?.Name} · {game.Seed}"));
         panel.AddChild(choice);
         var details = UiKit.MakeLabel("", AppTheme.Body, UiKit.AccentColor);
@@ -78,12 +78,18 @@ public partial class MainMenu : Control
         void Describe(long index)
         {
             var game = games[index];
-            details.Text = $"Seed {game.Seed} · {game.Entry.RuleLabel} · {game.Entry.FinalTowns} towns at turn {game.Round}";
+            var information = game.Entry.Start().Rules.Information switch
+            {
+                "full" => "Full information",
+                "campaign" => "Campaign reports only",
+                _ => "Player reports"
+            };
+            details.Text = $"Seed {game.Seed} · {game.Entry.RuleLabel} · {game.Entry.FinalTowns} towns at turn {game.Round}\n"
+                + $"{information} · Focus v3";
         }
         choice.ItemSelected += Describe;
         choice.Select(Math.Max(0, Array.FindIndex(games, game => game.Nation == "macedonia")));
         Describe(choice.Selected);
-        panel.AddChild(UiKit.MakeLabel("Strategist v3  ·  Focus v3  ·  Player reports", AppTheme.Body, UiKit.TextColor));
         var paused = new CheckBox { Text = "Start paused for recording", Name = "ShowcasePaused" };
         panel.AddChild(paused);
         var start = UiKit.MakeButton("Watch campaign", () => ShowcaseRequested?.Invoke(games[choice.Selected], paused.ButtonPressed), AppTheme.Button);

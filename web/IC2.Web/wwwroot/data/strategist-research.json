@@ -158,6 +158,190 @@
       "peakTowns": 12,
       "replayStatus": "Verified",
       "engine": "f9d980321a21ae86cb0a544c1a0c0bde515145fe"
+    },
+    {
+      "nation": "armenia",
+      "seed": 73612001,
+      "round": 480,
+      "finalStateHash": "97f28d7b4d7aa159df7ab93d37e24fa2f619d1f0e8c9fad20a91d1025df2be3f",
+      "key": "armenia-73612001-survival-standard-rules",
+      "profile": {
+        "name": "survival",
+        "preservation": "guarded",
+        "tune": "Credit=0.5,HoldUnity=790,PayQuarters=12,RaidTurns=18,AllianceOpeningTurns=18,PeaceOpeningTurns=26"
+      },
+      "rules": {
+        "computerBattles": "formula",
+        "information": "player",
+        "repeatTurn": true,
+        "computerPeace": "auto"
+      },
+      "outcome": "Deadline",
+      "finalTowns": 197,
+      "peakTowns": 202,
+      "replayStatus": "Verified",
+      "engine": "cc7f725a08ce5b406eb6f3e7921d62280b824def"
+    },
+    {
+      "nation": "celtiberia",
+      "seed": 60407,
+      "round": 257,
+      "finalStateHash": "db5e8ae3d61564dca71f02c94bd73c18cad20aa0bb6a5135429ebb8b2ec95b17",
+      "key": "celtiberia-60407-survival-standard-rules",
+      "profile": {
+        "name": "survival",
+        "preservation": "guarded",
+        "tune": "Credit=0.5,HoldUnity=790,PayQuarters=12,RaidTurns=18,AllianceOpeningTurns=18,PeaceOpeningTurns=26"
+      },
+      "rules": {
+        "computerBattles": "formula",
+        "information": "player",
+        "repeatTurn": true,
+        "computerPeace": "auto"
+      },
+      "outcome": "Conquered",
+      "finalTowns": 0,
+      "peakTowns": 20,
+      "replayStatus": "Verified",
+      "engine": "cc7f725a08ce5b406eb6f3e7921d62280b824def"
+    },
+    {
+      "nation": "dacia",
+      "seed": 73612003,
+      "round": 98,
+      "finalStateHash": "ae35ff7ca9278674f60a3aa40da22b484cc1dd9ba1b35685c526f46e7c3a844d",
+      "key": "dacia-73612003-standard-standard-rules",
+      "profile": {
+        "name": "standard",
+        "preservation": "standard",
+        "tune": null
+      },
+      "rules": {
+        "computerBattles": "formula",
+        "information": "player",
+        "repeatTurn": true,
+        "computerPeace": "auto"
+      },
+      "outcome": "Conquered",
+      "finalTowns": 0,
+      "peakTowns": 11,
+      "replayStatus": "Verified",
+      "engine": "cc7f725a08ce5b406eb6f3e7921d62280b824def"
+    },
+    {
+      "nation": "galatia",
+      "seed": 60182,
+      "round": 480,
+      "finalStateHash": "03a0a9144e5b1b92f70a3f1c21994b0953a01a53a38b7e07c5ed81c246a8d8ea",
+      "key": "galatia-60182-survival-standard-rules",
+      "profile": {
+        "name": "survival",
+        "preservation": "guarded",
+        "tune": "Credit=0.5,HoldUnity=790,PayQuarters=12,RaidTurns=18,AllianceOpeningTurns=18,PeaceOpeningTurns=26"
+      },
+      "rules": {
+        "computerBattles": "formula",
+        "information": "player",
+        "repeatTurn": true,
+        "computerPeace": "auto"
+      },
+      "outcome": "Deadline",
+      "finalTowns": 140,
+      "peakTowns": 140,
+      "replayStatus": "Verified",
+      "engine": "cc7f725a08ce5b406eb6f3e7921d62280b824def"
+    },
+    {
+      "nation": "gaul",
+      "seed": 73612009,
+      "round": 219,
+      "finalStateHash": "931a69ee2c8df8d3ac53b2bdd6f5b3eeadc43a47da873a82e082017d9f4d105d",
+      "key": "gaul-73612009-survival-standard-rules",
+      "profile": {
+        "name": "survival",
+        "preservation": "guarded",
+        "tune": "Credit=0.5,HoldUnity=790,PayQuarters=12,RaidTurns=18,AllianceOpeningTurns=18,PeaceOpeningTurns=26"
+      },
+      "rules": {
+        "computerBattles": "formula",
+        "information": "player",
+        "repeatTurn": true,
+        "computerPeace": "auto"
+      },
+      "outcome": "Conquered",
+      "finalTowns": 0,
+      "peakTowns": 28,
+      "replayStatus": "Verified",
+      "engine": "cc7f725a08ce5b406eb6f3e7921d62280b824def"
+    },
+    {
+      "nation": "illyria",
+      "seed": 73612007,
+      "round": 119,
+      "finalStateHash": "5e9f0660c72432972a2574edae6ec7261429e4b35b2609338ca93971564e336e",
+      "key": "illyria-73612007-standard-standard-rules",
+      "profile": {
+        "name": "standard",
+        "preservation": "standard",
+        "tune": null
+      },
+      "rules": {
+        "computerBattles": "formula",
+        "information": "player",
+        "repeatTurn": true,
+        "computerPeace": "auto"
+      },
+      "outcome": "Unpaid",
+      "finalTowns": 14,
+      "peakTowns": 25,
+      "replayStatus": "Verified",
+      "engine": "cc7f725a08ce5b406eb6f3e7921d62280b824def"
+    },
+    {
+      "nation": "numidia",
+      "seed": 60604,
+      "round": 293,
+      "finalStateHash": "55c75eb3c2cc21a2d40a322fc7ddd35eb2df6b50ff8222abf4f2a1f97aaa132d",
+      "key": "numidia-60604-survival-standard-rules",
+      "profile": {
+        "name": "survival",
+        "preservation": "guarded",
+        "tune": "Credit=0.5,HoldUnity=790,PayQuarters=12,RaidTurns=18,AllianceOpeningTurns=18,PeaceOpeningTurns=26"
+      },
+      "rules": {
+        "computerBattles": "formula",
+        "information": "player",
+        "repeatTurn": true,
+        "computerPeace": "auto"
+      },
+      "outcome": "Conquered",
+      "finalTowns": 0,
+      "peakTowns": 14,
+      "replayStatus": "Verified",
+      "engine": "cc7f725a08ce5b406eb6f3e7921d62280b824def"
+    },
+    {
+      "nation": "thracia",
+      "seed": 60406,
+      "round": 480,
+      "finalStateHash": "162c8c1ed9f04d4259723fe853c308b2e20b27b7115567e0c5e5cd45d9f47c44",
+      "key": "thracia-60406-survival-standard-rules",
+      "profile": {
+        "name": "survival",
+        "preservation": "guarded",
+        "tune": "Credit=0.5,HoldUnity=790,PayQuarters=12,RaidTurns=18,AllianceOpeningTurns=18,PeaceOpeningTurns=26"
+      },
+      "rules": {
+        "computerBattles": "formula",
+        "information": "player",
+        "repeatTurn": true,
+        "computerPeace": "auto"
+      },
+      "outcome": "Deadline",
+      "finalTowns": 235,
+      "peakTowns": 236,
+      "replayStatus": "Verified",
+      "engine": "cc7f725a08ce5b406eb6f3e7921d62280b824def"
     }
   ],
   "jointStarts": [
