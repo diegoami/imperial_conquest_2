@@ -160,5 +160,51 @@
       "engine": "f9d980321a21ae86cb0a544c1a0c0bde515145fe"
     }
   ],
-  "jointStarts": []
+  "jointStarts": [
+    {
+      "pair": "dacia-thracia",
+      "seed": 73611001,
+      "profile": {
+        "name": "pair-survival",
+        "preservation": "guarded",
+        "tune": "Credit=0.5,HoldUnity=790,PayQuarters=12,RaidTurns=18,AllianceOpeningTurns=18,PeaceOpeningTurns=26"
+      },
+      "rules": {
+        "computerBattles": "formula",
+        "information": "player",
+        "repeatTurn": true,
+        "computerPeace": "auto"
+      }
+    },
+    {
+      "pair": "galatia-bithynia",
+      "seed": 73611004,
+      "profile": {
+        "name": "pair-survival",
+        "preservation": "guarded",
+        "tune": "Credit=0.5,HoldUnity=790,PayQuarters=12,RaidTurns=18,AllianceOpeningTurns=18,PeaceOpeningTurns=26"
+      },
+      "rules": {
+        "computerBattles": "formula",
+        "information": "player",
+        "repeatTurn": true,
+        "computerPeace": "auto"
+      }
+    },
+    {
+      "pair": "illyria-greece",
+      "seed": 73611005,
+      "profile": {
+        "name": "pair-survival",
+        "preservation": "guarded",
+        "tune": "Credit=0.5,HoldUnity=790,PayQuarters=12,RaidTurns=18,AllianceOpeningTurns=18,PeaceOpeningTurns=26"
+      },
+      "rules": {
+        "computerBattles": "formula",
+        "information": "player",
+        "repeatTurn": true,
+        "computerPeace": "auto"
+      }
+    }
+  ]
 }

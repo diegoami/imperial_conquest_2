@@ -19,6 +19,8 @@ Choose **Two-seat campaigns** from the desktop main menu, or choose the pair und
 
 **Joint alliance** keeps the two seats allied while both are under player control. It shares opening and newly declared wars, including declarations caused by other alliances. A separate treaty with an enemy leaves the pact and the other seat's war in force. Native saves carry the pact.
 
+The direct menu starts are Dacia–Thracia on 73611001, Galatia–Bithynia on 73611004 and Illyria–Greece on 73611005. Every start replayed both order streams. The menu favors retaining both seats, followed by the weaker seat's survival turn and towns. These are replay-checked starts from local gameplay checks. The registered matched comparison uses Actions. [Joint start checks and seat endings](https://github.com/diegoami/open_imperial_conquest_lab/blob/4ece31c974b69d6fbb76e3e634b3026b79ed018b/results/classical-catalogue/README.md#replay-checked-two-seat-menu-starts)
+
 ## Survival profiles
 
 The pilot compares standard planning, guarded field decisions with standard finances, and a survival profile. Survival uses guarded field decisions, borrows against 50% of the debt limit rather than 80%, checks 12 quarters of mercenary affordability rather than eight, and extends the response horizon to towns threatened by raiders from 14 to 18 turns. It seeks a nearby ally before turn 18 if the seat is at peace and unallied, avoids sieging peaceful nations before turn 26, and raises the unity threshold for expansion from 740 to 790. An early alliance can bring its partner's wars. Guarded and survival runs retain the capital defence exception.

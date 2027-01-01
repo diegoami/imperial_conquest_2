@@ -52,6 +52,17 @@ public partial class ObserverLoopCheck : Control
             Check(paired.Session.State.JointAlliance?.Id == "illyria-greece"
                 && paired.Session.State.Nations.Count(nation => nation.Control == SeatControl.Human) == 2,
                 "menu starts Illyria and Greece with the joint alliance");
+            foreach (var opening in ObserverDemo.JointStarts())
+            {
+                root.ShowMainMenu();
+                var starts = (MainMenu)root.CurrentScreen!;
+                starts.FindChild("TwoSeatCampaigns", owned: false).EmitSignal(Button.SignalName.Pressed);
+                starts.FindChild($"RecordedPair_{opening.Pair}", owned: false).EmitSignal(Button.SignalName.Pressed);
+                var recorded = (MainGameScreen)root.CurrentScreen!;
+                Check(recorded.Session.State.JointAlliance?.Id == opening.Pair
+                    && recorded.Session.ComputerBattles == ComputerBattleMode.Formula
+                    && recorded.Session.RepeatInterruptedTurn == true, $"recorded start {opening.Pair} uses the joint rule and standard settings");
+            }
             root.StartObserverCampaign(true);
             var main = (MainGameScreen)root.CurrentScreen!;
             main.SetProcess(false);

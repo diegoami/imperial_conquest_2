@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
 
@@ -69,6 +70,22 @@ try {
             await page.close();
             console.log(`${pair} ${joint ? "joint" : "normal"}: started, handed off, reloaded and handed back`);
         }
+    }
+    const catalog = JSON.parse(readFileSync(new URL("../web/IC2.Web/wwwroot/data/strategist-research.json", import.meta.url)));
+    for (const opening of catalog.jointStarts) {
+        const page = await browser.newPage();
+        const start = new URL(url);
+        start.searchParams.set("play", "1");
+        await page.goto(start.href);
+        await page.getByRole("button", { name: new RegExp(`Joint alliance · Seed ${opening.seed}$`) })
+            .click({ timeout: 60000 });
+        await page.waitForFunction(() => window.ic2.saves.read("classical-mediterranean", 0) !== null);
+        const state = await page.evaluate(() => JSON.parse(window.ic2.saves.read("classical-mediterranean", 0).text).save.state);
+        assert.equal(state.jointAlliance?.id, opening.pair);
+        assert.deepEqual(state.nations.filter(nation => nation.control === "human").map(nation => nation.id).sort(),
+            opening.pair.split("-").sort());
+        await page.close();
+        console.log(`Direct joint start ${opening.pair} · seed ${opening.seed} verified`);
     }
 } finally {
     await browser.close();

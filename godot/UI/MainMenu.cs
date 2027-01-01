@@ -120,8 +120,10 @@ public partial class MainMenu : Control
         foreach (var start in ObserverDemo.JointStarts())
         {
             var pair = CampaignPair.Find(start.Pair);
-            panel.AddChild(UiKit.MakeButton($"Play {PairName(pair)} · Joint alliance · Seed {start.Seed}",
-                () => PairRequested?.Invoke(pair, true, start.Seed), AppTheme.Button));
+            var recorded = UiKit.MakeButton($"Play {PairName(pair)} · Joint alliance · Seed {start.Seed}",
+                () => PairRequested?.Invoke(pair, true, start.Seed), AppTheme.Button);
+            recorded.Name = $"RecordedPair_{pair.Id}";
+            panel.AddChild(recorded);
         }
         panel.AddChild(UiKit.MakeButton("Back", () =>
         {
