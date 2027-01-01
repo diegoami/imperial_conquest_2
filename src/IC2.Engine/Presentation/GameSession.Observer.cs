@@ -131,7 +131,8 @@ public sealed partial class GameSession
                 => "The campaign reached its time limit.",
             _ when Scenario.TurnLimit is { } limit && State.Calendar.TurnIndex >= limit
                 => "The campaign reached its turn limit.",
-            _ when !_observerStrategistTurns.Keys.Any(nation => State.NationById(nation) is { Control: SeatControl.Human, Eliminated: false })
+            _ when !State.Nations.Any(nation => IsProgrammedObserverSeat(nation.Id)
+                && nation is { Control: SeatControl.Human, Eliminated: false })
                 => ObserverStrategistFall?.Seat switch
                 {
                     { Reason: SeatFallReason.Unpaid }

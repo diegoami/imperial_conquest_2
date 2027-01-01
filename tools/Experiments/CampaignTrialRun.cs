@@ -1,3 +1,5 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using IC2.Engine.Core;
 using IC2.Engine.Diplomacy;
 using IC2.Engine.Model;
@@ -8,11 +10,18 @@ namespace IC2.Experiments;
 
 internal static class CampaignTrialRun
 {
+    private static readonly JsonSerializerOptions ConfigJson = new(JsonSerializerDefaults.Web)
+    {
+        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
+        AllowDuplicateProperties = false,
+    };
+
     private sealed record Step(int Round, string Seat, string[] Orders, string Hash);
 
     public static int Run(Options options)
     {
-        var config = Json.Read<CampaignTrial>(File.ReadAllText(options.Need("config")));
+        var config = JsonSerializer.Deserialize<CampaignTrial>(File.ReadAllText(options.Need("config")), ConfigJson)
+            ?? throw new ArgumentException("Expected a campaign configuration.");
         var nations = config.Nations();
         var opening = Runner.Resolve("classical-mediterranean");
         var orderFile = options.Need("orders");

@@ -19,6 +19,10 @@ Choose **Two-seat campaigns** from the desktop main menu, or choose the pair und
 
 **Joint alliance** keeps the two seats allied while both are under player control. It shares opening and newly declared wars, including declarations caused by other alliances. A separate treaty with an enemy leaves the pact and the other seat's war in force. Native saves carry the pact.
 
+## Survival profiles
+
+The pilot compares standard planning, guarded field decisions with standard finances, and a survival profile. Survival uses guarded field decisions, borrows against 50% of the debt limit rather than 80%, checks 12 quarters of mercenary affordability rather than eight, and extends the response horizon to towns threatened by raiders from 14 to 18 turns. It seeks a nearby ally before turn 18 if the seat is at peace and unallied, avoids sieging peaceful nations before turn 26, and raises the unity threshold for expansion from 740 to 790. An early alliance can bring its partner's wars. Guarded and survival runs retain the capital defence exception.
+
 ## Preserved Watch results
 
 | Civilization | Seed | Profile | Ending | Turn | Final towns | Peak towns |
@@ -31,7 +35,7 @@ Choose **Two-seat campaigns** from the desktop main menu, or choose the pair und
 | Dacia | 60182 | Standard | Conquered by Illyria | 419 | 0 | 8 |
 | Illyria | 60605 | Saving | Conquered by Greece | 177 | 0 | 12 |
 
-These historical starts reproduce the previously published terminal hashes from recorded orders. The budget profiles keep the old staging behavior that produced the original finishes. The two existing conquest checks reproduced Armenia's 334 towns at turn 402 and Carthage's 334 at turn 355. The [Lab replay receipts](https://github.com/diegoami/open_imperial_conquest_lab/blob/campaign-research-runner/results/classical-catalogue/replays.json) give the exact configurations, build revisions and end states.
+These historical starts reproduce the previously published terminal hashes from recorded orders. The budget profiles keep the old staging behavior that produced the original finishes. The two existing conquest checks reproduced Armenia's 334 towns at turn 402 and Carthage's 334 at turn 355. The [Lab replay receipts](https://github.com/diegoami/open_imperial_conquest_lab/blob/71a5ecd94c087df19f14479d80bc96bd280988b9/results/classical-catalogue/replays.json) give the exact configurations, build revisions and end states.
 
 ## Reproduction
 

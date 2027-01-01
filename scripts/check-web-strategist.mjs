@@ -28,6 +28,10 @@ try {
     page.on("pageerror", error => errors.push(error.message));
     const button = name => page.getByRole("button", { name, exact: true });
     const progress = page.getByRole("region", { name: "Strategist progress" });
+    const waitForRestartedSettings = async () => {
+        await button("Pause").click({ timeout: 90000 });
+        await progress.locator("summary").click({ timeout: 90000 });
+    };
     const turn = async () => Number(await progress.locator("#turn").textContent());
     const autosave = () => page.evaluate(() => window.ic2.saves.read("classical-mediterranean", 0));
     const waitForLaterTurn = previous => page.waitForFunction(
@@ -120,18 +124,18 @@ try {
     assert.equal(await modes.inputValue(), "showcase");
     await modes.selectOption("formula");
     await page.waitForURL(/computer-battles=formula/);
-    await progress.locator("summary").click();
+    await waitForRestartedSettings();
     assert.equal(await modes.inputValue(), "formula");
     await page.getByRole("checkbox", { name: /Repeat interrupted AI turn/ }).click({ timeout: 90000 });
     await page.waitForURL(/repeat-turn=on/);
-    await progress.locator("summary").click();
+    await waitForRestartedSettings();
     assert.equal(await modes.inputValue(), "formula");
     assert.ok(await page.getByRole("checkbox", { name: /Repeat interrupted AI turn/ }).isChecked());
     const reports = page.locator("#demo-reports");
     assert.equal(await reports.isChecked(), true);
     await reports.click({ timeout: 90000 });
     await page.waitForURL(/information=full/);
-    await progress.locator("summary").click();
+    await waitForRestartedSettings();
     assert.equal(await reports.isChecked(), false);
     await reports.click({ timeout: 90000 });
     await page.waitForURL(/information=player/);

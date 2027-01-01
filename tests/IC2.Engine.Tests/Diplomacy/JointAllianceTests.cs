@@ -54,6 +54,10 @@ public sealed class JointAllianceTests
         state = RelationTransitions.DeclareWar(state, rules, "thracia", "greece");
         Assert.Equal(codes.War, state.Relations.Get("dacia", "greece"));
 
+        state = state with { Relations = state.Relations.WithRelation("media", "celtiberia", codes.Alliance) };
+        state = RelationTransitions.DeclareWar(state, rules, "dacia", "media");
+        Assert.Equal(codes.War, state.Relations.Get("thracia", "celtiberia"));
+
         state = RelationTransitions.DeclareWar(state, rules, "carthage", "macedonia");
         state = RelationTransitions.FormAlliance(state, rules, "dacia", "macedonia");
         Assert.Equal(codes.War, state.Relations.Get("thracia", "carthage"));

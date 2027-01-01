@@ -27,4 +27,4 @@ public sealed record CampaignWatchEntry(string Nation, ulong Seed, int Round, st
         && (session.ObserverStrategistFall?.Seat.EndCityCount ?? session.State.CountCitiesOwnedBy(Nation)) == FinalTowns;
 }
 
-public sealed record JointCampaignStart(string Pair, ulong Seed);
+public sealed record JointCampaignStart(string Pair, ulong Seed, CampaignProfile Profile, CampaignRules Rules);

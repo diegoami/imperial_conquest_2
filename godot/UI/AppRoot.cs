@@ -245,6 +245,11 @@ public partial class AppRoot : Control
             StartAtCapital = true };
         WireObserverRestart(screen);
         SwapTo(screen);
+        if (seed is not null)
+        {
+            session.ComputerBattles = ComputerBattleMode.Formula;
+            session.RepeatInterruptedTurn = true;
+        }
     }
 
     public void ShowNewGameFlow()
