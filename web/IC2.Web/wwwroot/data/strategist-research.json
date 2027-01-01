@@ -1,4 +1,49 @@
 {
-  "campaigns": [],
+  "campaigns": [
+    {
+      "nation": "celtiberia",
+      "seed": 60407,
+      "round": 480,
+      "finalStateHash": "44210ec7dc8d5d5156e2bee34c1ac774c0683962f4946a1ed9170c46447cde46",
+      "key": "celtiberia-60407-conservative-historical",
+      "profile": {
+        "name": "conservative",
+        "preservation": "conservative"
+      },
+      "rules": {
+        "computerBattles": "map",
+        "information": "full",
+        "repeatTurn": false,
+        "computerPeace": "legacy"
+      },
+      "outcome": "Deadline",
+      "finalTowns": 270,
+      "peakTowns": 272,
+      "replayStatus": "Verified",
+      "engine": "cc7f725a08ce5b406eb6f3e7921d62280b824def"
+    },
+    {
+      "nation": "thracia",
+      "seed": 60406,
+      "round": 480,
+      "finalStateHash": "163aede8356050107edd799c0c1f0ded6ae0ef7a2067daf55f79d5e726ec1efd",
+      "key": "thracia-60406-conservative-historical",
+      "profile": {
+        "name": "conservative",
+        "preservation": "conservative"
+      },
+      "rules": {
+        "computerBattles": "map",
+        "information": "full",
+        "repeatTurn": false,
+        "computerPeace": "legacy"
+      },
+      "outcome": "Deadline",
+      "finalTowns": 323,
+      "peakTowns": 323,
+      "replayStatus": "Verified",
+      "engine": "cc7f725a08ce5b406eb6f3e7921d62280b824def"
+    }
+  ],
   "jointStarts": []
 }

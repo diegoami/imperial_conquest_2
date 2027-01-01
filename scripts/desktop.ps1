@@ -19,7 +19,9 @@ function Invoke-Step([string]$Program, [string[]]$Arguments) {
 Push-Location (Split-Path -Parent $PSScriptRoot)
 try {
     $catalog = Get-Content -Raw 'web/IC2.Web/wwwroot/data/strategist-demos.json' | ConvertFrom-Json
-    $choices = $catalog.nation -join ', '
+    $research = Get-Content -Raw 'web/IC2.Web/wwwroot/data/strategist-research.json' | ConvertFrom-Json
+    $campaignKeys = @($catalog.nation) + @($research.campaigns | ForEach-Object { $_.key })
+    $choices = $campaignKeys -join ', '
     if ($Action -eq 'help') {
         Write-Host 'desktop.cmd [play | build | watch [nation] | verify [nation]] [-Godot path]'
         Write-Host "Showcases (default macedonia): $choices"
@@ -27,7 +29,7 @@ try {
     }
     if ($Action -in 'watch','verify') {
         $Nation = $Nation.ToLowerInvariant()
-        if ($Nation -notin $catalog.nation) { throw "Unknown showcase. Choose $choices" }
+        if ($Nation -notin $campaignKeys) { throw "Unknown showcase. Choose $choices" }
     }
     if ($Action -ne 'build') {
         if (!$Godot) {
