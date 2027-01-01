@@ -48,6 +48,13 @@ public partial class App
     {
         try
         {
+            _android = await JS.InvokeAsync<bool>("ic2.isAndroid");
+            if (_android)
+            {
+                var delay = await JS.InvokeAsync<int>("ic2.mapDelay.read");
+                if (Array.IndexOf(MapTurnDelays, delay) >= 0)
+                    _mapTurnDelay = delay;
+            }
             var catalog = await Http.GetFromJsonAsync<CampaignCatalog>("data/campaign-catalog.json")
                 ?? throw new InvalidOperationException("The campaign catalog is unavailable.");
             Campaigns = catalog.Campaigns;
@@ -154,12 +161,14 @@ public partial class App
     {
         PauseDemo();
         _startDemoOnDraw = false;
-        if (_mapReady)
-            await JS.InvokeVoidAsync("ic2Map.destroy", _canvas);
+        var destroyMap = _mapReady;
+        var canvas = _canvas;
         _session = null;
         ResetBattleFlow();
         _mapReady = false;
         _thumbnailPending = true;
+        if (destroyMap)
+            await JS.InvokeVoidAsync("ic2Map.destroy", canvas);
         await RefreshSaves();
         _message = string.Empty;
     }

@@ -20,6 +20,8 @@ public partial class App
     private sealed record StoredSave(SaveSummary Summary, string Text, SavePreferences? Preferences);
 
     private SaveSummary? _resume;
+    private SaveSummary? _lastSafeSave;
+    private GameState? _androidCheckpoint;
     private SaveSummary[] _slots = [];
     private SaveSummary[] _allSaves = [];
     private readonly string[] _slotNames = ["", "Slot 1", "Slot 2", "Slot 3"];
@@ -32,8 +34,10 @@ public partial class App
 
     private async Task RefreshSaves()
     {
-        _resume = await JS.InvokeAsync<SaveSummary?>("ic2.saves.latest",
-            (object)Campaigns.Select(campaign => campaign.Id).ToArray());
+        var campaigns = Campaigns.Select(campaign => campaign.Id).ToArray();
+        _resume = await JS.InvokeAsync<SaveSummary?>("ic2.saves.latest", (object)campaigns);
+        if (_android)
+            _lastSafeSave = await JS.InvokeAsync<SaveSummary?>("ic2.saves.latest", campaigns, 0);
         _slots = await JS.InvokeAsync<SaveSummary[]>("ic2.saves.list", _campaign.Id);
         _hasSave = _slots.Length != 0;
         for (var index = 1; index <= 3; index++)
@@ -143,11 +147,12 @@ public partial class App
             await JS.InvokeVoidAsync("ic2.saves.put", new StoredSave(summary, text, preferences with { Camera = camera }));
             await RefreshSaves();
             if (announce)
-                _message = "Saved in this browser.";
+                _message = _android ? "Saved on this device." : "Saved in this browser.";
         }
         catch (Exception error)
         {
-            _message = $"Could not save in this browser. {error.Message}";
+            var location = _android ? "on this device" : "in this browser";
+            _message = $"Could not save {location}. {error.Message}";
         }
         finally
         {
@@ -157,7 +162,10 @@ public partial class App
 
     private Task Save() => StoreSave(1, true);
     private Task Reload() => LoadSlot(_slots.FirstOrDefault()?.Slot ?? 0, _campaign.Id);
+    private string CheckpointLabel => _android ? "Last safe state" : "Autosave";
+    private string CheckpointAction => _android ? "Recover last safe state" : "Load autosave";
     private Task ContinueOpening() => _resume is { } resume ? LoadSlot(resume.Slot, resume.Campaign) : Task.CompletedTask;
+    private Task RecoverLastSafeSave() => _lastSafeSave is { } save ? LoadSlot(0, save.Campaign) : Task.CompletedTask;
 
     private async Task LoadSlot(int slot, string campaign)
     {
@@ -203,14 +211,16 @@ public partial class App
         if (human.Length != 1)
             throw new InvalidOperationException("This save needs one human player.");
         var session = new GameSession(opening.World, opening.Ruleset, opening.Scenario, save) { HumanBattles = _humanBattleMode, ComputerBattles = _computerMode, RepeatInterruptedTurn = RepeatTurn };
-        if (_mapReady && _campaign.Id != campaign.Id)
-        {
-            await JS.InvokeVoidAsync("ic2Map.destroy", _canvas);
+        var replaceMap = _mapReady && _campaign.Id != campaign.Id;
+        var canvas = _canvas;
+        if (replaceMap)
             _mapReady = false;
-        }
         _campaign = campaign;
         _seat = HumanNation = human[0].Id;
         AttachSession(session, preferences);
+        // Loading a named slot must not overwrite the recovery point until play resumes.
+        if (_android && !importing)
+            _androidCheckpoint = session.State;
         if (preferences is { } ui)
         {
             _selected = Pieces.FirstOrDefault(piece => piece.Id == ui.SelectedId &&
@@ -239,6 +249,8 @@ public partial class App
         }
         CloseSaveMenu();
         CloseLoadMenu();
+        if (replaceMap)
+            await JS.InvokeVoidAsync("ic2Map.destroy", canvas);
         await RefreshSaves();
     }
 
@@ -249,8 +261,9 @@ public partial class App
         _saveBusy = true;
         try
         {
-            await JS.InvokeVoidAsync("ic2.saves.download", $"{_campaign.Id}-turn-{session.State.Calendar.TurnIndex}.json", NativeSave(session));
-            _message = "Saved game exported.";
+            var exported = await JS.InvokeAsync<bool>("ic2.saves.download",
+                $"{_campaign.Id}-turn-{session.State.Calendar.TurnIndex}.json", NativeSave(session));
+            _message = exported ? "Saved game exported." : "Export cancelled.";
         }
         catch (Exception error)
         {

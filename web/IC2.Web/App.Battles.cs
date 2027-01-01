@@ -84,6 +84,8 @@ public partial class App
 
     private async Task ShowAiProgress(CampaignAction action)
     {
+        if (_mapTurnDelay == 0)
+            return;
         try
         {
             var aiSeats = action.Events.OfType<AiTurnDecided>().Select(item => item.NationId)
@@ -95,7 +97,7 @@ public partial class App
                 _showingAiProgress = true;
                 _playingNation = NationName(seat);
                 StateHasChanged();
-                await Task.Delay(65);
+                await Task.Delay(_mapTurnDelay);
             }
         }
         finally
