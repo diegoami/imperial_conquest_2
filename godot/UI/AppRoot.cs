@@ -37,14 +37,7 @@ public partial class AppRoot : Control
             AppDiagnostics.DirectoryOverride = System.IO.Path.Combine(recording, "diagnostics");
             SettingsScreen.SettingsPath = null;
             SettingsScreen.Commit(new UserSettings { PackId = "authored", Fullscreen = false }, this);
-            // Movie framebuffer and logical UI must agree; a 1500px logical window
-            // inside a 1920px movie otherwise crops the existing wide toolbar.
-            if (DisplayServer.GetName() != "headless")
-            {
-                GetWindow().ContentScaleSize = new Vector2I(1920, 1080);
-                GetWindow().ContentScaleFactor = 1;
-                GetWindow().Size = new Vector2I(1920, 1080);
-            }
+            FitMovieViewport();
         }
         // Bug #919: the window's close button must not quit an open game unasked; the close request
         // arrives as NotificationWMCloseRequest and HandleCloseRequest decides.
@@ -79,6 +72,7 @@ public partial class AppRoot : Control
             }
             SettingsScreen.LoadAndApply(ProjectSettings.GlobalizePath("user://settings.json"), this);
         }
+        if (launch.StopAfterRound is not null && OS.HasFeature("movie")) FitMovieViewport();
 
         if (GetTree().CurrentScene == this)
         {
@@ -108,6 +102,17 @@ public partial class AppRoot : Control
             }
         }
         ShowMainMenu();
+    }
+
+    private void FitMovieViewport()
+    {
+        // Match the logical interface to the movie framebuffer after loading the window preferences.
+        if (DisplayServer.GetName() == "headless") return;
+        var movieSize = new Vector2I(1920, 1080);
+        var window = GetWindow();
+        window.ContentScaleSize = movieSize;
+        window.ContentScaleFactor = 1;
+        window.Size = movieSize;
     }
 
     private ulong? _lastObserverSeed;
