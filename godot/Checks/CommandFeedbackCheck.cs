@@ -6,8 +6,8 @@ namespace IC2.Slice.Checks;
 
 /// <summary>
 /// T96/T289 command-result integration: accepted/refused wording, end-turn footer, whitespace filtering,
-/// long text, Save confirmation and actual visible Log geometry. T289's owner-approved 100-result
-/// history replaces the old three-line label; full blocks now scroll with the newest result last.
+/// long text, Save confirmation and visible Log geometry. The scrollable history shows the latest
+/// complete result first.
 /// </summary>
 public partial class CommandFeedbackCheck : Control
 {
@@ -202,8 +202,7 @@ public partial class CommandFeedbackCheck : Control
 
     private void CheckEndTurn()
     {
-        // T96 DoD 2: the exact "Now: Week ..." line from the real Submit output, and what is *visible*
-        // must include it -- the whole point of showing the block's last lines.
+        // The end-turn block keeps the exact footer from the real Submit output.
         _nowLine = _endLines.FirstOrDefault(line => line.StartsWith("Now: Week ", StringComparison.Ordinal));
         Check(
             _nowLine is not null
@@ -211,7 +210,7 @@ public partial class CommandFeedbackCheck : Control
             $"the end's real output carries the round footer's Now: line with the new week (got '{_nowLine}')");
         Check(
             _mainGame.LastCommandText.Split('\n').Length > 3,
-            "the end's block really is longer than the label's three-line window");
+            "an end turn produces a multiline result block");
         Check(_mainGame.OrderNoticeForCheck.Length == 0, "an end turn closes the earlier refusal notice (#1286)");
         CheckVisibleGeometry("an end turn");
         CheckLatestBlockInHistory("an end turn");
@@ -334,7 +333,7 @@ public partial class CommandFeedbackCheck : Control
 
     private void CheckFinalEndVisual()
     {
-        // The windowed run stops here, so the screenshot shows a populated three-line label.
+        // The windowed run stops here with a populated Log for visual review.
         var visible = LatestResultTail();
         Check(
             _lastCommandLabel.GetVisibleLineCount() > 0,
@@ -348,8 +347,9 @@ public partial class CommandFeedbackCheck : Control
 
     private void CheckLatestBlockInHistory(string what)
     {
-        Check(_lastCommandLabel.Text.EndsWith(_mainGame.LastCommandText, StringComparison.Ordinal),
-            what + ": the full latest block ends the actual scrollable history");
+        var latest = _mainGame.LastCommandText;
+        Check(_lastCommandLabel.Text == latest || _lastCommandLabel.Text.StartsWith(latest + '\n', StringComparison.Ordinal),
+            what + ": the full latest block starts the actual scrollable history");
     }
 
     private void CheckVisibleGeometry(string what)
@@ -357,7 +357,7 @@ public partial class CommandFeedbackCheck : Control
         Check(_lastCommandLabel.IsVisibleInTree() && _lastCommandLabel.Size.Y > 20
             && _lastCommandLabel.GetVisibleLineCount() > 0, what + ": the actual Log has readable visible content");
         var scroll = _lastCommandLabel.GetVScrollBar();
-        Check(scroll.Value + scroll.Page >= scroll.MaxValue - 1, what + ": the newest result is at the visible bottom");
+        Check(scroll.Value <= scroll.MinValue + 1, what + ": the newest result is at the visible top");
     }
 
     private void CheckTooltipCarriesTheWholeBlock() => Check(

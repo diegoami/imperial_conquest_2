@@ -1,6 +1,7 @@
 using Godot;
 using IC2.Slice.Diagnostics;
 using IC2.Engine.Presentation;
+using System.Text.RegularExpressions;
 
 namespace IC2.Slice.UI;
 
@@ -13,12 +14,17 @@ namespace IC2.Slice.UI;
 /// </summary>
 public partial class NewsLogPanel : Control
 {
+    private static readonly Regex DateHeading = new(@"^(?:Week[ \t]+\d+[ \t]+[^\r\n]+[ \t]+)?\d+[ \t]*BC$",
+        RegexOptions.CultureInvariant);
+
     public required GameSession Session { get; init; }
     public bool ShowHeader { get; init; } = true;
 
     public bool DismissedByPlayer { get; private set; }
 
     private RichTextLabel _text = null!;
+    private string[] _reports = [];
+    private Color _headingColor;
 
     public override void _Ready()
     {
@@ -51,7 +57,7 @@ public partial class NewsLogPanel : Control
             TooltipText = "News · Ctrl+wheel to resize text",
             ScrollActive = true,
             ScrollFollowing = false,
-            BbcodeEnabled = false,
+            BbcodeEnabled = true,
         };
         _text.AddThemeColorOverride("default_color", UiKit.TextColor);
         _text.AddThemeFontSizeOverride("normal_font_size", AppTheme.Body);
@@ -60,6 +66,7 @@ public partial class NewsLogPanel : Control
             ContentMarginBottom = AppTheme.PanelGap,
         });
         column.AddChild(_text);
+        _text.ThemeChanged += RetintHeadings;
     }
 
     public void Toggle()
@@ -92,6 +99,28 @@ public partial class NewsLogPanel : Control
     {
         var lines = AppDiagnostics.Operation(DiagnosticEvent.Command, "news", () => Session.ReadNewsLines(newestFirst: true),
             command: "news", turn: Session.State.Calendar.TurnIndex, nation: Session.State.ActiveNationId);
-        _text.Text = string.Join('\n', lines.Where(line => !string.IsNullOrWhiteSpace(line) && line != "News log:").Select(line => line.Trim()));
+        _reports = lines.Where(line => !string.IsNullOrWhiteSpace(line) && line != "News log:")
+            .Select(line => line.Trim()).ToArray();
+        RenderReports();
+    }
+
+    private void RenderReports()
+    {
+        _headingColor = UiKit.AccentColor;
+        var accent = _headingColor.ToHtml(false);
+        _text.Text = string.Join('\n', _reports.Select(report =>
+        {
+            var escaped = report.Replace("[", "[lb]", StringComparison.Ordinal);
+            return DateHeading.IsMatch(report) ? $"[color=#{accent}]{escaped}[/color]" : escaped;
+        }));
+    }
+
+    private void RetintHeadings()
+    {
+        if (_headingColor == UiKit.AccentColor || _reports.Length == 0) return;
+        var scroll = _text.GetVScrollBar();
+        var position = scroll.Value;
+        RenderReports();
+        scroll.Value = position;
     }
 }
