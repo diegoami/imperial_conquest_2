@@ -77,6 +77,8 @@ public static class OriginalSaveExporter
     {
         ArgumentNullException.ThrowIfNull(session);
         var refusals = new List<OriginalSaveExportRefusal>();
+        if (session.ObserverStrategistNationId is not null)
+            refusals.Add(new(OriginalSaveExportRefusal.UnsupportedFeature, "strategistObserver", "save in the native format to keep the Strategist checkpoint"));
         if (session.OpenTacticalBattle is not null)
             refusals.Add(new(OriginalSaveExportRefusal.OpenBattle, "battle", "finish the tactical battle before export"));
         if (session.HasPendingPeaceOffers)
@@ -111,6 +113,9 @@ public static class OriginalSaveExporter
         var refusals = new List<OriginalSaveExportRefusal>();
         void Refuse(string code, string field, string detail) => refusals.Add(new(code, field, detail));
         var state = save.State;
+
+        if (save.StrategistObserver is not null)
+            Refuse(OriginalSaveExportRefusal.UnsupportedFeature, "strategistObserver", "save in the native format to keep the Strategist checkpoint");
 
         if (state.JointAlliance is not null)
             Refuse(OriginalSaveExportRefusal.UnsupportedFeature, "jointAlliance", "save in the native format to keep the joint alliance rule");

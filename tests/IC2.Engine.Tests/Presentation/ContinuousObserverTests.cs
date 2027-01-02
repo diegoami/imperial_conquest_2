@@ -8,6 +8,33 @@ namespace IC2.Engine.Tests.Presentation;
 public sealed class ContinuousObserverTests
 {
     [Fact]
+    public void Segment_options_resume_a_checkpoint_and_require_a_new_output_at_a_round_boundary()
+    {
+        var input = Path.Combine(Path.GetTempPath(), "round-40.json");
+        var output = Path.Combine(Path.GetTempPath(), "round-80.json");
+        Assert.Equal(new ObserverLaunchOptions(Observe: true, LoadCheckpoint: input, StopAfterRound: 80,
+                SaveCheckpoint: output, QuitAfterCheckpoint: true, AutoPlaySegment: true),
+            ObserverLaunchOptions.Parse([$"--observe-load={input}", "--observe-until=80",
+                $"--observe-save={output}", "--observe-quit", "--observe-autoplay"]));
+        Assert.Throws<ArgumentException>(() => ObserverLaunchOptions.Parse([$"--observe-load={input}", "--observe-demo=macedonia"]));
+        Assert.Throws<ArgumentException>(() => ObserverLaunchOptions.Parse([$"--observe-load={input}", "--observe-until=80", $"--observe-save={input}"]));
+        Assert.Throws<ArgumentException>(() => ObserverLaunchOptions.Parse(["--observe-demo=macedonia", "--observe-until=40", "--observe-quit"]));
+    }
+
+    [Fact]
+    public void Observer_presentation_options_select_panels_and_minimap_layers_explicitly()
+    {
+        var options = ObserverLaunchOptions.Parse(["--observe-demo=macedonia", "--observe-panels=minimap,news",
+            "--observe-minimap=towns,armies,fleets"]);
+        Assert.Equal(ObserverSidePanels.Minimap | ObserverSidePanels.News, options.SidePanels);
+        Assert.Equal(ObserverMinimapLayers.Towns | ObserverMinimapLayers.Armies | ObserverMinimapLayers.Fleets, options.MinimapLayers);
+        Assert.Equal(ObserverMinimapLayers.None, ObserverLaunchOptions.Parse(["--observe", "--observe-minimap=none"]).MinimapLayers);
+        Assert.Throws<ArgumentException>(() => ObserverLaunchOptions.Parse(["--observe-panels=minimap"]));
+        Assert.Throws<ArgumentException>(() => ObserverLaunchOptions.Parse(["--observe", "--observe-minimap=1"]));
+        Assert.Throws<ArgumentException>(() => ObserverLaunchOptions.Parse(["--observe", "--observe-panels=none,news"]));
+    }
+
+    [Fact]
     public void Showcase_is_a_single_campaign_with_fixed_parameters()
     {
         Assert.Equal(new ObserverLaunchOptions(Observe: true, DemoNation: "macedonia", VerifyDemo: true),

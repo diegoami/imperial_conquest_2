@@ -1,5 +1,7 @@
 using IC2.Slice.Diagnostics;
+using IC2.Engine.Core;
 using IC2.Engine.Diplomacy;
+using IC2.Engine.Persistence;
 using IC2.Engine.Presentation;
 using System;
 using Godot;
@@ -35,14 +37,7 @@ public partial class AppRoot : Control
             AppDiagnostics.DirectoryOverride = System.IO.Path.Combine(recording, "diagnostics");
             SettingsScreen.SettingsPath = null;
             SettingsScreen.Commit(new UserSettings { PackId = "authored", Fullscreen = false }, this);
-            // Movie framebuffer and logical UI must agree; a 1500px logical window
-            // inside a 1920px movie otherwise crops the existing wide toolbar.
-            if (DisplayServer.GetName() != "headless")
-            {
-                GetWindow().ContentScaleSize = new Vector2I(1920, 1080);
-                GetWindow().ContentScaleFactor = 1;
-                GetWindow().Size = new Vector2I(1920, 1080);
-            }
+            FitMovieViewport();
         }
         // Bug #919: the window's close button must not quit an open game unasked; the close request
         // arrives as NotificationWMCloseRequest and HandleCloseRequest decides.
@@ -77,16 +72,25 @@ public partial class AppRoot : Control
             }
             SettingsScreen.LoadAndApply(ProjectSettings.GlobalizePath("user://settings.json"), this);
         }
+        if (launch.StopAfterRound is not null && OS.HasFeature("movie")) FitMovieViewport();
 
         if (GetTree().CurrentScene == this)
         {
             try
             {
+                if (launch.LoadCheckpoint is { } path)
+                {
+                    var outcome = LoadGameModel.Open(path, GameDataContext.Repository, HumanBattleMode.Tactical, IC2.Experiments.ObserverStrategist.Resume);
+                    if (outcome.Session is not { ObserverStrategistNationId: not null } session)
+                        throw new ArgumentException(outcome.Message ?? "--observe-load requires a native Strategist checkpoint.");
+                    ShowResumedGame(session, path, launch);
+                    return;
+                }
                 if (launch.Observe)
                 {
                     StartObserverCampaign(launch.Loop, launch.ScenarioId, launch.Seed, launch.RecordingDirectory,
                         launch.CompleteCampaign, launch.FollowNationId, launch.StrategistNationId,
-                        demo: launch.DemoNation is { } id ? ObserverDemo.Load(id) : null, verifyDemo: launch.VerifyDemo);
+                        demo: launch.DemoNation is { } id ? ObserverDemo.Load(id) : null, verifyDemo: launch.VerifyDemo, segment: launch);
                     return;
                 }
             }
@@ -98,6 +102,17 @@ public partial class AppRoot : Control
             }
         }
         ShowMainMenu();
+    }
+
+    private void FitMovieViewport()
+    {
+        // Match the logical interface to the movie framebuffer after loading the window preferences.
+        if (DisplayServer.GetName() == "headless") return;
+        var movieSize = new Vector2I(1920, 1080);
+        var window = GetWindow();
+        window.ContentScaleSize = movieSize;
+        window.ContentScaleFactor = 1;
+        window.Size = movieSize;
     }
 
     private ulong? _lastObserverSeed;
@@ -127,7 +142,7 @@ public partial class AppRoot : Control
     }
 
     public void StartObserverCampaign(bool loop, string? scenarioId = null, ulong? seedOverride = null, string? recordingDirectory = null, bool completeCampaign = false, string? followNationId = null, string? strategistNationId = null, bool playerReports = false,
-        ObserverDemo? demo = null, bool verifyDemo = false, bool playDemo = false)
+        ObserverDemo? demo = null, bool verifyDemo = false, bool playDemo = false, ObserverLaunchOptions? segment = null)
     {
         if (demo is not null)
         {
@@ -146,6 +161,7 @@ public partial class AppRoot : Control
         if (followNationId is not null && session.Scenario.Seats.All(s => s.Nation != followNationId))
             throw new ArgumentException($"--observe-follow names '{followNationId}', which is not a seat of scenario '{session.Scenario.Id}'.");
         demo?.Configure(session);
+        session.ObserverShowcaseId = demo?.Entry.Id;
         if (strategistNationId is not null)
         {
             var profile = demo?.Entry.Start().Profile;
@@ -159,10 +175,13 @@ public partial class AppRoot : Control
             return;
         }
         var screen = new MainGameScreen { Session = session, Demo = demo, RepositoryRoot = GameDataContext.RepositoryRoot,
-            AutoStartObserver = demo is null || playDemo, StartObserverLoop = loop, StartAtCapital = strategistNationId is not null, ObserverRecordingDirectory = recordingDirectory,
+            AutoStartObserver = segment?.StopAfterRound is null ? demo is null || playDemo : segment.AutoPlaySegment,
+            ObserverSegmentEnd = segment?.StopAfterRound, StartObserverLoop = loop, StartAtCapital = strategistNationId is not null, ObserverRecordingDirectory = recordingDirectory,
+            ObserverPanelsAtStart = segment?.SidePanels, ObserverMinimapAtStart = segment?.MinimapLayers,
             ObserverViewpointSeed = recordingDirectory is null ? null : unchecked((int)seed ^ (int)(seed >> 32)),
             ObserverFollowNationId = followNationId ?? strategistNationId };
         WireObserverRestart(screen, playerReports);
+        ConfigureSegment(screen, segment);
         if (completeCampaign) screen.ObserverCampaignFinished += ending => {
             GD.Print("OBSERVER_END " + System.Text.Json.JsonSerializer.Serialize(new {
                 scenarioId=session.Scenario.Id, seed=seed.ToString(System.Globalization.CultureInfo.InvariantCulture),
@@ -287,21 +306,65 @@ public partial class AppRoot : Control
             RemoveChild(screen);
             screen.QueueFree();
         };
-        screen.GameResumed += session =>
-        {
-            var mainScreen = new MainGameScreen
-            {
-                Session = session,
-                RepositoryRoot = GameDataContext.RepositoryRoot,
-                OpenedPath = screen.LastLoadedPath,
-            };
-            WireObserverRestart(mainScreen);
-            SwapTo(mainScreen);
-        };
+        screen.GameResumed += session => ShowResumedGame(session, screen.LastLoadedPath);
         // Keep the caller alive while choosing a file; Cancel restores that exact screen/session.
         screen.SetAnchorsPreset(LayoutPreset.FullRect);
         CurrentScreen = screen;
         AddChild(screen);
+    }
+
+    private void ShowResumedGame(GameSession session, string? path, ObserverLaunchOptions? segment = null)
+    {
+        var demo = session.ObserverShowcaseId is { } showcase
+            ? ObserverDemo.Catalog().FirstOrDefault(candidate => candidate.Entry.Id == showcase)
+            : null;
+        var screen = new MainGameScreen
+        {
+            Session = session, OpenedPath = path, Demo = demo, RepositoryRoot = GameDataContext.RepositoryRoot,
+            ObserverCheckpointLoaded = session.ObserverStrategistNationId is not null,
+            ObserverFollowNationId = session.ObserverStrategistNationId,
+            ObserverSegmentEnd = segment?.StopAfterRound, AutoStartObserver = segment?.AutoPlaySegment == true,
+            ObserverPanelsAtStart = segment?.SidePanels, ObserverMinimapAtStart = segment?.MinimapLayers,
+        };
+        ConfigureSegment(screen, segment);
+        WireObserverRestart(screen);
+        SwapTo(screen);
+    }
+
+    private void ConfigureSegment(MainGameScreen screen, ObserverLaunchOptions? segment)
+    {
+        if (segment?.StopAfterRound is not { } target) return;
+        var session = screen.Session;
+        if (session.IsGameOver || target <= session.State.Calendar.TurnIndex)
+            throw new ArgumentException("The segment must end after the current round of a running campaign.");
+        if (segment.SaveCheckpoint is { } path && File.Exists(path))
+            throw new ArgumentException($"Checkpoint '{path}' already exists. Choose a new file.");
+
+        screen.ObserverSegmentFinished += () =>
+        {
+            var exitCode = 0;
+            try
+            {
+                if (segment.SaveCheckpoint is { } path)
+                {
+                    if (!session.TryBuildSaveGame(out var save, out var refusal))
+                        throw new InvalidOperationException(refusal);
+                    Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                    SaveManager.WriteFile(path, save, overwrite: false);
+                }
+                GD.Print($"Observer segment complete: round={session.State.Calendar.TurnIndex} hash={GameStateHash.Compute(session.State)} checkpoint={segment.SaveCheckpoint}");
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SaveWriteException or InvalidOperationException)
+            {
+                GD.PushError($"Observer checkpoint failed: {ex.Message}");
+                exitCode = 1;
+            }
+            if (!segment.QuitAfterCheckpoint) return;
+            if (exitCode == 0 && session.IsGameOver)
+                GetTree().CreateTimer(3).Timeout += () => GetTree().Quit();
+            else
+                GetTree().Quit(exitCode);
+        };
     }
 
     public void ShowSettings()

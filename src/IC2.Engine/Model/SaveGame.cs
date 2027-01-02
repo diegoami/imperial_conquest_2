@@ -1,4 +1,6 @@
+using System.Text.Json;
 using System.Text.Json.Serialization;
+using IC2.Engine.Presentation;
 
 namespace IC2.Engine.Model;
 
@@ -62,7 +64,20 @@ public sealed record SaveGame(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ValueList<NationRallyPoint>? NationRallyPoints = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ValueList<FleetRallyOrder>? FleetRallyOrders = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] World? EmbeddedWorld = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Scenario? EmbeddedScenario = null) : IVersionedDocument;
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Scenario? EmbeddedScenario = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] StrategistObserverCheckpoint? StrategistObserver = null) : IVersionedDocument;
+
+public enum ObserverTacticalPolicy { Legacy, FocusV2, FocusV3 }
+
+/// <summary>One programmed seat and the versioned state of its planner.</summary>
+public sealed record StrategistSeatCheckpoint(string NationId, JsonElement Planner);
+
+/// <summary>Simulation settings and programmed seats for a native Strategist save.</summary>
+public sealed record StrategistObserverCheckpoint(
+    int Version, ValueList<StrategistSeatCheckpoint> Seats, string? ShowcaseId, string? PairId,
+    bool TacticalBattles, bool ImprovedGeneral, ObserverTacticalPolicy TacticalPolicy, bool BattlePlayerReports,
+    ComputerBattleMode ComputerBattles, bool LegacyMapPeace, bool? RepeatInterruptedTurn,
+    bool StrategicUndoEnabled, int AutomaticHalfRoundLimit, string? Ending, ValueList<GameSession.StrategistFall> Falls);
 
 /// <summary>A fixed destination chosen for an army in this campaign's native JSON save.</summary>
 public sealed record ArmyTravelTarget(string ArmyId, string NationId, int X, int Y,

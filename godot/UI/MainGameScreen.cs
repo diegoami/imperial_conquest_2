@@ -442,6 +442,7 @@ public partial class MainGameScreen : Control
 
         _areaMapView = new AreaMapView
         {
+            HighlightNationId = ObserverMinimapAtStart is null ? null : Session.ObserverStrategistNationId ?? ObserverFollowNationId,
             DisplayStateSource = () => DisplayState,
             Table = CommandTable,
             AssetLoader = assetLoader,
@@ -590,6 +591,7 @@ public partial class MainGameScreen : Control
         else RevealLatestNewsIfReady();
         if (StartAtCapital) FocusInitialCapital();
         InitializeStrategicUndo();
+        ApplyObserverPresentationOptions();
         InitializeObserverLaunch();
     }
 
@@ -1079,7 +1081,7 @@ public partial class MainGameScreen : Control
     private bool CanExportOriginalSav()
     {
         var state = Session.State;
-        return Session.OpenTacticalBattle is null
+        return Session.ObserverStrategistNationId is null && Session.OpenTacticalBattle is null
             && !Session.HasPendingPeaceOffers
             && !state.Nations.Any(n => n.IsBarbarian || n.LastBarbarianArrivalTurn is not null)
             && string.Equals(Session.World.Id, OriginalSaveImporter.RequiredWorldId, StringComparison.Ordinal)
@@ -2118,7 +2120,7 @@ public partial class MainGameScreen : Control
     {
         if (Demo is not null) return;
         var settings = SettingsScreen.Current.Normalized();
-        if (ObserverRecordingDirectory is null)
+        if (ObserverRecordingDirectory is null && !ObserverCheckpointLoaded)
         {
             Session.ComputerBattles = (Session.IsObserverMode ? settings.ObserverComputerBattlesOnMap : settings.ComputerBattlesOnMap)
                 ? ComputerBattleMode.Map : ComputerBattleMode.Formula;
@@ -2679,6 +2681,12 @@ public partial class MainGameScreen : Control
     /// </summary>
     private bool SaveToFile(string path)
     {
+        if (Session.ObserverStrategistNationId is not null && (ObserverPlayback.IsRunning || !ObserverAtBoundary))
+        {
+            ShowSaveAsMessage("Pause the Strategist and finish or skip the current playback before saving.");
+            return false;
+        }
+
         // T139 [designed wording]: in a hotseat game an offer of peace held for a seat that is not the
         // active one refuses the save, as the engine's `save` does. Say whose answer is owed, and submit
         // nothing. The active seat's own offer is shown as a window before the player can reach Save, so
@@ -3001,7 +3009,8 @@ public partial class MainGameScreen : Control
         _lastKnownTurnIndex = turnIndex;
         if (turnStarted || !string.Equals(activeId, _lastKnownActiveNationId, StringComparison.Ordinal))
         {
-            if (Session.State.NationById(activeId)?.Control == SeatControl.Human && !Session.IsGameOver)
+            if ((!Session.IsObserverMode || ObserverPanelsAtStart is null)
+                && Session.State.NationById(activeId)?.Control == SeatControl.Human && !Session.IsGameOver)
             {
                 _latestNewsPending = true;
                 _newsLog.Visible = false; // Wait for the existing handoff/result routing.

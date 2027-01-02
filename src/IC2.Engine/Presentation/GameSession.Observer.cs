@@ -1,3 +1,4 @@
+using System.Text.Json;
 using IC2.Engine.Core;
 using IC2.Engine.Diplomacy;
 using IC2.Engine.Model;
@@ -11,24 +12,28 @@ public sealed partial class GameSession
     /// <summary>The Strategist's seat loss and the figures recorded when it happened.</summary>
     public sealed record StrategistFall(SeatFall Seat, int Round, int Unity, int DebtLimit);
 
-    private readonly Dictionary<string, Action<Func<string, StrategistOrderResult>>> _observerStrategistTurns = new(StringComparer.Ordinal);
+    public sealed record ObserverStrategistDriver(Action<Func<string, StrategistOrderResult>> Play, Func<JsonElement>? SavePlanner);
+
+    private readonly Dictionary<string, ObserverStrategistDriver> _observerStrategistTurns = new(StringComparer.Ordinal);
     private readonly Dictionary<string, StrategistFall> _observerStrategistFalls = new(StringComparer.Ordinal);
     public IReadOnlyDictionary<string, StrategistFall> ObserverStrategistFalls => _observerStrategistFalls;
     private CampaignPair? _observerCampaignPair;
     private bool _issuingStrategistOrder;
     public string? ObserverStrategistNationId { get; private set; }
+    public string? ObserverShowcaseId { get; set; }
     public string? ObserverStrategistEnding { get; private set; }
     public StrategistFall? ObserverStrategistFall => ObserverStrategistNationId is { } id ? _observerStrategistFalls.GetValueOrDefault(id) : null;
     private void ResetObserverStrategists()
     {
         ObserverStrategistNationId = null;
+        ObserverShowcaseId = null;
         ObserverStrategistEnding = null;
         _observerStrategistFalls.Clear();
         _observerStrategistTurns.Clear();
     }
 
     /// <summary>Assign an observer seat to a local strategy using the same seat rules as the benchmark.</summary>
-    public void SetObserverStrategist(string nationId, Action<Func<string, StrategistOrderResult>> play)
+    public void SetObserverStrategist(string nationId, Action<Func<string, StrategistOrderResult>> play, Func<JsonElement>? savePlanner = null)
     {
         ArgumentNullException.ThrowIfNull(play);
         if (!IsObserverMode || HumanBattles != HumanBattleMode.Instant
@@ -39,7 +44,7 @@ public sealed partial class GameSession
             State.NationById(nationId) is not { Eliminated: false, IsBarbarian: false })
             throw new ArgumentException("Choose a playable strategist nation.", nameof(nationId));
         ObserverStrategistNationId ??= nationId;
-        _observerStrategistTurns.Add(nationId, play);
+        _observerStrategistTurns.Add(nationId, new ObserverStrategistDriver(play, savePlanner));
         // The benchmark lets the strategy issue the same orders as a human seat.
         State = State with { Nations = ValueList.From(State.Nations.Select(n =>
             n.Id == nationId ? n with { Control = SeatControl.Human } : n)) };
@@ -82,7 +87,7 @@ public sealed partial class GameSession
             {
                 lines.Add($"Advanced computer player: {NationDisplay(State.ActiveNationId)}.");
                 var accepted = 0;
-                play(line =>
+                play.Play(line =>
                 {
                     if (_gameOver || State.ActiveNationId != nation ||
                         State.NationById(State.ActiveNationId) is not { Eliminated: false, Control: SeatControl.Human })

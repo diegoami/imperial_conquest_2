@@ -35,6 +35,8 @@ namespace IC2.Slice.UI;
 /// </remarks>
 public partial class AreaMapView : Control
 {
+    /// <summary>Optionally pins highlights to the recorded nation independently of the inspected nation.</summary>
+    public string? HighlightNationId { get; init; }
     public Func<GameState>? DisplayStateSource { get; set; }
     public GameState DisplayState => DisplayStateSource?.Invoke() ?? _session!.State;
     private static readonly Color ViewRectColor = new(1f, 1f, 1f);
@@ -244,7 +246,7 @@ public partial class AreaMapView : Control
 
             foreach (var kind in _activeHighlights)
             {
-                tiles.UnionWith(AreaMapHighlights.TilesFor(state: DisplayState, kind, viewedNationId: _viewedNationId));
+                tiles.UnionWith(AreaMapHighlights.TilesFor(state: DisplayState, kind, viewedNationId: HighlightNationId ?? _viewedNationId));
             }
 
             if (_findCityId is not null && DisplayState.CityById(_findCityId) is { } city)

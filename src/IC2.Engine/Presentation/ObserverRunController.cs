@@ -15,9 +15,12 @@ public sealed class ObserverRunController
     }
 
     public void NextRound(GameSession session, int? displayedTurn = null)
+        => PlayUntil((displayedTurn ?? session.State.Calendar.TurnIndex) + 1);
+
+    public void PlayUntil(int turn)
     {
         Play();
-        StopAtTurn = (displayedTurn ?? session.State.Calendar.TurnIndex) + 1;
+        StopAtTurn = turn;
     }
 
     public void Pause()

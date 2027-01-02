@@ -97,7 +97,7 @@ public partial class LoadGameScreen : Control
     private void OnContinuePressed(string path)
     {
         var outcome = AppDiagnostics.Operation(DiagnosticEvent.Load, "load",
-            () => LoadGameModel.Open(path, GameDataContext.Repository, HumanBattleMode.Tactical),
+            () => LoadGameModel.Open(path, GameDataContext.Repository, HumanBattleMode.Tactical, IC2.Experiments.ObserverStrategist.Resume),
             target: path, success: result => result.Session is not null);
         LastLoadMessage = outcome.Message ?? string.Empty;
         if (outcome.Session is not { } session)

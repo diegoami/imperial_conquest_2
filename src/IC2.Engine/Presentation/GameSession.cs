@@ -913,12 +913,17 @@ public sealed partial class GameSession
     /// <see cref="Serialization.GameDataException"/> for a missing file, a malformed save, or a save
     /// recorded against a different world or ruleset — Done-when 5).
     /// </param>
-    public GameSession(World world, Ruleset ruleset, Scenario scenario, SaveGame save)
+    /// <param name="restorePlanner">A planner factory for loading a Strategist observer checkpoint.</param>
+    public GameSession(World world, Ruleset ruleset, Scenario scenario, SaveGame save,
+        Func<GameSession, StrategistSeatCheckpoint, ObserverStrategistDriver>? restorePlanner = null)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(ruleset);
         ArgumentNullException.ThrowIfNull(scenario);
         ArgumentNullException.ThrowIfNull(save);
+
+        if (save.StrategistObserver is not null && restorePlanner is null)
+            throw new Serialization.MalformedGameDataException(save.Id, "Open this Strategist checkpoint in the desktop game.");
 
         World = world;
         Ruleset = ruleset;
@@ -936,6 +941,8 @@ public sealed partial class GameSession
         _coordinator = new TurnCoordinator(_registry, ruleset, world, NullEventSink.Instance, _dispatcher, scenario) { StrategicObserver = _strategicTimeline };
 
         ResumeFrom(save);
+        if (save.StrategistObserver is { } checkpoint)
+            RestoreObserverCheckpoint(save, checkpoint, restorePlanner!);
     }
 
     /// <summary>
@@ -1065,8 +1072,8 @@ public sealed partial class GameSession
             .Where(n => n.Control == SeatControl.Human)
             .Select(n => n.Id)
             .ToList();
-        _humanSeatNationId = humanNationIds.Count == 1 ? humanNationIds[0] : null;
-        _isWatchMode = humanNationIds.Count == 0;
+        _humanSeatNationId = save.StrategistObserver is null && humanNationIds.Count == 1 ? humanNationIds[0] : null;
+        _isWatchMode = save.StrategistObserver is not null || humanNationIds.Count == 0;
         _seatLost = false;
         _gameOver = false;
         _scenarioWin = null;

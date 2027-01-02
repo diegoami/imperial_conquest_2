@@ -5,6 +5,8 @@ namespace IC2.Engine.Battle.Tactical.General;
 /// <summary>Focus v2. Decisions see only the pieces and actions available to a player.</summary>
 public sealed class ImprovedComputerGeneral(bool playerReports = false) : ITacticalGeneral
 {
+    internal bool UsesPlayerReports => playerReports;
+
     public sealed record Piece(int Slot, string Side, string UnitTypeId, int X, int Y, int Troops,
         int Quality, int Morale, int Moves, int Shots);
     public sealed record Order(string Action, int Unit, int X, int Y = 0);
