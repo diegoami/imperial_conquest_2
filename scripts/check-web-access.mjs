@@ -25,7 +25,7 @@ async function start(page) {
     await page.goto(url);
     const download = page.getByRole("link", { name: "Download desktop game" });
     await download.waitFor({ timeout: 60000 });
-    assert.equal(await download.getAttribute("href"), "https://github.com/diegoami/imperial_conquest_2/releases");
+    assert.equal(await download.getAttribute("href"), "https://github.com/diegoami/open-imperial-conquest/releases");
     const bounds = await download.boundingBox();
     const viewport = page.viewportSize();
     assert.ok(bounds && bounds.height >= 44 && bounds.x >= 0 && bounds.y >= 0 &&
@@ -42,8 +42,8 @@ async function checkCampaignLinks(page) {
     const links = page.getByRole("navigation", { name: "Campaign links" });
     const viewport = page.viewportSize();
     const destinations = [
-        ["GitHub Pages", "https://diegoami.github.io/imperial_conquest_2/"],
-        ["Download desktop game", "https://github.com/diegoami/imperial_conquest_2/releases"]
+        ["GitHub Pages", "https://diegoami.github.io/open-imperial-conquest/"],
+        ["Download desktop game", "https://github.com/diegoami/open-imperial-conquest/releases"]
     ];
     for (const [name, url] of destinations) {
         const link = links.getByRole("link", { name });
