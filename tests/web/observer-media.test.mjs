@@ -1,5 +1,10 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {seedValue,rotation,eventsFrom,verifyProbe,verifyCaptureProbe,verifyFrameTimes,verifyNativeCapture,mediaUrl} from '../../scripts/observer-media.mjs';
 import {validateManifest,nextClip,youtubeCampaignUrl} from '../../web/observer/playlist.mjs';
 
@@ -32,6 +37,29 @@ test('delivery inspection rejects the wrong codec, truncated capture and unreada
 const clip=id=>({id,title:'Classical Mediterranean',scenarioId:'classical-mediterranean',seed:'18446744073709551615',sourceCommit:'a'.repeat(40),recordedAt:'2026-11-08T12:00:00Z',durationSeconds:180,excerpt:true,src:mediaUrl(id+'.mp4'),poster:mediaUrl(id+'.jpg'),
   fullCampaign:{completed:true,durationSeconds:3600,youtubeUrl:'https://www.youtube.com/watch?v=AbCdEf12345'}});
 const manifest=()=>({schemaVersion:1,generation:'batch-1',generatedAt:'2026-11-08T12:00:00Z',clips:[clip('a'),clip('b')]});
+
+test('the Pages root opens the game and the recording still has its own route', t => {
+  const temporary = mkdtempSync(join(tmpdir(), 'ic2-pages-'));
+  t.after(() => rmSync(temporary, {recursive: true, force: true}));
+  const input = join(temporary, 'manifest.json');
+  const output = join(temporary, 'site');
+  const pilot = manifest();
+  pilot.clips = [{...clip('a'), videoFile: 'a.mp4', posterFile: 'a.jpg'}];
+  pilot.clips[0].fullCampaign.processingVerifiedAt = '2026-11-08T13:00:00Z';
+  writeFileSync(input, JSON.stringify(pilot));
+  const assembler = fileURLToPath(new URL('../../scripts/assemble-observer-site.mjs', import.meta.url));
+  execFileSync(process.execPath, [assembler, `--manifest=${input}`, `--out=${output}`]);
+
+  const landing = readFileSync(join(output, 'index.html'), 'utf8');
+  const redirect = landing.match(/<meta http-equiv="refresh" content="0; url=([^"]+)">/);
+  assert.ok(redirect);
+  assert.equal(new URL(redirect[1], 'https://example.test/imperial_conquest_2/').href,
+    'https://example.test/imperial_conquest_2/play/?play=1');
+  assert.ok(landing.includes('href="./play/?play=1"'));
+  assert.match(readFileSync(join(output, 'watch/index.html'), 'utf8'), /Watch campaigns/);
+  assert.deepEqual(JSON.parse(readFileSync(join(output, 'watch/manifest.json'), 'utf8')), pilot);
+});
+
 test('native resolution and every decoded timestamp establish actual 1080p30',()=>{
   const source=probe();verifyCaptureProbe(source);assert.equal(verifyFrameTimes(source.frames,180),5400);
   const low=probe();low.streams[0].height=850;assert.throws(()=>verifyCaptureProbe(low));

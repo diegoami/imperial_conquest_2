@@ -11,7 +11,11 @@ if(manifest.clips.length!==1)throw Error('Only one pilot is authorized before ow
 for(const clip of manifest.clips)if(clip.src!==mediaUrl(clip.videoFile)||clip.poster!==mediaUrl(clip.posterFile)
     ||!Number.isFinite(Date.parse(clip.fullCampaign.processingVerifiedAt)))throw Error('Need the published media paths and verified YouTube processing');
 if(existsSync(output))throw Error('Do not overwrite an existing static payload');
-const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');mkdirSync(output,{recursive:true});
-for(const file of ['index.html','style.css','playlist.mjs','player.mjs'])copyFileSync(join(root,'web/observer',file),join(output,file));
-writeFileSync(join(output,'manifest.json'),JSON.stringify(manifest,null,2)+'\n');writeFileSync(join(output,'.nojekyll'),'');
+const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
+const watch=join(output,'watch');
+mkdirSync(watch,{recursive:true});
+copyFileSync(join(root,'web/pages/index.html'),join(output,'index.html'));
+for(const file of ['index.html','style.css','playlist.mjs','player.mjs'])copyFileSync(join(root,'web/observer',file),join(watch,file));
+writeFileSync(join(watch,'manifest.json'),JSON.stringify(manifest,null,2)+'\n');
+writeFileSync(join(output,'.nojekyll'),'');
 console.log(`Assembled one paired pilot: ${output}`);

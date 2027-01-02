@@ -5,6 +5,9 @@ on:
       generation:
         description: 'Generation of the existing verified observer pilot'
         required: true
+      game_tag:
+        description: 'Published game tag to keep when deploying a routing-only change'
+        required: false
 # One YouTube pilot first: no recurring capture or publication is enabled.
 permissions:
   contents: read
@@ -24,6 +27,11 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.game_tag && format('refs/tags/{0}', inputs.game_tag) || github.sha }}
+          path: rendered/pages-game-source
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -41,14 +49,13 @@ jobs:
           gh release download observer-media --repo "$GITHUB_REPOSITORY" --pattern "manifest-${GENERATION}.json" --dir rendered/public-manifest
           node scripts/assemble-observer-site.mjs --manifest="rendered/public-manifest/manifest-${GENERATION}.json" --out=rendered/observer-site
       - name: Add the browser game at /play/
+        working-directory: rendered/pages-game-source
         run: |
-          dotnet publish web/IC2.Web/IC2.Web.csproj -c Release -o rendered/pages-play
-          cp -a rendered/pages-play/wwwroot rendered/observer-site/play
-          test -f rendered/observer-site/index.html
-          test -f rendered/observer-site/manifest.json
-          test -f rendered/observer-site/play/index.html
-          test -d rendered/observer-site/play/_framework
-          node scripts/check-web-publish.mjs rendered/observer-site --pages
+          dotnet publish web/IC2.Web/IC2.Web.csproj -c Release -o "$RUNNER_TEMP/ic2-pages-play"
+          node scripts/check-web-publish.mjs "$RUNNER_TEMP/ic2-pages-play/wwwroot"
+          cp -a "$RUNNER_TEMP/ic2-pages-play/wwwroot" "$GITHUB_WORKSPACE/rendered/observer-site/play"
+      - name: Check the assembled Pages routes
+        run: node scripts/check-web-publish.mjs rendered/observer-site --pages-shell
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
