@@ -218,6 +218,7 @@ dl.inspection-facts > div { display: grid; grid-template-columns: minmax(90px, 1
     border-radius: 3px; box-shadow: 0 1px 2px var(--shadow);
     color: var(--accent); background: var(--panel-raised); font-weight: 600; text-decoration: none;
 }
+.campaign-links a { color: var(--text); }
 .desktop-download:hover, .campaign-links a:hover { border-color: var(--accent); background: var(--panel); text-decoration: none; }
 .campaign-cards { display: grid; gap: 12px; margin: 12px 0; max-height: min(440px, 52dvh); overflow: auto; padding: 3px; }
 .campaign-card {
