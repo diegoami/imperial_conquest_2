@@ -120,9 +120,9 @@ try {
     await page.waitForFunction(() => window.ic2.saves.read("italy-500bc", 0)?.summary.turn === 0);
     const initialState = await page.evaluate(() => JSON.parse(window.ic2.saves.read("italy-500bc", 0).text).save.state);
     const mapBox = await page.locator(".map-viewport").boundingBox();
-    const clickTile = (piece, button = "left", offsetY = 0) => page.mouse.click(
+    const clickTile = (piece, button = "left") => page.mouse.click(
         mapBox.x + mapBox.width / 2 + (piece.x + .5 - realmCamera.x) * realmCamera.scale,
-        mapBox.y + mapBox.height / 2 + (piece.y + .5 - realmCamera.y) * realmCamera.scale + offsetY,
+        mapBox.y + mapBox.height / 2 + (piece.y + .5 - realmCamera.y) * realmCamera.scale,
         { button }
     );
     const fact = key => page.locator(`[data-fact="${key}"] dd`);
@@ -148,7 +148,12 @@ try {
     assert.equal(await fact("fleet.supply").count(), 0);
     assert.equal(await fact("fleet.money").count(), 0);
 
-    await clickTile(initialState.cities.find(city => city.id === "roma"), "right", -16);
+    const romaMarker = await page.locator(".map-viewport").evaluate(canvas =>
+        window.ic2Map.readMarkers(canvas).find(marker => marker.kind === "city" && marker.id === "roma")?.box);
+    assert.ok(romaMarker, "Roma has a visible city marker");
+    // Click the upper-left part of the city marker, clear of the overlapping army at its lower right.
+    await page.mouse.click(mapBox.x + romaMarker.x + romaMarker.w / 4,
+        mapBox.y + romaMarker.y + romaMarker.h / 4, {button: "right"});
     await page.getByRole("heading", { name: "Mercenaries at Roma" }).waitFor();
     assert.equal(await page.locator("#force").inputValue(), "army-rome");
     await page.getByRole("button", { name: "City details", exact: true }).click();

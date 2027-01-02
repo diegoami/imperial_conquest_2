@@ -35,6 +35,37 @@ async function start(page) {
     await button(page, "Begin").click({ timeout: 60000 });
     await page.getByText("L3 Local", { exact: true }).waitFor();
     await page.getByRole("heading", { name: "Realm", exact: true }).waitFor();
+    await checkCampaignLinks(page);
+}
+
+async function checkCampaignLinks(page) {
+    const links = page.getByRole("navigation", { name: "Campaign links" });
+    const viewport = page.viewportSize();
+    const destinations = [
+        ["GitHub Pages", "https://diegoami.github.io/imperial_conquest_2/"],
+        ["Download desktop game", "https://github.com/diegoami/imperial_conquest_2/releases"]
+    ];
+    for (const [name, url] of destinations) {
+        const link = links.getByRole("link", { name });
+        assert.equal(await link.getAttribute("href"), url);
+        assert.equal(await link.getAttribute("target"), "_blank");
+        const bounds = await link.boundingBox();
+        assert.ok(bounds && bounds.height >= 44 && bounds.x >= 0 && bounds.y >= 0 &&
+            bounds.x + bounds.width <= viewport.width && bounds.y + bounds.height <= viewport.height,
+            `${name} remains visible during play at ${viewport.width}px`);
+    }
+
+    await links.getByRole("button", { name: "Settings", exact: true }).click();
+    const settings = page.getByRole("dialog", { name: "Settings" });
+    const mode = settings.getByLabel("Human field battles");
+    const original = await mode.inputValue();
+    for (const choice of ["Instant", "Tactical", original]) {
+        await mode.selectOption(choice);
+        await page.waitForFunction(value => window.ic2.battleMode.read() === value, choice);
+    }
+    assert.ok(!await settings.getByRole("button", { name: "Save slot 1" }).isVisible());
+    await settings.getByRole("button", { name: "Close settings" }).click();
+    await settings.waitFor({ state: "hidden" });
 }
 
 async function noHorizontalScroll(page) {

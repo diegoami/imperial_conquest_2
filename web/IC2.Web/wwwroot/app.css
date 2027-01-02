@@ -65,7 +65,13 @@
 html, body { height: 100%; margin: 0; }
 #app, .frame { height: 100%; }
 .frame { display: grid; grid-template-rows: var(--topbar) minmax(0, 1fr) var(--statusbar); min-width: 0; }
+.frame:has(> .campaign-links) { grid-template-rows: var(--topbar) auto minmax(0, 1fr) var(--statusbar); }
 .topbar { display: flex; align-items: center; gap: 12px; padding: 0 16px; background: var(--sea); border-bottom: 1px solid var(--line); white-space: nowrap; overflow: hidden; }
+.campaign-links {
+    display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 4px 8px;
+    padding: 2px 8px; background: var(--sea); border-bottom: 1px solid var(--line);
+}
+.campaign-links button { min-height: 44px; }
 .brand { font-family: var(--serif); font-size: 17px; font-weight: 500; letter-spacing: .02em; color: var(--accent); }
 .campaign, .stat { color: var(--muted); }
 .topbar .campaign { display: flex; align-items: baseline; gap: 5px; min-width: 0; white-space: nowrap; }
@@ -207,12 +213,13 @@ dl.inspection-facts > div { display: grid; grid-template-columns: minmax(90px, 1
 }
 .start-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
 .start-heading h1 { font: 500 30px var(--serif); letter-spacing: .02em; color: var(--accent); margin: 0; }
-.desktop-download {
+.desktop-download, .campaign-links a {
     min-height: 44px; padding: 8px 12px; border: 1px solid var(--muted); border-bottom-width: 3px;
     border-radius: 3px; box-shadow: 0 1px 2px var(--shadow);
     color: var(--accent); background: var(--panel-raised); font-weight: 600; text-decoration: none;
 }
-.desktop-download:hover { border-color: var(--accent); background: var(--panel); text-decoration: none; }
+.campaign-links a { color: var(--text); }
+.desktop-download:hover, .campaign-links a:hover { border-color: var(--accent); background: var(--panel); text-decoration: none; }
 .campaign-cards { display: grid; gap: 12px; margin: 12px 0; max-height: min(440px, 52dvh); overflow: auto; padding: 3px; }
 .campaign-card {
     display: grid; grid-template-columns: min(112px, 28%) minmax(0, 1fr); gap: 14px;
