@@ -5,8 +5,8 @@ on:
       generation:
         description: 'Generation of the existing verified observer pilot'
         required: true
-      game_tag:
-        description: 'Published game tag to keep when deploying a routing-only change'
+      game_ref:
+        description: 'Published game tag or an exact commit for the browser build'
         required: false
 # One YouTube pilot first: no recurring capture or publication is enabled.
 permissions:
@@ -29,7 +29,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.game_tag && format('refs/tags/{0}', inputs.game_tag) || github.sha }}
+          ref: ${{ inputs.game_ref || github.sha }}
           path: rendered/pages-game-source
           persist-credentials: false
       - uses: actions/setup-node@v4
