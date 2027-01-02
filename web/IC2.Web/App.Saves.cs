@@ -25,6 +25,7 @@ public partial class App
     private readonly string[] _slotNames = ["", "Slot 1", "Slot 2", "Slot 3"];
     private CameraPreference? _pendingCamera;
     private bool _saveMenu;
+    private bool _settingsOnly;
     private bool _loadMenu;
     private bool _hasSave;
     private bool _writeAutoOnDraw;
@@ -40,7 +41,15 @@ public partial class App
             _slotNames[index] = _slots.FirstOrDefault(slot => slot.Slot == index)?.Name ?? $"Slot {index}";
     }
 
-    private void OpenSaveMenu() => _saveMenu = true;
+    private void OpenSaveMenu() => ShowCampaignMenu(settingsOnly: false);
+
+    private void OpenSettingsMenu() => ShowCampaignMenu(settingsOnly: true);
+
+    private void ShowCampaignMenu(bool settingsOnly)
+    {
+        _settingsOnly = settingsOnly;
+        _saveMenu = true;
+    }
 
     private void CloseSaveMenu() => _saveMenu = false;
 

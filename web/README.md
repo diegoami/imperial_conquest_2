@@ -4,6 +4,8 @@ The Blazor WebAssembly app calls the production `GameSession` in the browser. It
 
 The browser autosaves at each turn start. **Save** writes the first named slot. **Menu** shows the autosave, all three slots, and file import and export. Continue restores the saved camera and selection. Export downloads the native engine save text. Slot names, camera and selection are stored separately in the browser.
 
+During play, **Settings → Human field battles** switches between **Tactical** for the battle board and **Instant** for quick results. The campaign bar keeps **GitHub Pages** and **Download** visible and opens both in separate tabs.
+
 Below 1100 px, use **Dock** to open the panel over the map. Below 800 px, it opens as a bottom sheet. On a touch screen, tap to select or preview, tap the destination again to issue the order, and use two fingers to pinch or drag. With keyboard focus on the map, use the arrow keys to place the cursor and **Enter** to select or order at that tile.
 
 The command strip below the map has buttons for zoom, fit, centring, capital, previous view, the next idle army, Undo and report navigation. The top bar and selection dock use labelled icons for campaign and unit orders.
