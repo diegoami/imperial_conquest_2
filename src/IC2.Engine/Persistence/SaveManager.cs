@@ -75,13 +75,13 @@ public static class SaveManager
     /// </para>
     /// </remarks>
     /// <exception cref="SaveWriteException">The file could not be written.</exception>
-    public static void WriteFile(string path, SaveGame save)
+    public static void WriteFile(string path, SaveGame save, bool overwrite = true)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         ArgumentNullException.ThrowIfNull(save);
 
         var text = Serialize(save);
-        var tempPath = path + ".tmp";
+        var tempPath = overwrite ? path + ".tmp" : $"{path}.{Guid.NewGuid():N}.tmp";
         try
         {
             var bytes = Encoding.UTF8.GetBytes(text);
@@ -91,7 +91,7 @@ public static class SaveManager
                 stream.Flush(flushToDisk: true);
             }
 
-            File.Move(tempPath, path, overwrite: true);
+            File.Move(tempPath, path, overwrite);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
         {

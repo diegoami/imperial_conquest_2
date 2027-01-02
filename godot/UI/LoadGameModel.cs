@@ -132,7 +132,8 @@ public static class LoadGameModel
     }
 
     /// <summary>Opens <paramref name="path"/>; every failure becomes a message naming the file.</summary>
-    public static Outcome Open(string path, GameDataRepository repository, HumanBattleMode humanBattles = HumanBattleMode.Instant)
+    public static Outcome Open(string path, GameDataRepository repository, HumanBattleMode humanBattles = HumanBattleMode.Instant,
+        Func<ResolvedSave, GameSession>? resumeStrategist = null)
     {
         var name = Path.GetFileName(path);
         try
@@ -144,7 +145,7 @@ public static class LoadGameModel
 
             return Path.GetExtension(path).ToLowerInvariant() switch
             {
-                ".json" => OpenJson(path, repository, humanBattles),
+                ".json" => OpenJson(path, repository, humanBattles, resumeStrategist),
                 ".sav" => OpenOriginal(path, repository, humanBattles),
                 _ => Fail(path, $"Could not open '{name}': only .json and .sav files can be loaded."),
             };
@@ -155,7 +156,8 @@ public static class LoadGameModel
         }
     }
 
-    private static Outcome OpenJson(string path, GameDataRepository repository, HumanBattleMode humanBattles)
+    private static Outcome OpenJson(string path, GameDataRepository repository, HumanBattleMode humanBattles,
+        Func<ResolvedSave, GameSession>? resumeStrategist)
     {
         var name = Path.GetFileName(path);
         ResolvedSave resolved;
@@ -176,6 +178,9 @@ public static class LoadGameModel
         {
             return Fail(path, $"Could not load '{name}': {ex.Message}");
         }
+
+        if (resolved.Save.StrategistObserver is not null && resumeStrategist is not null)
+            return new Outcome(resumeStrategist(resolved), null, path);
 
         return new Outcome(
             new GameSession(resolved.World, resolved.Ruleset, resolved.Scenario, resolved.Save)

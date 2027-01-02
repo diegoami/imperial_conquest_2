@@ -1,5 +1,8 @@
 using IC2.Engine.Model;
+using IC2.Engine.Core;
+using IC2.Engine.Persistence;
 using IC2.Engine.Presentation;
+using IC2.Engine.Serialization;
 using IC2.Experiments;
 using Xunit;
 
@@ -7,6 +10,51 @@ namespace IC2.Host.Tests.Experiments;
 
 public sealed class ObserverStrategistTests
 {
+    [Fact]
+    public void Macedonia_checkpoint_replays_the_same_orders_and_state_across_rounds()
+    {
+        var opening = Runner.Resolve("classical-mediterranean");
+        var trial = new CampaignTrial("macedonia", 60182, new("Macedonia"), new("map", "player", false, "legacy"));
+        var uninterrupted = trial.CreateObserver(opening);
+        uninterrupted.ObserverShowcaseId = "macedonia";
+
+        void CompareAfterRound(int from, int to)
+        {
+            while (uninterrupted.State.Calendar.TurnIndex < from)
+            {
+                var before = uninterrupted.State;
+                uninterrupted.Submit("observer-step");
+                Assert.NotSame(before, uninterrupted.State);
+            }
+
+            Assert.True(uninterrupted.TryBuildSaveGame(out var checkpoint, out var refusal), refusal);
+            var json = SaveManager.Serialize(checkpoint!);
+            var save = SaveManager.Load("macedonia.json", json, opening.World, opening.Ruleset);
+            Assert.Throws<MalformedGameDataException>(() => new GameSession(opening.World, opening.Ruleset, opening.Scenario, save));
+            var resumed = ObserverStrategist.Resume(new ResolvedSave(save, opening.World, opening.Ruleset, opening.Scenario));
+            Assert.True(resumed.IsObserverMode);
+            Assert.Equal("macedonia", resumed.ObserverStrategistNationId);
+            Assert.Equal("macedonia", resumed.ObserverShowcaseId);
+            Assert.True(resumed.ObserverTacticalBattles);
+            Assert.True(resumed.LegacyMapPeace);
+            Assert.Equal(ComputerBattleMode.Map, resumed.ComputerBattles);
+            Assert.Equal(GameStateHash.Compute(uninterrupted.State), GameStateHash.Compute(resumed.State));
+
+            while (uninterrupted.State.Calendar.TurnIndex < to)
+            {
+                var before = uninterrupted.State;
+                var expected = uninterrupted.Submit("observer-step");
+                var actual = resumed.Submit("observer-step");
+                Assert.NotSame(before, uninterrupted.State);
+                Assert.Equal(expected.Lines, actual.Lines);
+                Assert.Equal(GameStateHash.Compute(uninterrupted.State), GameStateHash.Compute(resumed.State));
+            }
+        }
+
+        CompareAfterRound(40, 80);
+        CompareAfterRound(160, 165);
+    }
+
     [Fact]
     public void Live_planning_follows_the_selected_battle_mode()
     {

@@ -19,6 +19,39 @@ The browser resolves each battle before updating the campaign map. Its counter i
 
 Use the [Godot .NET setup](../../README.md#quick-start) from a checkout that includes the showcase launcher. From the repository root in PowerShell, run `& $godot --path godot -- --observe-demo=macedonia`. The game waits on the opening map. Add its window to OBS, check audio levels, set the observer speed and choose **Start Recording** before pressing **Play**. Leave battles running to record the full tactics. Stop after **Verified conquest** and keep the console summary with the video. The [desktop instructions](live-observer.md#reproduce-a-browser-win-in-godot) include a fast verification command. The older [movie writer pilot](../observer-recordings.md) uses a separate workflow.
 
+### Record the tactical showcase in segments
+
+Use the same build for each clip. `--observe-until` is the absolute campaign round. The game stops after the movement and battle playback leading into that round. `--observe-save` writes a new native JSON checkpoint with the Strategist's plans and battle settings. A new clip can start from that file or from any earlier checkpoint. Map and battle presentation start fresh on load.
+
+From the repository root in PowerShell, create a folder for the clips and saves.
+
+```powershell
+$recording = Join-Path (Get-Location).Path 'rendered/macedonia-tactical'
+New-Item -ItemType Directory -Force -Path $recording | Out-Null
+$round40 = Join-Path $recording 'round-040.json'
+$round80 = Join-Path $recording 'round-080.json'
+```
+
+Record the first 40 rounds with the built-in Movie Maker.
+
+```powershell
+& $godot --path godot --windowed --resolution 1920x1080 --fixed-fps 30 `
+  --write-movie (Join-Path $recording 'round-000-040.ogv') -- `
+  --observe-demo=macedonia --observe-until=40 "--observe-save=$round40" `
+  --observe-autoplay --observe-quit
+```
+
+Resume that checkpoint and record through round 80.
+
+```powershell
+& $godot --path godot --windowed --resolution 1920x1080 --fixed-fps 30 `
+  --write-movie (Join-Path $recording 'round-040-080.ogv') -- `
+  "--observe-load=$round40" --observe-until=80 "--observe-save=$round80" `
+  --observe-autoplay --observe-quit
+```
+
+The exit finalizes the clip. Wait for `Observer segment complete` in the console, which reports the round, campaign hash and checkpoint path. For Bandicam or OBS, omit `--write-movie`, `--fixed-fps`, `--observe-autoplay` and `--observe-quit`. Start capture before pressing **Play**. Stop capture when the paused game reaches the boundary. To redo a clip, use the same starting checkpoint and a new filename for the output and any new checkpoint. The final clip can end early if the campaign reaches its conclusion before the requested boundary.
+
 ## Record the browser game in real time
 
 [Player reports](player-reports.md) are the default. To specify them explicitly, pass the URL `http://127.0.0.1:8781/?information=player` in quotes. The recorder uses the [restricted results](../../artifacts/experiments/staging/player-victories.json), checks the checkbox and winning hash, and adds `-player-focus` to filenames. To reproduce the earlier campaign-only recordings with exact Focus values, use `?information=campaign` and the historical `-player` suffix. In this mode `all` includes only verified restricted wins. Label the information setting in the video description. The [campaign-only references](../../web/IC2.Web/wwwroot/data/strategist-campaign.json) retain all nine starts. Rome and Media have no winning hash in this series. The original nine openings use full information.

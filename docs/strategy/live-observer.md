@@ -42,7 +42,7 @@ The showcase fixes Strategist v3 and Focus v3 with player reports on both maps a
 
 Start a **New Game**, choose a scenario, enable **Observer mode** on the seat screen, and choose **Strategist** for one civilization. Select **Start Game**, then **Play**. The other civilizations use the standard AI. Use **Pause** or **Next round** to inspect the map and **Watch civilizations** to change which movements are shown.
 
-The campaign stops when the Strategist wins, loses its seat, or reaches the scenario's limit. The result appears in the observer controls. Saving and resuming a Strategist observation is unavailable in v0.15.
+The campaign stops when the Strategist wins, loses its seat, or reaches the scenario's limit. The result appears in the observer controls. To continue another day, pause at a campaign boundary and choose **File → Save As**. Finish or skip any movement or tactical playback still on screen before saving. Save to a new native JSON file when you want to keep an earlier checkpoint. **Load Game** resumes the same Strategist and battle rules, paused. See the [segment recording commands](recording.md#record-the-tactical-showcase-in-segments).
 
 The default pairing is [Strategist v3](strategist-v3.md) for campaign decisions and [Focus v3](focus-v3-campaigns.md) for tactical battles. Quick battles and the Original Computer General use Strategist v2. Switching modes updates planning on the next Strategist turn and preserves campaign memory. The [sixteen-civilization evaluation](../../artifacts/experiments/strategist-v2/classical-evaluation.md) measured v2 with quick battles through the experimental host and verified 24 wins. The same report links the recorded Macedonia win, which is available to replay.
 

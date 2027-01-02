@@ -1539,6 +1539,9 @@ public sealed partial class GameSession
             return new[] { $"Could not load '{path}': {ex.Message}" };
         }
 
+        if (save.StrategistObserver is not null)
+            return new[] { "Open this Strategist checkpoint from Load Game in the desktop game." };
+
         ResumeFrom(save);
         return new[]
         {
@@ -1553,7 +1556,7 @@ public sealed partial class GameSession
     /// deterministic (the scenario id and the calendar's own turn index), never <c>DateTime.Now</c> or
     /// <c>Guid.NewGuid</c> — see this task's PR for why a wall-clock label was not needed here.
     /// </summary>
-    private SaveGame BuildSaveGame() => new(
+    private SaveGame BuildSaveGame(StrategistObserverCheckpoint? observer) => new(
         SchemaVersion: GameDataSchema.CurrentVersion,
         Id: $"{Scenario.Id}-turn-{State.Calendar.TurnIndex}",
         Label: $"{Scenario.Id}, turn {State.Calendar.TurnIndex}",
@@ -1570,7 +1573,8 @@ public sealed partial class GameSession
         NationRallyPoints: NationRallyPoints.Count == 0 ? null : NationRallyPoints,
         FleetRallyOrders: FleetRallyOrders.Count == 0 ? null : FleetRallyOrders,
         EmbeddedWorld: EmbeddedWorld,
-        EmbeddedScenario: EmbeddedScenario);
+        EmbeddedScenario: EmbeddedScenario,
+        StrategistObserver: observer);
 
     /// <summary>
     /// Everything after <paramref name="trimmedLine"/>'s first space, or <see langword="null"/> if there

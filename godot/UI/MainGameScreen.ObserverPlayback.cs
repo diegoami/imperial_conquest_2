@@ -106,7 +106,7 @@ public partial class MainGameScreen
         _observerManuallyPaused = true;
         ObserverPlayback.Pause();
         Session.CaptureObserverBattle = (a, b) => ObserverWatches(a) || ObserverWatches(b);
-        if (Demo is not null) return;
+        if (Demo is not null || ObserverCheckpointLoaded) return;
         Session.ObserverTacticalBattles = SettingsScreen.Current.ObserverTacticalBattles;
         Session.StrategistImprovedGeneral = SettingsScreen.Current.StrategistImprovedGeneral;
         Session.ComputerBattles = SettingsScreen.Current.ObserverComputerBattlesOnMap ? ComputerBattleMode.Map : ComputerBattleMode.Formula;

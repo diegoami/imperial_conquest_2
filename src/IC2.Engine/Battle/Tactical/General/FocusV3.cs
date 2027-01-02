@@ -6,6 +6,8 @@ namespace IC2.Engine.Battle.Tactical.General;
 /// <summary>Compare coordinated objectives through the next enemy reply, then play only the winning plan.</summary>
 public sealed class FocusV3(bool playerReports = false) : ITacticalGeneral
 {
+    internal bool UsesPlayerReports => playerReports;
+
     // Use a deterministic central draw for each exchange. Never inspect or advance the game's random stream.
     private sealed class Forecast : IBattleDraws
     {

@@ -8,6 +8,10 @@ namespace IC2.Slice.UI;
 public partial class MainGameScreen
 {
     public ObserverRunController ObserverPlayback { get; } = new();
+    public bool ObserverCheckpointLoaded { get; init; }
+    public int? ObserverSegmentEnd { get; init; }
+    public event Action? ObserverSegmentFinished;
+    private bool _observerSegmentFinished;
     public HBoxContainer ObserverControls { get; private set; } = null!;
     public Button ObserverPlayButton { get; private set; } = null!;
     public Button ObserverPauseButton { get; private set; } = null!;
@@ -59,7 +63,9 @@ public partial class MainGameScreen
         if (!Session.IsObserverMode || Session.IsGameOver || ActiveOverlay is not null && !IsAutomaticObserverOverlay) return;
         var resumeRound = _observerManuallyPaused && ObserverPlayback.StopAtTurn is not null;
         _observerManuallyPaused = false;
-        if (resumeRound) ObserverPlayback.Resume(); else ObserverPlayback.Play();
+        if (resumeRound) ObserverPlayback.Resume();
+        else if (!_observerSegmentFinished && ObserverSegmentEnd is { } round) ObserverPlayback.PlayUntil(round);
+        else ObserverPlayback.Play();
         RefreshObserverControls();
     }
 
@@ -117,6 +123,13 @@ public partial class MainGameScreen
             }
         }
         RefreshObserverControls();
+        if (!_observerSegmentFinished && ObserverSegmentEnd is { } end && ObserverAtBoundary
+            && (Session.State.Calendar.TurnIndex >= end || Session.IsGameOver))
+        {
+            _observerSegmentFinished = true;
+            ObserverPause();
+            ObserverSegmentFinished?.Invoke();
+        }
     }
 
     private string? _demoResult;

@@ -8,6 +8,20 @@ namespace IC2.Engine.Tests.Presentation;
 public sealed class ContinuousObserverTests
 {
     [Fact]
+    public void Segment_options_resume_a_checkpoint_and_require_a_new_output_at_a_round_boundary()
+    {
+        var input = Path.Combine(Path.GetTempPath(), "round-40.json");
+        var output = Path.Combine(Path.GetTempPath(), "round-80.json");
+        Assert.Equal(new ObserverLaunchOptions(Observe: true, LoadCheckpoint: input, StopAfterRound: 80,
+                SaveCheckpoint: output, QuitAfterCheckpoint: true, AutoPlaySegment: true),
+            ObserverLaunchOptions.Parse([$"--observe-load={input}", "--observe-until=80",
+                $"--observe-save={output}", "--observe-quit", "--observe-autoplay"]));
+        Assert.Throws<ArgumentException>(() => ObserverLaunchOptions.Parse([$"--observe-load={input}", "--observe-demo=macedonia"]));
+        Assert.Throws<ArgumentException>(() => ObserverLaunchOptions.Parse([$"--observe-load={input}", "--observe-until=80", $"--observe-save={input}"]));
+        Assert.Throws<ArgumentException>(() => ObserverLaunchOptions.Parse(["--observe-demo=macedonia", "--observe-until=40", "--observe-quit"]));
+    }
+
+    [Fact]
     public void Showcase_is_a_single_campaign_with_fixed_parameters()
     {
         Assert.Equal(new ObserverLaunchOptions(Observe: true, DemoNation: "macedonia", VerifyDemo: true),

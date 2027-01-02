@@ -1,7 +1,11 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 using IC2.Engine.Model;
 using IC2.Engine.Battle.Tactical.General;
+using IC2.Engine.Persistence;
 using IC2.Engine.Presentation;
+using IC2.Engine.Serialization;
 using IC2.Host;
 using IC2.Host.Campaigns;
 using IC2.Host.Orders;
@@ -13,6 +17,16 @@ public enum ArmyPreservation { Standard, Conservative, Guarded }
 /// <summary>Connects the benchmark player to the observer's live session without exposing game internals to it.</summary>
 public sealed class ObserverStrategist(GameSession session, string nationId, bool reinforcements = false, ArmyPreservation preservation = ArmyPreservation.Standard, bool playerReports = false, string? tune = null)
 {
+    private sealed record Checkpoint(int Sequence, bool Reinforcements, ArmyPreservation Preservation,
+        bool PlayerReports, string? Tune, Strategist.Memory Memory);
+
+    private static readonly JsonSerializerOptions CheckpointJson = new(GameJson.Options)
+    {
+        RespectRequiredConstructorParameters = true,
+        RespectNullableAnnotations = true,
+        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
+    };
+
     private readonly Strategist _player = new(Settings(preservation, tune), reinforcements: reinforcements) { Preservation = preservation };
     public static StrategistSettings Settings(ArmyPreservation preservation, string? tune)
     {
@@ -49,7 +63,22 @@ public sealed class ObserverStrategist(GameSession session, string nationId, boo
                 foreach (var recruit in command.Events.OfType<IC2.Engine.Recruitment.Commands.RecruitMobilized>())
                     observeRecruit(recruit);
             return result;
-        }));
+        }), driver.SavePlanner);
+    }
+
+    public static GameSession Resume(ResolvedSave saved) =>
+        new(saved.World, saved.Ruleset, saved.Scenario, saved.Save, RestorePlanner);
+
+    private JsonElement SavePlanner() => JsonSerializer.SerializeToElement(
+        new Checkpoint(_seq, reinforcements, preservation, playerReports, tune, _player.CaptureMemory()), CheckpointJson);
+
+    private static GameSession.ObserverStrategistDriver RestorePlanner(GameSession session, StrategistSeatCheckpoint seat)
+    {
+        var checkpoint = seat.Planner.Deserialize<Checkpoint>(CheckpointJson) ?? throw new JsonException("Missing Strategist planner.");
+        var driver = new ObserverStrategist(session, seat.NationId, checkpoint.Reinforcements,
+            checkpoint.Preservation, checkpoint.PlayerReports, checkpoint.Tune) { _seq = checkpoint.Sequence };
+        driver._player.RestoreMemory(checkpoint.Memory);
+        return new GameSession.ObserverStrategistDriver(driver.Turn, driver.SavePlanner);
     }
 
     public static bool UsesV3(GameSession session) =>

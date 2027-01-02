@@ -12,13 +12,6 @@ public sealed partial class GameSession
 
     public bool TryBuildSaveGame([NotNullWhen(true)] out SaveGame? save, [NotNullWhen(false)] out string? refusal)
     {
-        if (ObserverStrategistNationId is not null)
-        {
-            save = null;
-            refusal = "Live strategist observation cannot be saved yet.";
-            return false;
-        }
-
         if (_undoConclusion is not null)
         {
             save = null;
@@ -48,7 +41,15 @@ public sealed partial class GameSession
             return false;
         }
 
-        save = BuildSaveGame();
+        var observer = ObserverStrategistNationId is not null ? CaptureObserverCheckpoint() : null;
+        if (ObserverStrategistNationId is not null && observer is null)
+        {
+            save = null;
+            refusal = "The active Strategist cannot provide a save checkpoint.";
+            return false;
+        }
+
+        save = BuildSaveGame(observer);
         refusal = null;
         return true;
     }

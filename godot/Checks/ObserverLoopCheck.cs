@@ -40,6 +40,24 @@ public partial class ObserverLoopCheck : Control
                 && demo.Session.RepeatInterruptedTurn == false && demo.ObserverBattleChoice.Disabled
                 && demo.ObserverLoopChoice.Disabled && !demo.ObserverSpeedChoice.Disabled && SettingsScreen.Current == unusual,
                 "showcase locks historical rules but leaves speed adjustable and preferences intact");
+            var checkpointPath = Path.Combine(ProjectSettings.GlobalizePath("user://"), $"observer-check-{Guid.NewGuid():N}.json");
+            try
+            {
+                var initial = IC2.Engine.Core.GameStateHash.Compute(demo.Session.State);
+                demo.SaveAsForCheck(checkpointPath);
+                Check(File.Exists(checkpointPath), "Save As writes a native showcase checkpoint");
+                root.ShowLoadGame();
+                ((LoadGameScreen)root.CurrentScreen!).ContinueForCheck(checkpointPath);
+                if (root.CurrentScreen is MainGameScreen resumed)
+                {
+                    Check(resumed is { ObserverPresentationPaused: true, Demo.Nation: "macedonia" }
+                        && resumed.ObserverBattleChoice.Disabled && resumed.Session.ObserverTacticalBattles
+                        && IC2.Engine.Core.GameStateHash.Compute(resumed.Session.State) == initial,
+                        "Load Game resumes the same Macedonia showcase paused with its tactical settings");
+                }
+                else Check(false, "Load Game opens the native showcase checkpoint");
+            }
+            finally { if (File.Exists(checkpointPath)) File.Delete(checkpointPath); }
             root.ShowMainMenu();
             var pairs = (MainMenu)root.CurrentScreen!;
             pairs.FindChild("TwoSeatCampaigns", owned: false).EmitSignal(Button.SignalName.Pressed);
