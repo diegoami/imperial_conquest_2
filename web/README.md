@@ -58,7 +58,7 @@ The [publish scan](../scripts/check-web-publish.mjs) compares the packaged image
 
 ## Publish the preview
 
-The manual **Publish GitHub Pages** workflow packages the spectator page at the site root and the browser game at [`/play/`](https://diegoami.github.io/imperial_conquest_2/play/) in one Pages artifact. Supply the generation from the live spectator manifest to retain the same recording. Pages deploys those files to the repository's existing site.
+The manual **Publish GitHub Pages** workflow redirects the site root to the [campaign chooser at `/play/?play=1`](https://diegoami.github.io/imperial_conquest_2/play/?play=1) and serves the [recorded campaigns at `/watch/`](https://diegoami.github.io/imperial_conquest_2/watch/). Supply the generation from the live recording manifest. Use `game_ref` to build a published tag or a specific commit.
 
 The [browser design brief](../docs/design/web-brief.md) and [War Room mockups](../docs/design/web/08-annotated-screen-flow.svg) describe the playable release.
 

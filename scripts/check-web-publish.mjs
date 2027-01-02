@@ -6,8 +6,8 @@ import { brotliDecompressSync, gunzipSync } from "node:zlib";
 import { validateManifest } from "../web/observer/playlist.mjs";
 
 const [target, mode] = process.argv.slice(2);
-if (!target || (mode && mode !== "--pages"))
-    throw new Error("Usage: node scripts/check-web-publish.mjs <wwwroot-or-pages-root> [--pages]");
+if (!target || (mode && mode !== "--pages" && mode !== "--pages-shell"))
+    throw new Error("Usage: node scripts/check-web-publish.mjs <wwwroot-or-pages-root> [--pages|--pages-shell]");
 
 const repo = fileURLToPath(new URL("../", import.meta.url));
 const root = resolve(target);
@@ -148,16 +148,20 @@ function scanGame(directory) {
     checkShippedAssemblyVersions(directory);
 }
 
-if (mode === "--pages") {
-    const observer = new Set([".nojekyll", "index.html", "style.css", "playlist.mjs", "player.mjs", "manifest.json"]);
+if (mode === "--pages" || mode === "--pages-shell") {
+    const observer = new Set([".nojekyll", "index.html", ...["index.html", "style.css", "playlist.mjs", "player.mjs", "manifest.json"]
+        .map(file => `watch/${file}`)]);
     const files = filesUnder(root);
     for (const file of files.filter(file => !file.startsWith("play/"))) {
         assert.ok(observer.delete(file), `unexpected Pages shell file: ${file}`);
-        if (file === "manifest.json")
+        if (file === "watch/manifest.json")
             validateManifest(JSON.parse(readFileSync(join(root, file), "utf8")));
+        else if (file === "index.html")
+            assert.deepEqual(readFileSync(join(root, file)), readFileSync(join(repo, "web/pages/index.html")));
         else if (file !== ".nojekyll")
-            assert.deepEqual(readFileSync(join(root, file)), readFileSync(join(repo, "web/observer", file)));
+            assert.deepEqual(readFileSync(join(root, file)), readFileSync(join(repo, "web/observer", file.slice("watch/".length))));
     }
-    assert.equal(observer.size, 0, "verified observer shell is complete");
+    assert.equal(observer.size, 0, "verified Pages redirect and recordings are complete");
+    assert.ok(files.includes("play/index.html"), "the Pages redirect has a published game target");
 }
-scanGame(mode === "--pages" ? join(root, "play") : root);
+if (mode !== "--pages-shell") scanGame(mode === "--pages" ? join(root, "play") : root);
