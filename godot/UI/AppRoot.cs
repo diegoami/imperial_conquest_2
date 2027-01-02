@@ -172,6 +172,7 @@ public partial class AppRoot : Control
         var screen = new MainGameScreen { Session = session, Demo = demo, RepositoryRoot = GameDataContext.RepositoryRoot,
             AutoStartObserver = segment?.StopAfterRound is null ? demo is null || playDemo : segment.AutoPlaySegment,
             ObserverSegmentEnd = segment?.StopAfterRound, StartObserverLoop = loop, StartAtCapital = strategistNationId is not null, ObserverRecordingDirectory = recordingDirectory,
+            ObserverPanelsAtStart = segment?.SidePanels, ObserverMinimapAtStart = segment?.MinimapLayers,
             ObserverViewpointSeed = recordingDirectory is null ? null : unchecked((int)seed ^ (int)(seed >> 32)),
             ObserverFollowNationId = followNationId ?? strategistNationId };
         WireObserverRestart(screen, playerReports);
@@ -318,6 +319,7 @@ public partial class AppRoot : Control
             ObserverCheckpointLoaded = session.ObserverStrategistNationId is not null,
             ObserverFollowNationId = session.ObserverStrategistNationId,
             ObserverSegmentEnd = segment?.StopAfterRound, AutoStartObserver = segment?.AutoPlaySegment == true,
+            ObserverPanelsAtStart = segment?.SidePanels, ObserverMinimapAtStart = segment?.MinimapLayers,
         };
         ConfigureSegment(screen, segment);
         WireObserverRestart(screen);

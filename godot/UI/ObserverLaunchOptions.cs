@@ -1,11 +1,18 @@
 namespace IC2.Slice.UI;
 
+[Flags]
+public enum ObserverSidePanels { None = 0, Minimap = 1, Selection = 2, News = 4, Log = 8 }
+
+[Flags]
+public enum ObserverMinimapLayers { None = 0, Towns = 1, Armies = 2, Fleets = 4 }
+
 /// <summary>User arguments after Godot's -- separator. Ordinary startup remains menu-driven.</summary>
 public sealed record ObserverLaunchOptions(bool Observe = false, bool Loop = false,
     string? ScenarioId = null, ulong? Seed = null, string? RecordingDirectory = null, bool CompleteCampaign = false,
     string? FollowNationId = null, string? StrategistNationId = null, string? DemoNation = null, bool VerifyDemo = false,
     string? LoadCheckpoint = null, int? StopAfterRound = null, string? SaveCheckpoint = null,
-    bool QuitAfterCheckpoint = false, bool AutoPlaySegment = false)
+    bool QuitAfterCheckpoint = false, bool AutoPlaySegment = false,
+    ObserverSidePanels? SidePanels = null, ObserverMinimapLayers? MinimapLayers = null)
 {
     public static ObserverLaunchOptions Parse(IEnumerable<string> arguments)
     {
@@ -18,6 +25,8 @@ public sealed record ObserverLaunchOptions(bool Observe = false, bool Loop = fal
         var autoPlay = false;
         string? load = null, save = null;
         int? stop = null;
+        ObserverSidePanels? panels = null;
+        ObserverMinimapLayers? minimap = null;
         string? scenario = null, recording = null, follow = null, strategist = null;
         ulong? seed = null;
         foreach (var argument in arguments)
@@ -26,6 +35,10 @@ public sealed record ObserverLaunchOptions(bool Observe = false, bool Loop = fal
             else if (argument == "--observe-verify") verify = true;
             else if (argument == "--observe-quit") quit = true;
             else if (argument == "--observe-autoplay") autoPlay = true;
+            else if (argument.StartsWith("--observe-panels=", StringComparison.Ordinal))
+                panels = PresentationFlags<ObserverSidePanels>(argument, "--observe-panels=");
+            else if (argument.StartsWith("--observe-minimap=", StringComparison.Ordinal))
+                minimap = PresentationFlags<ObserverMinimapLayers>(argument, "--observe-minimap=");
             else if (argument.StartsWith("--observe-load=", StringComparison.Ordinal))
             {
                 load = CheckpointPath(argument, "--observe-load=");
@@ -95,7 +108,19 @@ public sealed record ObserverLaunchOptions(bool Observe = false, bool Loop = fal
             throw new ArgumentException("--observe-save requires a Strategist, showcase or checkpoint.");
         if (save is not null && load is not null && string.Equals(load, save, StringComparison.OrdinalIgnoreCase))
             throw new ArgumentException("Write the next checkpoint to a new file to keep the starting checkpoint.");
-        return new(observe, loop, scenario, seed, recording, complete, follow, strategist, demo, verify, load, stop, save, quit, autoPlay);
+        if ((panels is not null || minimap is not null) && (!observe || verify))
+            throw new ArgumentException("Observer panels and minimap layers require a playable observer session.");
+        return new(observe, loop, scenario, seed, recording, complete, follow, strategist, demo, verify, load, stop, save, quit, autoPlay, panels, minimap);
+    }
+
+    private static T PresentationFlags<T>(string argument, string prefix) where T : struct, Enum
+    {
+        var choices = argument[prefix.Length..].Split(',', StringSplitOptions.TrimEntries);
+        var names = Enum.GetNames<T>();
+        if (choices.Any(choice => !names.Contains(choice, StringComparer.OrdinalIgnoreCase))
+            || (choices.Length > 1 && choices.Contains("none", StringComparer.OrdinalIgnoreCase)))
+            throw new ArgumentException($"{prefix[..^1]} accepts {string.Join(", ", names.Select(name => name.ToLowerInvariant()))}.");
+        return Enum.Parse<T>(string.Join(',', choices), ignoreCase: true);
     }
 
     private static string CheckpointPath(string argument, string prefix)

@@ -22,6 +22,19 @@ public sealed class ContinuousObserverTests
     }
 
     [Fact]
+    public void Observer_presentation_options_select_panels_and_minimap_layers_explicitly()
+    {
+        var options = ObserverLaunchOptions.Parse(["--observe-demo=macedonia", "--observe-panels=minimap,news",
+            "--observe-minimap=towns,armies,fleets"]);
+        Assert.Equal(ObserverSidePanels.Minimap | ObserverSidePanels.News, options.SidePanels);
+        Assert.Equal(ObserverMinimapLayers.Towns | ObserverMinimapLayers.Armies | ObserverMinimapLayers.Fleets, options.MinimapLayers);
+        Assert.Equal(ObserverMinimapLayers.None, ObserverLaunchOptions.Parse(["--observe", "--observe-minimap=none"]).MinimapLayers);
+        Assert.Throws<ArgumentException>(() => ObserverLaunchOptions.Parse(["--observe-panels=minimap"]));
+        Assert.Throws<ArgumentException>(() => ObserverLaunchOptions.Parse(["--observe", "--observe-minimap=1"]));
+        Assert.Throws<ArgumentException>(() => ObserverLaunchOptions.Parse(["--observe", "--observe-panels=none,news"]));
+    }
+
+    [Fact]
     public void Showcase_is_a_single_campaign_with_fixed_parameters()
     {
         Assert.Equal(new ObserverLaunchOptions(Observe: true, DemoNation: "macedonia", VerifyDemo: true),

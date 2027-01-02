@@ -30,7 +30,10 @@ $recording = Join-Path (Get-Location).Path 'rendered/macedonia-tactical'
 New-Item -ItemType Directory -Force -Path $recording | Out-Null
 $round40 = Join-Path $recording 'round-040.json'
 $round80 = Join-Path $recording 'round-080.json'
+$recordingLayout = @('--observe-panels=minimap,news', '--observe-minimap=towns,armies,fleets')
 ```
+
+`--observe-panels` accepts `minimap`, `selection`, `news`, `log`, or `none`. `--observe-minimap` accepts `towns`, `armies`, `fleets`, or `none`. Separate multiple choices with commas. The marks are pinned to the Strategist's nation in a Strategist campaign, even when you inspect another nation. Pass the same layout flags to each clip. They do not change the campaign or your saved settings.
 
 Record the first 40 rounds with the built-in Movie Maker.
 
@@ -38,7 +41,7 @@ Record the first 40 rounds with the built-in Movie Maker.
 & $godot --path godot --windowed --resolution 1920x1080 --fixed-fps 30 `
   --write-movie (Join-Path $recording 'round-000-040.ogv') -- `
   --observe-demo=macedonia --observe-until=40 "--observe-save=$round40" `
-  --observe-autoplay --observe-quit
+  --observe-autoplay --observe-quit @recordingLayout
 ```
 
 Resume that checkpoint and record through round 80.
@@ -47,7 +50,7 @@ Resume that checkpoint and record through round 80.
 & $godot --path godot --windowed --resolution 1920x1080 --fixed-fps 30 `
   --write-movie (Join-Path $recording 'round-040-080.ogv') -- `
   "--observe-load=$round40" --observe-until=80 "--observe-save=$round80" `
-  --observe-autoplay --observe-quit
+  --observe-autoplay --observe-quit @recordingLayout
 ```
 
 The exit finalizes the clip. Wait for `Observer segment complete` in the console, which reports the round, campaign hash and checkpoint path. For Bandicam or OBS, omit `--write-movie`, `--fixed-fps`, `--observe-autoplay` and `--observe-quit`. Start capture before pressing **Play**. Stop capture when the paused game reaches the boundary. To redo a clip, use the same starting checkpoint and a new filename for the output and any new checkpoint. The final clip can end early if the campaign reaches its conclusion before the requested boundary.

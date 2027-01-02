@@ -442,6 +442,7 @@ public partial class MainGameScreen : Control
 
         _areaMapView = new AreaMapView
         {
+            HighlightNationId = ObserverMinimapAtStart is null ? null : Session.ObserverStrategistNationId ?? ObserverFollowNationId,
             DisplayStateSource = () => DisplayState,
             Table = CommandTable,
             AssetLoader = assetLoader,
@@ -590,6 +591,7 @@ public partial class MainGameScreen : Control
         else RevealLatestNewsIfReady();
         if (StartAtCapital) FocusInitialCapital();
         InitializeStrategicUndo();
+        ApplyObserverPresentationOptions();
         InitializeObserverLaunch();
     }
 
@@ -3007,7 +3009,8 @@ public partial class MainGameScreen : Control
         _lastKnownTurnIndex = turnIndex;
         if (turnStarted || !string.Equals(activeId, _lastKnownActiveNationId, StringComparison.Ordinal))
         {
-            if (Session.State.NationById(activeId)?.Control == SeatControl.Human && !Session.IsGameOver)
+            if ((!Session.IsObserverMode || ObserverPanelsAtStart is null)
+                && Session.State.NationById(activeId)?.Control == SeatControl.Human && !Session.IsGameOver)
             {
                 _latestNewsPending = true;
                 _newsLog.Visible = false; // Wait for the existing handoff/result routing.

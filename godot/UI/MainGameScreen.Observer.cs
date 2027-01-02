@@ -10,6 +10,8 @@ public partial class MainGameScreen
     public ObserverRunController ObserverPlayback { get; } = new();
     public bool ObserverCheckpointLoaded { get; init; }
     public int? ObserverSegmentEnd { get; init; }
+    public ObserverSidePanels? ObserverPanelsAtStart { get; init; }
+    public ObserverMinimapLayers? ObserverMinimapAtStart { get; init; }
     public event Action? ObserverSegmentFinished;
     private bool _observerSegmentFinished;
     public HBoxContainer ObserverControls { get; private set; } = null!;
@@ -22,6 +24,24 @@ public partial class MainGameScreen
     public Button ObserverReportsButton => _observerReportsButton;
     private Label _observerStatus = null!;
     private readonly List<string> _observerNationIds = new();
+
+    private void ApplyObserverPresentationOptions()
+    {
+        if (ObserverPanelsAtStart is { } panels)
+        {
+            Panels.SetOpen("Overview", panels.HasFlag(ObserverSidePanels.Minimap));
+            Panels.SetOpen("Object", panels.HasFlag(ObserverSidePanels.Selection));
+            Panels.SetOpen("News", panels.HasFlag(ObserverSidePanels.News));
+            Panels.SetOpen("Log", panels.HasFlag(ObserverSidePanels.Log));
+        }
+
+        if (ObserverMinimapAtStart is { } minimap)
+        {
+            AreaMapView.SetHighlight(AreaMapHighlightKind.Cities, minimap.HasFlag(ObserverMinimapLayers.Towns));
+            AreaMapView.SetHighlight(AreaMapHighlightKind.Armies, minimap.HasFlag(ObserverMinimapLayers.Armies));
+            AreaMapView.SetHighlight(AreaMapHighlightKind.Fleets, minimap.HasFlag(ObserverMinimapLayers.Fleets));
+        }
+    }
 
     private void BuildObserverControls(VBoxContainer root)
     {

@@ -58,6 +58,20 @@ public partial class ObserverLoopCheck : Control
                 else Check(false, "Load Game opens the native showcase checkpoint");
             }
             finally { if (File.Exists(checkpointPath)) File.Delete(checkpointPath); }
+            var presentation = ObserverLaunchOptions.Parse(["--observe-demo=macedonia", "--observe-panels=minimap,news",
+                "--observe-minimap=towns,armies,fleets"]);
+            root.StartObserverCampaign(false, demo: ObserverDemo.Load("macedonia"), segment: presentation);
+            var recording = (MainGameScreen)root.CurrentScreen!;
+            Check(recording.Panels.IsOpen("Overview") && recording.Panels.IsOpen("News")
+                && !recording.Panels.IsOpen("Object") && !recording.Panels.IsOpen("Log"),
+                "recording starts with only the requested side panels");
+            AreaMapHighlightKind[] layers = [AreaMapHighlightKind.Cities, AreaMapHighlightKind.Armies, AreaMapHighlightKind.Fleets];
+            var playerTiles = layers.SelectMany(layer => AreaMapHighlights.TilesFor(recording.Session.State, layer, "macedonia")).ToHashSet();
+            recording.SetViewedNation("rome");
+            Check(recording.AreaMapView.ActiveHighlightsForCheck.ToHashSet().SetEquals(layers)
+                && recording.AreaMapView.HighlightTilesForCheck.SetEquals(playerTiles),
+                "the recording minimap marks only the Strategist's towns, armies and fleets even when inspecting another nation");
+            Check(SettingsScreen.Current == unusual, "recording presentation flags leave user preferences intact");
             root.ShowMainMenu();
             var pairs = (MainMenu)root.CurrentScreen!;
             pairs.FindChild("TwoSeatCampaigns", owned: false).EmitSignal(Button.SignalName.Pressed);
