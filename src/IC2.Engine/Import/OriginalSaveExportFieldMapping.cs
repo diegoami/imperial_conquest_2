@@ -49,6 +49,7 @@ public static class OriginalSaveExportFieldMapping
             "original classical context", "The exporter requires the shipped classical world, scenario and faithful ruleset."),
         new(typeof(SaveGame), "State", Kind.Written, "OriginalSaveDocument", "The live state supplies the strategic document."),
         new(typeof(SaveGame), "Battle", Kind.Rejected, "battle block", "An open tactical battle refuses strategic SAV export."),
+        new(typeof(SaveGame), "StrategistObserver", Kind.Rejected, "none", "A live Strategist checkpoint requires the native save format."),
         new(typeof(SaveGame), "ArmyTravelTargets", Kind.Omitted, "none", "Campaign travel plans are reported but cannot be encoded by the original."),
         new(typeof(SaveGame), "RetreatSupplyPlans", Kind.Omitted, "none", "Per-unit recovery plans are reported but cannot be encoded by the original."),
         new(typeof(SaveGame), "FleetRallyOrders", Kind.Omitted, "none", "Campaign fleet journeys are explicitly reported as omitted."),

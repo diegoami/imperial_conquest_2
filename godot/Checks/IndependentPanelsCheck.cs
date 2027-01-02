@@ -87,6 +87,17 @@ public partial class IndependentPanelsCheck : Control
                         Check(bounds.Encloses(game.Panels.ToolbarMenu.GetGlobalRect()), "reopen controls remain inside screen");
                         if (mask == 0) mapWithoutPanels = game.MapView.Size.X;
                         else Check(game.MapView.Size.X < mapWithoutPanels, "visible panels consume only their column");
+                        if (mask == 5)
+                        {
+                            var overview = game.Panels.Frame("Overview");
+                            var news = game.Panels.Frame("News");
+                            var content = (Control)game.AreaMapView.GetParent();
+                            var scroller = (ScrollContainer)content.GetParent();
+                            Check(Math.Abs(scroller.Size.Y - content.GetCombinedMinimumSize().Y) <= 1
+                                && news.Size.Y > overview.Size.Y
+                                && Math.Abs(news.GetRect().End.Y - game.Panels.Size.Y) <= 1,
+                                "with the minimap and News alone, the minimap fits its content and News fills the rest");
+                        }
                         foreach (var id in Ids)
                         {
                             var frame = game.Panels.Frame(id);

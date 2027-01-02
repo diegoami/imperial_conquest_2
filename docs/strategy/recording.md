@@ -33,7 +33,7 @@ $round80 = Join-Path $recording 'round-080.json'
 $recordingLayout = @('--observe-panels=minimap,news', '--observe-minimap=towns,armies,fleets')
 ```
 
-`--observe-panels` accepts `minimap`, `selection`, `news`, `log`, or `none`. `--observe-minimap` accepts `towns`, `armies`, `fleets`, or `none`. Separate multiple choices with commas. The marks are pinned to the Strategist's nation in a Strategist campaign, even when you inspect another nation. Pass the same layout flags to each clip. They do not change the campaign or your saved settings.
+`--observe-panels` accepts `minimap`, `selection`, `news`, `log`, or `none`. When only the minimap and News are open, the minimap fits its content and News fills the rest of the column. `--observe-minimap` accepts `towns`, `armies`, `fleets`, or `none`. Separate multiple choices with commas. The marks are pinned to the Strategist's nation in a Strategist campaign, even when you inspect another nation. Pass the same layout flags to each clip. They do not change the campaign or your saved settings.
 
 Record the first 40 rounds with the built-in Movie Maker.
 
@@ -53,7 +53,9 @@ Resume that checkpoint and record through round 80.
   --observe-autoplay --observe-quit @recordingLayout
 ```
 
-The exit finalizes the clip. Wait for `Observer segment complete` in the console, which reports the round, campaign hash and checkpoint path. For Bandicam or OBS, omit `--write-movie`, `--fixed-fps`, `--observe-autoplay` and `--observe-quit`. Start capture before pressing **Play**. Stop capture when the paused game reaches the boundary. To redo a clip, use the same starting checkpoint and a new filename for the output and any new checkpoint. The final clip can end early if the campaign reaches its conclusion before the requested boundary.
+The exit finalizes the clip. Wait for `Observer segment complete` in the console, which reports the round, campaign hash and checkpoint path. The Windows package can also capture with `--write-movie` when you give it an `.avi` filename. AVI has a 4 GB limit per clip. Use the Godot editor build and `.ogv` for longer clips. [Godot Movie Maker formats](https://docs.godotengine.org/en/stable/tutorials/animation/creating_movies.html)
+
+For Bandicam or OBS, omit `--write-movie`, `--fixed-fps`, `--observe-autoplay` and `--observe-quit`. Start capture before pressing **Play**. Stop capture when the paused game reaches the boundary. To redo a clip, use the same starting checkpoint and a new filename for the output and any new checkpoint. The final clip can end early if the campaign reaches its conclusion before the requested boundary.
 
 ## Record the browser game in real time
 

@@ -6,8 +6,13 @@ namespace IC2.Slice.UI;
 public partial class StrategicPanels : VBoxContainer
 {
     private readonly Dictionary<string, (Control Frame, string Title, Action<bool>? Change, PanelResizeHandle? Divider)> _panels = new();
+    private ScrollContainer? _overviewScroll;
+    private Control? _overviewContent;
+    private bool _fitOverview;
     public MenuButton ViewMenu { get; } = new() { Text = "View", SwitchOnHover = true };
     public MenuButton ToolbarMenu { get; } = new() { Flat = false };
+
+    public override void _Ready() => Resized += FitOverview;
 
     public void SetToolbarHint(bool enabled) =>
         UiKit.SetHint(ToolbarMenu, "Panels\nShow or hide side panels and overview icons", enabled);
@@ -94,6 +99,12 @@ public partial class StrategicPanels : VBoxContainer
             column.AddChild(scroller);
             content.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             scroller.AddChild(content);
+            if (id == "Overview")
+            {
+                _overviewScroll = scroller;
+                _overviewContent = content;
+                content.MinimumSizeChanged += FitOverview;
+            }
         }
         else column.AddChild(content);
         _panels.Add(id, (frame, title, change, divider));
@@ -132,13 +143,30 @@ public partial class StrategicPanels : VBoxContainer
 
     private void SyncDividers()
     {
+        if (_overviewScroll is not null)
+        {
+            var overview = Frame("Overview");
+            _fitOverview = overview.Visible && _panels.TryGetValue("News", out var news) && news.Frame.Visible
+                && _panels.Values.Count(panel => panel.Frame.Visible) == 2;
+            overview.SizeFlagsVertical = _fitOverview ? SizeFlags.Fill : SizeFlags.ExpandFill;
+            FitOverview();
+        }
+
         var hasVisiblePanel = false;
         foreach (var panel in _panels.Values.OrderBy(panel => panel.Frame.GetIndex()))
         {
             if (panel.Divider is { } divider)
-                divider.Visible = hasVisiblePanel && panel.Frame.Visible;
+                divider.Visible = !_fitOverview && hasVisiblePanel && panel.Frame.Visible;
             hasVisiblePanel |= panel.Frame.Visible;
         }
+    }
+
+    private void FitOverview()
+    {
+        if (_overviewScroll is null || _overviewContent is null) return;
+        // Keep the entire minimap when it fits. On a short window it can scroll and News still has room.
+        var height = _fitOverview ? Math.Min(_overviewContent.GetCombinedMinimumSize().Y, Size.Y / 2) : 0;
+        _overviewScroll.CustomMinimumSize = new Vector2(0, height);
     }
 
     private Action<float>? BeginPanelResize(Control below)
