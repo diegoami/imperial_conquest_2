@@ -3,6 +3,7 @@ using IC2.Engine.Battle;
 using IC2.Engine.Battle.Commands;
 using IC2.Engine.Cities.Capture;
 using IC2.Engine.Core;
+using IC2.Engine.Diplomacy;
 using IC2.Engine.Diplomacy.Commands;
 using IC2.Engine.Economy;
 using IC2.Engine.Economy.Commands;
@@ -531,7 +532,7 @@ public sealed partial class GameSession
         var (reason, conqueror) = classified ?? FallReasonOf(fallen);
         var endCityCount = State.Cities.Count(
             c => string.Equals(c.Owner, fallen.Id, StringComparison.Ordinal));
-        _pendingSeatFalls.Add(new SeatFall(
+        var fall = new SeatFall(
             fallen.Id,
             reason,
             conqueror,
@@ -540,7 +541,13 @@ public sealed partial class GameSession
             State.Calendar.YearBc,
             fallen.Wealth,
             endCityCount,
-            endTreasury));
+            endTreasury);
+        _pendingSeatFalls.Add(fall);
+        if (IsProgrammedObserverSeat(fallen.Id)
+            && reason is SeatFallReason.Unpaid or SeatFallReason.Unpopularity or SeatFallReason.Conquered)
+        {
+            _observerStrategistFalls.TryAdd(fallen.Id, new(fall, State.Calendar.TurnIndex, fallen.Unity, Deposition.DebtLimit(fallen, Ruleset)));
+        }
         return true;
     }
 
@@ -781,6 +788,8 @@ public sealed partial class GameSession
     /// #719: leader names the players typed at New Game, by nation id, replacing the leader the New Game draw
     /// picked. A blank name keeps the drawn one. <see langword="null"/> renames nobody.
     /// </param>
+    /// <param name="pair">The optional prepared Classical opening.</param>
+    /// <param name="jointAlliance">Whether the two seats share a permanent pact while player-controlled.</param>
     /// <param name="humanBattles">The field battle mode, applied before the opening AI lap.</param>
     /// <exception cref="ArgumentException">
     /// <paramref name="humanSeatNationId"/> names a nation <paramref name="scenario"/> assigns no seat to.
@@ -789,7 +798,7 @@ public sealed partial class GameSession
         World world, Ruleset ruleset, Scenario scenario, ulong? seedOverride = null,
         string? humanSeatNationId = null, IReadOnlyDictionary<string, string>? leaderNames = null,
         World? embeddedWorld = null, Scenario? embeddedScenario = null,
-        HumanBattleMode humanBattles = HumanBattleMode.Instant)
+        HumanBattleMode humanBattles = HumanBattleMode.Instant, CampaignPair? pair = null, bool jointAlliance = false)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(ruleset);
@@ -812,6 +821,7 @@ public sealed partial class GameSession
 
         _humanSeatNationId = humanSeatNationId;
         _isWatchMode = humanSeatNationId is null && !scenario.Seats.Any(s => s.Control == SeatControl.Human);
+        _observerCampaignPair = _isWatchMode ? pair : null;
 
         if (humanSeatNationId is not null)
         {
@@ -838,6 +848,9 @@ public sealed partial class GameSession
 
         var initial = GameStateFactory.CreateInitial(world, ruleset, scenario);
         State = seedOverride.HasValue ? initial with { RandomSeed = seedOverride.Value } : initial;
+
+        if (jointAlliance && pair is null) throw new ArgumentException("Joint alliance requires a campaign pair.");
+        if (pair is not null) State = pair.Prepare(State, Ruleset, jointAlliance);
 
         // T56 (bug #457), rework round 1 (R1; Owns widened on #229, 2026-10-09): the New Game mercenary
         // fill — one restock pass over the 50 empty slots, the original's single FUN_00449130 call that
@@ -1035,9 +1048,8 @@ public sealed partial class GameSession
     [System.Diagnostics.CodeAnalysis.MemberNotNull(nameof(State))]
     private void ResumeFrom(SaveGame save)
     {
-        ObserverStrategistNationId = null;
-        ObserverStrategistEnding = null;
-        _observerStrategistTurn = null;
+        ResetObserverStrategists();
+        _observerCampaignPair = null;
         ArgumentNullException.ThrowIfNull(save);
         ClearStrategicUndo();
 

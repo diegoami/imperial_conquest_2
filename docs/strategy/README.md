@@ -1,5 +1,7 @@
 # Winning campaigns
 
+[Classical Watch catalogue and two-seat starts](classical-campaign-research.md)
+
 [Guard in live Focus v3 campaigns](guard.md)
 
 [Armies caught between turns and the rescue experiment](rescue.md)

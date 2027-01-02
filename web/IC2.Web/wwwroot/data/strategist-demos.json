@@ -3,54 +3,180 @@
     "nation": "carthage",
     "seed": 58172,
     "round": 355,
-    "finalStateHash": "848404786ff4bc5590ffbd9f46f037fed377983e24a3d3aee7e03fd733a17e08"
+    "finalStateHash": "848404786ff4bc5590ffbd9f46f037fed377983e24a3d3aee7e03fd733a17e08",
+    "profile": {
+      "name": "standard",
+      "preservation": "standard"
+    },
+    "rules": {
+      "computerBattles": "map",
+      "information": "player",
+      "repeatTurn": false,
+      "computerPeace": "legacy"
+    },
+    "outcome": "Won",
+    "finalTowns": 334,
+    "peakTowns": 334,
+    "replayStatus": "Verified"
   },
   {
     "nation": "ptolemaic",
     "seed": 102039693,
     "round": 351,
-    "finalStateHash": "b3c4b168493df5b98a51bb3b9a940211cac188c8832f49f4f7fab34c7361daf2"
+    "finalStateHash": "b3c4b168493df5b98a51bb3b9a940211cac188c8832f49f4f7fab34c7361daf2",
+    "profile": {
+      "name": "standard",
+      "preservation": "standard"
+    },
+    "rules": {
+      "computerBattles": "map",
+      "information": "player",
+      "repeatTurn": false,
+      "computerPeace": "legacy"
+    },
+    "outcome": "Won",
+    "finalTowns": 334,
+    "peakTowns": 334,
+    "replayStatus": "Verified"
   },
   {
     "nation": "seleucid",
     "seed": 102039693,
     "round": 345,
-    "finalStateHash": "601af1a0f3a140f0e5a3320cf8afdc3f2287b5f52ad727c56f7c47a803044ec2"
+    "finalStateHash": "601af1a0f3a140f0e5a3320cf8afdc3f2287b5f52ad727c56f7c47a803044ec2",
+    "profile": {
+      "name": "standard",
+      "preservation": "standard"
+    },
+    "rules": {
+      "computerBattles": "map",
+      "information": "player",
+      "repeatTurn": false,
+      "computerPeace": "legacy"
+    },
+    "outcome": "Won",
+    "finalTowns": 334,
+    "peakTowns": 334,
+    "replayStatus": "Verified"
   },
   {
     "nation": "greece",
     "seed": 59151,
     "round": 379,
-    "finalStateHash": "cac8ec2e9e42a4c9e1461787c5b6587c1f85b517377bcd7f531d57ef8d0f2863"
+    "finalStateHash": "cac8ec2e9e42a4c9e1461787c5b6587c1f85b517377bcd7f531d57ef8d0f2863",
+    "profile": {
+      "name": "standard",
+      "preservation": "standard"
+    },
+    "rules": {
+      "computerBattles": "map",
+      "information": "player",
+      "repeatTurn": false,
+      "computerPeace": "legacy"
+    },
+    "outcome": "Won",
+    "finalTowns": 334,
+    "peakTowns": 334,
+    "replayStatus": "Verified"
   },
   {
     "nation": "media",
     "seed": 59151,
     "round": 452,
-    "finalStateHash": "26b185ec570c0c608873aa03e22cd545ef8e221084fd4492738ac56c9d33a03f"
+    "finalStateHash": "26b185ec570c0c608873aa03e22cd545ef8e221084fd4492738ac56c9d33a03f",
+    "profile": {
+      "name": "standard",
+      "preservation": "standard"
+    },
+    "rules": {
+      "computerBattles": "map",
+      "information": "player",
+      "repeatTurn": false,
+      "computerPeace": "legacy"
+    },
+    "outcome": "Won",
+    "finalTowns": 334,
+    "peakTowns": 334,
+    "replayStatus": "Verified"
   },
   {
     "nation": "rome",
     "seed": 937054015,
     "round": 306,
-    "finalStateHash": "1739ac338d4266ba8ef93bc0ae9b4abbf87420aacdc0ee261de56c56de75d2be"
+    "finalStateHash": "1739ac338d4266ba8ef93bc0ae9b4abbf87420aacdc0ee261de56c56de75d2be",
+    "profile": {
+      "name": "standard",
+      "preservation": "standard"
+    },
+    "rules": {
+      "computerBattles": "map",
+      "information": "player",
+      "repeatTurn": false,
+      "computerPeace": "legacy"
+    },
+    "outcome": "Won",
+    "finalTowns": 334,
+    "peakTowns": 334,
+    "replayStatus": "Verified"
   },
   {
     "nation": "armenia",
     "seed": 308837099,
     "round": 402,
-    "finalStateHash": "e383ce19691ff8f7479f573243dd7d54551f709c437bc17259cf135902192549"
+    "finalStateHash": "e383ce19691ff8f7479f573243dd7d54551f709c437bc17259cf135902192549",
+    "profile": {
+      "name": "standard",
+      "preservation": "standard"
+    },
+    "rules": {
+      "computerBattles": "map",
+      "information": "player",
+      "repeatTurn": false,
+      "computerPeace": "legacy"
+    },
+    "outcome": "Won",
+    "finalTowns": 334,
+    "peakTowns": 334,
+    "replayStatus": "Verified"
   },
   {
     "nation": "bithynia",
     "seed": 62002,
     "round": 475,
-    "finalStateHash": "674ff7638628323ac4f7f82985302edd20fbf3f65f2bb86c37c05647e1557989"
+    "finalStateHash": "674ff7638628323ac4f7f82985302edd20fbf3f65f2bb86c37c05647e1557989",
+    "profile": {
+      "name": "standard",
+      "preservation": "standard"
+    },
+    "rules": {
+      "computerBattles": "map",
+      "information": "player",
+      "repeatTurn": false,
+      "computerPeace": "legacy"
+    },
+    "outcome": "Won",
+    "finalTowns": 334,
+    "peakTowns": 334,
+    "replayStatus": "Verified"
   },
   {
     "nation": "macedonia",
     "seed": 60182,
     "round": 444,
-    "finalStateHash": "4684847642500e7fd218d940fa4b567b52ec2db0fdc8b7a7a2707a8e6754c211"
+    "finalStateHash": "4684847642500e7fd218d940fa4b567b52ec2db0fdc8b7a7a2707a8e6754c211",
+    "profile": {
+      "name": "standard",
+      "preservation": "standard"
+    },
+    "rules": {
+      "computerBattles": "map",
+      "information": "player",
+      "repeatTurn": false,
+      "computerPeace": "legacy"
+    },
+    "outcome": "Won",
+    "finalTowns": 334,
+    "peakTowns": 334,
+    "replayStatus": "Verified"
   }
 ]

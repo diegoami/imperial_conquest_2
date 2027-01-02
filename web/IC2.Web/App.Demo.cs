@@ -11,9 +11,10 @@ namespace IC2.Web;
 public partial class App
 {
     private const string DemoScenario = "classical-mediterranean";
-    private sealed record DemoOpening(string Nation, ulong Seed, int Round, string FinalStateHash);
-    private DemoOpening[] _demoOpenings = [];
-    private DemoOpening _demo = default!;
+    private sealed record CampaignResearch(CampaignWatchEntry[] Campaigns, JointCampaignStart[] JointStarts);
+    private CampaignResearch _research = new([], []);
+    private CampaignWatchEntry[] _demoOpenings = [];
+    private CampaignWatchEntry _demo = default!;
     private string? _demoFinalHash;
 
     private static readonly int[] DemoBattleSpeeds = [25, 50, 100, 200, 400, 800];
@@ -53,12 +54,12 @@ public partial class App
         }
     }
 
-    private string DemoReplayLink => $"?demo={HumanNation}&information={(_campaignOnly ? "campaign" : _playerReports ? "player" : "full")}" +
+    private string DemoReplayLink => $"?demo={_demo.Id}&information={(_campaignOnly ? "campaign" : _playerReports ? "player" : "full")}" +
         $"&computer-battles={_demoComputers}&repeat-turn={(_demoRepeat ? "on" : "off")}" + (_showBattles ? "&show-battles=on" : "");
     private async Task ChangeRules(string mode, bool repeat)
     {
         PauseDemo();
-        await JS.InvokeVoidAsync("ic2.openDemo", _demo.Nation, null, mode, repeat ? "on" : "off");
+        await JS.InvokeVoidAsync("ic2.openDemo", _demo.Id, null, mode, repeat ? "on" : "off");
     }
 
     private async Task SaveDemoPace() =>
@@ -81,7 +82,8 @@ public partial class App
     private async Task ChangeDemo(ChangeEventArgs args)
     {
         PauseDemo();
-        await JS.InvokeVoidAsync("ic2.openDemo", args.Value);
+        var entry = _demoOpenings.FirstOrDefault(entry => entry.Id == args.Value?.ToString());
+        await JS.InvokeVoidAsync("ic2.openDemo", args.Value, null, "recorded", null, entry?.Key is not null);
     }
 
     private CancellationTokenSource? _demoPlayback;
@@ -99,36 +101,44 @@ public partial class App
         {
             var campaign = Campaigns.Single(entry => entry.Id == DemoScenario);
             var opening = await LoadOpening(campaign);
-            _playerReports = await JS.InvokeAsync<bool>("ic2.playerReports");
-            _campaignOnly = await JS.InvokeAsync<bool>("ic2.campaignOnly");
-            var catalog = _playerReports && !_campaignOnly ? "strategist-demos" : "strategist-historical";
-            _demoOpenings = await Http.GetFromJsonAsync<DemoOpening[]>($"data/{catalog}.json")
+            var information = await JS.InvokeAsync<string?>("ic2.demoInformation");
+            _playerReports = information != "full";
+            _campaignOnly = information == "campaign";
+            var catalog = _campaignOnly ? "strategist-campaign" : _playerReports ? "strategist-demos" : "strategist-historical";
+            _demoOpenings = await Http.GetFromJsonAsync<CampaignWatchEntry[]>($"data/{catalog}.json")
                 ?? throw new InvalidOperationException("The demo catalog is unavailable.");
+            _demoOpenings = CampaignWatchEntry.WatchOrder(_demoOpenings.Concat(_research.Campaigns)).ToArray();
             var requested = await JS.InvokeAsync<string?>("ic2.demoNation");
-            _demo = _demoOpenings.FirstOrDefault(d => d.Nation == requested) ?? _demoOpenings.First();
+            _demo = _demoOpenings.FirstOrDefault(d => d.Id == requested) ?? _demoOpenings.First();
             _demoFinalHash = null;
             _demoArmyNation = null;
             var nation = _demo.Nation;
-            var scenario = opening.Scenario with
-            {
-                Seats = ValueList.From(opening.Scenario.Seats.Select(seat => seat with { Control = SeatControl.Ai })),
-            };
             var rules = await JS.InvokeAsync<string[]>("ic2.demoRules");
             _showBattles = await JS.InvokeAsync<bool>("ic2.showBattles");
             var pace = await JS.InvokeAsync<int[]>("ic2.demoPace");
             if (pace[0] is >= 350 and <= 30000) _demoDelay = pace[0];
             if (DemoBattleSpeeds.Contains(pace[1])) _demoBattlePercent = pace[1];
-            _demoComputers = rules[0];
-            _demoRepeat = rules[1] == "on";
-            var session = new GameSession(opening.World, opening.Ruleset, scenario, seedOverride: _demo.Seed)
+            var selection = _demo.Start(_campaignOnly ? "campaign" : _playerReports ? "player" : "full");
+            var simulation = selection.Rules;
+            if (information is "full" or "player" or "campaign")
+                simulation = simulation with { Information = information };
+            _playerReports = simulation.PlayerReports;
+            _campaignOnly = simulation.Information == "campaign";
+            _demoComputers = rules[0] is "recorded"
+                ? simulation.ComputerPeace == "legacy" ? "showcase" : simulation.ComputerBattles
+                : rules[0];
+            _demoRepeat = rules[1] == "recorded" ? simulation.RepeatTurn : rules[1] == "on";
+            selection = selection with
             {
-                ObserverTacticalBattles = true,
-                CaptureObserverBattle = (a, b) => _showBattles && (a == nation || b == nation),
-                ComputerBattles = _demoComputers == "formula" ? ComputerBattleMode.Formula : ComputerBattleMode.Map,
-                RepeatInterruptedTurn = _demoRepeat,
-                LegacyMapPeace = _demoComputers == "showcase",
+                Rules = simulation with
+                {
+                    ComputerBattles = _demoComputers == "formula" ? "formula" : "map",
+                    RepeatTurn = _demoRepeat,
+                    ComputerPeace = _demoComputers == "showcase" ? "legacy" : "auto",
+                },
             };
-            ObserverStrategist.Attach(session, nation, playerReports: _playerReports, campaignOnly: _campaignOnly);
+            var session = selection.CreateObserver(opening);
+            session.CaptureObserverBattle = (a, b) => _showBattles && (a == nation || b == nation);
             HumanNation = nation;
             AttachSession(session);
             session.StrategicUndoEnabled = false;

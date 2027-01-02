@@ -210,9 +210,10 @@ public sealed class QuarterlyEconomySystemTests
         // south's regular-only army on south's own fleet too: south never deserts (regulars are paid from
         // the treasury, never the purse), so it survives the same quarter boundary still aboard.
         var armies = state.Armies.Select(a => a.Id == northArmyBefore.Id
-            ? a with { Money = 0, Units = ValueList.Of(mercenary), AboardFleetId = northFleet.Id }
+            ? a with { Money = 0, Units = ValueList.Of(mercenary), AboardFleetId = northFleet.Id,
+                X = northFleet.X, Y = northFleet.Y, CoveredTileCode = null }
             : a.Id == southArmyBefore.Id
-                ? a with { AboardFleetId = southFleet.Id, CoveredTileCode = null }
+                ? a with { AboardFleetId = southFleet.Id, X = southFleet.X, Y = southFleet.Y, CoveredTileCode = null }
                 : a);
         var fleets = state.Fleets.Select(f => f.Id == northFleet.Id
             ? f with { CarriedArmyId = northArmyBefore.Id }

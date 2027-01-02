@@ -307,6 +307,20 @@ twice, so nothing may key templates by city and label. Template 200 is never dra
 | `troopsBase` | integer | Yes | The troops *base*: an offer is 1.5×–3× this value, capped at the type's standard battalion size. |
 | `qualityBase` | integer | Yes | The quality base: an offer's quality is this value or one above it, clamped to 5–9. |
 
+#### Regional campaigns from v0.15
+
+Run `node scripts/author-mercenaries.mjs` after changing regional cities.
+Use `--check` to verify the committed tables. Each of the 19 regional worlds has 200
+designed entries. Each owner gets a site in its largest town, then other towns enter
+in descending population order, cycling on smaller maps. The shuffled mix has 90 light
+infantry, 40 light cavalry, 30 heavy infantry, 30 archers and 10 heavy cavalry entries.
+These are game design choices, not historical estimates.
+
+The update keeps existing world IDs. New games draw at creation. Loading an older
+campaign preserves its saved pool until the ordinary quarterly restock. Subsequent
+draws and campaign hashes can differ. Use the old build and data to reproduce earlier
+regional results. Classical and the example worlds keep their previous data.
+
 ### Weather centres
 
 `weatherCentres` (T81), when present, is an array of the tiles the weekly rough-sea overlay rolls around, in the original's DAT order (the DAT's table at `0x1F876`, 20 records), which is the order of the weekly roll's draws. The shipped classical world carries all 20; the toy worlds carry none, and a world without centres has no weather. Each centre is at least `economy.weather.clearRadiusTiles` from every map edge in the original; the engine bounds-checks every painted cell regardless.

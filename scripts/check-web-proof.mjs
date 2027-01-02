@@ -237,7 +237,8 @@ try {
     assert.ok(pins.length > 0);
     for (const [description, x, y] of [
         ["Etruscans moved an army to (92, 101).", 92, 101],
-        ["Etruscans moved an army near Caere.", 91, 102]
+        // #2198: Italy's initial hire pool changes the seeded second step.
+        ["Etruscans moved an army near Caere.", 92, 102]
     ]) {
         const row = page.locator("[data-report-entry]").filter({ hasText: description });
         const number = Number(await row.getAttribute("data-report-entry"));

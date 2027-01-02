@@ -87,9 +87,11 @@ The strategic screen's **Overview map**, **Selected object**, **News** and **Log
 shows or hides each right-side panel. Each panel also has a close button. The strip remains
 available when all panels are hidden; hiding all gives the width back to the map. F12 hides
 or shows the whole column while preserving the selected combination. Opening a panel from
-the strip reveals the column. News close retains its existing dismissal behavior. Log keeps
-the last 100 complete command/activity result blocks, newest at the bottom, and lets you
-scroll back or select/copy text. Empty replies add no entry. It keeps receiving results while
+the strip reveals the column. News close retains its existing dismissal behavior. Week and
+year headings in News use the current theme's accent colour. Log keeps the last 100
+displayed command/activity result blocks, newest at the top. Scroll down for
+older results or select text to copy. Routine weather lines and turns with zero AI orders
+are omitted. Empty replies add no entry. The Log keeps receiving results while
 hidden. History is temporary, outside saves, and clears when the viewing player changes or
 you switch between observer and player view; it is separate from News and battle history.
 

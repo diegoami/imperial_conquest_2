@@ -69,7 +69,8 @@ def main():
         report = REPORT.with_name('player-victories.json')
     args.folder.mkdir(parents=True, exist_ok=True)
     catalog = CATALOG if args.information == 'player' else CATALOG.with_name('strategist-historical.json')
-    entries = json.loads(catalog.read_text())
+    keys = ('nation', 'seed', 'round', 'finalStateHash')
+    entries = [{key: entry[key] for key in keys} for entry in json.loads(catalog.read_text())]
     check(len({d['nation'] for d in entries}) == len(entries) and entries, CATALOG)
     runs = [verify(d, args.folder.resolve(), args.dll.resolve() if args.dll else None, args.information) for d in entries]
     check(len({d['engineSource'] for d in runs}) == 1, args.folder)

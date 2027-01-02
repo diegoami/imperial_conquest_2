@@ -265,6 +265,60 @@ public sealed class SeatFallOutputTests
         });
     }
 
+    [Theory]
+    [InlineData(600, -1_000, SeatFallReason.Unpaid, "unpaid army")]
+    [InlineData(399, 500, SeatFallReason.Unpopularity, "low unity")]
+    public void Observer_keeps_the_figures_before_deposition(
+        int unity, int treasury, SeatFallReason reason, string ending)
+    {
+        var world = Toy.World with
+        {
+            Nations = ValueList.From(Toy.World.Nations.Select(n =>
+                n.Id == "north" ? n with { Unity = unity, Treasury = treasury } : n)),
+        };
+        var scenario = Toy.Scenario with
+        {
+            Seats = ValueList.From(Toy.Scenario.Seats.Select(s => s with { Control = SeatControl.Ai })),
+        };
+        var session = new GameSession(world, Toy.Ruleset, scenario);
+        Assert.Equal("north", session.State.ActiveNationId);
+        session.SetObserverStrategist("north", _ => Assert.Fail("A deposed strategist must issue no orders."));
+        var before = session.State;
+        var north = before.NationById("north")!;
+
+        var step = session.Submit("observer-step");
+
+        Assert.True(step.GameOver);
+        Assert.Contains(ending, session.ObserverStrategistEnding);
+        var fall = Assert.IsType<GameSession.StrategistFall>(session.ObserverStrategistFall);
+        Assert.Equal(Assert.Single(step.SeatFalls), fall.Seat);
+        Assert.Equal(reason, fall.Seat.Reason);
+        Assert.Equal(before.Calendar.TurnIndex, fall.Round);
+        Assert.Equal(before.Calendar.YearBc, fall.Seat.YearBc);
+        Assert.Equal(before.CountCitiesOwnedBy("north"), fall.Seat.EndCityCount);
+        Assert.Equal(north.Wealth, fall.Seat.EndWealth);
+        Assert.Equal(treasury, fall.Seat.EndTreasury);
+        Assert.Equal(unity, fall.Unity);
+        Assert.Equal(Deposition.DebtLimit(north, Toy.Ruleset), fall.DebtLimit);
+        Assert.NotEqual(treasury, session.State.NationById("north")!.Treasury);
+        Assert.Equal(SeatControl.Ai, session.State.NationById("north")!.Control);
+    }
+
+    [Fact]
+    public void Observer_keeps_elimination_distinct_from_deposition()
+    {
+        var session = EliminationFixtureSession(ValueList.Of("south", "north"), null, seed: 2);
+        session.SetObserverStrategist("south", _ => { });
+        for (var i = 0; i < 4 && !session.IsGameOver; i++)
+            session.Submit("observer-step");
+
+        Assert.True(session.IsGameOver);
+        var fall = Assert.IsType<GameSession.StrategistFall>(session.ObserverStrategistFall);
+        Assert.Equal(SeatFallReason.Conquered, fall.Seat.Reason);
+        Assert.Equal("north", fall.Seat.ConquerorNationId);
+        Assert.Equal(0, fall.Seat.EndCityCount);
+    }
+
     // ---- fixtures ----
 
     /// <summary>
@@ -287,7 +341,7 @@ public sealed class SeatFallOutputTests
     /// (round 2) eliminates the <c>--seat south</c> seat through real play.
     /// </summary>
     private static GameSession EliminationFixtureSession(
-        ValueList<string> turnOrder, string humanSeatNationId, ulong? seed = null)
+        ValueList<string> turnOrder, string? humanSeatNationId, ulong? seed = null)
     {
         var world = Toy.World with
         {

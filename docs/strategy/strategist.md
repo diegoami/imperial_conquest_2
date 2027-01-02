@@ -44,7 +44,7 @@ What version 2 added. Mean towns at round 240 are over 24 games, four nations on
 
 Tried without gain: stacks of at most 45,000, 60,000 or 75,000 men (135, 141 and 155 towns against 168, though most stacks starve), recruiters that skip light infantry (132), two or four recruiters.
 
-[`strategist-macedonia-2002`](../../artifacts/experiments/strategist-macedonia-2002) is a whole win from sixteen towns, with its trace. It was played a second time from a fresh clone, to the same final state. Five strikes carried it: Athens in round 32,
+[`strategist-macedonia-2002`](../../artifacts/experiments/strategist-macedonia-2002) is a whole win from sixteen towns, with its trace. Use the [historical verifier](../../artifacts/experiments/strategist-v2/classical-evaluation.md#watch-the-recorded-macedonia-win) for this record. It was played a second time from a fresh clone, to the same final state. Five strikes carried it: Athens in round 32,
 Nimes (22 towns came over), Rome, Antioch (55 towns, 170 to 225) and Alexandria.
 
 ## Frozen version 1: prediction before the evaluation

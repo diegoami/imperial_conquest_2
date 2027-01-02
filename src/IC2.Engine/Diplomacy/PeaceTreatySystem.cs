@@ -203,7 +203,7 @@ public sealed class PeaceTreatySystem : IGameSystem
                 }
 
                 var relation = state.Relations.Get(loserId, otherId);
-                if (relation == codes.Trade || relation == codes.Alliance)
+                if ((relation == codes.Trade || relation == codes.Alliance) && !CampaignPair.Protects(state, loserId, otherId))
                 {
                     state = state with
                     {
@@ -348,6 +348,8 @@ public sealed class PeaceTreatySystem : IGameSystem
     private static GameState ApplyOneAllyHalf(
         GameState state, Ruleset ruleset, World world, int cooldown, string side, string enemy, string allyId)
     {
+        if (CampaignPair.Protects(state, allyId, side)) return state;
+
         // "setRelation(W, k, -8)" -- ungated: every ally still at war with the enemy loses its alliance
         // with its own partner, bordering or human or not (report §3, point 1).
         state = state with { Relations = state.Relations.WithRelation(allyId, side, cooldown) };

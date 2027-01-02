@@ -49,6 +49,16 @@ public sealed class CommandOutcomeWordingTests
     }
 
     [Fact]
+    public void Desktop_log_omits_weather_bookkeeping_and_idle_turns_but_retains_outcomes()
+    {
+        const string output = "Rome takes its turn: 0 orders issued.\n  Weather: rough-sea (week 3).\n"
+            + "Carthage takes its turn: 1 order issued.\nA fleet belonging to Carthage is damaged in a storm.";
+
+        Assert.Equal("Carthage takes its turn: 1 order issued.\nA fleet belonging to Carthage is damaged in a storm.",
+            CommandOutcomeText.WithoutRoutineTurnDetails(output));
+    }
+
+    [Fact]
     public void Every_command_kind_the_app_can_issue_has_a_readable_wording()
     {
         var issuable = AllCommandKinds()

@@ -141,7 +141,7 @@ public partial class MainGameScreen
             if (_demoResult is null)
             {
                 var verified = Demo.Matches(Session, out var summary);
-                _demoResult = verified ? "Verified conquest" : "Showcase result differs";
+                _demoResult = verified ? Demo.Entry.ResultLabel : "Showcase result differs";
                 GD.Print($"{_demoResult} {summary}");
             }
             _observerStatus.Text = _demoResult;

@@ -134,7 +134,7 @@ public sealed record TacticalWriteBackResult(GameState Game, TacticalBattleState
 /// </para>
 /// <para>
 /// When both sides are emptied the defender "wins" with no units (report §8, <strong>[derived]</strong>):
-/// its army is kept, with no unit records, as the original's zeroed army record is.
+/// Faithful keeps the empty army. Improved removes it in CompleteSurvivors if nobody rejoins.
 /// </para>
 /// </remarks>
 public static class TacticalWriteBack
@@ -343,6 +343,17 @@ public static class TacticalWriteBack
                 }
             }
         }
+        // Only the Improved survivor pass can distinguish a routed winner from a genuinely empty one.
+        if (t.WinnerRoutedUnitsRejoin && winner.TotalTroops == 0)
+        {
+            after = after with
+            {
+                Armies = ValueList.From(after.Armies.Where(a => a.Id != winner.Id)),
+                Fleets = ValueList.From(after.Fleets.Select(f => f.CarriedArmyId == winner.Id
+                    ? f with { CarriedArmyId = null } : f)),
+            };
+        }
+
         if (deferredNews)
             events.Publish(new BattleArmyDestroyed(NationName(before, winner.Nation), NationName(before, originalLoser.Nation)));
         return initial with

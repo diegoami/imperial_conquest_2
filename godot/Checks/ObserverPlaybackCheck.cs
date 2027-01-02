@@ -92,6 +92,10 @@ public partial class ObserverPlaybackCheck : Control
             Check(board.ObserverPauseButton.Icon?.ResourceName == "ui.action.play" && board.ObserverPauseButton.Text.Length == 0
                 && board.ObserverSkipButton.Icon?.ResourceName == "ui.action.skip",
                 "paused tactical replay offers the illustrated Resume action and Skip icon");
+            Check(board.ToolbarButtons.Values.Append(board.ObserverPauseButton).Append(board.ObserverSkipButton)
+                .All(button => button.GetThemeConstant("icon_max_width") == 16
+                    && button.CustomMinimumSize.X >= 32 && button.CustomMinimumSize.Y >= 32),
+                "tactical replay uses smaller icons inside full-size button targets");
             // The initial copy-in frame may precede the first painted placement.
             // Resume the actual display clock until a unit is visible, then inspect it paused.
             board.ObserverPauseButton.EmitSignal(BaseButton.SignalName.Pressed);

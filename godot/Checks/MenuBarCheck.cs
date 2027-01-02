@@ -75,6 +75,9 @@ public partial class MenuBarCheck : Control
             (int)ProjectSettings.GetSetting("display/window/size/viewport_height"));
         Size = GetViewport().GetVisibleRect().Size;
 
+        // The bare check scene otherwise uses the dark palette baked into AppTheme.
+        Theme = AppTheme.Current;
+        Appearance.ApplyColors(ColorSchemes.ById("parchment"), this);
         var resolved = GameDataContext.Repository.Resolve("classical-mediterranean");
         var session = new GameSession(
             resolved.World,
@@ -626,8 +629,41 @@ public partial class MenuBarCheck : Control
             + $"(got {_mainGame.ActiveOverlay?.GetType().Name ?? "null"})");
     }
 
+    private void CheckHelpContrast(HelpPage help)
+    {
+        var panel = help.Tabs.GetThemeStylebox("panel") as StyleBoxFlat;
+        Check(panel is not null && panel.BgColor == UiKit.PanelColorRaised, "Help tabs paint the raised surface");
+        if (panel is null) return;
+        var surface = panel.BgColor;
+        Check(surface.ToHtml(false).Equals("dccba6", StringComparison.OrdinalIgnoreCase), "Parchment Help surface");
+        var scroll = help.Tabs.GetCurrentTabControl();
+        var column = scroll.GetChild<VBoxContainer>(0);
+        if (DisplayServer.GetName() != "headless")
+        {
+            // Sample inside the tab's left padding, clear of the text and scroll bar.
+            var image = GetViewport().GetTexture().GetImage();
+            var point = scroll.GetGlobalRect().Position + new Vector2(-5, 12);
+            var pixel = GetViewport().GetFinalTransform() * point;
+            surface = image.GetPixel((int)pixel.X, (int)pixel.Y);
+        }
+        static double Luminance(Color color)
+        {
+            var linear = color.SrgbToLinear();
+            return 0.2126 * linear.R + 0.7152 * linear.G + 0.0722 * linear.B;
+        }
+        foreach (var label in column.GetChildren().OfType<Label>().Take(2))
+        {
+            var ink = Luminance(label.GetThemeColor("font_color"));
+            var paper = Luminance(surface);
+            var ratio = (Math.Max(ink, paper) + 0.05) / (Math.Min(ink, paper) + 0.05);
+            GD.Print($"Help contrast: ink {label.GetThemeColor("font_color")}, surface {surface}, ratio {ratio:F2}");
+            Check(ratio >= 4.5, $"Help text contrast {ratio:F2} on {surface}");
+        }
+    }
+
     private void AssertShiftXBlockedByHelpPage()
     {
+        if (_mainGame.ActiveOverlay is HelpPage help) CheckHelpContrast(help);
         _beforeCleared = _selectionsCleared;
         _beforeIssued = _mainGame.CommandTable.IssuedCount;
         PushShiftX();

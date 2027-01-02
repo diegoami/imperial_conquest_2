@@ -10,6 +10,8 @@ namespace IC2.Web;
 
 public partial class App
 {
+    private static readonly int[] MapTurnDelays = [0, 65, 130];
+    private int _mapTurnDelay = 65;
     private readonly List<CampaignReport> _reports = [];
     private CampaignReport? _selectedReport;
     private bool _reportOpen;
@@ -100,6 +102,15 @@ public partial class App
 
     private void CloseReport() => _reportOpen = false;
     private void SkipProgress() => _skipProgress = true;
+
+    private async Task ChooseMapTurnDelay(ChangeEventArgs args)
+    {
+        if (int.TryParse(args.Value?.ToString(), out var delay) && Array.IndexOf(MapTurnDelays, delay) >= 0)
+        {
+            _mapTurnDelay = delay;
+            await JS.InvokeVoidAsync("ic2.mapDelay.put", delay);
+        }
+    }
 
     private string ReportHistoryLabel(int index)
     {

@@ -361,16 +361,19 @@ public partial class MainGameScreen : Control
         root.AddChild(_commandStrip);
 
         _retreatSupplyRow = new HBoxContainer { Visible = false };
+        _retreatSupplyRow.AddThemeConstantOverride("separation", 2);
         _retreatSupplyLabel = UiKit.MakeLabel(string.Empty, AppTheme.Note, UiKit.MutedTextColor);
         _retreatSupplyLabel.Visible = false;
         _retreatSupplyLabel.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         _retreatSupplyRow.AddChild(_retreatSupplyLabel);
         _retreatSupplyButton = new Button { FocusMode = FocusModeEnum.None, ToggleMode = true };
         QolCommandIcons.Apply(_retreatSupplyButton, "recover", "Retreat and supply");
+        if (_retreatSupplyButton.Icon is not null) CompactToolbar.Apply(_retreatSupplyButton, UnitCommandStrip.IconSize);
         _retreatSupplyButton.Pressed += ToggleRetreatSupplyMode;
         _retreatSupplyRow.AddChild(_retreatSupplyButton);
         _retreatSplitButton = new Button { Text = "Suggest split", FocusMode = FocusModeEnum.None };
         QolCommandIcons.Apply(_retreatSplitButton, "split", "Suggest a balanced split for supply");
+        if (_retreatSplitButton.Icon is not null) CompactToolbar.Apply(_retreatSplitButton, UnitCommandStrip.IconSize);
         _retreatSplitButton.Pressed += () => OpenSplitArmyDialog(suggestBalanced: true);
         _retreatSupplyRow.AddChild(_retreatSplitButton);
         _commandStrip.AddExtraAction(_retreatSupplyRow);
@@ -1205,7 +1208,7 @@ public partial class MainGameScreen : Control
         _hintsEnabled = !_hintsEnabled;
         MenuBar.SetHintsEnabled(_hintsEnabled);
         Toolbar.SetHintsEnabled(_hintsEnabled);
-        UiKit.SetHint(Panels.ToolbarMenu, "Show or hide side panels and overview icons", _hintsEnabled);
+        Panels.SetToolbarHint(_hintsEnabled);
         _areaMapView.SetHintsEnabled(_hintsEnabled);
         _commandStrip.SetHintsEnabled(_hintsEnabled);
         UpdateCommandStrip();
@@ -2970,7 +2973,7 @@ public partial class MainGameScreen : Control
 
         _newsEntriesBeforeCommand = Session.State.NewsLog.Slots;
 
-        CommandLog.AppendResult(outcome);
+        CommandLog.AppendResult(CommandOutcomeText.WithoutRoutineTurnDetails(outcome));
         ShowRefusalNotice(lines);
 
         // T127: the battle screen covers the map, so it shows the engine's answer itself (a refused Save during an

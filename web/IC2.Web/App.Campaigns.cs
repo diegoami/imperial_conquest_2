@@ -4,6 +4,7 @@ using IC2.Engine.Model;
 using IC2.Engine.Movement;
 using IC2.Engine.Presentation;
 using IC2.Engine.Serialization;
+using IC2.Experiments;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 
@@ -25,6 +26,8 @@ public partial class App
     private string HumanNation { get; set; } = "rome";
     private bool _loadingCampaigns = true;
     private bool _starting;
+    private string _pair = "";
+    private bool _jointAlliance;
     private bool _realm;
     private bool _dockOpen = true;
     private string? _inspectingNation;
@@ -48,9 +51,17 @@ public partial class App
     {
         try
         {
+            _android = await JS.InvokeAsync<bool>("ic2.isAndroid");
+            if (_android)
+            {
+                var delay = await JS.InvokeAsync<int>("ic2.mapDelay.read");
+                if (Array.IndexOf(MapTurnDelays, delay) >= 0)
+                    _mapTurnDelay = delay;
+            }
             var catalog = await Http.GetFromJsonAsync<CampaignCatalog>("data/campaign-catalog.json")
                 ?? throw new InvalidOperationException("The campaign catalog is unavailable.");
             Campaigns = catalog.Campaigns;
+            _research = await Http.GetFromJsonAsync<CampaignResearch>("data/strategist-research.json") ?? new([], []);
             ChooseCampaign(Campaigns[0]);
             _humanBattleMode = ParseBattleMode(await JS.InvokeAsync<string>("ic2.battleMode.read"));
             _battlePauses = await JS.InvokeAsync<BattlePauseSettings>("ic2.battlePauses.read");
@@ -94,6 +105,8 @@ public partial class App
     private void ChooseCampaign(Campaign campaign)
     {
         _campaign = campaign;
+        _pair = "";
+        _jointAlliance = false;
         _seat = Seats.FirstOrDefault(nation => nation.Id == "rome")?.Id ?? Seats.FirstOrDefault()?.Id ?? string.Empty;
         _thumbnailPending = true;
     }
@@ -121,7 +134,19 @@ public partial class App
         }
     }
 
-    private async Task Begin()
+    private string PairName(CampaignPair pair) =>
+        string.Join("–", new[] { pair.First, pair.Second }.Select(id =>
+            Campaigns.Single(campaign => campaign.Id == DemoScenario).Seats!.Single(seat => seat.Id == id).Name));
+
+    private Task Begin() => BeginCampaign(string.IsNullOrEmpty(_pair) ? null : CampaignPair.Find(_pair), _jointAlliance);
+
+    private Task BeginJoint(JointCampaignStart start)
+    {
+        ChooseCampaign(Campaigns.Single(campaign => campaign.Id == DemoScenario));
+        return BeginCampaign(CampaignPair.Find(start.Pair), joint: true, start.Seed);
+    }
+
+    private async Task BeginCampaign(CampaignPair? pair, bool joint, ulong? fixedSeed = null)
     {
         if (_starting || string.IsNullOrEmpty(_seat))
             return;
@@ -135,8 +160,19 @@ public partial class App
             var opening = await LoadOpening(_campaign);
             HumanNation = _seat;
             ulong? seed = _campaign.Id is "italy-500bc" or "mediterranean-270bc" ? Seed : null;
-            AttachSession(new GameSession(opening.World, opening.Ruleset, opening.Scenario, seed, _seat,
-                humanBattles: _humanBattleMode) { ComputerBattles = _computerMode, RepeatInterruptedTurn = RepeatTurn });
+            if (pair is not null)
+                seed = fixedSeed ?? (ulong)Random.Shared.NextInt64(1, int.MaxValue);
+            var scenario = pair?.Playable(opening.Scenario) ?? opening.Scenario;
+            var session = new GameSession(opening.World, opening.Ruleset, scenario, seed, pair is null ? _seat : null,
+                humanBattles: _humanBattleMode, pair: pair, jointAlliance: pair is not null && joint)
+            {
+                ComputerBattles = fixedSeed is null ? _computerMode : ComputerBattleMode.Formula,
+                RepeatInterruptedTurn = fixedSeed is null ? RepeatTurn : true,
+            };
+            if (pair is not null)
+                HumanNation = session.State.NationById(session.State.ActiveNationId)?.Control == SeatControl.Human
+                    ? session.State.ActiveNationId : pair.First;
+            AttachSession(session);
             _writeAutoOnDraw = !await OpenStartingBattle();
             _message = string.Empty;
         }
@@ -154,12 +190,14 @@ public partial class App
     {
         PauseDemo();
         _startDemoOnDraw = false;
-        if (_mapReady)
-            await JS.InvokeVoidAsync("ic2Map.destroy", _canvas);
+        var destroyMap = _mapReady;
+        var canvas = _canvas;
         _session = null;
         ResetBattleFlow();
         _mapReady = false;
         _thumbnailPending = true;
+        if (destroyMap)
+            await JS.InvokeVoidAsync("ic2Map.destroy", canvas);
         await RefreshSaves();
         _message = string.Empty;
     }
@@ -263,7 +301,7 @@ public partial class App
         if (relation == codes.War)
             return "At war";
         if (relation == codes.Alliance)
-            return "Alliance";
+            return CampaignPair.Protects(_session.State, HumanNation, id) ? "Joint alliance" : "Alliance";
         return relation == codes.Trade ? "Trade" : "Peace";
     }
 

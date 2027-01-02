@@ -2,6 +2,48 @@
     const legacyKey = "ic2.web.proof.italy-500bc";
     const key = (campaign, slot) => `ic2.web.v1.${campaign}.${slot}`;
     const schemeKey = "ic2.web.scheme";
+    const android = window.ic2Android;
+    const pending = new Map();
+    let requestId = 0;
+    let foreground = true;
+    let hiddenAt = null;
+    let hiddenTime = 0;
+
+    function setForeground(visible) {
+        foreground = visible;
+        const now = performance.now();
+        if (!visible && hiddenAt === null) {
+            hiddenAt = now;
+            window.ic2Sound?.stop();
+        } else if (visible && hiddenAt !== null) {
+            hiddenTime += now - hiddenAt;
+            hiddenAt = null;
+        }
+    }
+
+    function nativeRequest(action, data) {
+        return new Promise((resolve, reject) => {
+            const id = ++requestId;
+            pending.set(id, { resolve, reject });
+            try {
+                android.postMessage(JSON.stringify({ id, action, ...data }));
+            } catch (error) {
+                pending.delete(id);
+                reject(error);
+            }
+        });
+    }
+
+    if (android) {
+        android.onmessage = event => {
+            const { id, value, error } = JSON.parse(event.data);
+            const request = pending.get(id);
+            pending.delete(id);
+            if (error) request?.reject(new Error(error));
+            else request?.resolve(value);
+        };
+        document.addEventListener("visibilitychange", () => setForeground(!document.hidden));
+    }
 
     // The scheme follows prefers-color-scheme until an explicit choice is stored (#2041).
     function applyScheme() {
@@ -46,10 +88,66 @@
         return slots.sort((a, b) => b.savedAt - a.savedAt || b.summary.slot - a.summary.slot);
     }
 
+    async function nativeSaves(campaigns) {
+        const entries = await nativeRequest("list", { campaigns });
+        const stored = new Set(entries.map(({ summary }) => key(summary.campaign, summary.slot)));
+        // Keep saves from the initial WebView proof available on in-place test upgrades.
+        for (const entry of campaigns.flatMap(savesFor)) {
+            if (!stored.has(key(entry.summary.campaign, entry.summary.slot)))
+                entries.push(entry);
+        }
+        return entries.sort((a, b) => b.savedAt - a.savedAt || b.summary.slot - a.summary.slot);
+    }
+
+    function androidBack() {
+        const actions = [
+            '.save-menu [data-save="close"]',
+            '[data-battle="cancel-modal"]',
+            '.battle-overlay [data-save="open"]',
+            '[data-android-action="leave-demo"]',
+            '[data-turn="close"]',
+            '[data-order="cancel-landing"]',
+            '.dock-open [data-dock="close"]',
+            '.topbar [data-save="open"]'
+        ];
+        if (document.querySelector(".battle-overlay, .turn-progress") &&
+            !document.querySelector(".save-menu, .battle-overlay [data-save='open']:enabled, [data-battle='cancel-modal']"))
+            return true;
+        for (const selector of actions) {
+            const button = document.querySelector(selector);
+            if (button && !button.disabled && !button.closest("[inert]") && button.getClientRects().length) {
+                button.click();
+                return true;
+            }
+        }
+        return false;
+    }
+
+    function battleFrame() {
+        return new Promise(resolve => {
+            const next = now => {
+                if (android && (!foreground || document.hidden))
+                    requestAnimationFrame(next);
+                else
+                    resolve(now - hiddenTime);
+            };
+            requestAnimationFrame(next);
+        });
+    }
+
     window.ic2 = {
+        isAndroid: () => !!android,
+        androidBack,
+        setForeground,
+        mapDelay: {
+            read() {
+                const delay = Number(localStorage.getItem("ic2.web.android-map-delay") ?? 65);
+                return Number.isInteger(delay) ? delay : 65;
+            },
+            put: delay => localStorage.setItem("ic2.web.android-map-delay", delay)
+        },
         demoNation: () => new URLSearchParams(location.search).get("demo"),
-        playerReports: () => new URLSearchParams(location.search).get("information") !== "full",
-        campaignOnly: () => new URLSearchParams(location.search).get("information") === "campaign",
+        demoInformation: () => new URLSearchParams(location.search).get("information"),
         showBattles: () => new URLSearchParams(location.search).get("show-battles") === "on",
         demoPace() {
             try {
@@ -73,15 +171,20 @@
         demoRules: () => {
             const params = new URLSearchParams(location.search);
             const mode = params.get("computer-battles");
-            return [mode === "formula" ? "formula" : mode === "map" ? "map" : "showcase",
-                params.get("repeat-turn") === "on" ? "on" : "off"];
+            const repeat = params.get("repeat-turn");
+            return [mode === "formula" || mode === "map" || mode === "showcase" ? mode : "recorded",
+                repeat === "on" || repeat === "off" ? repeat : "recorded"];
         },
-        openDemo(nation, playerReports, mode, repeat) {
+        openDemo(nation, playerReports, mode, repeat, resetInformation) {
             const url = new URL(location.href);
             url.searchParams.delete("play");
+            if (resetInformation) url.searchParams.delete("information");
             if (playerReports === true) url.searchParams.set("information", "player");
             if (playerReports === false) url.searchParams.set("information", "full");
-            if (mode === "showcase") url.searchParams.delete("computer-battles");
+            if (mode === "recorded") {
+                url.searchParams.delete("computer-battles");
+                url.searchParams.delete("repeat-turn");
+            }
             else if (mode) url.searchParams.set("computer-battles", mode);
             if (repeat) url.searchParams.set("repeat-turn", repeat);
             url.searchParams.set("demo", nation);
@@ -103,7 +206,7 @@
             },
             put: value => localStorage.setItem("ic2.web.battle-pauses", JSON.stringify(value)),
             reducedMotion: () => matchMedia("(prefers-reduced-motion: reduce)").matches,
-            frame: () => new Promise(resolve => requestAnimationFrame(resolve))
+            frame: battleFrame
         },
         scheme: {
             read: () => localStorage.getItem(schemeKey) ?? "",
@@ -130,21 +233,34 @@
                 dock.scrollTop += bounds.bottom - bottom;
         },
         saves: {
-            read,
-            list: campaign => savesFor(campaign).map(entry => entry.summary),
-            latest: campaigns => campaigns.flatMap(savesFor)
-                .sort((a, b) => b.savedAt - a.savedAt)[0]?.summary ?? null,
+            read: android
+                ? (campaign, slot) => slot < 0 ? read(campaign, slot)
+                    : nativeRequest("read", { campaign, slot }).then(entry => entry ?? read(campaign, slot))
+                : read,
+            list: android
+                ? campaign => nativeSaves([campaign]).then(entries => entries.map(entry => entry.summary))
+                : campaign => savesFor(campaign).map(entry => entry.summary),
+            latest: android
+                ? (campaigns, slot) => nativeSaves(campaigns)
+                    .then(entries => entries.find(entry => slot === undefined || entry.summary.slot === slot)?.summary ?? null)
+                : campaigns => campaigns.flatMap(savesFor)
+                    .sort((a, b) => b.savedAt - a.savedAt)[0]?.summary ?? null,
             put(entry) {
+                if (android)
+                    return nativeRequest("put", { entry });
                 localStorage.setItem(key(entry.summary.campaign, entry.summary.slot),
                     JSON.stringify({ ...entry, savedAt: Date.now() }));
             },
             download(name, text) {
+                if (android)
+                    return nativeRequest("export", { name, text });
                 const url = URL.createObjectURL(new Blob([text], { type: "application/json;charset=utf-8" }));
                 const link = document.createElement("a");
                 link.href = url;
                 link.download = name;
                 link.click();
                 setTimeout(() => URL.revokeObjectURL(url), 1000);
+                return true;
             }
         }
     };

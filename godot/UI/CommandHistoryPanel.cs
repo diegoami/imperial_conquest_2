@@ -3,7 +3,7 @@ using IC2.Engine.Presentation;
 
 namespace IC2.Slice.UI;
 
-/// <summary>The owner's last-100-results log. Plain text, newest last, no save or diagnostics feed.</summary>
+/// <summary>The last 100 activity results, shown as plain text with the newest block first.</summary>
 public partial class CommandHistoryPanel : ZoomableLog
 {
     public CommandResultHistory History { get; } = new();
@@ -15,14 +15,18 @@ public partial class CommandHistoryPanel : ZoomableLog
         Name = "CommandHistory";
         BbcodeEnabled = false;
         ScrollActive = true;
-        ScrollFollowing = true;
+        ScrollFollowing = false;
         SelectionEnabled = true;
         FocusMode = FocusModeEnum.All;
         SizeFlagsHorizontal = SizeFlags.ExpandFill;
         SizeFlagsVertical = SizeFlags.ExpandFill;
         AddThemeColorOverride("default_color", UiKit.TextColor);
         AddThemeFontSizeOverride("normal_font_size", AppTheme.Note);
-        UiKit.SetHint(this, "Last 100 command results, newest at the bottom. Cleared when the viewing player changes.", true);
+        UiKit.SetHint(this, "Last 100 command results, newest at the top. Cleared when the viewing player changes.", true);
+        VisibilityChanged += () =>
+        {
+            if (IsVisibleInTree()) ScrollToLatest();
+        };
         SynchronizeViewer();
     }
 
@@ -32,7 +36,8 @@ public partial class CommandHistoryPanel : ZoomableLog
     {
         SynchronizeViewer();
         History.Append(result);
-        RefreshText();
+        if (!string.IsNullOrWhiteSpace(result)) RefreshText();
+        RefreshTooltip();
         if (details is not null) TooltipText += "\n" + details;
     }
 
@@ -41,12 +46,20 @@ public partial class CommandHistoryPanel : ZoomableLog
         var before = History.LatestResult;
         var count = History.Count;
         History.SetViewer(ViewerKey());
-        if (count != History.Count || before != History.LatestResult) RefreshText();
+        if (count != History.Count || before != History.LatestResult)
+        {
+            RefreshText();
+            RefreshTooltip();
+        }
     }
 
     private void RefreshText()
     {
-        Text = string.Join("\n", History.Entries);
-        TooltipText = "Log · Ctrl+wheel to resize text\n" + History.LatestResult;
+        Text = string.Join('\n', History.Entries.Reverse());
+        ScrollToLatest();
     }
+
+    private void ScrollToLatest() => GetVScrollBar().Value = 0;
+
+    private void RefreshTooltip() => TooltipText = "Log · Ctrl+wheel to resize text\n" + History.LatestResult;
 }

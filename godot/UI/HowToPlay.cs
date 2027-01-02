@@ -36,11 +36,18 @@ public static class HowToPlay
             "With a unit selected, left-click a tile to move there. Terrain costs moves: forest 2, mountains and rivers 4, rough sea 3, everything else 1. A unit stays selected while it has moves left.",
             "Enable Remember unfinished army destinations in Settings → Experimental QOL to keep a journey for later confirmed End turns, even with no moves left. A circle marks the destination when the army is selected. Click that selected army again to cancel, or double-click it to inspect its units. An at-war army or fleet within ten tiles cancels the remembered order; travel never attacks automatically. Disabling the preference stops creating new orders; existing saved orders keep running.",
             "A click on empty ground always moves the selected unit. To avoid a mis-click marching an army away, turn on Settings → Map → \"Confirm moves with a second click\", or press Esc to drop the selection first.",
-            "To carry an army by sea, move it onto your own fleet next to it; sail the fleet, then click a land tile beside it to land.",
             "Set one rally point for your nation from the game screen. Newly created armies from manual or automatic mobilization receive a saved travel target; a unit added to an existing army does not redirect it.",
             "A flag marks the army rally point; an anchor marks the separate fleet rally point, including when both use the same port. Fleet destinations can be sea or your coastal cities. Only future launches receive that journey, and they first move on your next confirmed End turn. Cities are approached from sea. Manual fleet movement cancels the journey; changing or clearing the rally point affects future launches.",
             "The army follows its target on End turn when it has movement available. It stops if the route is blocked, hostile contact prevents travel, its target city changes owner, or you give it another order. It never attacks automatically.",
             "The rally point is saved with this campaign. Original-compatible SAV files cannot store it, so export reports that it was omitted.",
+        }),
+        new HowToPlaySection("Transport by sea", new[]
+        {
+            ruleset is null
+                ? "A fleet carries one army. Check the fleet's capacity before you embark."
+                : $"A fleet carries one army. Plan for {ruleset.Naval.TransportTroopsPerShip} troops per ship.",
+            "With at least one move left, select the army on land and click your adjacent fleet. Boarding uses the remaining moves of both.",
+            "To land, select the fleet and click an adjacent clear land tile.",
         }),
         new HowToPlaySection("Attacking and sieges", new[]
         {

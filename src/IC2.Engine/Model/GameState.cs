@@ -74,7 +74,8 @@ public sealed record GameState(
     ValueList<NationNeighbours>? Neighbours = null,
     ValueList<RoughSeaCell>? RoughSeaCells = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ValueList<int>? DeadArmySlots = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ValueList<int>? DeadFleetSlots = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ValueList<int>? DeadFleetSlots = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Diplomacy.CampaignPair? JointAlliance = null)
     : IVersionedDocument
 {
     /// <summary>Whether (<paramref name="x"/>, <paramref name="y"/>) is rough sea this week.</summary>

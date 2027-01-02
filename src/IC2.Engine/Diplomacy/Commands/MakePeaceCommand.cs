@@ -111,6 +111,9 @@ public sealed class MakePeaceCommandHandler : ICommandHandler<MakePeaceCommand>
                 MakePeaceRejections.Refused, $"{target.Name} does not want to make peace at this time.");
         }
 
+        if (CampaignPair.Protects(state, command.IssuingNationId, command.TargetNationId))
+            return CommandOutcome.Reject(new("diplomacy.joint-alliance"), "The joint alliance is in force while both seats are player-controlled.");
+
         state = RelationTransitions.BreakToPeace(state, ruleset, command.IssuingNationId, command.TargetNationId);
         return CommandOutcome.Accept(state);
     }

@@ -966,6 +966,11 @@ public static class GameDataValidation
             }
         }
 
+        if (state.JointAlliance is { } pair
+            && (pair.First == pair.Second || !state.TurnOrder.Contains(pair.First) || !state.TurnOrder.Contains(pair.Second)
+                || !state.Relations.NationIds.Contains(pair.First) || !state.Relations.NationIds.Contains(pair.Second)))
+            throw new MalformedGameDataException(documentPath, "A joint alliance needs two distinct seats in the turn order and relations.");
+
         // The ring buffer's index and its payload have to agree, or NewsLog.Append would be deciding
         // fullness from one and writing the other.
         if (!state.NewsLog.IsConsistent())
@@ -1068,6 +1073,16 @@ public static class GameDataValidation
                         documentPath,
                         $"fleet '{fleet.Id}' carries army '{armyId}', but that army is aboard "
                         + $"'{carried.AboardFleetId ?? "no fleet"}'.");
+                }
+
+                // A stale original slot can resolve to a different live army even when both IDs agree.
+                if (carried.Nation != fleet.Nation || carried.X != fleet.X || carried.Y != fleet.Y)
+                {
+                    throw new MalformedGameDataException(
+                        documentPath,
+                        $"fleet '{fleet.Id}' ({fleet.Nation} at {fleet.X},{fleet.Y}) cannot carry "
+                        + $"army '{armyId}' ({carried.Nation} at {carried.X},{carried.Y}). "
+                        + "The fleet and its passenger must belong to the same nation and occupy the same square.");
                 }
             }
 

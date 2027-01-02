@@ -14,8 +14,10 @@ const demoNations = ["armenia", "bithynia", "carthage", "greece", "macedonia", "
 const catalog = JSON.parse(readFileSync(new URL("../web/IC2.Web/wwwroot/data/strategist-demos.json", import.meta.url)));
 const victories = JSON.parse(readFileSync(new URL("../artifacts/experiments/staging/player-victories.json", import.meta.url)));
 assert.deepEqual(catalog.map(d => d.nation).sort(), demoNations);
-assert.deepEqual(catalog, victories.map(({ nation, seed, round, finalStateHash }) => ({ nation, seed, round, finalStateHash })));
+assert.deepEqual(catalog.map(({ nation, seed, round, finalStateHash }) => ({ nation, seed, round, finalStateHash })), victories.map(({ nation, seed, round, finalStateHash }) => ({ nation, seed, round, finalStateHash })));
 assert.ok(victories.every(v => v.information === "player" && v.battleInformation === "player" && v.verifiedSeatSteps > 0 && v.milestones["334"] === v.round));
+const research = JSON.parse(readFileSync(new URL("../web/IC2.Web/wwwroot/data/strategist-research.json", import.meta.url)));
+const demoKeys = [...demoNations, ...research.campaigns.map(entry => entry.key)].sort();
 const browser = await chromium.launch({
     channel: process.env.IC2_BROWSER_CHANNEL,
     executablePath: process.env.IC2_BROWSER_EXECUTABLE
@@ -26,6 +28,10 @@ try {
     page.on("pageerror", error => errors.push(error.message));
     const button = name => page.getByRole("button", { name, exact: true });
     const progress = page.getByRole("region", { name: "Strategist progress" });
+    const waitForRestartedSettings = async () => {
+        await button("Pause").click({ timeout: 90000 });
+        await progress.locator("summary").click({ timeout: 90000 });
+    };
     const turn = async () => Number(await progress.locator("#turn").textContent());
     const autosave = () => page.evaluate(() => window.ic2.saves.read("classical-mediterranean", 0));
     const waitForLaterTurn = previous => page.waitForFunction(
@@ -37,7 +43,7 @@ try {
     const nation = await progress.locator("[data-nation-mark]").getAttribute("data-nation-mark");
     assert.equal(nation, "carthage");
     const selector = progress.getByRole("combobox", { name: "Watch another civilization" });
-    assert.deepEqual((await selector.locator("option").evaluateAll(options => options.map(o => o.value))).sort(), demoNations);
+    assert.deepEqual((await selector.locator("option").evaluateAll(options => options.map(o => o.value))).sort(), demoKeys);
     assert.equal(await progress.locator(".demo-seed").innerText(), "Seed 58172");
     assert.match(await progress.locator(".demo-cities").textContent(), /\d+\s*\/\s*334 cities/);
     assert.equal(await button("Save").count(), 0, "the demo is read-only");
@@ -100,6 +106,9 @@ try {
     await page.waitForFunction(
         () => Number(document.querySelector("#demo-tactical-battles")?.textContent) > 0,
         null, { timeout: 90000 });
+    // Pause before changing settings so a new tactical replay cannot cover the controls.
+    await button("Pause").click();
+    await button("Resume").waitFor();
     await progress.locator("summary").click();
     const pace = progress.getByLabel("Battle speed");
     assert.equal(await pace.inputValue(), "100");
@@ -115,18 +124,18 @@ try {
     assert.equal(await modes.inputValue(), "showcase");
     await modes.selectOption("formula");
     await page.waitForURL(/computer-battles=formula/);
-    await progress.locator("summary").click();
+    await waitForRestartedSettings();
     assert.equal(await modes.inputValue(), "formula");
     await page.getByRole("checkbox", { name: /Repeat interrupted AI turn/ }).click({ timeout: 90000 });
     await page.waitForURL(/repeat-turn=on/);
-    await progress.locator("summary").click();
+    await waitForRestartedSettings();
     assert.equal(await modes.inputValue(), "formula");
     assert.ok(await page.getByRole("checkbox", { name: /Repeat interrupted AI turn/ }).isChecked());
     const reports = page.locator("#demo-reports");
     assert.equal(await reports.isChecked(), true);
     await reports.click({ timeout: 90000 });
     await page.waitForURL(/information=full/);
-    await progress.locator("summary").click();
+    await waitForRestartedSettings();
     assert.equal(await reports.isChecked(), false);
     await reports.click({ timeout: 90000 });
     await page.waitForURL(/information=player/);
@@ -186,6 +195,20 @@ try {
     await button("Begin").waitFor();
     assert.equal(await progress.count(), 0, "the direct play URL opens the chooser");
     assert.deepEqual(await autosave(), saved, "loading the chooser preserves a player autosave");
+
+    const scored = research.campaigns.find(entry => entry.rules?.computerBattles === "formula" && entry.rules.repeatTurn);
+    if (scored) {
+        await page.goto(url);
+        await selector.selectOption(scored.key, { timeout: 60000 });
+        await page.waitForURL(address => address.searchParams.get("demo") === scored.key);
+        await waitForRestartedSettings();
+        assert.equal(await selector.inputValue(), scored.key);
+        assert.equal(await progress.locator(".demo-seed").innerText(), `Seed ${scored.seed}`);
+        assert.equal(await modes.inputValue(), "formula");
+        assert.ok(await page.getByRole("checkbox", { name: /Repeat interrupted AI turn/ }).isChecked());
+        assert.equal(await reports.isChecked(), scored.rules.information === "player");
+    }
+
     assert.deepEqual(errors, []);
     console.log("Strategist demo auto-start, live turns, pause, and switch to player campaign verified.");
 }

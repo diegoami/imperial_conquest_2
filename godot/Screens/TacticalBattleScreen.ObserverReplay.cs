@@ -23,11 +23,13 @@ public partial class TacticalBattleScreen
     {
         ObserverPauseButton = UiKit.MakeButton("Pause", () => ObserverPauseRequested?.Invoke());
         QolCommandIcons.Apply(ObserverPauseButton, "pause", "Pause battle playback (Space)");
+        ObserverPauseButton.AddThemeConstantOverride("icon_max_width", ToolbarIconWidth);
         controls.AddChild(ObserverPauseButton);
         ObserverSpeedChoice = ObserverPlaybackControls.SpeedChoice(tactical: true);
         controls.AddChild(ObserverSpeedChoice);
         ObserverSkipButton = UiKit.MakeButton("Skip", () => ObserverSkipRequested?.Invoke());
         QolCommandIcons.Apply(ObserverSkipButton, "skip", "Skip battle playback");
+        ObserverSkipButton.AddThemeConstantOverride("icon_max_width", ToolbarIconWidth);
         controls.AddChild(ObserverSkipButton);
     }
 
